@@ -4,11 +4,8 @@ from datetime import datetime, timedelta
 from jose import jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-
-
 from app.database import engine, get_db
 from app import models
-from .schemas import LeadCreate, LeadResponse
 
 
 models.Base.metadata.create_all(bind=engine)
@@ -58,7 +55,7 @@ async def admin_only_route(token: str = Depends(oauth2_scheme)):
 
 from app import schemas 
 
-@app.post("/leads/", response_model=schemas.LeadResponse)
+@app.post("/leads")
 async def create_lead(
     lead_data: schemas.LeadCreate, 
     db: Session = Depends(get_db)
@@ -75,7 +72,7 @@ async def create_lead(
     return new_lead
 
 
-@app.get("/leads", response_model=list[schemas.LeadResponse])
+@app.get("/leads", response_model=list[schemas.Lead]) 
 async def get_leads(db: Session = Depends(get_db)):
     return db.query(models.Lead).all()
 
