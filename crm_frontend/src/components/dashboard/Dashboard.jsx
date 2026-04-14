@@ -1,0 +1,105 @@
+import { useNavigate } from "react-router-dom";
+
+const styles = `
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@0,300;0,400;0,500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .crm-root { min-height: 100vh; display: flex; background: #f0f2f8; font-family: 'DM Sans', sans-serif; color: #1c1b2e; }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  .topbar { height: 58px; background: #fff; border-bottom: 1px solid #e4e2f0; display: flex; align-items: center; padding: 0 28px; gap: 16px; position: sticky; top: 0; z-index: 50; }
+  .topbar-title { font-family: 'Sora', sans-serif; font-size: 17px; font-weight: 600; color: #1c1b2e; flex: 1; }
+  .topbar-search { display: flex; align-items: center; gap: 8px; background: #f5f4fb; border: 1px solid #e4e2f0; border-radius: 8px; padding: 0 12px; height: 36px; width: 220px; }
+  .topbar-search svg { width: 14px; height: 14px; stroke: #9b98b8; fill: none; stroke-width: 2; stroke-linecap: round; flex-shrink: 0; }
+  .topbar-search input { border: none; background: none; outline: none; font-size: 13.5px; color: #1c1b2e; font-family: 'DM Sans', sans-serif; width: 100%; }
+  .topbar-search input::placeholder { color: #9b98b8; }
+
+  .content { padding: 24px 28px; flex: 1; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; }
+  .stat-card { background: #fff; border-radius: 12px; border: 1px solid #e4e2f0; padding: 18px 18px 14px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
+  .stat-card:hover::before { opacity: 1; }
+  .stat-card:hover { border-color: var(--accent); box-shadow: 0 2px 12px rgba(99,85,220,0.08); }
+  .stat-label { font-size: 11.5px; font-weight: 500; color: #7a788e; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .stat-label svg { width: 13px; height: 13px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .stat-value { font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: #1c1b2e; margin-bottom: 4px; }
+  .stat-sub { font-size: 12px; color: #7a788e; display: flex; align-items: center; gap: 4px; }
+  .stat-sub .up { color: #20c997; }
+  .stat-sub .down { color: #e74c3c; }
+`;
+
+const TAB_COLORS = {
+  Leads:         { accent: "#6355dc" },
+  Opportunity:   { accent: "#0e8a66" },
+  Quotation:     { accent: "#b06f12" },
+  "Sales Order": { accent: "#1565c0" },
+  Invoice:       { accent: "#b02020" },
+};
+
+const STATS = [
+  { tab: "Leads",       value: "142",    sub: "18 this week",         up: true  },
+  { tab: "Opportunity", value: "₹68.5L", sub: "12% vs last month",    up: true  },
+  { tab: "Quotation",   value: "38",     sub: "12 awaiting response",  up: null  },
+  { tab: "Sales Order", value: "₹1.2Cr", sub: "8% this quarter",      up: true  },
+  { tab: "Invoice",     value: "₹45.3L", sub: "3 overdue",            up: false },
+];
+
+const STAT_ICONS = {
+  Leads:         <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  Opportunity:   <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+  Quotation:     <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+  "Sales Order": <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>,
+  Invoice:       <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,
+};
+
+const TAB_ROUTES = {
+  Leads:         "/leadlist",
+  Opportunity:   "/opportunity",
+  Quotation:     "/quotations",
+  "Sales Order": "/sales-orders",
+  Invoice:       "/invoices",
+};
+
+export default function Dashboard() {
+  const navigate = useNavigate();
+
+  return (
+    <>
+      <style>{styles}</style>
+      <div className="crm-root">
+        <div className="main">
+          <div className="topbar">
+            <div className="topbar-title">Dashboard</div>
+            <div className="topbar-search">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input placeholder="Search leads, orders..." />
+            </div>
+          </div>
+
+          <div className="content">
+            <div className="stat-grid">
+              {STATS.map(s => (
+                <div
+                  key={s.tab}
+                  className="stat-card"
+                  style={{ "--accent": TAB_COLORS[s.tab].accent }}
+                  onClick={() => navigate(TAB_ROUTES[s.tab])}
+                >
+                  <div className="stat-label">{STAT_ICONS[s.tab]}{s.tab}</div>
+                  <div className="stat-value">{s.value}</div>
+                  <div className="stat-sub">
+                    {s.up === true  && <span className="up">▲</span>}
+                    {s.up === false && <span className="down">▼</span>}
+                    {s.sub}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
