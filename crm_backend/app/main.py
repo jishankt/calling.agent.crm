@@ -6,6 +6,8 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from app.database import engine, get_db
 from app import models
+from .schemas import LeadCreate, LeadResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 
 models.Base.metadata.create_all(bind=engine)
@@ -20,6 +22,15 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 app = FastAPI()
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],  # frontend URL
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Helper: Hash a password
 def get_password_hash(password):
@@ -51,11 +62,12 @@ async def admin_only_route(token: str = Depends(oauth2_scheme)):
     # This route is protected. It only works if a valid token is provided.
     return {"message": "Welcome to the Superuser Dashboard!"}
 
+
 # --- LEADS ---
 
 from app import schemas 
 
-@app.post("/leads")
+@app.post("/leads/", response_model=schemas.LeadResponse)
 async def create_lead(
     lead_data: schemas.LeadCreate, 
     db: Session = Depends(get_db)
@@ -72,7 +84,7 @@ async def create_lead(
     return new_lead
 
 
-@app.get("/leads", response_model=list[schemas.Lead]) 
+@app.get("/leads", response_model=list[schemas.LeadResponse])
 async def get_leads(db: Session = Depends(get_db)):
     return db.query(models.Lead).all()
 
