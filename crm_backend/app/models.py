@@ -19,10 +19,15 @@ class Lead(Base):
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=True)
     full_name = Column(String(210), nullable=True)
+    middle_name = Column(String(100), nullable=True)
+    gender = Column(String(20), nullable=True)
     email = Column(String, unique=True, index=True)
     title = Column(String(100), nullable=True)
     phone1 = Column(String)
     phone2 = Column(String)
+    whatsapp = Column(String(20), nullable=True)
+    phone_ext = Column(String(10), nullable=True)
+    territory = Column(String(100), nullable=True)
     
     # Work Info
     designation = Column(String)
@@ -67,5 +72,61 @@ class Lead(Base):
     assigned_to = Column(Integer, ForeignKey("users.id"))
     updated_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    market_segment = Column(String(100), nullable=True)
+    lead_type = Column(String(50), nullable=True)    
+    request_type = Column(String(100), nullable=True)
+    
+
+# OPPORTUNITY
+
+
+from sqlalchemy import Column, String, Integer, Numeric, DateTime, Text, ForeignKey, Float
+from sqlalchemy.sql import func
+import uuid
+
+class Opportunity(Base):
+    __tablename__ = "opportunities"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    # --- Details Section ---
+    deal_value = Column(Numeric(10, 2)) 
+    closing_date = Column(DateTime)
+    series = Column(String, default="CRM-OPP-.YYYY.-") # e.g., CRM-OPP-2026-
+    opportunity_from = Column(String, nullable=False) # Lead / Customer
+    party = Column(String, nullable=False)           # The actual name/entity
+    status = Column(String, default="Open")          # Open, Closed, etc.
+    opportunity_type = Column(String, default="Sales") # Sales, Support, etc.
+    source = Column(String, nullable=True)
+    opportunity_owner = Column(String, nullable=True)
+    
+    # --- Sales Section ---
+    title = Column(String, nullable=False)           # Note: Add this in your form too
+    lead_id = Column(String, ForeignKey("leads.id"), nullable=True)
+    stage = Column(String, default="Prospecting")    # Sales Stage
+    expected_closing_date = Column(DateTime, nullable=True)
+    probability = Column(Float, default=0.0)         # Probability (%)
+
+    # --- Organization Section ---
+    no_of_employees = Column(String, nullable=True)  # e.g., "1-10", "11-50"
+    annual_revenue = Column(Numeric(15, 2), nullable=True)
+    industry = Column(String, nullable=True)
+    market_segment = Column(String, nullable=True)
+    website = Column(String, nullable=True)
+    city = Column(String, nullable=True)
+    state_province = Column(String, nullable=True)
+    country = Column(String, default="India")
+    territory = Column(String, nullable=True)
+
+    # --- Opportunity Value Section ---
+    currency = Column(String(10), default="INR")
+    exchange_rate = Column(Float, default=1.0)
+    opportunity_amount = Column(Numeric(15, 2), nullable=True) # Total Value
+    base_opportunity_amount = Column(Numeric(15, 2), nullable=True) # Value in base currency (AED/INR)
+
+    # --- Extra Metadata ---
+    loss_reason = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now()) 
     
     

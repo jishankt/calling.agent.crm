@@ -1,4 +1,8 @@
 import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { API_BASE_URL } from "../../config";
+
 
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@0,300;0,400;0,500&display=swap');
@@ -64,6 +68,27 @@ const TAB_ROUTES = {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+  const fetchData = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const res = await axios.get(`${API_BASE_URL}/dashboard`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setStats(res.data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  fetchData();
+}, []);
 
   return (
     <>
@@ -80,7 +105,33 @@ export default function Dashboard() {
 
           <div className="content">
             <div className="stat-grid">
-              {STATS.map(s => (
+              {stats && [
+  {
+    tab: "Leads",
+    value: stats.leads,
+    sub: "Total Leads",
+  },
+  {
+    tab: "Opportunity",
+    value: stats.opportunities,
+    sub: "Total Opportunities",
+  },
+  {
+    tab: "Quotation",
+    value: "0",
+    sub: "Coming soon",
+  },
+  {
+    tab: "Sales Order",
+    value: "0",
+    sub: "Coming soon",
+  },
+  {
+    tab: "Invoice",
+    value: `₹${stats.revenue}`,
+    sub: "Total Revenue",
+  },
+].map(s => (
                 <div
                   key={s.tab}
                   className="stat-card"

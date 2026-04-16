@@ -3,6 +3,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from datetime import datetime, timedelta
 from jose import jwt
 from passlib.context import CryptContext
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.database import engine, get_db
 from app import models
@@ -41,6 +42,25 @@ def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
 # --- ROUTES ---
+
+@app.get("/dashboard")
+async def dashboard(
+    db: Session = Depends(get_db),
+    token: str = Depends(oauth2_scheme)
+):
+    total_leads = db.query(models.Lead).count()
+    total_opportunities = db.query(models.Opportunity).count()
+
+    total_revenue = db.query(models.Opportunity).with_entities(
+        func.coalesce(func.sum(models.Opportunity.opportunity_amount), 0)
+    ).scalar()
+
+    return {
+        "leads": total_leads,
+        "opportunities": total_opportunities,
+        "revenue": float(total_revenue or 0)
+    }
+
 
 @app.post("/login")
 async def login(form_data: OAuth2PasswordRequestForm = Depends()):
@@ -104,3 +124,106 @@ async def update_contacted_time(lead_id: str, db: Session = Depends(get_db)):
     db.refresh(db_lead)
     
     return {"message": "Contact time updated", "last_contacted_at": db_lead.last_contacted_at}
+
+# PUT
+
+@app.put("/leads/{lead_id}", response_model=schemas.LeadResponse)
+async def update_lead(
+    lead_id: str, 
+    lead_update: schemas.LeadCreate, 
+    db: Session = Depends(get_db)
+):
+    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    
+    if not db_lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    update_data = lead_update.dict(exclude_unset=True)
+    
+    for key, value in update_data.items():
+        setattr(db_lead, key, value)
+    if lead_update.first_name:
+        last_name = lead_update.last_name if lead_update.last_name else ""
+        db_lead.full_name = f"{lead_update.first_name} {last_name}".strip()
+
+    db_lead.updated_at = datetime.now()
+
+    db.commit()
+    db.refresh(db_lead)
+    return db_lead
+
+
+# DELETE
+
+@app.delete("/leads/{lead_id}")
+async def delete_lead(lead_id: str, db: Session = Depends(get_db)):
+    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    
+    if not db_lead:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Lead not found"
+        )
+    deleted_lead_name = db_lead.full_name if db_lead.full_name else "Unknown Lead"
+
+    db.delete(db_lead)
+    db.commit()
+    
+    return {"message": f"Lead '{deleted_lead_name}' has been successfully deleted"}
+
+# OPPORTUNITY
+
+from . import models, schemas
+from sqlalchemy.orm import Session
+from fastapi import Depends, FastAPI
+
+# post
+@app.post("/opportunities", response_model=schemas.OpportunityResponse)
+def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Depends(get_db)):
+    db_opportunity = models.Opportunity(**opportunity.dict())
+    db.add(db_opportunity)
+    db.commit()
+    db.refresh(db_opportunity)
+    return db_opportunity
+
+# get
+@app.get("/opportunities", response_model=list[schemas.OpportunityResponse])
+def get_opportunities(db: Session = Depends(get_db)):
+    return db.query(models.Opportunity).all()
+
+
+# Update
+from fastapi import HTTPException, status
+
+@app.put("/opportunities/{opp_id}", response_model=schemas.OpportunityResponse)
+async def update_opportunity(
+    opp_id: str, 
+    opp_update: schemas.OpportunityCreate, 
+    db: Session = Depends(get_db)
+):
+    db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+    
+    if not db_opp:
+        raise HTTPException(status_code=404, detail="Opportunity not found")
+
+    update_data = opp_update.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_opp, key, value)
+
+    db.commit()
+    db.refresh(db_opp)
+    return db_opp
+
+
+# Delete
+
+@app.delete("/opportunities/{opp_id}")
+async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
+    db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+    
+    if not db_opp:
+        raise HTTPException(status_code=404, detail="Opportunity not found")
+    db.delete(db_opp)
+    db.commit()
+    
+    return {"message": f"Opportunity '{opp_title}' has been successfully deleted"}

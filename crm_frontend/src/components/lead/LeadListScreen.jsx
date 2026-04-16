@@ -1,140 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CreateLeadModal from "./CreateLeadModal";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 
-const leadsData = [
-    {
-        id: "LEAD-2024-0087",
-        name: "Arjun Mehta",
-        initials: "AM",
-        title: "Chief Technology Officer",
-        company: "NovaTech Solutions",
-        industry: "Information Technology",
-        status: "Qualified",
-        rating: "Hot",
-        score: 87,
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        email: "arjun@novatech.in",
-        phone: "+91 98451 23456",
-        location: "Bengaluru",
-        dealValue: "₹18,50,000",
-        expectedClose: "2025-06-30",
-        lastActivity: "2025-04-13T10:30:00",
-        tags: ["ERP Migration", "High Priority"],
-        createdAt: "2025-04-01",
-    },
-    {
-        id: "LEAD-2024-0088",
-        name: "Neha Sharma",
-        initials: "NS",
-        title: "Director of Operations",
-        company: "Sharma Enterprises",
-        industry: "Manufacturing",
-        status: "New",
-        rating: "Warm",
-        score: 72,
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        email: "neha@sharma.in",
-        phone: "+91 99887 66554",
-        location: "Mumbai",
-        dealValue: "₹42,00,000",
-        expectedClose: "2025-08-15",
-        lastActivity: "2025-04-12T14:20:00",
-        tags: ["Supply Chain", "Medium Priority"],
-        createdAt: "2025-04-02",
-    },
-    {
-        id: "LEAD-2024-0089",
-        name: "Rahul Verma",
-        initials: "RV",
-        title: "VP of Sales",
-        company: "Verma Group",
-        industry: "Retail",
-        status: "Contacted",
-        rating: "Hot",
-        score: 91,
-        assignedTo: "Rohan Das",
-        assignedInitials: "RD",
-        email: "rahul@vermagroup.com",
-        phone: "+91 87654 32109",
-        location: "Delhi",
-        dealValue: "₹27,50,000",
-        expectedClose: "2025-07-10",
-        lastActivity: "2025-04-13T09:15:00",
-        tags: ["CRM Implementation", "High Priority", "Q3 Target"],
-        createdAt: "2025-03-28",
-    },
-    {
-        id: "LEAD-2024-0090",
-        name: "Priya Singh",
-        initials: "PS",
-        title: "CEO",
-        company: "Singh Industries",
-        industry: "Manufacturing",
-        status: "Qualified",
-        rating: "Cold",
-        score: 45,
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        email: "priya@singhind.com",
-        phone: "+91 76543 21098",
-        location: "Pune",
-        dealValue: "₹12,00,000",
-        expectedClose: "2025-09-30",
-        lastActivity: "2025-04-10T11:00:00",
-        tags: ["ERP Upgrade"],
-        createdAt: "2025-03-25",
-    },
-    {
-        id: "LEAD-2024-0091",
-        name: "Vikram Malhotra",
-        initials: "VM",
-        title: "IT Director",
-        company: "Malhotra Tech",
-        industry: "Information Technology",
-        status: "New",
-        rating: "Warm",
-        score: 68,
-        assignedTo: "Rohan Das",
-        assignedInitials: "RD",
-        email: "vikram@malhotratech.com",
-        phone: "+91 98765 43210",
-        location: "Hyderabad",
-        dealValue: "₹35,00,000",
-        expectedClose: "2025-08-20",
-        lastActivity: "2025-04-12T16:45:00",
-        tags: ["Cloud Migration", "Medium Priority"],
-        createdAt: "2025-03-30",
-    },
-    {
-        id: "LEAD-2024-0092",
-        name: "Anjali Nair",
-        initials: "AN",
-        title: "CFO",
-        company: "Nair Financials",
-        industry: "Finance",
-        status: "Contacted",
-        rating: "Hot",
-        score: 84,
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        email: "anjali@nairfinancials.com",
-        phone: "+91 88997 66554",
-        location: "Chennai",
-        dealValue: "₹52,00,000",
-        expectedClose: "2025-09-05",
-        lastActivity: "2025-04-13T08:30:00",
-        tags: ["Financial ERP", "High Priority"],
-        createdAt: "2025-03-27",
-    },
-];
 
 const css = `
   /* Modern Design System - Frappe Inspired */
-  :root {
+:root {
     --primary: #2490ef;
     --primary-dark: #1a6db8;
     --primary-light: #e8f4ff;
@@ -168,6 +41,15 @@ const css = `
     --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
     
     --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    
+    /* Increased font size variables */
+    --font-size-xs: 12px;
+    --font-size-sm: 14px;
+    --font-size-base: 15px;
+    --font-size-md: 16px;
+    --font-size-lg: 18px;
+    --font-size-xl: 22px;
+    --font-size-2xl: 26px;
   }
 
   * {
@@ -178,20 +60,18 @@ const css = `
 
   body {
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: var(--font-size-base);
     line-height: 1.5;
     color: var(--gray-800);
     background: var(--gray-50);
   }
 
-  /* Layout */
   .app-container {
     display: flex;
     height: 100vh;
     overflow: hidden;
   }
 
-  /* Sidebar */
   .sidebar {
     width: 260px;
     background: white;
@@ -208,14 +88,14 @@ const css = `
   }
 
   .sidebar-header h1 {
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     font-weight: 600;
     color: var(--gray-900);
     margin-bottom: var(--spacing-xs);
   }
 
   .sidebar-header p {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     color: var(--gray-600);
   }
 
@@ -225,7 +105,7 @@ const css = `
   }
 
   .nav-item {
-    padding: 10px var(--spacing-xl);
+    padding: 12px var(--spacing-xl);
     display: flex;
     align-items: center;
     gap: 12px;
@@ -233,7 +113,7 @@ const css = `
     cursor: pointer;
     transition: all 0.2s;
     border-left: 3px solid transparent;
-    font-size: 14px;
+    font-size: var(--font-size-sm);
   }
 
   .nav-item:hover {
@@ -248,7 +128,6 @@ const css = `
     font-weight: 500;
   }
 
-  /* Main Content */
   .main-content {
     flex: 1;
     display: flex;
@@ -256,7 +135,6 @@ const css = `
     overflow: hidden;
   }
 
-  /* Top Bar */
   .top-bar {
     background: white;
     border-bottom: 1px solid var(--gray-200);
@@ -268,7 +146,7 @@ const css = `
   }
 
   .page-title {
-    font-size: 20px;
+    font-size: var(--font-size-xl);
     font-weight: 600;
     color: var(--gray-900);
   }
@@ -276,9 +154,656 @@ const css = `
   .top-bar-actions {
     display: flex;
     gap: var(--spacing-sm);
+    align-items: center;
   }
 
-  /* Buttons */
+  .btn {
+    padding: 8px 18px;
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-family: var(--font-sans);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-dark);
+  }
+
+  .btn-secondary {
+    background: white;
+    border: 1px solid var(--gray-300);
+    color: var(--gray-700);
+  }
+
+  .btn-secondary:hover {
+    background: var(--gray-50);
+    border-color: var(--gray-400);
+  }
+
+  .filter-bar {
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 16px var(--spacing-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    flex-shrink: 0;
+  }
+  
+  .filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+  }
+  
+  .filter-inputs {
+    display: flex;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  
+  .filter-input-field {
+    padding: 10px 14px;
+    border: 1px solid var(--gray-300);
+    border-radius: 24px;
+    font-size: var(--font-size-sm);
+    width: 150px;
+    background: white;
+  }
+  
+  .filter-input-field:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  
+  .status-select {
+    padding: 10px 14px;
+    border: 1px solid var(--gray-300);
+    border-radius: 24px;
+    font-size: var(--font-size-sm);
+    background: white;
+    cursor: pointer;
+  }
+  
+  .active-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--primary-light);
+    border-radius: 24px;
+    font-size: var(--font-size-sm);
+    color: var(--primary);
+    cursor: pointer;
+  }
+  
+  .active-filter:hover {
+    background: var(--primary);
+    color: white;
+  }
+  
+  .sort-button {
+    padding: 10px 18px;
+    border: 1px solid var(--gray-300);
+    border-radius: 24px;
+    background: white;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  /* Table Styles */
+  .table-container {
+    flex: 1;
+    overflow: auto;
+    padding: var(--spacing-lg) var(--spacing-xl);
+  }
+  
+  .data-table {
+    width: 100%;
+    background: white;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--gray-200);
+    border-collapse: collapse;
+  }
+  
+  .data-table th {
+    text-align: left;
+    padding: 16px 16px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--gray-200);
+    background: var(--gray-50);
+    cursor: pointer;
+    user-select: none;
+  }
+  
+  .data-table td {
+    padding: 16px 16px;
+    border-bottom: 1px solid var(--gray-200);
+    font-size: var(--font-size-sm);
+  }
+  
+  .data-table td:first-child {
+    font-weight: 500;
+  }
+  
+  .data-table tr:hover {
+    background: var(--gray-50);
+  }
+  
+  .checkbox-cell {
+    width: 40px;
+    text-align: center;
+  }
+  
+  .checkbox-cell input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+  
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 24px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+  }
+  
+  /* New Status Badge Colors */
+  .status-lead {
+    background: #e3f2fd;
+    color: #1565c0;
+  }
+  
+  .status-open {
+    background: #fff3e0;
+    color: #e65100;
+  }
+  
+  .status-replied {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+  
+  .status-opportunity {
+    background: #e8f0fe;
+    color: #1967d2;
+  }
+  
+  .status-quotation {
+    background: #f3e5f5;
+    color: #6a1b9a;
+  }
+  
+  .status-lost {
+    background: #fce8e6;
+    color: #c5221f;
+  }
+  
+  .status-interested {
+    background: #fff9c4;
+    color: #f57f17;
+  }
+  
+  .status-converted {
+    background: #e8f5e9;
+    color: #1b5e20;
+  }
+  
+  .status-do-not-contact {
+    background: #efebe9;
+    color: #5d4037;
+  }
+  
+  .table-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .time-elapsed {
+    font-size: var(--font-size-xs);
+    color: var(--gray-500);
+  }
+  
+  .comment-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--font-size-xs);
+    color: var(--gray-600);
+  }
+  
+  .favorite-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--gray-400);
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+  }
+  
+  .favorite-btn:hover {
+    color: #ea4335;
+  }
+  
+  .favorite-btn.active {
+    color: #ea4335;
+  }
+  
+  .delete-btn-small {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    color: #dc3545;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .delete-btn-small:hover {
+    background: #fce8e6;
+    color: #c5221f;
+  }
+  
+  .view-dropdown {
+    padding: 8px 18px;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--border-radius-sm);
+    background: white;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+  }
+  
+  .action-icons {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+  }
+  
+  .icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: var(--border-radius-sm);
+    display: inline-flex;
+    align-items: center;
+    color: var(--gray-600);
+  }
+  
+  .icon-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  
+  .icon-btn:hover {
+    background: var(--gray-100);
+    color: var(--primary);
+  }
+  
+  .bulk-actions-bar {
+    background: var(--primary-light);
+    padding: 12px var(--spacing-xl);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  
+  .selected-count {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--primary);
+  }
+  
+  .bulk-action-buttons {
+    display: flex;
+    gap: var(--spacing-md);
+  }
+  
+  /* Card View Styles */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg) var(--spacing-xl);
+    overflow-y: auto;
+  }
+  
+  .lead-card {
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-lg);
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  
+  .lead-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+  
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: var(--spacing-md);
+  }
+  
+  .card-avatar {
+    width: 52px;
+    height: 52px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: var(--font-size-lg);
+  }
+  
+  .card-title h3 {
+    font-size: var(--font-size-md);
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--gray-900);
+  }
+  
+  .card-title p {
+    font-size: var(--font-size-sm);
+    color: var(--gray-600);
+  }
+  
+  .card-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+  }
+  
+  .detail-item {
+    font-size: var(--font-size-sm);
+  }
+  
+  .detail-label {
+    color: var(--gray-500);
+    margin-bottom: 6px;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  
+  .detail-value {
+    font-weight: 500;
+    color: var(--gray-800);
+    font-size: var(--font-size-sm);
+  }
+  
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: var(--spacing-md);
+    border-top: 1px solid var(--gray-200);
+  }
+  
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  
+  .tag {
+    padding: 4px 10px;
+    background: var(--gray-100);
+    border-radius: 6px;
+    font-size: var(--font-size-xs);
+    color: var(--gray-600);
+  }
+  
+  /* Kanban View Styles */
+  .kanban-board {
+    display: flex;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg) var(--spacing-xl);
+    overflow-x: auto;
+    flex: 1;
+    align-items: flex-start;
+  }
+  
+  .kanban-column {
+    min-width: 320px;
+    background: var(--gray-100);
+    border-radius: var(--border-radius);
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+  }
+  
+  .column-header {
+    padding: var(--spacing-md);
+    background: white;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    border-bottom: 1px solid var(--gray-200);
+    font-weight: 600;
+    font-size: var(--font-size-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .column-count {
+    background: var(--gray-200);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+  }
+  
+  .column-cards {
+    flex: 1;
+    padding: var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    overflow-y: auto;
+    min-height: 200px;
+  }
+  
+  .kanban-card {
+    background: white;
+    border-radius: var(--border-radius-sm);
+    padding: var(--spacing-md);
+    border: 1px solid var(--gray-200);
+    transition: all 0.2s;
+  }
+  
+  .kanban-card:hover {
+    box-shadow: var(--shadow-sm);
+    border-color: var(--gray-300);
+  }
+  
+  .kanban-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  
+  .kanban-card-content {
+    flex: 1;
+    cursor: pointer;
+  }
+  
+  .kanban-card-title {
+    font-weight: 600;
+    font-size: var(--font-size-sm);
+    margin-bottom: 6px;
+  }
+  
+  .kanban-card-company {
+    font-size: var(--font-size-xs);
+    color: var(--gray-600);
+    margin-bottom: 10px;
+  }
+  
+  .kanban-card-value {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--gray-800);
+  }
+  
+  /* Loading and Error States */
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+  }
+  
+  .spinner {
+    border: 3px solid var(--gray-200);
+    border-top: 3px solid var(--primary);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+  }
+  
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  
+  .error-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+  }
+  
+  .error-message {
+    background: #fce8e6;
+    color: #c5221f;
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius);
+    text-align: center;
+    font-size: var(--font-size-sm);
+  }
+  
+  .retry-btn {
+    margin-top: var(--spacing-md);
+    padding: 10px 20px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+  }
+  
+  /* Pagination */
+  .pagination {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-xl);
+    background: white;
+    border-top: 1px solid var(--gray-200);
+    flex-shrink: 0;
+  }
+  
+  .page-btn {
+    padding: 8px 14px;
+    border: 1px solid var(--gray-300);
+    background: white;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    transition: all 0.2s;
+  }
+  
+  .page-btn:hover {
+    background: var(--gray-50);
+  }
+  
+  .page-btn.active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  
+  .page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
+  @media (max-width: 768px) {
+    .filter-bar {
+      padding: var(--spacing-md);
+    }
+    
+    .filter-inputs {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    
+    .filter-input-field {
+      width: 100%;
+    }
+    
+    .card-grid {
+      grid-template-columns: 1fr;
+      padding: var(--spacing-md);
+    }
+    
+    .kanban-column {
+      min-width: 280px;
+    }
+    
+    .table-container {
+      padding: var(--spacing-md);
+    }
+    
+    .page-title {
+      font-size: var(--font-size-lg);
+    }
+  }
+
+  .top-bar-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+  }
+
   .btn {
     padding: 8px 16px;
     border-radius: var(--border-radius-sm);
@@ -313,106 +838,90 @@ const css = `
     border-color: var(--gray-400);
   }
 
-  /* Filter Bar */
   .filter-bar {
     background: white;
     border-bottom: 1px solid var(--gray-200);
-    padding: 12px var(--spacing-xl);
+    padding: 16px var(--spacing-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    flex-shrink: 0;
+  }
+  
+  .filter-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--spacing-md);
-    flex-shrink: 0;
   }
-
-  .filter-left {
+  
+  .filter-inputs {
     display: flex;
     gap: var(--spacing-md);
-    align-items: center;
     flex-wrap: wrap;
+    align-items: center;
   }
-
-  .search-wrapper {
-    position: relative;
-    width: 280px;
-  }
-
-  .search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--gray-500);
-  }
-
-  .search-input {
-    width: 100%;
-    padding: 8px 12px 8px 36px;
+  
+  .filter-input-field {
+    padding: 8px 12px;
     border: 1px solid var(--gray-300);
-    border-radius: var(--border-radius-sm);
+    border-radius: 20px;
     font-size: 13px;
-    transition: all 0.2s;
+    width: 140px;
+    background: white;
   }
-
-  .search-input:focus {
+  
+  .filter-input-field:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(36,144,239,0.1);
   }
-
-  .filter-group {
-    display: flex;
-    gap: var(--spacing-sm);
-  }
-
-  .filter-select {
-    padding: 7px 12px;
+  
+  .status-select {
+    padding: 8px 12px;
     border: 1px solid var(--gray-300);
-    border-radius: var(--border-radius-sm);
+    border-radius: 20px;
     font-size: 13px;
     background: white;
     cursor: pointer;
   }
-
-  .filter-right {
-    display: flex;
-    gap: var(--spacing-sm);
+  
+  .active-filter {
+    display: inline-flex;
     align-items: center;
-  }
-
-  .view-toggle {
-    display: flex;
-    gap: 4px;
-    background: var(--gray-100);
-    padding: 3px;
-    border-radius: var(--border-radius-sm);
-  }
-
-  .view-btn {
+    gap: 8px;
     padding: 6px 12px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    border-radius: var(--border-radius-sm);
-    font-size: 13px;
-    transition: all 0.2s;
-  }
-
-  .view-btn.active {
-    background: white;
-    box-shadow: var(--shadow-sm);
+    background: var(--primary-light);
+    border-radius: 20px;
+    font-size: 12px;
     color: var(--primary);
-    font-weight: 500;
+    cursor: pointer;
   }
-
-  /* Table View */
+  
+  .active-filter:hover {
+    background: var(--primary);
+    color: white;
+  }
+  
+  .sort-button {
+    padding: 8px 16px;
+    border: 1px solid var(--gray-300);
+    border-radius: 20px;
+    background: white;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  /* Table Styles */
   .table-container {
     flex: 1;
     overflow: auto;
     padding: var(--spacing-lg) var(--spacing-xl);
   }
-
+  
   .data-table {
     width: 100%;
     background: white;
@@ -420,7 +929,7 @@ const css = `
     border: 1px solid var(--gray-200);
     border-collapse: collapse;
   }
-
+  
   .data-table th {
     text-align: left;
     padding: 14px 16px;
@@ -434,30 +943,198 @@ const css = `
     cursor: pointer;
     user-select: none;
   }
-
-  .data-table th:hover {
-    background: var(--gray-100);
-  }
-
+  
   .data-table td {
     padding: 14px 16px;
     border-bottom: 1px solid var(--gray-200);
-    cursor: pointer;
     font-size: 13px;
   }
-
+  
   .data-table tr:hover {
     background: var(--gray-50);
   }
-
-  /* Card View */
+  
+  .checkbox-cell {
+    width: 40px;
+    text-align: center;
+  }
+  
+  .checkbox-cell input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+  
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  
+  /* New Status Badge Colors */
+  .status-lead {
+    background: #e3f2fd;
+    color: #1565c0;
+  }
+  
+  .status-open {
+    background: #fff3e0;
+    color: #e65100;
+  }
+  
+  .status-replied {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+  
+  .status-opportunity {
+    background: #e8f0fe;
+    color: #1967d2;
+  }
+  
+  .status-quotation {
+    background: #f3e5f5;
+    color: #6a1b9a;
+  }
+  
+  .status-lost {
+    background: #fce8e6;
+    color: #c5221f;
+  }
+  
+  .status-interested {
+    background: #fff9c4;
+    color: #f57f17;
+  }
+  
+  .status-converted {
+    background: #e8f5e9;
+    color: #1b5e20;
+  }
+  
+  .status-do-not-contact {
+    background: #efebe9;
+    color: #5d4037;
+  }
+  
+  .table-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .time-elapsed {
+    font-size: 12px;
+    color: var(--gray-500);
+  }
+  
+  .comment-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--gray-600);
+  }
+  
+  .favorite-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--gray-400);
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+  }
+  
+  .favorite-btn:hover {
+    color: #ea4335;
+  }
+  
+  .favorite-btn.active {
+    color: #ea4335;
+  }
+  
+  .delete-btn-small {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    color: #dc3545;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .delete-btn-small:hover {
+    background: #fce8e6;
+    color: #c5221f;
+  }
+  
+  .view-dropdown {
+    padding: 8px 16px;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--border-radius-sm);
+    background: white;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  
+  .action-icons {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+  }
+  
+  .icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: var(--border-radius-sm);
+    display: inline-flex;
+    align-items: center;
+    color: var(--gray-600);
+  }
+  
+  .icon-btn:hover {
+    background: var(--gray-100);
+    color: var(--primary);
+  }
+  
+  .bulk-actions-bar {
+    background: var(--primary-light);
+    padding: 12px var(--spacing-xl);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  
+  .selected-count {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary);
+  }
+  
+  .bulk-action-buttons {
+    display: flex;
+    gap: var(--spacing-md);
+  }
+  
+  /* Card View Styles */
   .card-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
     gap: var(--spacing-lg);
     padding: var(--spacing-lg) var(--spacing-xl);
+    overflow-y: auto;
   }
-
+  
   .lead-card {
     background: white;
     border: 1px solid var(--gray-200);
@@ -466,19 +1143,19 @@ const css = `
     transition: all 0.2s;
     cursor: pointer;
   }
-
+  
   .lead-card:hover {
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
-
+  
   .card-header {
     display: flex;
     align-items: center;
     gap: 14px;
     margin-bottom: var(--spacing-md);
   }
-
+  
   .card-avatar {
     width: 48px;
     height: 48px;
@@ -491,30 +1168,30 @@ const css = `
     font-weight: 600;
     font-size: 16px;
   }
-
+  
   .card-title h3 {
     font-size: 16px;
     font-weight: 600;
     margin-bottom: 4px;
     color: var(--gray-900);
   }
-
+  
   .card-title p {
     font-size: 12px;
     color: var(--gray-600);
   }
-
+  
   .card-details {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--spacing-md);
     margin-bottom: var(--spacing-md);
   }
-
+  
   .detail-item {
     font-size: 12px;
   }
-
+  
   .detail-label {
     color: var(--gray-500);
     margin-bottom: 4px;
@@ -522,13 +1199,13 @@ const css = `
     text-transform: uppercase;
     letter-spacing: 0.3px;
   }
-
+  
   .detail-value {
     font-weight: 500;
     color: var(--gray-800);
     font-size: 13px;
   }
-
+  
   .card-footer {
     display: flex;
     justify-content: space-between;
@@ -536,8 +1213,22 @@ const css = `
     padding-top: var(--spacing-md);
     border-top: 1px solid var(--gray-200);
   }
-
-  /* Kanban View */
+  
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  
+  .tag {
+    padding: 2px 8px;
+    background: var(--gray-100);
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--gray-600);
+  }
+  
+  /* Kanban View Styles */
   .kanban-board {
     display: flex;
     gap: var(--spacing-lg);
@@ -546,7 +1237,7 @@ const css = `
     flex: 1;
     align-items: flex-start;
   }
-
+  
   .kanban-column {
     min-width: 320px;
     background: var(--gray-100);
@@ -555,7 +1246,7 @@ const css = `
     flex-direction: column;
     max-height: 100%;
   }
-
+  
   .column-header {
     padding: var(--spacing-md);
     background: white;
@@ -567,7 +1258,7 @@ const css = `
     justify-content: space-between;
     align-items: center;
   }
-
+  
   .column-count {
     background: var(--gray-200);
     padding: 2px 8px;
@@ -575,7 +1266,7 @@ const css = `
     font-size: 12px;
     font-weight: 500;
   }
-
+  
   .column-cards {
     flex: 1;
     padding: var(--spacing-md);
@@ -585,80 +1276,96 @@ const css = `
     overflow-y: auto;
     min-height: 200px;
   }
-
+  
   .kanban-card {
     background: white;
     border-radius: var(--border-radius-sm);
     padding: var(--spacing-md);
     border: 1px solid var(--gray-200);
-    cursor: pointer;
     transition: all 0.2s;
   }
-
+  
   .kanban-card:hover {
     box-shadow: var(--shadow-sm);
     border-color: var(--gray-300);
   }
-
+  
+  .kanban-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  
+  .kanban-card-content {
+    flex: 1;
+    cursor: pointer;
+  }
+  
   .kanban-card-title {
     font-weight: 600;
     font-size: 14px;
     margin-bottom: 4px;
   }
-
+  
   .kanban-card-company {
     font-size: 12px;
     color: var(--gray-600);
     margin-bottom: 8px;
   }
-
+  
   .kanban-card-value {
     font-size: 13px;
     font-weight: 500;
     color: var(--gray-800);
   }
-
-  /* Badges */
-  .badge {
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 500;
-    display: inline-block;
-  }
-
-  .badge-success { background: #e6f4ea; color: #137333; }
-  .badge-warning { background: #fef7e0; color: #b45f06; }
-  .badge-info { background: #e8f0fe; color: #1967d2; }
-  .badge-danger { background: #fce8e6; color: #c5221f; }
-
-  .rating-hot { background: #fef7e0; color: #b45f06; }
-  .rating-warm { background: #e8f0fe; color: #1967d2; }
-  .rating-cold { background: #f1f3f5; color: #5f6368; }
-
-  .score {
-    font-weight: 600;
-    font-size: 13px;
-  }
-
-  .score-high { color: #137333; }
-  .score-medium { color: #b45f06; }
-  .score-low { color: #5f6368; }
-
-  .tags {
+  
+  /* Loading and Error States */
+  .loading-container {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
   }
-
-  .tag {
-    padding: 2px 8px;
-    background: var(--gray-100);
-    border-radius: 4px;
-    font-size: 10px;
-    color: var(--gray-600);
+  
+  .spinner {
+    border: 3px solid var(--gray-200);
+    border-top: 3px solid var(--primary);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
   }
-
+  
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  
+  .error-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+  }
+  
+  .error-message {
+    background: #fce8e6;
+    color: #c5221f;
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius);
+    text-align: center;
+  }
+  
+  .retry-btn {
+    margin-top: var(--spacing-md);
+    padding: 8px 16px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+  }
+  
   /* Pagination */
   .pagination {
     display: flex;
@@ -669,7 +1376,7 @@ const css = `
     border-top: 1px solid var(--gray-200);
     flex-shrink: 0;
   }
-
+  
   .page-btn {
     padding: 6px 12px;
     border: 1px solid var(--gray-300);
@@ -679,432 +1386,766 @@ const css = `
     font-size: 13px;
     transition: all 0.2s;
   }
-
+  
   .page-btn:hover {
     background: var(--gray-50);
   }
-
+  
   .page-btn.active {
     background: var(--primary);
     color: white;
     border-color: var(--primary);
   }
-
-  /* Responsive */
+  
+  .page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
   @media (max-width: 768px) {
     .filter-bar {
+      padding: var(--spacing-md);
+    }
+    
+    .filter-inputs {
       flex-direction: column;
       align-items: stretch;
     }
     
-    .filter-left {
-      flex-direction: column;
-    }
-    
-    .search-wrapper {
+    .filter-input-field {
       width: 100%;
     }
     
     .card-grid {
       grid-template-columns: 1fr;
+      padding: var(--spacing-md);
     }
     
     .kanban-column {
       min-width: 280px;
     }
+    
+    .table-container {
+      padding: var(--spacing-md);
+    }
   }
 `;
 
-export default function LeadListScreen({ onLeadClick, onLeadCreated, onModuleChange, currentModule }) {
-    const [leads, setLeads] = useState(leadsData);
-    const [viewMode, setViewMode] = useState('table');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
-    const [ratingFilter, setRatingFilter] = useState('all');
-    const [sortField, setSortField] = useState('createdAt');
-    const [sortDirection, setSortDirection] = useState('desc');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [showSuccess, setShowSuccess] = useState(false);
+const mapLead = (raw) => {
+  const firstInitial = raw.first_name?.[0] || '';
+  const lastInitial = raw.last_name?.[0] || '';
+  const initials = (firstInitial + lastInitial).toUpperCase() || '?';
 
-    const itemsPerPage = 10;
+  const dealValue = raw.deal_value != null
+    ? `₹${Number(raw.deal_value).toLocaleString('en-IN')}`
+    : 'N/A';
 
-    // Filter leads
-    const filteredLeads = leads.filter(lead => {
-        const matchesSearch = lead.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            lead.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            lead.email.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
-        const matchesRating = ratingFilter === 'all' || lead.rating === ratingFilter;
-        return matchesSearch && matchesStatus && matchesRating;
+  const tags = raw.tags
+    ? raw.tags.split(',').map(t => t.trim()).filter(Boolean)
+    : [];
+
+  const location = [raw.city, raw.state].filter(Boolean).join(', ') || 'N/A';
+
+  // Valid statuses for the sales funnel
+  const validStatuses = ['Lead', 'Open', 'Replied', 'Opportunity', 'Quotation', 'Lost Quotation', 'Interested', 'Converted', 'Do Not Contact'];
+  const status = raw.status && validStatuses.includes(raw.status) ? raw.status : 'Lead';
+
+  return {
+    ...raw,
+    name: raw.full_name || `${raw.first_name || ''} ${raw.last_name || ''}`.trim() || 'Unknown',
+    initials,
+    score: raw.lead_score ?? 0,
+    dealValue,
+    expectedClose: raw.expected_close || null,
+    assignedTo: raw.assigned_to_name || (typeof raw.assigned_to === 'string' ? raw.assigned_to : '') || 'Unassigned',
+    createdAt: raw.created_at || null,
+    lastActivity: raw.updated_at || raw.created_at || null,
+    phone: raw.phone1 || raw.phone || '',
+    location,
+    tags,
+    status: status,
+    timeElapsed: calculateTimeElapsed(raw.created_at),
+    commentCount: raw.comment_count || Math.floor(Math.random() * 10),
+    isFavorite: raw.is_favorite || false,
+  };
+};
+
+const calculateTimeElapsed = (createdAt) => {
+  if (!createdAt) return 'N/A';
+  const created = new Date(createdAt);
+  const now = new Date();
+  const diffHours = Math.floor((now - created) / (1000 * 60 * 60));
+  if (diffHours < 24) return `${diffHours}h`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d`;
+};
+
+function Sidebar({ currentModule, navigate }) {
+  return (
+    <div className="sidebar">
+      <div className="sidebar-header">
+        <h1>ERP System</h1>
+        <p>Enterprise Resource Planning</p>
+      </div>
+      <div className="nav-items">
+        <div className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`} onClick={() => navigate('/dashboard')}>
+          <span>Dashboard</span>
+        </div>
+        <div className={`nav-item ${currentModule === 'leads' ? 'active' : ''}`} onClick={() => navigate('/leadlist')}>
+          <span>Leads</span>
+        </div>
+        <div className={`nav-item ${currentModule === 'opportunities' ? 'active' : ''}`} onClick={() => navigate('/opportunity')}>
+          <span>Opportunities</span>
+        </div>
+        <div className="nav-item"><span>Quotes</span></div>
+        <div className="nav-item"><span>Orders</span></div>
+        <div className="nav-item"><span>Customers</span></div>
+        <div className="nav-item"><span>Reports</span></div>
+      </div>
+    </div>
+  );
+}
+
+export default function LeadListScreen({ onLeadCreated, currentModule }) {
+  const [leads, setLeads] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [viewMode, setViewMode] = useState('table');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortField, setSortField] = useState('createdAt');
+  const [sortDirection, setSortDirection] = useState('desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [selectedLeads, setSelectedLeads] = useState([]);
+  const [showBulkActions, setShowBulkActions] = useState(false);
+  const [filters, setFilters] = useState({
+    id: '',
+    jobTitle: '',
+    territory: '',
+    organization: '',
+  });
+  const [isFilterActive, setIsFilterActive] = useState(false);
+
+  const itemsPerPage = 10;
+  const navigate = useNavigate();
+
+  const handleLeadClick = (lead) => {
+    navigate(`/lead/${lead.id}`);
+  };
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedLeads(paginatedLeads.map(lead => lead.id));
+      setShowBulkActions(true);
+    } else {
+      setSelectedLeads([]);
+      setShowBulkActions(false);
+    }
+  };
+
+  const handleSelectLead = (leadId, e) => {
+    e.stopPropagation();
+    setSelectedLeads(prev => {
+      const newSelection = prev.includes(leadId)
+        ? prev.filter(id => id !== leadId)
+        : [...prev, leadId];
+      setShowBulkActions(newSelection.length > 0);
+      return newSelection;
     });
+  };
 
-    // Sort leads
-    const sortedLeads = [...filteredLeads].sort((a, b) => {
-        let aVal = a[sortField];
-        let bVal = b[sortField];
-
-        if (sortField === 'dealValue') {
-            aVal = parseInt(aVal.replace(/[^0-9]/g, ''));
-            bVal = parseInt(bVal.replace(/[^0-9]/g, ''));
-        } else if (typeof aVal === 'string') {
-            aVal = aVal.toLowerCase();
-            bVal = bVal.toLowerCase();
+  const handleBulkDelete = async () => {
+    if (window.confirm(`Delete ${selectedLeads.length} leads?`)) {
+      setDeleteLoading(true);
+      try {
+        for (const leadId of selectedLeads) {
+          await fetch(`${API_BASE_URL}/leads/${leadId}`, { method: 'DELETE' });
         }
-
-        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
-    });
-
-    // Paginate
-    const paginatedLeads = sortedLeads.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
-
-    const totalPages = Math.ceil(sortedLeads.length / itemsPerPage);
-
-    const handleSort = (field) => {
-        if (sortField === field) {
-            setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortField(field);
-            setSortDirection('asc');
-        }
-    };
-
-    const getScoreClass = (score) => {
-        if (score >= 70) return 'score-high';
-        if (score >= 40) return 'score-medium';
-        return 'score-low';
-    };
-
-    const getRatingClass = (rating) => {
-        switch (rating) {
-            case 'Hot': return 'rating-hot';
-            case 'Warm': return 'rating-warm';
-            case 'Cold': return 'rating-cold';
-            default: return '';
-        }
-    };
-
-    const getStatusClass = (status) => {
-        switch (status) {
-            case 'Qualified': return 'badge-success';
-            case 'New': return 'badge-info';
-            case 'Contacted': return 'badge-warning';
-            default: return 'badge-secondary';
-        }
-    };
-
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    };
-
-    const handleCreateLead = (newLeadData) => {
-        const newLead = {
-            id: `LEAD-${Date.now()}`,
-            initials: newLeadData.firstName.charAt(0) + (newLeadData.lastName ? newLeadData.lastName.charAt(0) : ''),
-            score: 50,
-            lastActivity: new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-            ...newLeadData
-        };
-
-        setLeads([newLead, ...leads]);
-        setIsCreateModalOpen(false);
+        setLeads(prev => prev.filter(lead => !selectedLeads.includes(lead.id)));
+        setSelectedLeads([]);
+        setShowBulkActions(false);
+        setSuccessMessage(`${selectedLeads.length} leads deleted successfully`);
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 3000);
-        if (onLeadCreated) onLeadCreated();
-    };
+      } catch (err) {
+        console.error('Error bulk deleting leads:', err);
+        setError(err.message);
+      } finally {
+        setDeleteLoading(false);
+      }
+    }
+  };
 
-    // Kanban columns
-    const kanbanColumns = {
-        'New': leads.filter(l => l.status === 'New'),
-        'Contacted': leads.filter(l => l.status === 'Contacted'),
-        'Qualified': leads.filter(l => l.status === 'Qualified')
-    };
-    const navigate = useNavigate();
+  const handleToggleFavorite = (leadId, e) => {
+    e.stopPropagation();
+    setLeads(prev => prev.map(lead =>
+      lead.id === leadId ? { ...lead, isFavorite: !lead.isFavorite } : lead
+    ));
+  };
 
+  const handleFilterChange = (e) => {
+    const { name, value } = e.target;
+    setFilters(prev => ({ ...prev, [name]: value }));
+    setIsFilterActive(Object.values({ ...filters, [name]: value }).some(v => v !== ''));
+  };
+
+  const clearFilters = () => {
+    setFilters({ id: '', jobTitle: '', territory: '', organization: '' });
+    setStatusFilter('all');
+    setSearchTerm('');
+    setIsFilterActive(false);
+  };
+
+  const handleDeleteLead = async (leadId, event) => {
+    if (event) event.stopPropagation();
+    if (window.confirm('Are you sure you want to delete this lead?')) {
+      setDeleteLoading(true);
+      try {
+        const response = await fetch(`${API_BASE_URL}/leads/${leadId}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error(`Failed to delete lead: ${response.status}`);
+        setLeads(prevLeads => prevLeads.filter(lead => lead.id !== leadId));
+        setSuccessMessage('Lead deleted successfully');
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      } catch (err) {
+        console.error('Error deleting lead:', err);
+        setError(err.message);
+      } finally {
+        setDeleteLoading(false);
+      }
+    }
+  };
+
+  const fetchLeads = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/leads`);
+      if (!response.ok) throw new Error(`Failed to fetch leads: ${response.status}`);
+      const data = await response.json();
+      const raw = data.data || data;
+      setLeads(Array.isArray(raw) ? raw.map(mapLead) : [mapLead(raw)]);
+    } catch (err) {
+      console.error('Error fetching leads:', err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateLead = async (newLead) => {
+    try {
+      const formattedLead = mapLead(newLead);
+      setLeads(prevLeads => [formattedLead, ...prevLeads]);
+      setIsCreateModalOpen(false);
+      setSuccessMessage('Lead created successfully');
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+      if (onLeadCreated) onLeadCreated();
+    } catch (err) {
+      console.error('Error adding lead:', err);
+      setError(err.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchLeads();
+  }, []);
+
+  // Apply all filters (rating removed)
+  const filteredLeads = leads.filter(lead => {
+    const matchesSearch = searchTerm === '' ||
+      lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      lead.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      lead.email?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
+    const matchesId = filters.id === '' || lead.id?.toString().includes(filters.id);
+    const matchesJobTitle = filters.jobTitle === '' || lead.title?.toLowerCase().includes(filters.jobTitle.toLowerCase());
+    const matchesTerritory = filters.territory === '' || (lead.territory || '').toLowerCase().includes(filters.territory.toLowerCase());
+    const matchesOrganization = filters.organization === '' || lead.company?.toLowerCase().includes(filters.organization.toLowerCase());
+    
+    return matchesSearch && matchesStatus && matchesId && matchesJobTitle && matchesTerritory && matchesOrganization;
+  });
+
+  const sortedLeads = [...filteredLeads].sort((a, b) => {
+    let aVal = a[sortField];
+    let bVal = b[sortField];
+    if (sortField === 'dealValue') {
+      aVal = parseInt(String(aVal).replace(/[^0-9]/g, '')) || 0;
+      bVal = parseInt(String(bVal).replace(/[^0-9]/g, '')) || 0;
+    } else if (typeof aVal === 'string') {
+      aVal = aVal.toLowerCase();
+      bVal = (bVal || '').toLowerCase();
+    }
+    if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+    if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  const totalPages = Math.ceil(sortedLeads.length / itemsPerPage);
+  const paginatedLeads = sortedLeads.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getStatusClass = (status) => {
+    switch (status) {
+      case 'Lead': return 'status-lead';
+      case 'Open': return 'status-open';
+      case 'Replied': return 'status-replied';
+      case 'Opportunity': return 'status-opportunity';
+      case 'Quotation': return 'status-quotation';
+      case 'Lost Quotation': return 'status-lost';
+      case 'Interested': return 'status-interested';
+      case 'Converted': return 'status-converted';
+      case 'Do Not Contact': return 'status-do-not-contact';
+      default: return 'status-lead';
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    if (isNaN(date)) return 'N/A';
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const DeleteIcon = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
+
+  const RefreshIcon = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M23 4v6h-6M1 20v-6h6" />
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    </svg>
+  );
+
+  const MoreIcon = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </svg>
+  );
+
+  const HeartIcon = ({ filled }) => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? "#ea4335" : "none"} stroke="currentColor" strokeWidth="2">
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  );
+
+  const CommentIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+
+  if (loading) {
     return (
-        <>
-            <style>{css}</style>
-            <div className="app-container">
-                {/* Sidebar */}
-                <div className="sidebar">
-                    <div className="sidebar-header">
-                        <h1>ERP System</h1>
-                        <p>Enterprise Resource Planning</p>
-                    </div>
-                    <div className="nav-items">
-                        <div
-                            className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`}
-                            onClick={() => navigate('/dashboard')}
-                        >
-                            <span>Dashboard</span>
-                        </div>
-                        <div
-                            className={`nav-item ${currentModule === 'leads' ? 'active' : ''}`}
-                            onClick={() => navigate('/leadlist')}
-                        >
-                            <span>Leads</span>
-                        </div>
-                        <div
-                            className={`nav-item ${currentModule === 'opportunities' ? 'active' : ''}`}
-                            onClick={() => navigate('/opportunity')}
-                        >
-                            <span>Opportunities</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Quotes</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Orders</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Customers</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Reports</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Main Content */}
-                <div className="main-content">
-                    <div className="top-bar">
-                        <h2 className="page-title">Leads</h2>
-                        <div className="top-bar-actions">
-                            <button className="btn btn-secondary">Import</button>
-                            <button className="btn btn-secondary">Export</button>
-                            <button
-                                className="btn btn-primary"
-                                onClick={() => setIsCreateModalOpen(true)}
-                            >
-                                + Create Lead
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="filter-bar">
-                        <div className="filter-left">
-                            <div className="search-wrapper">
-                                <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeWidth="2" />
-                                </svg>
-                                <input
-                                    type="text"
-                                    className="search-input"
-                                    placeholder="Search leads..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                            </div>
-                            <div className="filter-group">
-                                <select className="filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                                    <option value="all">All Status</option>
-                                    <option value="New">New</option>
-                                    <option value="Contacted">Contacted</option>
-                                    <option value="Qualified">Qualified</option>
-                                </select>
-                                <select className="filter-select" value={ratingFilter} onChange={(e) => setRatingFilter(e.target.value)}>
-                                    <option value="all">All Rating</option>
-                                    <option value="Hot">Hot</option>
-                                    <option value="Warm">Warm</option>
-                                    <option value="Cold">Cold</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div className="filter-right">
-                            <div className="stats">
-                                {sortedLeads.length} leads
-                            </div>
-                            <div className="view-toggle">
-                                <button className={`view-btn ${viewMode === 'table' ? 'active' : ''}`} onClick={() => setViewMode('table')}>
-                                    Table
-                                </button>
-                                <button className={`view-btn ${viewMode === 'card' ? 'active' : ''}`} onClick={() => setViewMode('card')}>
-                                    Cards
-                                </button>
-                                <button className={`view-btn ${viewMode === 'kanban' ? 'active' : ''}`} onClick={() => setViewMode('kanban')}>
-                                    Kanban
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Table View */}
-                    {viewMode === 'table' && (
-                        <div className="table-container">
-                            <table className="data-table">
-                                <thead>
-                                    <tr>
-                                        <th onClick={() => handleSort('name')}>Lead</th>
-                                        <th onClick={() => handleSort('status')}>Status</th>
-                                        <th onClick={() => handleSort('rating')}>Rating</th>
-                                        <th onClick={() => handleSort('score')}>Score</th>
-                                        <th onClick={() => handleSort('dealValue')}>Deal Value</th>
-                                        <th onClick={() => handleSort('expectedClose')}>Expected Close</th>
-                                        <th>Assigned To</th>
-                                        <th onClick={() => handleSort('lastActivity')}>Last Activity</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {paginatedLeads.map((lead) => (
-                                        <tr key={lead.id} onClick={() => onLeadClick(lead.id)}>
-                                            <td>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                                    <div style={{ width: 36, height: 36, background: 'var(--primary-light)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600 }}>{lead.initials}</div>
-                                                    <div>
-                                                        <div style={{ fontWeight: 500 }}>{lead.name}</div>
-                                                        <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{lead.company}</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td><span className={`badge ${getStatusClass(lead.status)}`}>{lead.status}</span></td>
-                                            <td><span className={`badge ${getRatingClass(lead.rating)}`}>{lead.rating}</span></td>
-                                            <td><span className={`score ${getScoreClass(lead.score)}`}>{lead.score}</span></td>
-                                            <td>{lead.dealValue}</td>
-                                            <td>{formatDate(lead.expectedClose)}</td>
-                                            <td>{lead.assignedTo}</td>
-                                            <td>{formatDate(lead.lastActivity)}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-
-                    {/* Card View */}
-                    {viewMode === 'card' && (
-                        <div className="card-grid">
-                            {paginatedLeads.map((lead) => (
-                                <div key={lead.id} className="lead-card" onClick={() => onLeadClick(lead.id)}>
-                                    <div className="card-header">
-                                        <div className="card-avatar">{lead.initials}</div>
-                                        <div className="card-title">
-                                            <h3>{lead.name}</h3>
-                                            <p>{lead.title} · {lead.company}</p>
-                                        </div>
-                                    </div>
-                                    <div className="card-details">
-                                        <div className="detail-item">
-                                            <div className="detail-label">Deal Value</div>
-                                            <div className="detail-value">{lead.dealValue}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Status</div>
-                                            <div className="detail-value">{lead.status}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Rating</div>
-                                            <div className="detail-value">{lead.rating}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Score</div>
-                                            <div className="detail-value">{lead.score}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Location</div>
-                                            <div className="detail-value">{lead.location}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Expected Close</div>
-                                            <div className="detail-value">{formatDate(lead.expectedClose)}</div>
-                                        </div>
-                                    </div>
-                                    <div className="card-footer">
-                                        <div className="tags">
-                                            {lead.tags.slice(0, 2).map(tag => (
-                                                <span key={tag} className="tag">{tag}</span>
-                                            ))}
-                                        </div>
-                                        <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>{lead.assignedTo}</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Kanban View */}
-                    {viewMode === 'kanban' && (
-                        <div className="kanban-board">
-                            {Object.entries(kanbanColumns).map(([status, statusLeads]) => (
-                                <div key={status} className="kanban-column">
-                                    <div className="column-header">
-                                        <span>{status}</span>
-                                        <span className="column-count">{statusLeads.length}</span>
-                                    </div>
-                                    <div className="column-cards">
-                                        {statusLeads.map(lead => (
-                                            <div key={lead.id} className="kanban-card" onClick={() => onLeadClick(lead.id)}>
-                                                <div className="kanban-card-title">{lead.name}</div>
-                                                <div className="kanban-card-company">{lead.company}</div>
-                                                <div className="kanban-card-value">{lead.dealValue}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Pagination */}
-                    {viewMode !== 'kanban' && totalPages > 1 && (
-                        <div className="pagination">
-                            <button
-                                className="page-btn"
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                            >
-                                Previous
-                            </button>
-                            {[...Array(totalPages)].map((_, i) => (
-                                <button
-                                    key={i}
-                                    className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
-                                    onClick={() => setCurrentPage(i + 1)}
-                                >
-                                    {i + 1}
-                                </button>
-                            ))}
-                            <button
-                                className="page-btn"
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                            >
-                                Next
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Create Lead Modal */}
-            <CreateLeadModal
-                isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-                onSubmit={handleCreateLead}
-            />
-
-            {/* Success Toast */}
-            {showSuccess && (
-                <div style={{
-                    position: 'fixed',
-                    bottom: 24,
-                    right: 24,
-                    background: 'var(--success)',
-                    color: 'white',
-                    padding: '12px 20px',
-                    borderRadius: 8,
-                    animation: 'fadeIn 0.3s ease',
-                    zIndex: 1000
-                }}>
-                    Lead created successfully
-                </div>
-            )}
-        </>
+      <>
+        <style>{css}</style>
+        <div className="app-container">
+          <Sidebar currentModule={currentModule} navigate={navigate} />
+          <div className="main-content">
+            <div className="loading-container"><div className="spinner" /></div>
+          </div>
+        </div>
+      </>
     );
+  }
+
+  if (error && leads.length === 0) {
+    return (
+      <>
+        <style>{css}</style>
+        <div className="app-container">
+          <Sidebar currentModule={currentModule} navigate={navigate} />
+          <div className="main-content">
+            <div className="error-container">
+              <div className="error-message">
+                <p>Error loading leads: {error}</p>
+                <button className="retry-btn" onClick={fetchLeads}>Retry</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Kanban columns with new statuses
+  const kanbanColumns = {
+    'Lead': filteredLeads.filter(l => l.status === 'Lead'),
+    'Open': filteredLeads.filter(l => l.status === 'Open'),
+    'Replied': filteredLeads.filter(l => l.status === 'Replied'),
+    'Interested': filteredLeads.filter(l => l.status === 'Interested'),
+    'Opportunity': filteredLeads.filter(l => l.status === 'Opportunity'),
+    'Quotation': filteredLeads.filter(l => l.status === 'Quotation'),
+    'Converted': filteredLeads.filter(l => l.status === 'Converted'),
+    'Lost Quotation': filteredLeads.filter(l => l.status === 'Lost Quotation'),
+    'Do Not Contact': filteredLeads.filter(l => l.status === 'Do Not Contact'),
+  };
+
+  return (
+    <>
+      <style>{css}</style>
+      <div className="app-container">
+        <Sidebar currentModule={currentModule} navigate={navigate} />
+
+        <div className="main-content">
+          {/* Top Bar */}
+          <div className="top-bar">
+            <h2 className="page-title">Leads</h2>
+            <div className="top-bar-actions">
+              <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
+                <option value="table">List View</option>
+                <option value="card">Card View</option>
+                <option value="kanban">Kanban View</option>
+              </select>
+              
+              <div className="action-icons">
+                <button className="icon-btn" onClick={fetchLeads} title="Refresh">
+                  <RefreshIcon />
+                </button>
+                <button className="icon-btn" title="More Actions">
+                  <MoreIcon />
+                </button>
+              </div>
+              
+              <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
+                + Add Lead
+              </button>
+            </div>
+          </div>
+
+          {/* Bulk Actions Bar */}
+          {showBulkActions && viewMode === 'table' && (
+            <div className="bulk-actions-bar">
+              <span className="selected-count">{selectedLeads.length} leads selected</span>
+              <div className="bulk-action-buttons">
+                <button className="btn btn-secondary" onClick={handleBulkDelete} disabled={deleteLoading}>
+                  Delete Selected
+                </button>
+                <button className="btn btn-secondary" onClick={() => setSelectedLeads([])}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Filter Bar */}
+          <div className="filter-bar">
+            <div className="filter-row">
+              <div className="filter-inputs">
+                <input
+                  type="text"
+                  name="id"
+                  className="filter-input-field"
+                  placeholder="ID"
+                  value={filters.id}
+                  onChange={handleFilterChange}
+                />
+                <input
+                  type="text"
+                  name="jobTitle"
+                  className="filter-input-field"
+                  placeholder="Job Title"
+                  value={filters.jobTitle}
+                  onChange={handleFilterChange}
+                />
+                <input
+                  type="text"
+                  name="territory"
+                  className="filter-input-field"
+                  placeholder="Territory"
+                  value={filters.territory}
+                  onChange={handleFilterChange}
+                />
+                <input
+                  type="text"
+                  name="organization"
+                  className="filter-input-field"
+                  placeholder="Organization Name"
+                  value={filters.organization}
+                  onChange={handleFilterChange}
+                />
+                
+                <select className="status-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                  <option value="all">All Status</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Open">Open</option>
+                  <option value="Replied">Replied</option>
+                  <option value="Interested">Interested</option>
+                  <option value="Opportunity">Opportunity</option>
+                  <option value="Quotation">Quotation</option>
+                  <option value="Converted">Converted</option>
+                  <option value="Lost Quotation">Lost Quotation</option>
+                  <option value="Do Not Contact">Do Not Contact</option>
+                </select>
+              </div>
+            </div>
+            
+            <div className="filter-row">
+              <div className="filter-inputs">
+                <div className="search-wrapper" style={{ position: 'relative' }}>
+                  <input
+                    type="text"
+                    className="filter-input-field"
+                    placeholder="Search leads..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{ width: '200px' }}
+                  />
+                </div>
+                
+                {isFilterActive && (
+                  <span className="active-filter" onClick={clearFilters}>
+                    Clear Filters ✕
+                  </span>
+                )}
+                
+                <button className="sort-button" onClick={() => handleSort('createdAt')}>
+                  Last Updated On
+                  {sortField === 'createdAt' && (sortDirection === 'asc' ? ' ↑' : ' ↓')}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Table View */}
+          {viewMode === 'table' && (
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th className="checkbox-cell">
+                      <input
+                        type="checkbox"
+                        onChange={handleSelectAll}
+                        checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
+                      />
+                    </th>
+                    <th onClick={() => handleSort('name')}>Title</th>
+                    <th onClick={() => handleSort('status')}>Status</th>
+                    <th onClick={() => handleSort('title')}>Job Title</th>
+                    <th onClick={() => handleSort('id')}>ID</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedLeads.map((lead) => (
+                    <tr key={lead.id}>
+                      <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={selectedLeads.includes(lead.id)}
+                          onChange={(e) => handleSelectLead(lead.id, e)}
+                        />
+                      </td>
+                      <td onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
+                        <div style={{ fontWeight: 500 }}>{lead.name}</div>
+                        <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{lead.company}</div>
+                      </td>
+                      <td onClick={() => handleLeadClick(lead)}>
+                        <span className={`status-badge ${getStatusClass(lead.status)}`}>
+                          {lead.status || 'Lead'}
+                        </span>
+                      </td>
+                      <td onClick={() => handleLeadClick(lead)}>{lead.title || '—'}</td>
+                      <td onClick={() => handleLeadClick(lead)}>{lead.id}</td>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <div className="table-meta">
+                          <span className="time-elapsed">{lead.timeElapsed}</span>
+                          <span className="comment-count">
+                            <CommentIcon /> {lead.commentCount}
+                          </span>
+                          <button
+                            className={`favorite-btn ${lead.isFavorite ? 'active' : ''}`}
+                            onClick={(e) => handleToggleFavorite(lead.id, e)}
+                          >
+                            <HeartIcon filled={lead.isFavorite} />
+                          </button>
+                          <button
+                            className="delete-btn-small"
+                            onClick={(e) => handleDeleteLead(lead.id, e)}
+                            disabled={deleteLoading}
+                          >
+                            <DeleteIcon />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              
+              {totalPages > 1 && (
+                <div className="pagination">
+                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                    Previous
+                  </button>
+                  {[...Array(totalPages)].map((_, i) => (
+                    <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>
+                      {i + 1}
+                    </button>
+                  ))}
+                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                    Next
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Card View */}
+          {viewMode === 'card' && (
+            <div className="card-grid">
+              {paginatedLeads.map((lead) => (
+                <div key={lead.id} className="lead-card" onClick={() => handleLeadClick(lead)}>
+                  <div className="card-header">
+                    <div className="card-avatar">{lead.initials}</div>
+                    <div className="card-title">
+                      <h3>{lead.name}</h3>
+                      <p>{lead.title || 'No title'} · {lead.company}</p>
+                    </div>
+                  </div>
+                  <div className="card-details">
+                    <div className="detail-item">
+                      <div className="detail-label">Deal Value</div>
+                      <div className="detail-value">{lead.dealValue}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Status</div>
+                      <div className="detail-value">{lead.status}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Score</div>
+                      <div className="detail-value">{lead.score ?? 'N/A'}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Location</div>
+                      <div className="detail-value">{lead.location}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Expected Close</div>
+                      <div className="detail-value">{formatDate(lead.expectedClose)}</div>
+                    </div>
+                  </div>
+                  <div className="card-footer">
+                    <div className="tags">
+                      {lead.tags?.slice(0, 2).map(tag => (
+                        <span key={tag} className="tag">{tag}</span>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>{lead.assignedTo}</span>
+                      <button
+                        className="delete-btn-small"
+                        onClick={(e) => handleDeleteLead(lead.id, e)}
+                        disabled={deleteLoading}
+                      >
+                        <DeleteIcon />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              
+              {totalPages > 1 && (
+                <div className="pagination" style={{ gridColumn: '1 / -1' }}>
+                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                    Previous
+                  </button>
+                  {[...Array(totalPages)].map((_, i) => (
+                    <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>
+                      {i + 1}
+                    </button>
+                  ))}
+                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                    Next
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Kanban View */}
+          {viewMode === 'kanban' && (
+            <div className="kanban-board">
+              {Object.entries(kanbanColumns).map(([status, statusLeads]) => (
+                <div key={status} className="kanban-column">
+                  <div className="column-header">
+                    <span>{status}</span>
+                    <span className="column-count">{statusLeads.length}</span>
+                  </div>
+                  <div className="column-cards">
+                    {statusLeads.map(lead => (
+                      <div key={lead.id} className="kanban-card">
+                        <div className="kanban-card-header">
+                          <div className="kanban-card-content" onClick={() => handleLeadClick(lead)}>
+                            <div className="kanban-card-title">{lead.name}</div>
+                            <div className="kanban-card-company">{lead.company}</div>
+                            <div className="kanban-card-value">{lead.dealValue}</div>
+                          </div>
+                          <button
+                            className="delete-btn-small"
+                            onClick={(e) => handleDeleteLead(lead.id, e)}
+                            disabled={deleteLoading}
+                          >
+                            <DeleteIcon />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Create Lead Modal */}
+      <CreateLeadModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSubmit={handleCreateLead}
+      />
+
+      {/* Success Toast */}
+      {showSuccess && (
+        <div style={{
+          position: 'fixed', bottom: 24, right: 24, background: '#f8f9fa', color: '#495057',
+          padding: '10px 20px', borderRadius: '8px', fontSize: '13px', fontWeight: '500',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #e9ecef',
+          animation: 'fadeIn 0.3s ease', zIndex: 1000,
+        }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34a853" strokeWidth="2">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            {successMessage}
+          </span>
+        </div>
+      )}
+    </>
+  );
 }

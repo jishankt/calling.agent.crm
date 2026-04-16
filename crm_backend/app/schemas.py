@@ -50,6 +50,14 @@ class LeadBase(BaseModel):
     is_subscribed: bool = True
     do_not_call: bool = False
     email_opt_out: bool = False
+    middle_name: Optional[str] = None
+    gender : Optional[str] = None
+    whatsapp : Optional[str] = None
+    phone_ext : Optional[str] = None
+    territory : Optional[str] = None
+    market_segment : Optional[str] = None
+    lead_type: Optional[str] = None
+    request_type : Optional[str] = None
 
 
 class LeadCreate(LeadBase):
@@ -58,6 +66,63 @@ class LeadCreate(LeadBase):
 
 class LeadResponse(LeadBase):
     # 35-37: Database generated fields
+    id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+        
+        
+        
+# OPPORTUNITY
+
+from pydantic import BaseModel
+from typing import Optional
+from datetime import datetime
+from decimal import Decimal
+
+class OpportunityBase(BaseModel):
+    # --- Details Section ---
+    series: Optional[str] = "CRM-OPP-.YYYY.-"
+    opportunity_from: str  # Lead / Customer
+    party: str            # The actual name
+    status: Optional[str] = "Open"
+    opportunity_type: Optional[str] = "Sales"
+    source: Optional[str] = None
+    opportunity_owner: Optional[str] = None
+    
+    # --- Sales Section ---
+    title: str
+    lead_id: Optional[str] = None
+    stage: Optional[str] = "Prospecting"
+    expected_closing_date: Optional[datetime] = None
+    probability: Optional[float] = 0.0
+
+    # --- Organization Section ---
+    no_of_employees: Optional[str] = None
+    annual_revenue: Optional[Decimal] = 0.0
+    industry: Optional[str] = None
+    market_segment: Optional[str] = None
+    website: Optional[str] = None
+    city: Optional[str] = None
+    state_province: Optional[str] = None
+    country: Optional[str] = "India"
+    territory: Optional[str] = None
+
+    # --- Opportunity Value Section ---
+    currency: Optional[str] = "INR"
+    exchange_rate: Optional[float] = 1.0
+    opportunity_amount: Optional[Decimal] = 0.0
+    base_opportunity_amount: Optional[Decimal] = 0.0
+
+    # --- Metadata ---
+    loss_reason: Optional[str] = None
+
+class OpportunityCreate(OpportunityBase):
+    pass
+
+class OpportunityResponse(OpportunityBase):
     id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
