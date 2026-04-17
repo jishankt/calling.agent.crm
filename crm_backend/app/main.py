@@ -1,3 +1,4 @@
+from pdb import main
 from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -82,23 +83,42 @@ async def dashboard(
 
 @app.post("/login")
 async def login(form_data: OAuth2PasswordRequestForm = Depends()):
-    # In a real app, you'd fetch this user from a database
-    admin_user = {"username": "admin", "password_hash": get_password_hash("admin123")}
-    
-    if form_data.username != admin_user["username"] or not verify_password(form_data.password, admin_user["password_hash"]):
-        raise HTTPException(status_code=400, detail="Incorrect username or password")
+    from .models import User
+    from .database import database
+    from datetime import datetime, timezone, timedelta
+    import jwt
 
-    # Create JWT Token
-    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode = {"sub": admin_user["username"], "exp": expire}
+    if form_data.username == "admin" and form_data.password == "admin123":
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        to_encode = {
+            "sub": "admin", 
+            "role": "super_admin", 
+            "user_id": 0,  
+            "exp": expire
+        }
+        encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        return {"access_token": encoded_jwt, "token_type": "bearer"}
+
+    query = User.__table__.select().where(User.__table__.c.email == form_data.username)
+    user = await database.fetch_one(query)
+
+    if not user or not verify_password(form_data.password, user["hashed_password"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode = {
+        "sub": user["email"], 
+        "role": user["role"],
+        "user_id": user["id"],
+        "exp": expire
+    }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     
     return {"access_token": encoded_jwt, "token_type": "bearer"}
-
-@app.get("/admin-dashboard")
-async def admin_only_route(token: str = Depends(oauth2_scheme)):
-    # This route is protected. It only works if a valid token is provided.
-    return {"message": "Welcome to the Superuser Dashboard!"}
 
 
 # --- LEADS ---
@@ -266,7 +286,7 @@ async def create_user(
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    hashed = safe_hash(user_data.temp_password)
+    hashed = get_password_hash(user_data.password)
 
     base_fields = set(UserCreate.model_fields.keys())
     all_data = user_data.model_dump()
@@ -395,4 +415,123 @@ async def get_all_users(
 
     return {"success": True, "users": users_list, "total": total}
 
+
+
+
+@app.put("/api/users/{user_id}")
+async def update_user_details(
+    user_id: int, 
+    data: UserUpdate, 
+    current_user: Annotated[dict, Depends(get_current_user)]
+):
+    if current_user["role"] not in ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    existing_user = await database.fetch_one(User.__table__.select().where(User.__table__.c.id == user_id))
+    if not existing_user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    update_data = {}
+    if data.firstName is not None: update_data["first_name"] = data.firstName
+    if data.lastName is not None: update_data["last_name"] = data.lastName
+    if data.email is not None:
+        dup_query = User.__table__.select().where(
+            (User.__table__.c.email == data.email) & (User.__table__.c.id != user_id)
+        )
+        dup = await database.fetch_one(dup_query)
+        if dup:
+            raise HTTPException(status_code=400, detail="Email already registered")
+        update_data["email"] = data.email
+    
+    if data.mobile is not None: update_data["mobile"] = data.mobile
+    if data.location is not None: update_data["location"] = data.location
+    if data.designation is not None: update_data["designation"] = data.designation
+    if data.role is not None: update_data["role"] = data.role
+    if data.employee_type is not None: update_data["employee_type"] = data.employee_type
+    if data.gender is not None: update_data["gender"] = data.gender
+    
+    # Date handling
+    if data.birth_date is not None:
+        try:
+            from datetime import datetime
+            update_data["birth_date"] = datetime.strptime(data.birth_date, "%Y-%m-%d").date()
+        except:
+            pass
+
+    # Extra fields collection
+    base_fields = set(UserUpdate.model_fields.keys())
+    all_data = data.model_dump()
+    custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
+    if custom_fields_data:
+        update_data["custom_fields"] = custom_fields_data
+
+    if not update_data:
+        return {"success": True, "detail": "No changes"}
+
+    # Final Update Execution
+    await database.execute(User.__table__.update().where(User.__table__.c.id == user_id).values(**update_data))
+    
+    # Log activity
+    try:
+        from utils.audit import log_activity
+        await log_activity(
+            module="Users",
+            record_id=user_id,
+            action="UPDATE",
+            user_id=current_user["user_id"],
+            details=update_data
+        )
+    except:
+        pass
+
+    return {"success": True, "detail": "User updated successfully"}
+
+
+@app.delete("/api/users/{user_id}")
+async def delete_user(user_id: int, current_user: dict = Depends(get_current_user)):
+    # 1. Permission Check - '.models' എന്ന് മാറ്റുക
+    from .models import role_permissions, User
+    from .database import database
+
+    
+    perm_query = role_permissions.select().where(
+        (role_permissions.c.user_id == current_user["user_id"]) & 
+        (role_permissions.c.module_name == "Users")
+    )
+    perm = await database.fetch_one(perm_query)
+
+    if not (perm and perm.can_delete) and current_user["role"] not in ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Not authorized to delete users")
+
+    user_to_delete = await database.fetch_one(User.__table__.select().where(User.__table__.c.id == user_id))
+    if not user_to_delete:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    if user_to_delete["role"] == "super_admin":
+        raise HTTPException(status_code=400, detail="Cannot delete super admin")
+    
+    if user_to_delete["email"] == current_user["email"]:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+
+    try:
+        from .models import Profile
+        await database.execute(Profile.__table__.delete().where(Profile.__table__.c.user_id == user_id))
+    except:
+        pass 
+
+    await database.execute(User.__table__.delete().where(User.__table__.c.id == user_id))
+    
+    try:
+        from utils.audit import log_activity
+        await log_activity(
+            module="Users",
+            record_id=user_id,
+            action="DELETE",
+            user_id=current_user["user_id"],
+            details={"email": user_to_delete["email"]}
+        )
+    except:
+        pass
+
+    return {"success": True, "detail": "User deleted"}
 

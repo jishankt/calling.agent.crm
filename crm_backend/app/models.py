@@ -15,23 +15,37 @@ class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
-    hashed_password = Column(String, nullable=False)   
+    hashed_password = Column(String, nullable=False) 
     first_name = Column(String, nullable=False)
     middle_name = Column(String, nullable=True)
     last_name = Column(String, nullable=False)   
     temp_password = Column(String, nullable=True)
     language = Column(String, default="English")
-    timezone = Column(String, default="Asia/Kolkata")    
+    timezone = Column(String, default="Asia/Kolkata")   
     gender = Column(String, nullable=True)
     phone = Column(String, nullable=True)
     mobile = Column(String, nullable=False)
     birth_date = Column(Date, nullable=True)
-    location = Column(String, nullable=True)   
+    location = Column(String, nullable=True) 
     role = Column(String, default="user")
     designation = Column(String, default="Employee")
-    employee_type = Column(String, nullable=False)   
-    custom_fields = Column(JSON, nullable=True)
+    employee_type = Column(String, nullable=False) 
+    custom_fields = Column(JSON, nullable=True) 
     is_recording = Column(Boolean, default=False)
+
+
+from sqlalchemy import Table, ForeignKey
+
+role_permissions = Table(
+    "role_permissions",
+    Base.metadata,
+    Column("id", Integer, primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id")),
+    Column("module_name", String),
+    Column("can_view", Boolean, default=False),
+    Column("can_edit", Boolean, default=False),
+    Column("can_delete", Boolean, default=False),
+)
 
 class Lead(Base):
     __tablename__ = "leads"

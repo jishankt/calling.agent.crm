@@ -8,7 +8,6 @@ from datetime import date
 
 # USER MNAGEMENT
 
-
 class UserCreate(BaseModel):
     model_config = ConfigDict(extra='allow')
     email: EmailStr
