@@ -1,6 +1,55 @@
 from pydantic import BaseModel, EmailStr
 from typing import Optional
 from datetime import date, datetime
+from pydantic import BaseModel, ConfigDict 
+from typing import Optional
+from datetime import date
+
+
+# USER MNAGEMENT
+
+
+class UserCreate(BaseModel):
+    model_config = ConfigDict(extra='allow')
+    email: EmailStr
+    password: str
+    firstName: str
+    lastName: str
+    middleName: Optional[str] = None
+    language: Optional[str] = "English"
+    timezone: Optional[str] = "Asia/Kolkata"
+    gender: Optional[str] = None
+    phone: Optional[str] = None
+    mobile: str
+    birthDate: Optional[date] = None
+    location: Optional[str] = None
+    temp_password: Optional[str] = None
+    role: str = "user"
+    designation: Optional[str] = "Employee"
+    employee_type: str
+
+class UserUpdate(BaseModel):
+    model_config = ConfigDict(extra='allow')
+    firstName: Optional[str] = None
+    lastName: Optional[str] = None
+    middleName: Optional[str] = None
+    email: Optional[EmailStr] = None
+    mobile: Optional[str] = None
+    location: Optional[str] = None
+    designation: Optional[str] = None
+    role: Optional[str] = None
+    employee_type: Optional[str] = None
+    gender: Optional[str] = None
+    birth_date: Optional[str] = None 
+
+class UserResponse(BaseModel):
+    id: int
+    email: str
+    first_name: str
+    last_name: str
+    role: str
+
+    model_config = ConfigDict(from_attributes=True)
 
 class LeadBase(BaseModel):
     # 1-8: Basic Info

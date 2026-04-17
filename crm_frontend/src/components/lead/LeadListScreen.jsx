@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import CreateLeadModal from "./CreateLeadModal";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import Sidebar from "../Sidebar";
 
 
 
@@ -1479,32 +1480,6 @@ const calculateTimeElapsed = (createdAt) => {
   const diffDays = Math.floor(diffHours / 24);
   return `${diffDays}d`;
 };
-
-function Sidebar({ currentModule, navigate }) {
-  return (
-    <div className="sidebar">
-      <div className="sidebar-header">
-        <h1>ERP System</h1>
-        <p>Enterprise Resource Planning</p>
-      </div>
-      <div className="nav-items">
-        <div className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`} onClick={() => navigate('/dashboard')}>
-          <span>Dashboard</span>
-        </div>
-        <div className={`nav-item ${currentModule === 'leads' ? 'active' : ''}`} onClick={() => navigate('/leadlist')}>
-          <span>Leads</span>
-        </div>
-        <div className={`nav-item ${currentModule === 'opportunities' ? 'active' : ''}`} onClick={() => navigate('/opportunity')}>
-          <span>Opportunities</span>
-        </div>
-        <div className="nav-item"><span>Quotes</span></div>
-        <div className="nav-item"><span>Orders</span></div>
-        <div className="nav-item"><span>Customers</span></div>
-        <div className="nav-item"><span>Reports</span></div>
-      </div>
-    </div>
-  );
-}
 
 export default function LeadListScreen({ onLeadCreated, currentModule }) {
   const [leads, setLeads] = useState([]);

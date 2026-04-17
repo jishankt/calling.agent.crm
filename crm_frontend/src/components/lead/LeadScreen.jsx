@@ -638,11 +638,11 @@ export default function LeadScreen() {
 
       const mappedLead = {
         id: rawLead.id,
-       name: rawLead.full_name || [rawLead.first_name, rawLead.middle_name, rawLead.last_name]
-  .filter(part => part && part.trim() && part !== 'string')
-  .join(' ') || 'Unknown',
+        name: rawLead.full_name || [rawLead.first_name, rawLead.middle_name, rawLead.last_name]
+          .filter(part => part && part.trim() && part !== 'string')
+          .join(' ') || 'Unknown',
         initials: (rawLead.first_name?.[0] || '') + (rawLead.last_name?.[0] || ''),
-        
+
         // Basic Information
         title: rawLead.title || '',
         leadOwner: rawLead.lead_owner || '',
@@ -652,10 +652,10 @@ export default function LeadScreen() {
         firstName: rawLead.first_name || '',
         source: rawLead.source || '',
         leadType: rawLead.lead_type || '',
-       middleName: rawLead.middle_name === 'string' ? '' : (rawLead.middle_name || ''),
+        middleName: rawLead.middle_name === 'string' ? '' : (rawLead.middle_name || ''),
         requestType: rawLead.request_type || '',
         lastName: rawLead.last_name || '',
-        
+
         // Contact Info - Store both formats
         email: rawLead.email || '',
         phone1: rawLead.phone1 || '',
@@ -665,7 +665,7 @@ export default function LeadScreen() {
         website: rawLead.website?.replace('https://', '').replace('http://', '') || '',
         whatsapp: rawLead.whatsapp || '',
         phoneExt: rawLead.phone_ext || '',
-        
+
         // Work Info
         designation: rawLead.designation || '',
         department: rawLead.department || '',
@@ -673,13 +673,13 @@ export default function LeadScreen() {
         industry: rawLead.industry || '',
         fax: rawLead.fax || '',
         address: rawLead.address || '',
-        
+
         // Geography
         city: rawLead.city || '',
         state: rawLead.state || '',
         country: rawLead.country || 'India',
         pincode: rawLead.pincode || '',
-        
+
         // Deal Details
         dealValue: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(rawLead.deal_value || 0),
         dealValueRaw: rawLead.deal_value || 0,
@@ -687,11 +687,11 @@ export default function LeadScreen() {
         rating: rawLead.rating || 'Warm',
         expectedClose: rawLead.expected_close ? new Date(rawLead.expected_close).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A',
         expectedCloseRaw: rawLead.expected_close || '',
-        
+
         // Company Stats
         employeeCount: rawLead.employee_count || '',
         annualRevenue: rawLead.annual_revenue || '',
-        
+
         // CRM Metrics
         leadScore: rawLead.lead_score || 0,
         score: rawLead.lead_score || 0,
@@ -699,12 +699,12 @@ export default function LeadScreen() {
         notes: rawLead.notes || 'No notes available',
         assignedTo: rawLead.assigned_to_name || "Unassigned",
         assignedInitials: rawLead.assigned_to_name?.[0] || "U",
-        
+
         // Preferences
         isSubscribed: rawLead.is_subscribed !== false,
         doNotCall: rawLead.do_not_call || false,
         emailOptOut: rawLead.email_opt_out || false,
-        
+
         // Additional fields
         territory: rawLead.territory || '',
         marketSegment: rawLead.market_segment || '',
@@ -713,12 +713,12 @@ export default function LeadScreen() {
         disabled: rawLead.disabled || false,
         unsubscribed: rawLead.unsubscribed || false,
         blogSubscriber: rawLead.blog_subscriber || false,
-        
+
         // Qualification (if you have these fields)
         qualificationStatus: rawLead.qualification_status || '',
         qualifiedBy: rawLead.qualified_by || '',
         qualifiedOn: rawLead.qualified_on || '',
-        
+
         // Metadata
         createdOn: rawLead.created_at ? new Date(rawLead.created_at).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A',
         lastActivity: rawLead.updated_at ? new Date(rawLead.updated_at).toLocaleDateString() : 'Just now',
@@ -751,7 +751,7 @@ export default function LeadScreen() {
       middleName: lead.middleName || '',
       requestType: lead.requestType || '',
       lastName: lead.lastName || '',
-      
+
       // Contact Info - Map correctly to modal fields
       email: lead.email || '',
       phone1: lead.phone1 || lead.phone || '',      // Map to phone1
@@ -759,7 +759,7 @@ export default function LeadScreen() {
       website: lead.website || '',
       whatsapp: lead.whatsapp || '',
       phoneExt: lead.phoneExt || '',
-      
+
       // Work Info
       designation: lead.designation || '',
       department: lead.department || '',
@@ -767,34 +767,34 @@ export default function LeadScreen() {
       industry: lead.industry || '',
       fax: lead.fax || '',
       address: lead.address || '',
-      
+
       // Geography
       city: lead.city || '',
       state: lead.state || '',
       country: lead.country || 'India',
       pincode: lead.pincode || '',
-      
+
       // Deal Details
       dealValue: lead.dealValueRaw?.toString() || '',
       currency: lead.currency || 'INR',
       rating: lead.rating || 'Warm',
       expectedClose: lead.expectedCloseRaw || '',
-      
+
       // Company Stats
       employeeCount: lead.employeeCount?.toString() || '',
       annualRevenue: lead.annualRevenue || '',
-      
+
       // CRM Metrics
       leadScore: lead.leadScore?.toString() || lead.score?.toString() || '',
       tags: lead.tags?.join(', ') || '',
       notes: lead.notes || 'No notes available',
       assignedTo: lead.assignedTo || '',
-      
+
       // Preferences
       isSubscribed: lead.isSubscribed !== false,
       doNotCall: lead.doNotCall || false,
       emailOptOut: lead.emailOptOut || false,
-      
+
       // Additional fields
       territory: lead.territory || '',
       marketSegment: lead.marketSegment || '',
@@ -803,7 +803,7 @@ export default function LeadScreen() {
       disabled: lead.disabled || false,
       unsubscribed: lead.unsubscribed || false,
       blogSubscriber: lead.blogSubscriber || false,
-      
+
       // Qualification
       qualificationStatus: lead.qualificationStatus || '',
       qualifiedBy: lead.qualifiedBy || '',
@@ -908,11 +908,11 @@ export default function LeadScreen() {
             <div className="avatar-large">{lead.initials}</div>
             <div className="header-info">
               <div className="name-section">
-               <h1 className="lead-name">
-  {[lead.firstName, lead.middleName, lead.lastName]
-    .filter(part => part && part.trim() && part !== 'string')
-    .join(' ')}
-</h1>
+                <h1 className="lead-name">
+                  {[lead.firstName, lead.middleName, lead.lastName]
+                    .filter(part => part && part.trim() && part !== 'string')
+                    .join(' ')}
+                </h1>
                 <span className="badge badge-success">{lead.status}</span>
               </div>
               <div className="title">{lead.title} · {lead.company}</div>
@@ -966,13 +966,13 @@ export default function LeadScreen() {
                       <div className="info-value">{lead.salutation}</div>
                     </div>
                     <div className="info-row">
-  <div className="info-label">Full Name</div>
-  <div className="info-value">
-    {[lead.firstName, lead.middleName, lead.lastName]
-      .filter(part => part && part.trim() && part !== 'string')
-      .join(' ') || 'N/A'}
-  </div>
-</div>
+                      <div className="info-label">Full Name</div>
+                      <div className="info-value">
+                        {[lead.firstName, lead.middleName, lead.lastName]
+                          .filter(part => part && part.trim() && part !== 'string')
+                          .join(' ') || 'N/A'}
+                      </div>
+                    </div>
                     <div className="info-row">
                       <div className="info-label">Gender</div>
                       <div className="info-value">{lead.gender || 'Not specified'}</div>

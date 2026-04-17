@@ -3,12 +3,35 @@ from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Boolean, F
 from sqlalchemy.sql import func
 from app.database import Base
 
+import uuid
+from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Boolean, Float, Date, Text, Numeric
+from sqlalchemy.sql import func
+from app.database import Base
+
+from sqlalchemy import Column, Integer, String, Boolean, Date, JSON, Text
+from .database import Base #
+
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
-    username = Column(String, unique=True, index=True)
-    hashed_password = Column(String)
-    is_superuser = Column(Boolean, default=False)
+    email = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)   
+    first_name = Column(String, nullable=False)
+    middle_name = Column(String, nullable=True)
+    last_name = Column(String, nullable=False)   
+    temp_password = Column(String, nullable=True)
+    language = Column(String, default="English")
+    timezone = Column(String, default="Asia/Kolkata")    
+    gender = Column(String, nullable=True)
+    phone = Column(String, nullable=True)
+    mobile = Column(String, nullable=False)
+    birth_date = Column(Date, nullable=True)
+    location = Column(String, nullable=True)   
+    role = Column(String, default="user")
+    designation = Column(String, default="Employee")
+    employee_type = Column(String, nullable=False)   
+    custom_fields = Column(JSON, nullable=True)
+    is_recording = Column(Boolean, default=False)
 
 class Lead(Base):
     __tablename__ = "leads"
