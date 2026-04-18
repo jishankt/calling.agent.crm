@@ -179,3 +179,12 @@ class OpportunityResponse(OpportunityBase):
 
     class Config:
         from_attributes = True
+        
+# forgot password
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+class ResetPassword(BaseModel):
+    token: str
+    new_password: str

@@ -8,7 +8,7 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from app.database import engine, get_db
 from app import models
-from .schemas import LeadCreate, LeadResponse, UserCreate, OpportunityCreate, OpportunityResponse, UserUpdate
+from .schemas import ForgotPasswordRequest, LeadCreate, LeadResponse, ResetPassword, UserCreate, OpportunityCreate, OpportunityResponse, UserUpdate
 from typing import Annotated
 from fastapi.middleware.cors import CORSMiddleware
 from .auth import get_current_user 
@@ -629,13 +629,103 @@ async def change_password(
     current_password = request.get("current_password")
     if not verify_password(current_password, user.hashed_password):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
-    
     # Update password
     new_password = request.get("new_password")
     user.hashed_password = get_password_hash(new_password)
-    db.commit()
-    
-    # If logout_all_devices is true, you would also clear all user sessions/tokens
-    # This requires a session store or token blacklist
-    
+    db.commit()   
     return {"success": True, "message": "Password updated successfully"}
+
+
+
+# forgot password
+
+from fastapi_mail import ConnectionConfig, FastMail, MessageSchema, MessageType
+
+conf = ConnectionConfig(
+    MAIL_USERNAME="testkyle15@gmail.com", 
+    MAIL_PASSWORD="iarqmigjmgnekeef",   
+    MAIL_FROM="testkyle15@gmail.com",
+    MAIL_PORT=587,
+    MAIL_SERVER="smtp.gmail.com",
+    MAIL_STARTTLS=True,
+    MAIL_SSL_TLS=False,
+    USE_CREDENTIALS=True,
+    VALIDATE_CERTS=True
+)
+
+@app.post("/api/forgot-password")
+async def forgot_password(request: ForgotPasswordRequest):
+    from .models import User
+    from .database import database
+    
+    query = User.__table__.select().where(User.__table__.c.email == request.email)
+    user = await database.fetch_one(query)
+    
+    if not user:
+        return {"detail": "If this email is registered, a reset link will be sent."}
+    
+    reset_token = jwt.encode(
+        {"sub": user["email"], "exp": datetime.utcnow() + timedelta(minutes=15)}, 
+        SECRET_KEY, 
+        algorithm=ALGORITHM
+    )
+    
+    reset_link = f"http://localhost:5173/reset-password?token={reset_token}"
+
+    html = f"""
+    <html>
+        <body>
+            <p>Hello,</p>
+            <p>We received a request to reset your password for <b>KyleCRM</b>.</p>
+            <p>Please click the button below to set a new password:</p>
+            <div style="margin: 20px 0;">
+                <a href="{reset_link}" 
+                   style="background-color: #4CAF50; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+                   Reset Password
+                </a>
+            </div>
+            <p><b>Note:</b> This link will expire in 15 minutes.</p>
+            <p>If you did not request this, please ignore this email.</p>
+            <br>
+            <p>Best regards,<br>The KyleCRM Team</p>
+        </body>
+    </html>
+    """
+
+    message = MessageSchema(
+        subject="KyleCRM Password Reset",
+        recipients=[request.email],
+        body=html,
+        subtype=MessageType.html
+    )
+
+    fm = FastMail(conf)
+    try:
+        await fm.send_message(message)
+        return {"detail": "Password reset link has been sent to your email."}
+    except Exception as e:
+        print(e)
+        raise HTTPException(status_code=500, detail="Error in sending email")
+
+
+
+@app.post("/api/reset-password")
+async def reset_password(data: ResetPassword):
+    from .models import User
+    from .database import database
+    
+    try:
+        payload = jwt.decode(data.token, SECRET_KEY, algorithms=[ALGORITHM])
+        email: str = payload.get("sub")
+    except:
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+
+    hashed_pwd = get_password_hash(data.new_password)
+    
+    query = User.__table__.update().where(User.__table__.c.email == email).values(
+        hashed_password=hashed_pwd
+    )
+    await database.execute(query)
+    
+    return {"success": True, "detail": "Password has been reset successfully."}
+

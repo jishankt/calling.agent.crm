@@ -7,6 +7,8 @@ import OpportunityPage from '../Pages/OpportunityPage'
 import UserListScreen from '../components/user/UserListScreen'
 import OpportunityScreen from '../components/opportunity/OpportunityScreen'
 import UserDetailPage from '../components/user/UserDetailpage'
+import ForgotPassword from '../components/login/ForgotPassword'
+import ResetPassword from '../components/login/ResetPassword'
 
 
 function UserRouter() {
@@ -21,6 +23,8 @@ function UserRouter() {
         <Route path="/opportunity/:id" element={<OpportunityScreen/>} />
          <Route path="/users" element={<UserListScreen currentModule="users" />} />
         <Route path="/users/:userId" element={<UserDetailPage />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
     </Routes>
     </>
   )
