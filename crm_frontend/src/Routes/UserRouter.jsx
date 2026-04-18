@@ -5,6 +5,8 @@ import LeadListPage from '../Pages/LeadListPage'
 import LeadScreen from '../components/lead/LeadScreen'
 import OpportunityPage from '../Pages/OpportunityPage'
 import UserListScreen from '../components/user/UserListScreen'
+import OpportunityScreen from '../components/opportunity/OpportunityScreen'
+import UserDetailPage from '../components/user/UserDetailpage'
 
 
 function UserRouter() {
@@ -16,7 +18,9 @@ function UserRouter() {
         <Route path='/leadlist' element={<LeadListPage/>}/>
         <Route path='/lead/:id' element={<LeadScreen/>}/>
         <Route path='/opportunity' element={<OpportunityPage/>}/>
-        <Route path="/users" element={<UserListScreen currentModule="users" />} />
+        <Route path="/opportunity/:id" element={<OpportunityScreen/>} />
+         <Route path="/users" element={<UserListScreen currentModule="users" />} />
+        <Route path="/users/:userId" element={<UserDetailPage />} />
     </Routes>
     </>
   )

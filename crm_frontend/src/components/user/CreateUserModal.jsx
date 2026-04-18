@@ -162,6 +162,17 @@ const modalCss = `
     font-size: 14px;
   }
 
+  .form-input.error, .form-select.error {
+    border-color: #dc3545;
+    background-color: #fff8f8;
+  }
+
+  .field-error {
+    font-size: 12px;
+    color: #dc3545;
+    margin-top: 4px;
+  }
+
   .password-field {
     position: relative;
     display: flex;
@@ -349,6 +360,7 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showTempPassword, setShowTempPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -356,6 +368,10 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    // Clear field error when user starts typing
+    if (fieldErrors[name]) {
+      setFieldErrors(prev => ({ ...prev, [name]: '' }));
+    }
   };
 
   const generateTempPassword = () => {
@@ -365,12 +381,77 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
       password += chars.charAt(Math.floor(Math.random() * chars.length));
     }
     setFormData(prev => ({ ...prev, temp_password: password }));
+    if (fieldErrors.temp_password) {
+      setFieldErrors(prev => ({ ...prev, temp_password: '' }));
+    }
+  };
+
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'firstName':
+        if (!value?.trim()) return 'First name is required';
+        break;
+      case 'lastName':
+        if (!value?.trim()) return 'Last name is required';
+        break;
+      case 'email':
+        if (!value?.trim()) return 'Email is required';
+        if (!/\S+@\S+\.\S+/.test(value)) return 'Please enter a valid email address';
+        break;
+      case 'mobile':
+        if (!value?.trim()) return 'Mobile number is required';
+        if (value.trim().length < 10) return 'Please enter a valid mobile number';
+        break;
+      case 'employee_type':
+        if (!value) return 'Employee type is required';
+        break;
+      case 'password':
+        if (!isEditing && !value?.trim() && !formData.temp_password?.trim()) {
+          return 'Password or temporary password is required';
+        }
+        break;
+      default:
+        return '';
+    }
+    return '';
+  };
+
+  const validateForm = () => {
+    const errors = {};
+    
+    errors.firstName = validateField('firstName', formData.firstName);
+    errors.lastName = validateField('lastName', formData.lastName);
+    errors.email = validateField('email', formData.email);
+    errors.mobile = validateField('mobile', formData.mobile);
+    errors.employee_type = validateField('employee_type', formData.employee_type);
+    
+    if (!isEditing && !formData.password?.trim() && !formData.temp_password?.trim()) {
+      errors.password = 'Password or temporary password is required';
+    }
+    
+    setFieldErrors(errors);
+    
+    // Check if any errors exist
+    return !Object.values(errors).some(error => error);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+
+    // Validate all fields
+    if (!validateForm()) {
+      setLoading(false);
+      return;
+    }
+
+    const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+    if (!token) {
+      setError('Not logged in. Please login again.');
+      setLoading(false);
+      return;
+    }
 
     try {
       const userData = {
@@ -400,15 +481,21 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
 
       let response;
       if (isEditing && initialData?.id) {
-        response = await fetch(`${API_BASE_URL}/users/${initialData.id}`, {
+        response = await fetch(`${API_BASE_URL}/api/users/${initialData.id}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify(userData),
         });
       } else {
-        response = await fetch(`${API_BASE_URL}/users/`, {
+        response = await fetch(`${API_BASE_URL}/api/create-user`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
           body: JSON.stringify(userData),
         });
       }
@@ -441,6 +528,7 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
           password: '',
           temp_password: '',
         });
+        setFieldErrors({});
       }
     } catch (err) {
       setError(err.message);
@@ -480,12 +568,13 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                       <input
                         type="text"
                         name="firstName"
-                        className="form-input"
+                        className={`form-input ${fieldErrors.firstName ? 'error' : ''}`}
                         value={formData.firstName}
                         onChange={handleChange}
                         required
                         placeholder="Enter first name"
                       />
+                      {fieldErrors.firstName && <div className="field-error">{fieldErrors.firstName}</div>}
                     </div>
                     <div className="form-group">
                       <label className="form-label">Middle Name</label>
@@ -503,12 +592,13 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                       <input
                         type="text"
                         name="lastName"
-                        className="form-input"
+                        className={`form-input ${fieldErrors.lastName ? 'error' : ''}`}
                         value={formData.lastName}
                         onChange={handleChange}
                         required
                         placeholder="Enter last name"
                       />
+                      {fieldErrors.lastName && <div className="field-error">{fieldErrors.lastName}</div>}
                     </div>
                     <div className="form-group">
                       <label className="form-label">Gender</label>
@@ -552,12 +642,13 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                       <input
                         type="email"
                         name="email"
-                        className="form-input"
+                        className={`form-input ${fieldErrors.email ? 'error' : ''}`}
                         value={formData.email}
                         onChange={handleChange}
                         required
                         placeholder="user@example.com"
                       />
+                      {fieldErrors.email && <div className="field-error">{fieldErrors.email}</div>}
                     </div>
                     <div className="form-group">
                       <label className="form-label">Phone</label>
@@ -575,12 +666,13 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                       <input
                         type="tel"
                         name="mobile"
-                        className="form-input"
+                        className={`form-input ${fieldErrors.mobile ? 'error' : ''}`}
                         value={formData.mobile}
                         onChange={handleChange}
                         required
                         placeholder="+91 XXXXX XXXXX"
                       />
+                      {fieldErrors.mobile && <div className="field-error">{fieldErrors.mobile}</div>}
                     </div>
                   </div>
                 </div>
@@ -613,13 +705,20 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                     </div>
                     <div className="form-group full-width">
                       <label className="form-label required">Employee Type</label>
-                      <select name="employee_type" className="form-select" value={formData.employee_type} onChange={handleChange} required>
+                      <select 
+                        name="employee_type" 
+                        className={`form-select ${fieldErrors.employee_type ? 'error' : ''}`} 
+                        value={formData.employee_type} 
+                        onChange={handleChange} 
+                        required
+                      >
                         <option value="">Select type</option>
                         <option value="Full-time">Full-time</option>
                         <option value="Part-time">Part-time</option>
                         <option value="Contract">Contract</option>
                         <option value="Intern">Intern</option>
                       </select>
+                      {fieldErrors.employee_type && <div className="field-error">{fieldErrors.employee_type}</div>}
                     </div>
                   </div>
                 </div>
@@ -662,7 +761,7 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                         <input
                           type={showPassword ? "text" : "password"}
                           name="password"
-                          className="form-input"
+                          className={`form-input ${fieldErrors.password ? 'error' : ''}`}
                           value={formData.password}
                           onChange={handleChange}
                           placeholder="Enter password"
@@ -675,6 +774,7 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                           {showPassword ? 'Hide' : 'Show'}
                         </button>
                       </div>
+                      {fieldErrors.password && <div className="field-error">{fieldErrors.password}</div>}
                     </div>
                     <div className="form-group">
                       <label className="form-label">Temporary Password</label>

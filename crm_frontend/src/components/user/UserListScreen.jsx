@@ -20,6 +20,7 @@ const css = `
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
     background: #f5f7fa;
     color: #1e293b;
+    font-size: 14px;
   }
 
   .app-container {
@@ -28,7 +29,6 @@ const css = `
     overflow: hidden;
   }
 
-  /* Sidebar */
   .sidebar {
     width: 260px;
     background: white;
@@ -45,14 +45,14 @@ const css = `
   }
 
   .sidebar-header h1 {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 600;
     color: #0f172a;
     margin-bottom: 4px;
   }
 
   .sidebar-header p {
-    font-size: 12px;
+    font-size: 13px;
     color: #64748b;
   }
 
@@ -62,7 +62,7 @@ const css = `
   }
 
   .nav-item {
-    padding: 10px 24px;
+    padding: 12px 24px;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -70,7 +70,7 @@ const css = `
     cursor: pointer;
     transition: all 0.2s;
     border-left: 3px solid transparent;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .nav-item:hover {
@@ -85,7 +85,6 @@ const css = `
     font-weight: 500;
   }
 
-  /* Main Content */
   .main-content {
     flex: 1;
     display: flex;
@@ -93,11 +92,10 @@ const css = `
     overflow: hidden;
   }
 
-  /* Top Bar */
   .top-bar {
     background: white;
     border-bottom: 1px solid #e2e8f0;
-    padding: 16px 32px;
+    padding: 20px 32px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -105,7 +103,7 @@ const css = `
   }
 
   .page-title {
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 600;
     color: #0f172a;
   }
@@ -116,11 +114,10 @@ const css = `
     align-items: center;
   }
 
-  /* Buttons */
   .btn {
-    padding: 8px 20px;
+    padding: 10px 24px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
@@ -148,22 +145,12 @@ const css = `
     border-color: #94a3b8;
   }
 
-  .btn-danger {
-    background: #dc3545;
-    color: white;
-  }
-
-  .btn-danger:hover {
-    background: #c5221f;
-  }
-
-  /* View Dropdown */
   .view-dropdown {
-    padding: 8px 16px;
+    padding: 10px 16px;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     background: white;
-    font-size: 13px;
+    font-size: 14px;
     cursor: pointer;
   }
 
@@ -188,11 +175,10 @@ const css = `
     background: #f1f5f9;
   }
 
-  /* Filter Bar */
   .filter-bar {
     background: white;
     border-bottom: 1px solid #e2e8f0;
-    padding: 12px 32px;
+    padding: 16px 32px;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -201,13 +187,13 @@ const css = `
   }
 
   .filter-input-field {
-    padding: 8px 14px;
+    padding: 10px 14px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 14px;
     background: white;
     color: #1e293b;
-    width: 130px;
+    width: 140px;
   }
 
   .filter-input-field:focus {
@@ -223,21 +209,21 @@ const css = `
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 14px;
+    padding: 8px 16px;
     background: #e8f4ff;
     border-radius: 20px;
-    font-size: 13px;
+    font-size: 14px;
     color: #2490ef;
     cursor: pointer;
     border: 1px solid #b3d9ff;
   }
 
   .sort-button {
-    padding: 8px 16px;
+    padding: 10px 16px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
     background: white;
-    font-size: 13px;
+    font-size: 14px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -250,7 +236,6 @@ const css = `
     background: #f8fafc;
   }
 
-  /* Table View */
   .table-container {
     flex: 1;
     overflow: auto;
@@ -264,18 +249,18 @@ const css = `
 
   .data-table th {
     text-align: left;
-    padding: 12px 16px;
-    font-size: 13px;
-    font-weight: 500;
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 600;
     color: #1e293b;
     border-bottom: 1px solid #e2e8f0;
     background: #f8fafc;
   }
 
   .data-table td {
-    padding: 12px 16px;
+    padding: 14px 16px;
     border-bottom: 1px solid #f1f5f9;
-    font-size: 13px;
+    font-size: 14px;
     color: #1e293b;
   }
 
@@ -289,18 +274,17 @@ const css = `
   }
 
   .checkbox-cell input {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     cursor: pointer;
   }
 
-  /* Status Badge */
   .status-badge {
     display: inline-flex;
     align-items: center;
-    padding: 3px 12px;
+    padding: 4px 12px;
     border-radius: 20px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
   }
 
@@ -308,18 +292,17 @@ const css = `
   .status-inactive { background: #fce8e6; color: #c5221f; }
   .status-suspended { background: #fff3e0; color: #e65100; }
 
-  /* Row meta */
   .row-meta {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     justify-content: flex-end;
   }
 
   .time-elapsed {
-    font-size: 12px;
+    font-size: 13px;
     color: #94a3b8;
-    min-width: 28px;
+    min-width: 32px;
     text-align: right;
   }
 
@@ -327,7 +310,7 @@ const css = `
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: 13px;
     color: #94a3b8;
   }
 
@@ -335,7 +318,7 @@ const css = `
     background: none;
     border: none;
     cursor: pointer;
-    padding: 2px 4px;
+    padding: 4px 6px;
     display: inline-flex;
     align-items: center;
     color: #94a3b8;
@@ -348,7 +331,7 @@ const css = `
     background: none;
     border: none;
     cursor: pointer;
-    padding: 4px 6px;
+    padding: 6px 8px;
     border-radius: 6px;
     display: inline-flex;
     align-items: center;
@@ -361,16 +344,14 @@ const css = `
     color: #c5221f;
   }
 
-  /* Row count */
   .row-count {
-    font-size: 13px;
+    font-size: 14px;
     color: #64748b;
   }
 
-  /* Bulk Actions Bar */
   .bulk-actions-bar {
     background: #e8f4ff;
-    padding: 10px 32px;
+    padding: 12px 32px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -379,7 +360,7 @@ const css = `
   }
 
   .selected-count {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: #2490ef;
   }
@@ -389,10 +370,9 @@ const css = `
     gap: 12px;
   }
 
-  /* Card View */
   .user-card-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
     gap: 20px;
     padding: 24px 32px;
     overflow-y: auto;
@@ -420,8 +400,8 @@ const css = `
   }
 
   .user-avatar {
-    width: 52px;
-    height: 52px;
+    width: 56px;
+    height: 56px;
     background: #e8f4ff;
     color: #2490ef;
     border-radius: 50%;
@@ -429,18 +409,18 @@ const css = `
     align-items: center;
     justify-content: center;
     font-weight: 600;
-    font-size: 20px;
+    font-size: 22px;
   }
 
   .user-card-title h3 {
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 600;
     margin-bottom: 4px;
     color: #0f172a;
   }
 
   .user-card-title p {
-    font-size: 12px;
+    font-size: 13px;
     color: #64748b;
   }
 
@@ -452,20 +432,20 @@ const css = `
   }
 
   .detail-item {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .detail-label {
     color: #64748b;
     margin-bottom: 4px;
-    font-size: 11px;
+    font-size: 12px;
     text-transform: uppercase;
   }
 
   .detail-value {
     font-weight: 500;
     color: #1e293b;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .user-card-footer {
@@ -474,11 +454,10 @@ const css = `
     align-items: center;
     padding-top: 12px;
     border-top: 1px solid #e2e8f0;
-    font-size: 11px;
+    font-size: 12px;
     color: #64748b;
   }
 
-  /* Kanban View */
   .kanban-board {
     display: flex;
     gap: 20px;
@@ -489,7 +468,7 @@ const css = `
   }
 
   .kanban-column {
-    min-width: 320px;
+    min-width: 340px;
     background: #f1f5f9;
     border-radius: 12px;
     display: flex;
@@ -502,7 +481,7 @@ const css = `
     border-radius: 12px 12px 0 0;
     border-bottom: 1px solid #e2e8f0;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 15px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -512,7 +491,7 @@ const css = `
     background: #e2e8f0;
     padding: 2px 8px;
     border-radius: 12px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .column-cards {
@@ -526,7 +505,7 @@ const css = `
   .kanban-card {
     background: white;
     border-radius: 8px;
-    padding: 12px;
+    padding: 14px;
     border: 1px solid #e2e8f0;
     cursor: pointer;
     transition: all 0.2s;
@@ -545,8 +524,8 @@ const css = `
   }
 
   .kanban-avatar {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     background: #e8f4ff;
     color: #2490ef;
     border-radius: 50%;
@@ -554,7 +533,7 @@ const css = `
     align-items: center;
     justify-content: center;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .kanban-delete-btn {
@@ -576,49 +555,47 @@ const css = `
 
   .kanban-title {
     font-weight: 600;
-    font-size: 14px;
+    font-size: 15px;
     margin-bottom: 4px;
   }
 
   .kanban-username {
-    font-size: 11px;
+    font-size: 12px;
     color: #64748b;
     margin-top: 4px;
   }
 
   .kanban-type {
-    font-size: 12px;
+    font-size: 13px;
     color: #475569;
     margin-top: 8px;
     padding-top: 8px;
     border-top: 1px solid #e2e8f0;
   }
 
-  /* Pagination */
   .pagination {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    padding: 16px 32px;
+    padding: 20px 32px;
     background: white;
     border-top: 1px solid #e2e8f0;
     flex-shrink: 0;
   }
 
   .page-btn {
-    padding: 6px 12px;
+    padding: 8px 14px;
     border: 1px solid #e2e8f0;
     background: white;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .page-btn:hover { background: #f8fafc; }
   .page-btn.active { background: #2490ef; color: white; border-color: #2490ef; }
   .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  /* Loading */
   .loading-container {
     display: flex;
     justify-content: center;
@@ -640,18 +617,17 @@ const css = `
     100% { transform: rotate(360deg); }
   }
 
-  /* Toast */
   .success-toast {
     position: fixed;
     bottom: 24px;
     right: 24px;
     background: #34a853;
     color: white;
-    padding: 12px 20px;
+    padding: 14px 24px;
     border-radius: 8px;
     animation: slideIn 0.3s ease;
     z-index: 1000;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   @keyframes slideIn {
@@ -659,17 +635,16 @@ const css = `
     to { transform: translateX(0); opacity: 1; }
   }
 
-  /* Empty state */
   .empty-state {
     text-align: center;
     padding: 60px 32px;
     color: #64748b;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .empty-state p {
     margin-top: 8px;
-    font-size: 13px;
+    font-size: 14px;
     color: #94a3b8;
   }
 
@@ -740,14 +715,13 @@ export default function UserListScreen({ currentModule }) {
     const [selectedUsers, setSelectedUsers] = useState([]);
     const [showBulkActions, setShowBulkActions] = useState(false);
     const [deleteLoading, setDeleteLoading] = useState(false);
-    const [filters, setFilters] = useState({ id: '', full_name: '', username: '', user_type: '' });
+    const [filters, setFilters] = useState({ id: '', full_name: '', user_type: '' });
     const [isFilterActive, setIsFilterActive] = useState(false);
     const [favorites, setFavorites] = useState({});
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
     const itemsPerPage = 20;
     const navigate = useNavigate();
-
 
     const handleCreateUser = async (newUser) => {
         try {
@@ -759,16 +733,24 @@ export default function UserListScreen({ currentModule }) {
             setError(err.message);
         }
     };
-    // ── Fetch ──────────────────────────────────────────────────────────────────
+
     const fetchUsers = async () => {
         setLoading(true);
         setError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/users`);
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const response = await fetch(`${API_BASE_URL}/api/users/`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
             if (!response.ok) throw new Error(`Failed to fetch users: ${response.status}`);
             const data = await response.json();
-            const raw = data.data || data;
-            setUsers(Array.isArray(raw) ? raw.map(mapUser) : [mapUser(raw)]);
+
+            const raw = data.users || data.data || data;
+            const mappedUsers = Array.isArray(raw) ? raw.map(mapUser) : [];
+            setUsers(mappedUsers);
+            console.log('Mapped users with dates:', mappedUsers.map(u => ({ name: u.full_name, modified: u.modified, modified_raw: u.modified_raw })));
         } catch (err) {
             console.error('Error fetching users:', err);
             setError(err.message);
@@ -777,33 +759,88 @@ export default function UserListScreen({ currentModule }) {
         }
     };
 
-    const mapUser = (raw) => ({
-        id: raw.name || raw.id || '',
-        full_name: raw.full_name || raw.name || '',
-        username: raw.username || raw.name || '',
-        email: raw.email || raw.name || '',
-        user_type: raw.user_type || 'System User',
-        status: raw.enabled === 0 || raw.enabled === false ? 'Inactive' : 'Active',
-        modified: raw.modified || raw.creation || null,
-        creation: raw.creation || null,
-        timeElapsed: calculateTimeElapsed(raw.modified || raw.creation),
-        commentCount: 0,
-    });
+    const mapUser = (raw) => {
+        let modifiedDate = null;
+        let timestamp = null;
 
-    const calculateTimeElapsed = (dateStr) => {
-        if (!dateStr) return 'N/A';
-        const created = new Date(dateStr);
-        const now = new Date();
-        const diffMins = Math.floor((now - created) / (1000 * 60));
-        if (diffMins < 60) return `${diffMins}m`;
-        const diffHours = Math.floor(diffMins / 60);
-        if (diffHours < 24) return `${diffHours}h`;
-        return `${Math.floor(diffHours / 24)}d`;
+        const possibleDateFields = [
+            'updated_at', 'updatedAt', 'modified', 'modified_at',
+            'last_modified', 'updated', 'last_updated', 'changed',
+            'created_at', 'createdAt', 'creation', 'created'
+        ];
+
+        for (const field of possibleDateFields) {
+            if (raw[field]) {
+                modifiedDate = raw[field];
+                break;
+            }
+        }
+
+        if (modifiedDate) {
+            try {
+                const date = new Date(modifiedDate);
+                if (!isNaN(date.getTime())) {
+                    timestamp = date.getTime();
+                }
+            } catch (e) {
+                console.warn('Date parsing error for:', modifiedDate);
+            }
+        }
+
+        if (!timestamp) {
+            timestamp = Date.now();
+        }
+
+        let userType = 'User';
+        if (raw.role === 'admin' || raw.role === 'Administrator' || raw.role === 'super_admin') {
+            userType = 'Admin';
+        } else if (raw.role === 'manager') {
+            userType = 'Manager';
+        } else if (raw.employee_type) {
+            userType = raw.employee_type;
+        } else if (raw.user_type) {
+            userType = raw.user_type;
+        } else if (raw.role && raw.role !== 'user') {
+            userType = raw.role;
+        }
+
+        return {
+            id: raw.id || '',
+            full_name: raw.full_name || `${raw.first_name || raw.firstName || ''} ${raw.last_name || raw.lastName || ''}`.trim(),
+            username: raw.email || raw.username || '',
+            email: raw.email || '',
+            user_type: userType,
+            role: raw.role || 'user',
+            employee_type: raw.employee_type || '',
+            status: raw.is_active === false || raw.status === 'Inactive' ? 'Inactive' : 'Active',
+            modified: modifiedDate || new Date().toISOString(),
+            modified_raw: timestamp,
+            creation: raw.created_at || raw.createdAt || raw.creation,
+            timeElapsed: calculateTimeElapsed(timestamp),
+            commentCount: 0,
+        };
+    };
+
+    const calculateTimeElapsed = (timestamp) => {
+        if (!timestamp) return 'N/A';
+        try {
+            const now = Date.now();
+            const diffMins = Math.floor((now - timestamp) / (1000 * 60));
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins}m`;
+            const diffHours = Math.floor(diffMins / 60);
+            if (diffHours < 24) return `${diffHours}h`;
+            const diffDays = Math.floor(diffHours / 24);
+            if (diffDays < 7) return `${diffDays}d`;
+            if (diffDays < 30) return `${Math.floor(diffDays / 7)}w`;
+            return `${Math.floor(diffDays / 30)}mo`;
+        } catch (e) {
+            return 'N/A';
+        }
     };
 
     useEffect(() => { fetchUsers(); }, []);
 
-    // ── Selection ──────────────────────────────────────────────────────────────
     const handleSelectAll = (e) => {
         if (e.target.checked) {
             setSelectedUsers(paginatedUsers.map(u => u.id));
@@ -823,13 +860,18 @@ export default function UserListScreen({ currentModule }) {
         });
     };
 
-    // ── Delete ─────────────────────────────────────────────────────────────────
     const handleDeleteUser = async (userId, event) => {
         if (event) event.stopPropagation();
         if (!window.confirm('Are you sure you want to delete this user?')) return;
         setDeleteLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/users/${userId}`, { method: 'DELETE' });
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const response = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
             if (!response.ok) throw new Error(`Failed to delete user: ${response.status}`);
             setUsers(prev => prev.filter(u => u.id !== userId));
             toast('User deleted successfully');
@@ -845,8 +887,14 @@ export default function UserListScreen({ currentModule }) {
         if (!window.confirm(`Delete ${selectedUsers.length} users?`)) return;
         setDeleteLoading(true);
         try {
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
             for (const uid of selectedUsers) {
-                await fetch(`${API_BASE_URL}/users/${uid}`, { method: 'DELETE' });
+                await fetch(`${API_BASE_URL}/api/users/${uid}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
             }
             setUsers(prev => prev.filter(u => !selectedUsers.includes(u.id)));
             setSelectedUsers([]);
@@ -865,7 +913,6 @@ export default function UserListScreen({ currentModule }) {
         setTimeout(() => setShowSuccess(false), 3000);
     };
 
-    // ── Filters ────────────────────────────────────────────────────────────────
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
         const next = { ...filters, [name]: value };
@@ -875,13 +922,12 @@ export default function UserListScreen({ currentModule }) {
     };
 
     const clearFilters = () => {
-        setFilters({ id: '', full_name: '', username: '', user_type: '' });
+        setFilters({ id: '', full_name: '', user_type: '' });
         setSearchTerm('');
         setIsFilterActive(false);
         setCurrentPage(1);
     };
 
-    // ── Sort ───────────────────────────────────────────────────────────────────
     const handleSort = (field) => {
         if (sortField === field) {
             setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
@@ -905,31 +951,41 @@ export default function UserListScreen({ currentModule }) {
         }
     };
 
-    // ── Derived data ───────────────────────────────────────────────────────────
     const filteredUsers = users.filter(u => {
         const matchesSearch = searchTerm === '' ||
             u.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             u.username?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             u.email?.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesId = filters.id === '' || u.id?.toLowerCase().includes(filters.id.toLowerCase());
+        const matchesId = filters.id === '' ||
+            u.id?.toString().toLowerCase().includes(filters.id.toLowerCase()) ||
+            u.email?.toLowerCase().includes(filters.id.toLowerCase());
         const matchesName = filters.full_name === '' || u.full_name?.toLowerCase().includes(filters.full_name.toLowerCase());
-        const matchesUsername = filters.username === '' || u.username?.toLowerCase().includes(filters.username.toLowerCase());
-        const matchesType = filters.user_type === '' || u.user_type === filters.user_type;
-        return matchesSearch && matchesId && matchesName && matchesUsername && matchesType;
+        const matchesType = filters.user_type === '' || u.user_type?.toLowerCase().includes(filters.user_type.toLowerCase());
+        return matchesSearch && matchesId && matchesName && matchesType;
     });
 
     const sortedUsers = [...filteredUsers].sort((a, b) => {
-        let aVal = a[sortField] || '';
-        let bVal = b[sortField] || '';
-        if (sortField === 'modified' || sortField === 'creation') {
-            aVal = new Date(aVal || 0);
-            bVal = new Date(bVal || 0);
-        } else if (typeof aVal === 'string') {
-            aVal = aVal.toLowerCase();
-            bVal = bVal.toLowerCase();
+        if (sortField === 'modified') {
+            const aTime = a.modified_raw || 0;
+            const bTime = b.modified_raw || 0;
+            return sortDirection === 'asc' ? aTime - bTime : bTime - aTime;
+        } else if (sortField === 'full_name') {
+            const aVal = (a.full_name || '').toLowerCase();
+            const bVal = (b.full_name || '').toLowerCase();
+            return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+        } else if (sortField === 'user_type') {
+            const aVal = (a.user_type || '').toLowerCase();
+            const bVal = (b.user_type || '').toLowerCase();
+            return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+        } else if (sortField === 'id') {
+            const aVal = parseInt(a.id) || 0;
+            const bVal = parseInt(b.id) || 0;
+            return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+        } else if (sortField === 'status') {
+            const aVal = (a.status || '').toLowerCase();
+            const bVal = (b.status || '').toLowerCase();
+            return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
         }
-        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
         return 0;
     });
 
@@ -941,14 +997,12 @@ export default function UserListScreen({ currentModule }) {
 
     const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
-    // ── Kanban columns ─────────────────────────────────────────────────────────
     const kanbanColumns = {
         'Active': paginatedUsers.filter(u => u.status === 'Active'),
         'Inactive': paginatedUsers.filter(u => u.status === 'Inactive'),
         'Suspended': paginatedUsers.filter(u => u.status === 'Suspended'),
     };
 
-    // ── Render ─────────────────────────────────────────────────────────────────
     if (loading) {
         return (
             <>
@@ -970,7 +1024,6 @@ export default function UserListScreen({ currentModule }) {
                 <Sidebar currentModule={currentModule} />
 
                 <div className="main-content">
-                    {/* Top Bar */}
                     <div className="top-bar">
                         <h2 className="page-title">Users</h2>
                         <div className="top-bar-actions">
@@ -987,14 +1040,12 @@ export default function UserListScreen({ currentModule }) {
                                     {Icons.more}
                                 </button>
                             </div>
-                            {/* UPDATED BUTTON - opens modal instead of navigating */}
                             <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
                                 + Add User
                             </button>
                         </div>
                     </div>
 
-                    {/* Bulk Actions */}
                     {showBulkActions && viewMode === 'table' && (
                         <div className="bulk-actions-bar">
                             <span className="selected-count">{selectedUsers.length} users selected</span>
@@ -1009,13 +1060,12 @@ export default function UserListScreen({ currentModule }) {
                         </div>
                     )}
 
-                    {/* Filter Bar */}
                     <div className="filter-bar">
                         <input
                             type="text"
                             name="id"
                             className="filter-input-field"
-                            placeholder="ID"
+                            placeholder="ID or Email"
                             value={filters.id}
                             onChange={handleFilterChange}
                         />
@@ -1029,20 +1079,22 @@ export default function UserListScreen({ currentModule }) {
                         />
                         <input
                             type="text"
-                            name="username"
-                            className="filter-input-field"
-                            placeholder="Username"
-                            value={filters.username}
-                            onChange={handleFilterChange}
-                        />
-                        <input
-                            type="text"
                             name="user_type"
                             className="filter-input-field"
                             placeholder="User Type"
                             value={filters.user_type}
                             onChange={handleFilterChange}
+                            list="userTypes"
                         />
+                        <datalist id="userTypes">
+                            <option value="Admin" />
+                            <option value="Manager" />
+                            <option value="User" />
+                            <option value="Full-time" />
+                            <option value="Part-time" />
+                            <option value="Contract" />
+                            <option value="Intern" />
+                        </datalist>
 
                         {isFilterActive && (
                             <span className="active-filter" onClick={clearFilters}>
@@ -1051,12 +1103,11 @@ export default function UserListScreen({ currentModule }) {
                         )}
 
                         <button className="sort-button" onClick={() => handleSort('modified')}>
-                            ⇅ Last Updated On
+                            ⇅ Last Updated
                             {sortField === 'modified' && (sortDirection === 'asc' ? ' ↑' : ' ↓')}
                         </button>
                     </div>
 
-                    {/* Table View */}
                     {viewMode === 'table' && (
                         <div className="table-container">
                             <table className="data-table">
@@ -1079,7 +1130,10 @@ export default function UserListScreen({ currentModule }) {
                                             User Type {sortField === 'user_type' && (sortDirection === 'asc' ? '↑' : '↓')}
                                         </th>
                                         <th onClick={() => handleSort('id')} style={{ cursor: 'pointer' }}>
-                                            ID {sortField === 'id' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                            ID / Email {sortField === 'id' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                        </th>
+                                        <th onClick={() => handleSort('modified')} style={{ cursor: 'pointer' }}>
+                                            Last Updated {sortField === 'modified' && (sortDirection === 'asc' ? '↑' : '↓')}
                                         </th>
                                         <th style={{ textAlign: 'right' }}>
                                             <span className="row-count">{filteredUsers.length} of {users.length}</span>
@@ -1089,7 +1143,7 @@ export default function UserListScreen({ currentModule }) {
                                 <tbody>
                                     {paginatedUsers.length === 0 ? (
                                         <tr>
-                                            <td colSpan="6">
+                                            <td colSpan="7">
                                                 <div className="empty-state">
                                                     No users found
                                                     <p>Try adjusting your filters or add a new user.</p>
@@ -1119,6 +1173,9 @@ export default function UserListScreen({ currentModule }) {
                                                 </td>
                                                 <td onClick={() => navigate(`/users/${user.id}`)} style={{ color: '#64748b' }}>
                                                     {user.email || user.id}
+                                                </td>
+                                                <td onClick={() => navigate(`/users/${user.id}`)} style={{ color: '#64748b', fontSize: '13px' }}>
+                                                    {user.modified ? new Date(user.modified).toLocaleDateString() : '—'}
                                                 </td>
                                                 <td onClick={(e) => e.stopPropagation()}>
                                                     <div className="row-meta">
@@ -1171,7 +1228,6 @@ export default function UserListScreen({ currentModule }) {
                         </div>
                     )}
 
-                    {/* Card View */}
                     {viewMode === 'card' && (
                         <div className="user-card-grid">
                             {paginatedUsers.map((user) => (
@@ -1238,7 +1294,6 @@ export default function UserListScreen({ currentModule }) {
                         </div>
                     )}
 
-                    {/* Kanban View */}
                     {viewMode === 'kanban' && (
                         <div className="kanban-board">
                             {Object.entries(kanbanColumns).map(([status, statusUsers]) => (
@@ -1282,7 +1337,6 @@ export default function UserListScreen({ currentModule }) {
                 onSubmit={handleCreateUser}
                 isEditing={false}
             />
-
 
             {showSuccess && (
                 <div className="success-toast">{successMessage}</div>

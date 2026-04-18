@@ -7,10 +7,10 @@ const Sidebar = ({ currentModule }) => {
     { id: 'dashboard', name: 'Dashboard', path: '/dashboard' },
     { id: 'leads', name: 'Leads', path: '/leadlist' },
     { id: 'opportunities', name: 'Opportunities', path: '/opportunity' },
+    { id: 'users', name: 'Users', path: '/users' },
     { id: 'quotes', name: 'Quotes', path: '/quotes' },
     { id: 'orders', name: 'Orders', path: '/orders' },
-    { id: 'customers', name: 'Customers', path: '/customers' },
-    { id: 'users', name: 'Users', path: '/users' },
+    { id: 'customers', name: 'Customers', path: '/customers' }, 
     { id: 'reports', name: 'Reports', path: '/reports' },
   ];
 

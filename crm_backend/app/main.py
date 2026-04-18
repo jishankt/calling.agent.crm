@@ -261,11 +261,30 @@ async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
     
     if not db_opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
+        
+    opp_title = db_opp.title 
+    
     db.delete(db_opp)
     db.commit()   
+    
     return {"message": f"Opportunity '{opp_title}' has been successfully deleted"}
 
 
+@app.get("/api/users/me")
+async def get_current_user_info(current_user: dict = Depends(get_current_user)):
+    from .database import database
+    
+    # The token already contains user info, return it directly
+    return {
+        "success": True, 
+        "user": {
+            "id": current_user.get("user_id"),
+            "email": current_user.get("sub"),
+            "role": current_user.get("role"),
+            "first_name": current_user.get("first_name", ""),
+            "last_name": current_user.get("last_name", ""),
+        }
+    }
 
 @app.post("/api/create-user")
 async def create_user(
@@ -310,11 +329,8 @@ async def create_user(
         designation=user_data.designation or "Employee",
         employee_type=user_data.employee_type,
         custom_fields=custom_fields_data
-    )
-    
+    )   
     uid = await database.execute(insert_query)
-    
-
     try:
         from utils.audit import log_activity
         await log_activity(
@@ -326,7 +342,6 @@ async def create_user(
         )
     except Exception:
         pass 
-
     return {"success": True, "detail": "User created successfully!", "id": uid}
 
 @app.get("/api/users/")
@@ -434,6 +449,7 @@ async def update_user_details(
     update_data = {}
     if data.firstName is not None: update_data["first_name"] = data.firstName
     if data.lastName is not None: update_data["last_name"] = data.lastName
+    if data.middleName is not None: update_data["middle_name"] = data.middleName  # ADD THIS
     if data.email is not None:
         dup_query = User.__table__.select().where(
             (User.__table__.c.email == data.email) & (User.__table__.c.id != user_id)
@@ -449,6 +465,8 @@ async def update_user_details(
     if data.role is not None: update_data["role"] = data.role
     if data.employee_type is not None: update_data["employee_type"] = data.employee_type
     if data.gender is not None: update_data["gender"] = data.gender
+    if data.language is not None: update_data["language"] = data.language      # ADD THIS
+    if data.timezone is not None: update_data["timezone"] = data.timezone      # ADD THIS
     
     # Date handling
     if data.birth_date is not None:
@@ -486,52 +504,104 @@ async def update_user_details(
 
     return {"success": True, "detail": "User updated successfully"}
 
+@app.delete("/opportunities/{opp_id}")
+async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
+    db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+    
+    if not db_opp:
+        raise HTTPException(status_code=404, detail="Opportunity not found")
+    title_to_return = db_opp.title 
+    
+    db.delete(db_opp)
+    db.commit()   
+    
+    # 🟢 Ippol error varilla
+    return {"message": f"Opportunity '{title_to_return}' has been successfully deleted"}
 
-@app.delete("/api/users/{user_id}")
-async def delete_user(user_id: int, current_user: dict = Depends(get_current_user)):
-    # 1. Permission Check - '.models' എന്ന് മാറ്റുക
-    from .models import role_permissions, User
+@app.get("/api/users/{user_id}")
+async def get_user_by_id(
+    user_id: int, 
+    current_user: dict = Depends(get_current_user)
+):
     from .database import database
-
     
-    perm_query = role_permissions.select().where(
-        (role_permissions.c.user_id == current_user["user_id"]) & 
-        (role_permissions.c.module_name == "Users")
-    )
-    perm = await database.fetch_one(perm_query)
-
-    if not (perm and perm.can_delete) and current_user["role"] not in ADMIN_ROLES:
-        raise HTTPException(status_code=403, detail="Not authorized to delete users")
-
-    user_to_delete = await database.fetch_one(User.__table__.select().where(User.__table__.c.id == user_id))
-    if not user_to_delete:
+    query = """
+        SELECT 
+            u.*
+        FROM users u
+        WHERE u.id = :user_id
+    """
+    
+    row = await database.fetch_one(query, {"user_id": user_id})
+    
+    if not row:
         raise HTTPException(status_code=404, detail="User not found")
-        
-    if user_to_delete["role"] == "super_admin":
-        raise HTTPException(status_code=400, detail="Cannot delete super admin")
     
-    if user_to_delete["email"] == current_user["email"]:
-        raise HTTPException(status_code=400, detail="Cannot delete yourself")
-
-    try:
-        from .models import Profile
-        await database.execute(Profile.__table__.delete().where(Profile.__table__.c.user_id == user_id))
-    except:
-        pass 
-
-    await database.execute(User.__table__.delete().where(User.__table__.c.id == user_id))
+    fn = (row["first_name"] or "").strip()
+    ln = (row["last_name"] or "").strip()
+    full_name = f"{fn} {ln}".strip().title()
     
-    try:
-        from utils.audit import log_activity
-        await log_activity(
-            module="Users",
-            record_id=user_id,
-            action="DELETE",
-            user_id=current_user["user_id"],
-            details={"email": user_to_delete["email"]}
-        )
-    except:
-        pass
+    user_dict = {
+        "id": row["id"],
+        "email": row["email"],
+        "first_name": row["first_name"],
+        "middle_name": row["middle_name"],
+        "last_name": row["last_name"],
+        "full_name": full_name,
+        "role": row["role"],
+        "designation": row["designation"],
+        "mobile": row["mobile"],
+        "phone": row["phone"],
+        "gender": row["gender"],
+        "birth_date": str(row["birth_date"]) if row["birth_date"] else None,
+        "location": row["location"],
+        "language": row["language"],
+        "timezone": row["timezone"],
+        "employee_type": row["employee_type"],
+        "is_recording": row["is_recording"],
+    }
 
-    return {"success": True, "detail": "User deleted"}
+    custom_data = row["custom_fields"]
+    if custom_data:
+        try:
+            if isinstance(custom_data, str):
+                custom_dict = json.loads(custom_data)
+            else:
+                custom_dict = custom_data
+            
+            if isinstance(custom_dict, dict):
+                user_dict.update(custom_dict)
+        except Exception:
+            pass
+    return {"success": True, "user": user_dict}
 
+
+@app.post("/api/users/{user_id}/change-password")
+async def change_password(
+    user_id: int,
+    request: dict,
+    current_user: Annotated[dict, Depends(get_current_user)],
+    db: Session = Depends(get_db)
+):
+    # Check if user is changing their own password or has admin rights
+    if current_user["user_id"] != user_id and current_user["role"] not in ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Verify current password
+    current_password = request.get("current_password")
+    if not verify_password(current_password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    
+    # Update password
+    new_password = request.get("new_password")
+    user.hashed_password = get_password_hash(new_password)
+    db.commit()
+    
+    # If logout_all_devices is true, you would also clear all user sessions/tokens
+    # This requires a session store or token blacklist
+    
+    return {"success": True, "message": "Password updated successfully"}

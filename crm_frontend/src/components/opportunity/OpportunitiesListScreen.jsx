@@ -1,128 +1,130 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CreateOpportunityModal from "./CreateOpportunityModal";
 import { useNavigate } from "react-router-dom";
+import Sidebar from "../Sidebar";
+import { API_BASE_URL } from "../../config";
 
 const opportunitiesData = [
-    {
-        id: "OPP-2024-0001",
-        name: "NovaTech ERP Implementation",
-        leadName: "Arjun Mehta",
-        leadInitials: "AM",
-        company: "NovaTech Solutions",
-        amount: "₹18,50,000",
-        currency: "INR",
-        stage: "Qualification",
-        probability: 60,
-        expectedClose: "2025-06-30",
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        priority: "High",
-        status: "Active",
-        createdAt: "2025-04-01",
-        lastActivity: "2025-04-13T10:30:00",
-        products: ["ERP Suite", "Implementation Services"],
-        tags: ["Enterprise", "High Value"],
-    },
-    {
-        id: "OPP-2024-0002",
-        name: "Sharma Enterprises Supply Chain",
-        leadName: "Neha Sharma",
-        leadInitials: "NS",
-        company: "Sharma Enterprises",
-        amount: "₹42,00,000",
-        currency: "INR",
-        stage: "Proposal",
-        probability: 75,
-        expectedClose: "2025-08-15",
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        priority: "Medium",
-        status: "Active",
-        createdAt: "2025-04-02",
-        lastActivity: "2025-04-12T14:20:00",
-        products: ["Supply Chain Module", "Inventory Management"],
-        tags: ["Manufacturing", "Medium Priority"],
-    },
-    {
-        id: "OPP-2024-0003",
-        name: "Verma Group CRM Integration",
-        leadName: "Rahul Verma",
-        leadInitials: "RV",
-        company: "Verma Group",
-        amount: "₹27,50,000",
-        currency: "INR",
-        stage: "Negotiation",
-        probability: 85,
-        expectedClose: "2025-07-10",
-        assignedTo: "Rohan Das",
-        assignedInitials: "RD",
-        priority: "High",
-        status: "Active",
-        createdAt: "2025-03-28",
-        lastActivity: "2025-04-13T09:15:00",
-        products: ["CRM Module", "Analytics Dashboard"],
-        tags: ["Retail", "Quick Win"],
-    },
-    {
-        id: "OPP-2024-0004",
-        name: "Singh Industries ERP Upgrade",
-        leadName: "Priya Singh",
-        leadInitials: "PS",
-        company: "Singh Industries",
-        amount: "₹12,00,000",
-        currency: "INR",
-        stage: "Closed Won",
-        probability: 100,
-        expectedClose: "2025-09-30",
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        priority: "Low",
-        status: "Closed",
-        createdAt: "2025-03-25",
-        lastActivity: "2025-04-10T11:00:00",
-        products: ["ERP Upgrade Package"],
-        tags: ["Manufacturing", "Closed"],
-    },
-    {
-        id: "OPP-2024-0005",
-        name: "Malhotra Tech Cloud Migration",
-        leadName: "Vikram Malhotra",
-        leadInitials: "VM",
-        company: "Malhotra Tech",
-        amount: "₹35,00,000",
-        currency: "INR",
-        stage: "Qualification",
-        probability: 50,
-        expectedClose: "2025-08-20",
-        assignedTo: "Rohan Das",
-        assignedInitials: "RD",
-        priority: "Medium",
-        status: "Active",
-        createdAt: "2025-03-30",
-        lastActivity: "2025-04-12T16:45:00",
-        products: ["Cloud Migration Services", "DevOps Tools"],
-        tags: ["IT", "Cloud"],
-    },
-    {
-        id: "OPP-2024-0006",
-        name: "Nair Financials ERP Solution",
-        leadName: "Anjali Nair",
-        leadInitials: "AN",
-        company: "Nair Financials",
-        amount: "₹52,00,000",
-        currency: "INR",
-        stage: "Proposal",
-        probability: 70,
-        expectedClose: "2025-09-05",
-        assignedTo: "Priya Nair",
-        assignedInitials: "PN",
-        priority: "High",
-        status: "Active",
-        createdAt: "2025-03-27",
-        lastActivity: "2025-04-13T08:30:00",
-        products: ["Financial Suite", "Compliance Module"],
-        tags: ["Finance", "High Priority"],
-    },
+  {
+    id: "OPP-2024-0001",
+    name: "NovaTech ERP Implementation",
+    leadName: "Arjun Mehta",
+    leadInitials: "AM",
+    company: "NovaTech Solutions",
+    amount: "₹18,50,000",
+    currency: "INR",
+    stage: "Qualification",
+    probability: 60,
+    expectedClose: "2025-06-30",
+    assignedTo: "Priya Nair",
+    assignedInitials: "PN",
+    priority: "High",
+    status: "Active",
+    createdAt: "2025-04-01",
+    lastActivity: "2025-04-13T10:30:00",
+    products: ["ERP Suite", "Implementation Services"],
+    tags: ["Enterprise", "High Value"],
+  },
+  {
+    id: "OPP-2024-0002",
+    name: "Sharma Enterprises Supply Chain",
+    leadName: "Neha Sharma",
+    leadInitials: "NS",
+    company: "Sharma Enterprises",
+    amount: "₹42,00,000",
+    currency: "INR",
+    stage: "Proposal",
+    probability: 75,
+    expectedClose: "2025-08-15",
+    assignedTo: "Priya Nair",
+    assignedInitials: "PN",
+    priority: "Medium",
+    status: "Active",
+    createdAt: "2025-04-02",
+    lastActivity: "2025-04-12T14:20:00",
+    products: ["Supply Chain Module", "Inventory Management"],
+    tags: ["Manufacturing", "Medium Priority"],
+  },
+  {
+    id: "OPP-2024-0003",
+    name: "Verma Group CRM Integration",
+    leadName: "Rahul Verma",
+    leadInitials: "RV",
+    company: "Verma Group",
+    amount: "₹27,50,000",
+    currency: "INR",
+    stage: "Negotiation",
+    probability: 85,
+    expectedClose: "2025-07-10",
+    assignedTo: "Rohan Das",
+    assignedInitials: "RD",
+    priority: "High",
+    status: "Active",
+    createdAt: "2025-03-28",
+    lastActivity: "2025-04-13T09:15:00",
+    products: ["CRM Module", "Analytics Dashboard"],
+    tags: ["Retail", "Quick Win"],
+  },
+  {
+    id: "OPP-2024-0004",
+    name: "Singh Industries ERP Upgrade",
+    leadName: "Priya Singh",
+    leadInitials: "PS",
+    company: "Singh Industries",
+    amount: "₹12,00,000",
+    currency: "INR",
+    stage: "Closed Won",
+    probability: 100,
+    expectedClose: "2025-09-30",
+    assignedTo: "Priya Nair",
+    assignedInitials: "PN",
+    priority: "Low",
+    status: "Closed",
+    createdAt: "2025-03-25",
+    lastActivity: "2025-04-10T11:00:00",
+    products: ["ERP Upgrade Package"],
+    tags: ["Manufacturing", "Closed"],
+  },
+  {
+    id: "OPP-2024-0005",
+    name: "Malhotra Tech Cloud Migration",
+    leadName: "Vikram Malhotra",
+    leadInitials: "VM",
+    company: "Malhotra Tech",
+    amount: "₹35,00,000",
+    currency: "INR",
+    stage: "Qualification",
+    probability: 50,
+    expectedClose: "2025-08-20",
+    assignedTo: "Rohan Das",
+    assignedInitials: "RD",
+    priority: "Medium",
+    status: "Active",
+    createdAt: "2025-03-30",
+    lastActivity: "2025-04-12T16:45:00",
+    products: ["Cloud Migration Services", "DevOps Tools"],
+    tags: ["IT", "Cloud"],
+  },
+  {
+    id: "OPP-2024-0006",
+    name: "Nair Financials ERP Solution",
+    leadName: "Anjali Nair",
+    leadInitials: "AN",
+    company: "Nair Financials",
+    amount: "₹52,00,000",
+    currency: "INR",
+    stage: "Proposal",
+    probability: 70,
+    expectedClose: "2025-09-05",
+    assignedTo: "Priya Nair",
+    assignedInitials: "PN",
+    priority: "High",
+    status: "Active",
+    createdAt: "2025-03-27",
+    lastActivity: "2025-04-13T08:30:00",
+    products: ["Financial Suite", "Compliance Module"],
+    tags: ["Finance", "High Priority"],
+  },
 ];
 
 const css = `
@@ -647,329 +649,385 @@ const css = `
       grid-template-columns: 1fr;
     }
   }
+  .btn-danger 
+  { 
+  background: #fee2e2; 
+  color: #dc2626; border: 1px solid #fca5a5; }
+  .btn-danger:hover { background: #fecaca; }
 `;
 
 const Icons = {
-    search: <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>,
+  search: <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>,
+  trash: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
 };
 
-export default function OpportunitiesListScreen({ onOpportunityClick, onOpportunityCreated, onModuleChange, currentModule }) {
-    const [opportunities, setOpportunities] = useState(opportunitiesData);
-    const [viewMode, setViewMode] = useState('table');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [stageFilter, setStageFilter] = useState('all');
-    const [priorityFilter, setPriorityFilter] = useState('all');
-    const [sortField, setSortField] = useState('createdAt');
-    const [sortDirection, setSortDirection] = useState('desc');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [showSuccess, setShowSuccess] = useState(false);
+export default function OpportunitiesListScreen({ onOpportunityClick, onModuleChange, currentModule }) {
+  const [opportunities, setOpportunities] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('table');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [stageFilter, setStageFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [sortField, setSortField] = useState('created_at');
+  const [sortDirection, setSortDirection] = useState('desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-    const itemsPerPage = 10;
+  const itemsPerPage = 10;
+  const navigate = useNavigate();
 
-    const filteredOpportunities = opportunities.filter(opp => {
-        const matchesSearch = opp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            opp.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            opp.leadName.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
-        const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
-        return matchesSearch && matchesStage && matchesPriority;
-    });
+  // Fetch Opportunities from Backend
+  const fetchOpportunities = async () => {
+    try {
+      setIsLoading(true);
+      const response = await fetch(`${API_BASE_URL}/opportunities`);
+      if (!response.ok) throw new Error("Failed to fetch data");
+      const data = await response.json();
 
-    const sortedOpportunities = [...filteredOpportunities].sort((a, b) => {
-        let aVal = a[sortField];
-        let bVal = b[sortField];
+      // Map backend data to frontend format
+      const formattedData = data.map(opp => ({
+        id: opp.id,
+        name: opp.title,
+        company: opp.party || "Unknown",
+        leadName: opp.opportunity_owner || "Unknown",
+        amount: `₹${opp.opportunity_amount || 0}`, // Formatted for UI
+        rawAmount: opp.opportunity_amount || 0,
+        currency: opp.currency || "INR",
+        stage: opp.stage || "Qualification",
+        probability: opp.probability || 0,
+        expectedClose: opp.expected_closing_date,
+        assignedTo: opp.opportunity_owner || "Unassigned",
+        priority: "Medium", // Backend doesn't have priority yet
+        status: opp.status || "Open",
+        createdAt: opp.created_at,
+      }));
 
-        if (sortField === 'amount') {
-            aVal = parseInt(a.amount.replace(/[^0-9]/g, ''));
-            bVal = parseInt(b.amount.replace(/[^0-9]/g, ''));
-        } else if (typeof aVal === 'string') {
-            aVal = aVal.toLowerCase();
-            bVal = bVal.toLowerCase();
-        }
+      setOpportunities(formattedData);
+    } catch (error) {
+      console.error("Error fetching opportunities:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
-    });
+  useEffect(() => {
+    fetchOpportunities();
+  }, []);
 
-    const paginatedOpportunities = sortedOpportunities.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
+  // Create Opportunity API Call
+  const handleCreateOpportunity = async (formData) => {
+    try {
+      // Mapping React Form Data to FastAPI Schema (OpportunityCreate)
+      const payload = {
+        title: formData.title,
+        opportunity_from: "Lead",
+        party: formData.company || formData.leadName,
+        status: formData.stage === "Closed Lost" ? "Closed" : "Open",
+        opportunity_type: formData.opportunityType,
+        source: formData.leadSource,
+        opportunity_owner: formData.assignedTo,
+        stage: formData.stage,
+        probability: parseFloat(formData.probability || 0),
+        expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
+        currency: formData.currency,
+        opportunity_amount: parseFloat(formData.dealValue || 0),
+        loss_reason: formData.lossReason || null
+      };
 
-    const totalPages = Math.ceil(sortedOpportunities.length / itemsPerPage);
+      const response = await fetch(`${API_BASE_URL}/opportunities`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
 
-    const handleSort = (field) => {
-        if (sortField === field) {
-            setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortField(field);
-            setSortDirection('asc');
-        }
-    };
+      if (!response.ok) throw new Error("Failed to create opportunity");
 
-    const getStageClass = (stage) => {
-        switch (stage) {
-            case 'Qualification': return 'stage-qualification';
-            case 'Proposal': return 'stage-proposal';
-            case 'Negotiation': return 'stage-negotiation';
-            case 'Closed Won': return 'stage-closed-won';
-            default: return 'stage-qualification';
-        }
-    };
+      // Refresh the list after successful creation
+      await fetchOpportunities();
 
-    const getPriorityClass = (priority) => {
-        switch (priority) {
-            case 'High': return 'priority-high';
-            case 'Medium': return 'priority-medium';
-            case 'Low': return 'priority-low';
-            default: return '';
-        }
-    };
+      setIsCreateModalOpen(false);
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (error) {
+      console.error("Error saving opportunity:", error);
+      alert("Failed to create opportunity. Check console.");
+    }
+  };
 
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    };
+  const filteredOpportunities = opportunities.filter(opp => {
+    const matchesSearch = opp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      opp.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      opp.leadName.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
+    const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
+    return matchesSearch && matchesStage && matchesPriority;
+  });
 
-    const handleCreateOpportunity = (newOpportunityData) => {
-        const newOpportunity = {
-            id: `OPP-${Date.now()}`,
-            leadInitials: newOpportunityData.leadName.split(' ').map(n => n[0]).join(''),
-            createdAt: new Date().toISOString(),
-            lastActivity: new Date().toISOString(),
-            products: newOpportunityData.products ? newOpportunityData.products.split(',').map(p => p.trim()) : [],
-            tags: newOpportunityData.tags ? newOpportunityData.tags.split(',').map(t => t.trim()) : [],
-            ...newOpportunityData
-        };
+  const sortedOpportunities = [...filteredOpportunities].sort((a, b) => {
+    let aVal = a[sortField];
+    let bVal = b[sortField];
 
-        setOpportunities([newOpportunity, ...opportunities]);
-        setIsCreateModalOpen(false);
-        setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 3000);
-        if (onOpportunityCreated) onOpportunityCreated();
-    };
+    if (sortField === 'amount') {
+      aVal = parseInt(a.amount.replace(/[^0-9]/g, ''));
+      bVal = parseInt(b.amount.replace(/[^0-9]/g, ''));
+    } else if (typeof aVal === 'string') {
+      aVal = aVal.toLowerCase();
+      bVal = bVal.toLowerCase();
+    }
 
-    const kanbanStages = {
-        'Qualification': opportunities.filter(o => o.stage === 'Qualification'),
-        'Proposal': opportunities.filter(o => o.stage === 'Proposal'),
-        'Negotiation': opportunities.filter(o => o.stage === 'Negotiation'),
-        'Closed Won': opportunities.filter(o => o.stage === 'Closed Won')
-    };
+    if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+    if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
 
-    const navigate = useNavigate();
 
-    return (
-        <>
-            <style>{css}</style>
-            <div className="app-container">
-                <div className="sidebar">
-                    <div className="sidebar-header">
-                        <h1>ERP System</h1>
-                        <p>Enterprise Resource Planning</p>
-                    </div>
-                    <div className="nav-items">
-                        <div
-                            className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`}
-                            onClick={() => navigate('/dashboard')}
-                        >
-                            <span>Dashboard</span>
-                        </div>
-                        <div
-                            className={`nav-item ${currentModule === 'leads' ? 'active' : ''}`}
-                            onClick={() => navigate('/leadlist')}
-                        >
-                            <span>Leads</span>
-                        </div>
-                        <div
-                            className={`nav-item ${currentModule === 'opportunities' ? 'active' : ''}`}
-                            onClick={() => navigate('/opportunity')}
-                        >
-                            <span>Opportunities</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Quotes</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Orders</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Customers</span>
-                        </div>
-                        <div className="nav-item">
-                            <span>Reports</span>
-                        </div>
-                    </div>
-                </div>
+  const handleDeleteOpportunity = async (e, id) => {
+    e.stopPropagation();
+    const confirmDelete = window.confirm("Are you sure you want to delete this opportunity?");
+    if (!confirmDelete) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/opportunities/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("Failed to delete");
+      fetchOpportunities();
 
-                <div className="main-content">
-                    <div className="top-bar">
-                        <h2 className="page-title">Opportunities</h2>
-                        <div className="top-bar-actions">
-                            <button className="btn btn-secondary">Import</button>
-                            <button className="btn btn-secondary">Export</button>
-                            <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-                                + Create Opportunity
-                            </button>
-                        </div>
-                    </div>
+    } catch (error) {
+      console.error("Error deleting opportunity:", error);
+      alert("Failed to delete opportunity.");
+    }
+  };
 
-                    <div className="filter-bar">
-                        <div className="filter-left">
-                            <div className="search-wrapper">
-                                {Icons.search}
-                                <input
-                                    type="text"
-                                    className="search-input"
-                                    placeholder="Search opportunities..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                            </div>
-                            <div className="filter-group">
-                                <select className="filter-select" value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
-                                    <option value="all">All Stages</option>
-                                    <option value="Qualification">Qualification</option>
-                                    <option value="Proposal">Proposal</option>
-                                    <option value="Negotiation">Negotiation</option>
-                                    <option value="Closed Won">Closed Won</option>
-                                </select>
-                                <select className="filter-select" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
-                                    <option value="all">All Priority</option>
-                                    <option value="High">High</option>
-                                    <option value="Medium">Medium</option>
-                                    <option value="Low">Low</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div className="view-toggle">
-                            <button className={`view-btn ${viewMode === 'table' ? 'active' : ''}`} onClick={() => setViewMode('table')}>Table</button>
-                            <button className={`view-btn ${viewMode === 'card' ? 'active' : ''}`} onClick={() => setViewMode('card')}>Cards</button>
-                            <button className={`view-btn ${viewMode === 'kanban' ? 'active' : ''}`} onClick={() => setViewMode('kanban')}>Kanban</button>
-                        </div>
-                    </div>
+  const paginatedOpportunities = sortedOpportunities.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
-                    {viewMode === 'table' && (
-                        <div className="table-container">
-                            <table className="data-table">
-                                <thead>
-                                    <tr>
-                                        <th onClick={() => handleSort('name')}>Opportunity</th>
-                                        <th onClick={() => handleSort('stage')}>Stage</th>
-                                        <th onClick={() => handleSort('amount')}>Amount</th>
-                                        <th>Probability</th>
-                                        <th onClick={() => handleSort('expectedClose')}>Expected Close</th>
-                                        <th onClick={() => handleSort('priority')}>Priority</th>
-                                        <th>Assigned To</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {paginatedOpportunities.map((opp) => (
-                                        <tr key={opp.id} onClick={() => onOpportunityClick(opp.id)}>
-                                            <td>
-                                                <div>
-                                                    <div style={{ fontWeight: 500 }}>{opp.name}</div>
-                                                    <div style={{ fontSize: 11, color: '#64748b' }}>{opp.company}</div>
-                                                </div>
-                                            </td>
-                                            <td><span className={`stage-badge ${getStageClass(opp.stage)}`}>{opp.stage}</span></td>
-                                            <td style={{ fontWeight: 600 }}>{opp.amount}</td>
-                                            <td><span className="probability-percent">{opp.probability}%</span></td>
-                                            <td>{formatDate(opp.expectedClose)}</td>
-                                            <td className={getPriorityClass(opp.priority)}>{opp.priority}</td>
-                                            <td>{opp.assignedTo}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
+  const totalPages = Math.ceil(sortedOpportunities.length / itemsPerPage);
 
-                    {viewMode === 'card' && (
-                        <div className="card-grid">
-                            {paginatedOpportunities.map((opp) => (
-                                <div key={opp.id} className="opportunity-card" onClick={() => onOpportunityClick(opp.id)}>
-                                    <div className="card-header">
-                                        <div className="card-title">
-                                            <h3>{opp.name}</h3>
-                                            <p>{opp.company} · {opp.leadName}</p>
-                                        </div>
-                                        <div className="card-amount">{opp.amount}</div>
-                                    </div>
-                                    <div className="card-details">
-                                        <div className="detail-item">
-                                            <div className="detail-label">Stage</div>
-                                            <div className="detail-value">{opp.stage}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Priority</div>
-                                            <div className={`detail-value ${getPriorityClass(opp.priority)}`}>{opp.priority}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Probability</div>
-                                            <div className="detail-value">{opp.probability}%</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">Expected Close</div>
-                                            <div className="detail-value">{formatDate(opp.expectedClose)}</div>
-                                        </div>
-                                    </div>
-                                    <div className="card-footer">
-                                        <span style={{ fontSize: 12, color: '#64748b' }}>{opp.assignedTo}</span>
-                                        <span className={`stage-badge ${getStageClass(opp.stage)}`}>{opp.stage}</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
-                    {viewMode === 'kanban' && (
-                        <div className="kanban-board">
-                            {Object.entries(kanbanStages).map(([stage, stageOpps]) => (
-                                <div key={stage} className="kanban-column">
-                                    <div className="column-header">
-                                        <span>{stage}</span>
-                                        <span className="column-count">{stageOpps.length}</span>
-                                    </div>
-                                    <div className="column-cards">
-                                        {stageOpps.map(opp => (
-                                            <div key={opp.id} className="kanban-card" onClick={() => onOpportunityClick(opp.id)}>
-                                                <div className="kanban-title">{opp.name}</div>
-                                                <div className="kanban-company">{opp.company}</div>
-                                                <div className="kanban-amount">{opp.amount}</div>
-                                                <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>{opp.probability}%</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+  const getStageClass = (stage) => {
+    switch (stage) {
+      case 'Qualification': return 'stage-qualification';
+      case 'Proposal': return 'stage-proposal';
+      case 'Negotiation': return 'stage-negotiation';
+      case 'Closed Won': return 'stage-closed-won';
+      default: return 'stage-qualification';
+    }
+  };
 
-                    {viewMode !== 'kanban' && totalPages > 1 && (
-                        <div className="pagination">
-                            <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))}>Previous</button>
-                            {[...Array(totalPages)].map((_, i) => (
-                                <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
-                            ))}
-                            <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}>Next</button>
-                        </div>
-                    )}
-                </div>
+  const getPriorityClass = (priority) => {
+    switch (priority) {
+      case 'High': return 'priority-high';
+      case 'Medium': return 'priority-medium';
+      case 'Low': return 'priority-low';
+      default: return '';
+    }
+  };
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const kanbanStages = {
+    'Qualification': opportunities.filter(o => o.stage === 'Qualification'),
+    'Proposal': opportunities.filter(o => o.stage === 'Proposal'),
+    'Negotiation': opportunities.filter(o => o.stage === 'Negotiation'),
+    'Closed Won': opportunities.filter(o => o.stage === 'Closed Won')
+  };
+
+
+  return (
+    <>
+      <style>{css}</style>
+      <div className="app-container">
+        <Sidebar currentModule={currentModule} />
+        <div className="main-content">
+          <div className="top-bar">
+            <h2 className="page-title">Opportunities</h2>
+            <div className="top-bar-actions">
+              <button className="btn btn-secondary">Import</button>
+              <button className="btn btn-secondary">Export</button>
+              <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
+                + Create Opportunity
+              </button>
             </div>
+          </div>
 
-            <CreateOpportunityModal
-                isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-                onSubmit={handleCreateOpportunity}
-            />
+          <div className="filter-bar">
+            <div className="filter-left">
+              <div className="search-wrapper">
+                {Icons.search}
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Search opportunities..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <div className="filter-group">
+                <select className="filter-select" value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
+                  <option value="all">All Stages</option>
+                  <option value="Qualification">Qualification</option>
+                  <option value="Proposal">Proposal</option>
+                  <option value="Negotiation">Negotiation</option>
+                  <option value="Closed Won">Closed Won</option>
+                </select>
+                <select className="filter-select" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)}>
+                  <option value="all">All Priority</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+            <div className="view-toggle">
+              <button className={`view-btn ${viewMode === 'table' ? 'active' : ''}`} onClick={() => setViewMode('table')}>Table</button>
+              <button className={`view-btn ${viewMode === 'card' ? 'active' : ''}`} onClick={() => setViewMode('card')}>Cards</button>
+              <button className={`view-btn ${viewMode === 'kanban' ? 'active' : ''}`} onClick={() => setViewMode('kanban')}>Kanban</button>
+            </div>
+          </div>
 
-            {showSuccess && (
-                <div className="success-toast">
-                    Opportunity created successfully!
+          {viewMode === 'table' && (
+            <div className="table-container">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th onClick={() => handleSort('name')}>Opportunity</th>
+                    <th onClick={() => handleSort('stage')}>Stage</th>
+                    <th onClick={() => handleSort('amount')}>Amount</th>
+                    <th>Probability</th>
+                    <th onClick={() => handleSort('expectedClose')}>Expected Close</th>
+                    <th onClick={() => handleSort('priority')}>Priority</th>
+                    <th>Assigned To</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedOpportunities.map((opp) => (
+                    <tr key={opp.id} onClick={() => navigate(`/opportunity/${opp.id}`)}>
+                      <td>
+                        <div>
+                          <div style={{ fontWeight: 500 }}>{opp.name}</div>
+                          <div style={{ fontSize: 11, color: '#64748b' }}>{opp.company}</div>
+                        </div>
+                      </td>
+                      <td><span className={`stage-badge ${getStageClass(opp.stage)}`}>{opp.stage}</span></td>
+                      <td style={{ fontWeight: 600 }}>{opp.amount}</td>
+                      <td><span className="probability-percent">{opp.probability}%</span></td>
+                      <td>{formatDate(opp.expectedClose)}</td>
+                      <td className={getPriorityClass(opp.priority)}>{opp.priority}</td>
+                      <td>{opp.assignedTo}</td>
+                      <td>
+                        <button
+                          onClick={(e) => handleDeleteOpportunity(e, opp.id)}
+                          style={{ color: '#dc2626', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
+                          title="Delete Opportunity"
+                        >
+                          {Icons.trash}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {viewMode === 'card' && (
+            <div className="card-grid">
+              {paginatedOpportunities.map((opp) => (
+                <div key={opp.id} className="opportunity-card" onClick={() => navigate(`/opportunity/${opp.id}`)}>
+                  <div className="card-header">
+                    <div className="card-title">
+                      <h3>{opp.name}</h3>
+                      <p>{opp.company} · {opp.leadName}</p>
+                    </div>
+                    <div className="card-amount">{opp.amount}</div>
+                  </div>
+                  <div className="card-details">
+                    <div className="detail-item">
+                      <div className="detail-label">Stage</div>
+                      <div className="detail-value">{opp.stage}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Priority</div>
+                      <div className={`detail-value ${getPriorityClass(opp.priority)}`}>{opp.priority}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Probability</div>
+                      <div className="detail-value">{opp.probability}%</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Expected Close</div>
+                      <div className="detail-value">{formatDate(opp.expectedClose)}</div>
+                    </div>
+                  </div>
+                  <div className="card-footer">
+                    <span style={{ fontSize: 12, color: '#64748b' }}>{opp.assignedTo}</span>
+                    <span className={`stage-badge ${getStageClass(opp.stage)}`}>{opp.stage}</span>
+                  </div>
                 </div>
-            )}
-        </>
-    );
+              ))}
+            </div>
+          )}
+
+          {viewMode === 'kanban' && (
+            <div className="kanban-board">
+              {Object.entries(kanbanStages).map(([stage, stageOpps]) => (
+                <div key={stage} className="kanban-column">
+                  <div className="column-header">
+                    <span>{stage}</span>
+                    <span className="column-count">{stageOpps.length}</span>
+                  </div>
+                  <div className="column-cards">
+                    {stageOpps.map(opp => (
+                      <div key={opp.id} className="kanban-card" onClick={() => navigate(`/opportunity/${opp.id}`)}>
+                        <div className="kanban-title">{opp.name}</div>
+                        <div className="kanban-company">{opp.company}</div>
+                        <div className="kanban-amount">{opp.amount}</div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>{opp.probability}%</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {viewMode !== 'kanban' && totalPages > 1 && (
+            <div className="pagination">
+              <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))}>Previous</button>
+              {[...Array(totalPages)].map((_, i) => (
+                <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
+              ))}
+              <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}>Next</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <CreateOpportunityModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSubmit={handleCreateOpportunity}
+      />
+
+      {showSuccess && (
+        <div className="success-toast">
+          Opportunity created successfully!
+        </div>
+      )}
+    </>
+  );
 }

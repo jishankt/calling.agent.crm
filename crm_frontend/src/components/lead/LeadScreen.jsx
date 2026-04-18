@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import CreateLeadModal from "./CreateLeadModal";
 import { API_BASE_URL } from "../../config";
+import CreateOpportunityModal from "../opportunity/CreateOpportunityModal";
 
 
 
@@ -613,6 +614,8 @@ export default function LeadScreen() {
   const [activeTab, setActiveTab] = useState("overview");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState(null);
+  const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+
 
   useEffect(() => {
     fetchLeadDetails();
@@ -828,6 +831,62 @@ export default function LeadScreen() {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  const prepareDataForOpportunity = () => {
+    if (!lead) return null;
+    return {
+      title: lead.company ? `${lead.company} - Deal` : `${lead.name} - Deal`, // Title auto generate cheyunnu
+      leadName: lead.name,
+      company: lead.company,
+      contact_person: lead.name,
+      contactEmail: lead.email,
+      contactPhone: lead.phone || lead.mobileNo,
+      deal_value: lead.dealValueRaw || 0,
+      currency: lead.currency || 'INR',
+      stage: 'Qualification',
+      closing_date: lead.expectedCloseRaw || '',
+      notes: lead.notes !== 'No notes available' ? lead.notes : '',
+      assigned_to: lead.assignedTo,
+      source: lead.source,
+      priority: 'Medium'
+    };
+  };
+
+  const handleConvertToOpportunity = async (opportunityData) => {
+    try {
+      const payload = {
+        title: opportunityData.title,
+        opportunity_from: "Lead",
+        party: opportunityData.company || opportunityData.leadName,
+        status: "Open",
+        opportunity_owner: opportunityData.assigned_to,
+        stage: opportunityData.stage,
+        probability: parseFloat(opportunityData.probability || 0),
+        expected_closing_date: opportunityData.closing_date ? new Date(opportunityData.closing_date).toISOString() : null,
+        currency: opportunityData.currency,
+        opportunity_amount: parseFloat(opportunityData.deal_value || 0),
+        loss_reason: null
+      };
+
+      const response = await fetch(`${API_BASE_URL}/opportunities`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || "Failed to create opportunity");
+      }
+      alert("Converted to Opportunity successfully!");
+      setIsConvertModalOpen(false);
+      navigate("/opportunity"); // Redirecting to opportunities list
+
+    } catch (error) {
+      console.error("Error creating opportunity:", error);
+      alert(`Failed to convert: ${error.message}`);
+    }
+  };
+
   if (loading) {
     return (
       <>
@@ -899,7 +958,12 @@ export default function LeadScreen() {
             >
               Edit
             </button>
-            <button className="btn btn-primary">Convert to Opportunity</button>
+            <button 
+              className="btn btn-primary"
+              onClick={() => setIsConvertModalOpen(true)}
+            >
+              Convert to Opportunity
+            </button>
           </div>
         </div>
 
@@ -1311,6 +1375,15 @@ export default function LeadScreen() {
           onSubmit={handleEditLead}
           initialData={editingLead}
           isEditing={true}
+        />
+      )}
+
+      {isConvertModalOpen && (
+        <CreateOpportunityModal
+          isOpen={isConvertModalOpen}
+          onClose={() => setIsConvertModalOpen(false)}
+          onSubmit={handleConvertToOpportunity}
+          initialData={prepareDataForOpportunity()}
         />
       )}
     </>

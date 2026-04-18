@@ -39,7 +39,9 @@ class UserUpdate(BaseModel):
     role: Optional[str] = None
     employee_type: Optional[str] = None
     gender: Optional[str] = None
-    birth_date: Optional[str] = None 
+    birth_date: Optional[str] = None
+    language: Optional[str] = None      
+    timezone: Optional[str] = None      
 
 class UserResponse(BaseModel):
     id: int

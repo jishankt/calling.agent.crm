@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 
-
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@0,300;0,400;0,500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -12,12 +11,19 @@ const styles = `
 
   .main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
 
-  .topbar { height: 58px; background: #fff; border-bottom: 1px solid #e4e2f0; display: flex; align-items: center; padding: 0 28px; gap: 16px; position: sticky; top: 0; z-index: 50; }
+  .topbar { height: 58px; background: #fff; border-bottom: 1px solid #e4e2f0; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; gap: 16px; position: sticky; top: 0; z-index: 50; }
   .topbar-title { font-family: 'Sora', sans-serif; font-size: 17px; font-weight: 600; color: #1c1b2e; flex: 1; }
   .topbar-search { display: flex; align-items: center; gap: 8px; background: #f5f4fb; border: 1px solid #e4e2f0; border-radius: 8px; padding: 0 12px; height: 36px; width: 220px; }
   .topbar-search svg { width: 14px; height: 14px; stroke: #9b98b8; fill: none; stroke-width: 2; stroke-linecap: round; flex-shrink: 0; }
   .topbar-search input { border: none; background: none; outline: none; font-size: 13.5px; color: #1c1b2e; font-family: 'DM Sans', sans-serif; width: 100%; }
   .topbar-search input::placeholder { color: #9b98b8; }
+
+  .user-info { display: flex; align-items: center; gap: 12px; background: #f5f4fb; padding: 6px 16px; border-radius: 40px; cursor: pointer; transition: background 0.15s; }
+  .user-info:hover { background: #e8e6f2; }
+  .user-avatar { width: 32px; height: 32px; background: #6355dc; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+  .user-details { display: flex; flex-direction: column; }
+  .user-name { font-size: 13px; font-weight: 500; color: #1c1b2e; }
+  .user-role { font-size: 10px; color: #7a788e; text-transform: uppercase; letter-spacing: 0.5px; }
 
   .content { padding: 24px 28px; flex: 1; }
 
@@ -32,6 +38,9 @@ const styles = `
   .stat-sub { font-size: 12px; color: #7a788e; display: flex; align-items: center; gap: 4px; }
   .stat-sub .up { color: #20c997; }
   .stat-sub .down { color: #e74c3c; }
+
+  .logout-btn { background: none; border: none; color: #e74c3c; cursor: pointer; font-size: 12px; padding: 4px 8px; border-radius: 6px; transition: background 0.15s; }
+  .logout-btn:hover { background: #fce8e6; }
 `;
 
 const TAB_COLORS = {
@@ -41,14 +50,6 @@ const TAB_COLORS = {
   "Sales Order": { accent: "#1565c0" },
   Invoice:       { accent: "#b02020" },
 };
-
-const STATS = [
-  { tab: "Leads",       value: "142",    sub: "18 this week",         up: true  },
-  { tab: "Opportunity", value: "₹68.5L", sub: "12% vs last month",    up: true  },
-  { tab: "Quotation",   value: "38",     sub: "12 awaiting response",  up: null  },
-  { tab: "Sales Order", value: "₹1.2Cr", sub: "8% this quarter",      up: true  },
-  { tab: "Invoice",     value: "₹45.3L", sub: "3 overdue",            up: false },
-];
 
 const STAT_ICONS = {
   Leads:         <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
@@ -69,26 +70,65 @@ const TAB_ROUTES = {
 export default function Dashboard() {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
+  const [user, setUser] = useState(null);
 
-  useEffect(() => {
+useEffect(() => {
   const fetchData = async () => {
     try {
       const token = localStorage.getItem("token");
 
-      const res = await axios.get(`${API_BASE_URL}/dashboard`, {
+      if (!token) {
+        navigate("/");
+        return;
+      }
+
+      // Fetch dashboard stats
+      const statsRes = await axios.get(`${API_BASE_URL}/dashboard`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
+      setStats(statsRes.data);
 
-      setStats(res.data);
+      // Fetch all users and find current user
+      const usersRes = await axios.get(`${API_BASE_URL}/api/users/`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      // Decode token to get user email
+      const decodedToken = JSON.parse(atob(token.split('.')[1]));
+      const currentUserEmail = decodedToken.sub;
+      
+      // Find current user in the list
+      const currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
+      setUser(currentUser);
+      
     } catch (err) {
       console.error(err);
+      if (err.response?.status === 401) {
+        localStorage.removeItem("token");
+        navigate("/");
+      }
     }
   };
 
   fetchData();
-}, []);
+}, [navigate]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    navigate("/");
+  };
+
+  // Get user initials for avatar
+  const getUserInitials = () => {
+    if (!user) return "U";
+    const firstName = user.first_name || "";
+    const lastName = user.last_name || "";
+    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  };
 
   return (
     <>
@@ -101,37 +141,57 @@ export default function Dashboard() {
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input placeholder="Search leads, orders..." />
             </div>
+            
+            {/* User Info Section */}
+            {user && (
+              <div className="user-info" onClick={() => navigate(`/users/${user.id}`)}>
+                <div className="user-avatar">{getUserInitials()}</div>
+                <div className="user-details">
+                  <div className="user-name">{user.first_name} {user.last_name}</div>
+                  <div className="user-role">{user.role || user.user_type || "User"}</div>
+                </div>
+                <button 
+                  className="logout-btn" 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleLogout();
+                  }}
+                >
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="content">
             <div className="stat-grid">
               {stats && [
-  {
-    tab: "Leads",
-    value: stats.leads,
-    sub: "Total Leads",
-  },
-  {
-    tab: "Opportunity",
-    value: stats.opportunities,
-    sub: "Total Opportunities",
-  },
-  {
-    tab: "Quotation",
-    value: "0",
-    sub: "Coming soon",
-  },
-  {
-    tab: "Sales Order",
-    value: "0",
-    sub: "Coming soon",
-  },
-  {
-    tab: "Invoice",
-    value: `₹${stats.revenue}`,
-    sub: "Total Revenue",
-  },
-].map(s => (
+                {
+                  tab: "Leads",
+                  value: stats.leads,
+                  sub: "Total Leads",
+                },
+                {
+                  tab: "Opportunity",
+                  value: stats.opportunities,
+                  sub: "Total Opportunities",
+                },
+                {
+                  tab: "Quotation",
+                  value: "0",
+                  sub: "Coming soon",
+                },
+                {
+                  tab: "Sales Order",
+                  value: "0",
+                  sub: "Coming soon",
+                },
+                {
+                  tab: "Invoice",
+                  value: `₹${stats.revenue}`,
+                  sub: "Total Revenue",
+                },
+              ].map(s => (
                 <div
                   key={s.tab}
                   className="stat-card"
