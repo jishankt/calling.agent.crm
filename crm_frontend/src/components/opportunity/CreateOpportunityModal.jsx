@@ -530,7 +530,7 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
     });
   };
 
-  if (!isOpen) return null;
+  
 
   useEffect(() => {
     if (isOpen) {
@@ -568,6 +568,10 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
       }
     }
   }, [isOpen, initialData]);
+
+  if (!isOpen) return null;
+
+  const isEditMode = !!initialData;
 
   return (
     <>

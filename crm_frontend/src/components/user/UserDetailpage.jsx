@@ -1186,7 +1186,7 @@ export default function UserDetailPage({ currentModule }) {
                                         )}
                                     </div>
 
-                                    {/* Session Management Section */}
+                                   {/* Session Management Section */}
                                     <div className="form-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '24px', marginTop: '8px' }}>
                                         <div className="section-title">Session</div>
                                         <div style={{ padding: '8px 0' }}>
@@ -1195,7 +1195,7 @@ export default function UserDetailPage({ currentModule }) {
                                                 onClick={() => {
                                                     if (window.confirm('Are you sure you want to logout from all devices? This will end all active sessions across all devices.')) {
                                                         localStorage.clear();
-                                                        navigate('/login');
+                                                        navigate('/');
                                                     }
                                                 }}
                                                 style={{ padding: '10px 24px' }}
