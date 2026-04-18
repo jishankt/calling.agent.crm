@@ -44,27 +44,27 @@ const styles = `
 `;
 
 const TAB_COLORS = {
-  Leads:         { accent: "#6355dc" },
-  Opportunity:   { accent: "#0e8a66" },
-  Quotation:     { accent: "#b06f12" },
+  Leads: { accent: "#6355dc" },
+  Opportunity: { accent: "#0e8a66" },
+  Quotation: { accent: "#b06f12" },
   "Sales Order": { accent: "#1565c0" },
-  Invoice:       { accent: "#b02020" },
+  Invoice: { accent: "#b02020" },
 };
 
 const STAT_ICONS = {
-  Leads:         <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
-  Opportunity:   <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
-  Quotation:     <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
-  "Sales Order": <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>,
-  Invoice:       <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,
+  Leads: <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
+  Opportunity: <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>,
+  Quotation: <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>,
+  "Sales Order": <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>,
+  Invoice: <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>,
 };
 
 const TAB_ROUTES = {
-  Leads:         "/leadlist",
-  Opportunity:   "/opportunity",
-  Quotation:     "/quotations",
+  Leads: "/leadlist",
+  Opportunity: "/opportunity",
+  Quotation: "/quotations",
   "Sales Order": "/sales-orders",
-  Invoice:       "/invoices",
+  Invoice: "/invoices",
 };
 
 export default function Dashboard() {
@@ -72,50 +72,71 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [user, setUser] = useState(null);
 
-useEffect(() => {
-  const fetchData = async () => {
-    try {
-      const token = localStorage.getItem("token");
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const token = localStorage.getItem("token");
 
-      if (!token) {
-        navigate("/");
-        return;
+        if (!token) {
+          navigate("/");
+          return;
+        }
+
+        // Fetch dashboard stats
+        const statsRes = await axios.get(`${API_BASE_URL}/dashboard`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        setStats(statsRes.data);
+
+        // Fetch all users and find current user
+        const usersRes = await axios.get(`${API_BASE_URL}/api/users/`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        const decodedToken = JSON.parse(atob(token.split('.')[1]));
+        const currentUserEmail = decodedToken.sub;
+
+        let currentUser;
+
+        // Check if it's the hardcoded admin
+        if (currentUserEmail === "admin") {
+          currentUser = {
+            id: 0,
+            email: "admin@example.com",
+            first_name: "Admin",
+            last_name: "User",
+            role: "super_admin",
+            full_name: "Admin User"
+          };
+        } else {
+          // Find user in the list
+          currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
+
+          // If not found, check if admin is in the list (for regular users)
+          if (!currentUser) {
+            const adminFromList = usersRes.data.users?.find(u => u.email === "admin@example.com");
+            if (adminFromList) {
+              // This is the admin user from database
+              currentUser = adminFromList;
+            }
+          }
+        }
+
+        setUser(currentUser);
+
+      } catch (err) {
+        console.error(err);
+        if (err.response?.status === 401) {
+          localStorage.removeItem("token");
+          navigate("/");
+        }
       }
+    };
 
-      // Fetch dashboard stats
-      const statsRes = await axios.get(`${API_BASE_URL}/dashboard`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      setStats(statsRes.data);
-
-      // Fetch all users and find current user
-      const usersRes = await axios.get(`${API_BASE_URL}/api/users/`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      
-      // Decode token to get user email
-      const decodedToken = JSON.parse(atob(token.split('.')[1]));
-      const currentUserEmail = decodedToken.sub;
-      
-      // Find current user in the list
-      const currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
-      setUser(currentUser);
-      
-    } catch (err) {
-      console.error(err);
-      if (err.response?.status === 401) {
-        localStorage.removeItem("token");
-        navigate("/");
-      }
-    }
-  };
-
-  fetchData();
-}, [navigate]);
+    fetchData();
+  }, [navigate]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -138,10 +159,10 @@ useEffect(() => {
           <div className="topbar">
             <div className="topbar-title">Dashboard</div>
             <div className="topbar-search">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
               <input placeholder="Search leads, orders..." />
             </div>
-            
+
             {/* User Info Section */}
             {user && (
               <div className="user-info" onClick={() => navigate(`/users/${user.id}`)}>
@@ -150,8 +171,8 @@ useEffect(() => {
                   <div className="user-name">{user.first_name} {user.last_name}</div>
                   <div className="user-role">{user.role || user.user_type || "User"}</div>
                 </div>
-                <button 
-                  className="logout-btn" 
+                <button
+                  className="logout-btn"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleLogout();
@@ -201,7 +222,7 @@ useEffect(() => {
                   <div className="stat-label">{STAT_ICONS[s.tab]}{s.tab}</div>
                   <div className="stat-value">{s.value}</div>
                   <div className="stat-sub">
-                    {s.up === true  && <span className="up">▲</span>}
+                    {s.up === true && <span className="up">▲</span>}
                     {s.up === false && <span className="down">▼</span>}
                     {s.sub}
                   </div>

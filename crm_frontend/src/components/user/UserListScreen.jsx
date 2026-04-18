@@ -720,8 +720,30 @@ export default function UserListScreen({ currentModule }) {
     const [favorites, setFavorites] = useState({});
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
+    // Permission states
+    const [currentUser, setCurrentUser] = useState(null);
+    const [isAdmin, setIsAdmin] = useState(false);
+
     const itemsPerPage = 20;
     const navigate = useNavigate();
+
+    // Get current user info
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            try {
+                const decoded = JSON.parse(atob(token.split('.')[1]));
+                setCurrentUser({
+                    id: decoded.user_id,
+                    email: decoded.sub,
+                    role: decoded.role
+                });
+                setIsAdmin(decoded.role === 'super_admin' || decoded.role === 'admin');
+            } catch (err) {
+                console.error('Error decoding token:', err);
+            }
+        }
+    }, []);
 
     const handleCreateUser = async (newUser) => {
         try {
@@ -748,9 +770,29 @@ export default function UserListScreen({ currentModule }) {
             const data = await response.json();
 
             const raw = data.users || data.data || data;
-            const mappedUsers = Array.isArray(raw) ? raw.map(mapUser) : [];
+            let mappedUsers = Array.isArray(raw) ? raw.map(mapUser) : [];
+
+            // Always add virtual admin to the list (for all users)
+            const adminExists = mappedUsers.some(u => u.email === "admin@example.com" || u.id === 0);
+            if (!adminExists) {
+                const adminUser = {
+                    id: 0,
+                    email: "admin@example.com",
+                    full_name: "Admin User",
+                    username: "admin",
+                    user_type: "Super Admin",
+                    role: "super_admin",
+                    status: "Active",
+                    modified: new Date().toISOString(),
+                    modified_raw: Date.now(),
+                    timeElapsed: "Just now",
+                    commentCount: 0,
+                };
+                mappedUsers = [adminUser, ...mappedUsers];
+            }
+
             setUsers(mappedUsers);
-            console.log('Mapped users with dates:', mappedUsers.map(u => ({ name: u.full_name, modified: u.modified, modified_raw: u.modified_raw })));
+            console.log('Users with admin:', mappedUsers);
         } catch (err) {
             console.error('Error fetching users:', err);
             setError(err.message);
@@ -862,22 +904,73 @@ export default function UserListScreen({ currentModule }) {
 
     const handleDeleteUser = async (userId, event) => {
         if (event) event.stopPropagation();
-        if (!window.confirm('Are you sure you want to delete this user?')) return;
+
+        // Prevent deleting virtual admin
+        if (userId === 0 || userId === "0") {
+            toast('Cannot delete the system admin user');
+            return;
+        }
+
+        // Get current user info from token
+        const token = localStorage.getItem('token');
+        let currentUserId = null;
+        let isAdmin = false;
+
+        if (token) {
+            try {
+                const decoded = JSON.parse(atob(token.split('.')[1]));
+                currentUserId = decoded.user_id;
+                isAdmin = decoded.role === 'super_admin' || decoded.role === 'admin';
+            } catch (err) {
+                console.error('Error decoding token:', err);
+            }
+        }
+
+        // Check if user is trying to delete themselves
+        const isDeletingSelf = currentUserId === userId;
+
+        // Regular users can only delete themselves
+        if (!isAdmin && !isDeletingSelf) {
+            toast('You can only delete your own account');
+            return;
+        }
+
+        const confirmMessage = isDeletingSelf
+            ? 'Are you sure you want to delete your own account? This action cannot be undone and you will be logged out.'
+            : 'Are you sure you want to delete this user?';
+
+        if (!window.confirm(confirmMessage)) return;
+
         setDeleteLoading(true);
         try {
-            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
             const response = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${token}`
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
                 }
             });
-            if (!response.ok) throw new Error(`Failed to delete user: ${response.status}`);
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.detail || `Failed to delete user: ${response.status}`);
+            }
+
+            // Remove user from list
             setUsers(prev => prev.filter(u => u.id !== userId));
-            toast('User deleted successfully');
+            toast(isDeletingSelf ? 'Your account has been deleted' : 'User deleted successfully');
+
+            // If user deleted themselves, logout and redirect to login
+            if (isDeletingSelf) {
+                localStorage.clear(); // Clear all tokens
+                setTimeout(() => {
+                    window.location.href = '/'; // Redirect to login page
+                }, 2000);
+            }
         } catch (err) {
             console.error('Error deleting user:', err);
             setError(err.message);
+            toast(err.message);
         } finally {
             setDeleteLoading(false);
         }
@@ -889,6 +982,8 @@ export default function UserListScreen({ currentModule }) {
         try {
             const token = localStorage.getItem('token') || localStorage.getItem('access_token');
             for (const uid of selectedUsers) {
+                // Skip virtual admin in bulk delete
+                if (uid === 0) continue;
                 await fetch(`${API_BASE_URL}/api/users/${uid}`, {
                     method: 'DELETE',
                     headers: {
@@ -1001,6 +1096,13 @@ export default function UserListScreen({ currentModule }) {
         'Active': paginatedUsers.filter(u => u.status === 'Active'),
         'Inactive': paginatedUsers.filter(u => u.status === 'Inactive'),
         'Suspended': paginatedUsers.filter(u => u.status === 'Suspended'),
+    };
+
+    // Check if user can delete a specific user
+    const canDeleteUser = (userId) => {
+        if (userId === 0) return false; // Cannot delete virtual admin
+        if (isAdmin) return true; // Admin can delete anyone
+        return currentUser?.id === userId; // Regular users can only delete themselves
     };
 
     if (loading) {
@@ -1190,14 +1292,16 @@ export default function UserListScreen({ currentModule }) {
                                                         >
                                                             <HeartIcon filled={!!favorites[user.id]} />
                                                         </button>
-                                                        <button
-                                                            className="delete-row-btn"
-                                                            onClick={(e) => handleDeleteUser(user.id, e)}
-                                                            disabled={deleteLoading}
-                                                            title="Delete user"
-                                                        >
-                                                            <DeleteIcon />
-                                                        </button>
+                                                        {canDeleteUser(user.id) && (
+                                                            <button
+                                                                className="delete-row-btn"
+                                                                onClick={(e) => handleDeleteUser(user.id, e)}
+                                                                disabled={deleteLoading}
+                                                                title="Delete user"
+                                                            >
+                                                                <DeleteIcon />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -1261,14 +1365,16 @@ export default function UserListScreen({ currentModule }) {
                                     </div>
                                     <div className="user-card-footer">
                                         <span>ID: {user.id}</span>
-                                        <button
-                                            className="delete-row-btn"
-                                            onClick={(e) => handleDeleteUser(user.id, e)}
-                                            disabled={deleteLoading}
-                                            title="Delete user"
-                                        >
-                                            <DeleteIcon />
-                                        </button>
+                                        {canDeleteUser(user.id) && (
+                                            <button
+                                                className="delete-row-btn"
+                                                onClick={(e) => handleDeleteUser(user.id, e)}
+                                                disabled={deleteLoading}
+                                                title="Delete user"
+                                            >
+                                                <DeleteIcon />
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             ))}
@@ -1308,14 +1414,16 @@ export default function UserListScreen({ currentModule }) {
                                                 <div key={user.id} className="kanban-card" onClick={() => navigate(`/users/${user.id}`)}>
                                                     <div className="kanban-card-header">
                                                         <div className="kanban-avatar">{user.full_name?.charAt(0) || 'U'}</div>
-                                                        <button
-                                                            className="kanban-delete-btn"
-                                                            onClick={(e) => handleDeleteUser(user.id, e)}
-                                                            disabled={deleteLoading}
-                                                            title="Delete user"
-                                                        >
-                                                            <DeleteIcon />
-                                                        </button>
+                                                        {canDeleteUser(user.id) && (
+                                                            <button
+                                                                className="kanban-delete-btn"
+                                                                onClick={(e) => handleDeleteUser(user.id, e)}
+                                                                disabled={deleteLoading}
+                                                                title="Delete user"
+                                                            >
+                                                                <DeleteIcon />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                     <div className="kanban-title">{user.full_name}</div>
                                                     <div className="kanban-username">@{user.username}</div>

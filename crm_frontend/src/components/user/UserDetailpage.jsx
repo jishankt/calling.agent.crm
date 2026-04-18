@@ -25,7 +25,6 @@ const css = `
     background: #f5f7fa;
   }
 
-  /* Top breadcrumb bar */
   .top-bar {
     background: white;
     border-bottom: 1px solid #e2e8f0;
@@ -113,7 +112,6 @@ const css = `
 
   .arrow-btn:hover { background: #f8fafc; }
 
-  /* Page body */
   .page-body {
     flex: 1;
     overflow-y: auto;
@@ -123,7 +121,6 @@ const css = `
     align-items: flex-start;
   }
 
-  /* Left sidebar panel */
   .left-panel {
     width: 220px;
     flex-shrink: 0;
@@ -252,7 +249,6 @@ const css = `
     padding: 4px 0;
   }
 
-  /* Right main panel */
   .right-panel {
     flex: 1;
     display: flex;
@@ -268,7 +264,6 @@ const css = `
     overflow: hidden;
   }
 
-  /* Status bar */
   .status-bar {
     padding: 12px 24px;
     border-bottom: 1px solid #e2e8f0;
@@ -294,7 +289,6 @@ const css = `
     cursor: pointer;
   }
 
-  /* Tabs */
   .tab-bar {
     display: flex;
     border-bottom: 1px solid #e2e8f0;
@@ -321,7 +315,6 @@ const css = `
     border-bottom-color: #2490ef;
   }
 
-  /* Form content */
   .tab-content {
     padding: 24px;
   }
@@ -389,7 +382,12 @@ const css = `
     border-color: #e2e8f0;
   }
 
-  /* Comments section */
+  select:disabled {
+    background: #f8fafc;
+    color: #64748b;
+    cursor: not-allowed;
+  }
+
   .comments-section {
     padding: 24px;
     border-top: 1px solid #e2e8f0;
@@ -427,7 +425,6 @@ const css = `
     color: #1e293b;
   }
 
-  /* Activity section */
   .activity-section {
     padding: 24px;
     border-top: 1px solid #e2e8f0;
@@ -466,7 +463,6 @@ const css = `
     flex-shrink: 0;
   }
 
-  /* Loading / error */
   .loading-container {
     display: flex;
     justify-content: center;
@@ -492,6 +488,16 @@ const css = `
     background: #fef2f2;
     border: 1px solid #fecaca;
     color: #c5221f;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  .warning-banner {
+    background: #fff3e0;
+    border: 1px solid #ffd699;
+    color: #e65100;
     padding: 12px 16px;
     border-radius: 8px;
     font-size: 14px;
@@ -531,6 +537,85 @@ const css = `
 
 const TABS = ['User Details', 'Roles & Permissions', 'More Information', 'Settings', 'Connections'];
 
+// Professional SVG Icons
+const PrinterIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <path d="M6 14h12v8H6z" />
+  </svg>
+);
+
+const MoreIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+    <circle cx="5" cy="12" r="1" />
+  </svg>
+);
+
+const BackIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </svg>
+);
+
+const EmailIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+    <polyline points="22,6 12,13 2,6" />
+  </svg>
+);
+
+const PhoneIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+  </svg>
+);
+
+const LocationIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+    <circle cx="12" cy="10" r="3" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+const UserIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
+const TagIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+    <line x1="7" y1="7" x2="7.01" y2="7" />
+  </svg>
+);
+
+const ShareIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+    <polyline points="16 6 12 2 8 6" />
+    <line x1="12" y1="2" x2="12" y2="15" />
+  </svg>
+);
+
+const AttachmentIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+  </svg>
+);
+
 export default function UserDetailPage({ currentModule }) {
     const { userId } = useParams();
     const navigate = useNavigate();
@@ -556,8 +641,47 @@ export default function UserDetailPage({ currentModule }) {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    
+    // Permission states
+    const [currentUser, setCurrentUser] = useState(null);
+    const [canEdit, setCanEdit] = useState(false);
 
     const token = () => localStorage.getItem('token') || localStorage.getItem('access_token');
+
+    // Get current user info and check permissions
+    useEffect(() => {
+        const getCurrentUser = async () => {
+            try {
+                const tokenStr = localStorage.getItem('token');
+                if (tokenStr) {
+                    const decoded = JSON.parse(atob(tokenStr.split('.')[1]));
+                    setCurrentUser({
+                        id: decoded.user_id,
+                        email: decoded.sub,
+                        role: decoded.role
+                    });
+                    
+                    // Check if current user can edit this profile
+                    const isOwnProfile = decoded.user_id === parseInt(userId);
+                    const isEditingAdmin = userId === "0";
+                    const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin';
+                    
+                    if (isOwnProfile) {
+                        setCanEdit(true);
+                    } else if (isAdminUser && !isEditingAdmin) {
+                        setCanEdit(true);
+                    } else if (isAdminUser && isEditingAdmin && decoded.sub === "admin") {
+                        setCanEdit(true);
+                    } else {
+                        setCanEdit(false);
+                    }
+                }
+            } catch (err) {
+                console.error('Error getting current user:', err);
+            }
+        };
+        getCurrentUser();
+    }, [userId]);
 
     useEffect(() => {
         fetchUser();
@@ -567,12 +691,45 @@ export default function UserDetailPage({ currentModule }) {
         setLoading(true);
         setError('');
         try {
+            // Handle virtual admin user (ID 0)
+            if (userId === "0") {
+                setUser({
+                    id: 0,
+                    email: "admin@example.com",
+                    first_name: "Admin",
+                    last_name: "User",
+                    role: "super_admin",
+                });
+                setFormData({
+                    email: "admin@example.com",
+                    first_name: "Admin",
+                    middle_name: "",
+                    last_name: "User",
+                    full_name: "Admin User",
+                    language: "English",
+                    timezone: "Asia/Kolkata",
+                    gender: "",
+                    phone: "",
+                    mobile: "9999999999",
+                    birth_date: "",
+                    location: "",
+                    role: "super_admin",
+                    designation: "System Administrator",
+                    employee_type: "Full-time",
+                    is_active: true,
+                });
+                setLoading(false);
+                return;
+            }
+            
+            // Fetch regular user from API
             const res = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
                 headers: { 'Authorization': `Bearer ${token()}` }
             });
             if (!res.ok) throw new Error(`Failed to load user: ${res.status}`);
             const data = await res.json();
             const u = data.user || data;
+            
             setUser(u);
             setFormData({
                 email: u.email || '',
@@ -600,6 +757,7 @@ export default function UserDetailPage({ currentModule }) {
     };
 
     const handleChange = (e) => {
+        if (!canEdit) return;
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({
             ...prev,
@@ -613,6 +771,10 @@ export default function UserDetailPage({ currentModule }) {
     };
 
     const handleSave = async () => {
+        if (!canEdit) {
+            setError("You don't have permission to edit this user");
+            return;
+        }
         setSaving(true);
         setError('');
         try {
@@ -636,7 +798,7 @@ export default function UserDetailPage({ currentModule }) {
                     role: formData.role,
                     employee_type: formData.employee_type,
                     language: formData.language,           
-                timezone: formData.timezone,
+                    timezone: formData.timezone,
                 })
             });
             if (!res.ok) {
@@ -659,7 +821,6 @@ export default function UserDetailPage({ currentModule }) {
             ...prev,
             [name]: value
         }));
-        // Clear errors when user types
         setPasswordError('');
         setPasswordSuccess('');
     };
@@ -719,11 +880,10 @@ export default function UserDetailPage({ currentModule }) {
             setShowChangePassword(false);
             setLogoutAllDevices(false);
 
-            // If logout all devices is checked, clear all tokens
             if (logoutAllDevices) {
                 localStorage.clear();
                 setTimeout(() => {
-                    navigate('/login');
+                    navigate('/');
                 }, 2000);
             }
 
@@ -734,8 +894,6 @@ export default function UserDetailPage({ currentModule }) {
             setChangingPassword(false);
         }
     };
-
-
 
     const initials = (name) => {
         if (!name) return 'U';
@@ -772,17 +930,19 @@ export default function UserDetailPage({ currentModule }) {
                     </div>
                     <div className="top-bar-actions">
                         <button className="action-btn" onClick={() => navigate('/users')}>
-                            ← Back
+                            <BackIcon /> Back
                         </button>
                         <div className="nav-arrows">
                             <button className="arrow-btn">‹</button>
                             <button className="arrow-btn">›</button>
                         </div>
-                        <button className="action-btn">🖨</button>
-                        <button className="action-btn">···</button>
-                        <button className="action-btn primary" onClick={handleSave} disabled={saving}>
-                            {saving ? 'Saving...' : 'Save'}
-                        </button>
+                        <button className="action-btn"><PrinterIcon /></button>
+                        <button className="action-btn"><MoreIcon /></button>
+                        {canEdit && (
+                            <button className="action-btn primary" onClick={handleSave} disabled={saving}>
+                                {saving ? 'Saving...' : 'Save'}
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -805,14 +965,14 @@ export default function UserDetailPage({ currentModule }) {
 
                         <div className="meta-panel">
                             {[
-                                { label: 'Assigned To', icon: '👤' },
-                                { label: 'Attachments', icon: '📎' },
-                                { label: 'Tags', icon: '🏷' },
-                                { label: 'Share', icon: '🔗' },
+                                { label: 'Assigned To', icon: <UserIcon /> },
+                                { label: 'Attachments', icon: <AttachmentIcon /> },
+                                { label: 'Tags', icon: <TagIcon /> },
+                                { label: 'Share', icon: <ShareIcon /> },
                             ].map(item => (
                                 <div className="meta-item" key={item.label}>
                                     <span className="meta-item-label">
-                                        <span>{item.icon}</span> {item.label}
+                                        {item.icon} {item.label}
                                     </span>
                                     <span className="meta-add">+</span>
                                 </div>
@@ -821,7 +981,7 @@ export default function UserDetailPage({ currentModule }) {
 
                         <div className="activity-panel">
                             <div className="stats-row">
-                                <span>♡ 0</span>
+                                <span>❤ 0</span>
                                 <span>💬 0</span>
                                 <span style={{ marginLeft: 'auto', cursor: 'pointer', color: '#2490ef', fontSize: '12px' }}>FOLLOW</span>
                             </div>
@@ -836,6 +996,18 @@ export default function UserDetailPage({ currentModule }) {
                     {/* Right panel */}
                     <div className="right-panel">
                         {error && <div className="error-banner">{error}</div>}
+                        
+                        {!canEdit && userId !== "0" && (
+                            <div className="warning-banner">
+                                <strong>⚠ View Only Mode</strong> - You don't have permission to edit this user.
+                            </div>
+                        )}
+                        
+                        {userId === "0" && !canEdit && (
+                            <div className="warning-banner">
+                                <strong>⚠ System Admin</strong> - This user cannot be edited.
+                            </div>
+                        )}
 
                         <div className="detail-card">
                             {/* Enabled checkbox */}
@@ -846,6 +1018,7 @@ export default function UserDetailPage({ currentModule }) {
                                         name="is_active"
                                         checked={formData.is_active}
                                         onChange={handleChange}
+                                        disabled={!canEdit}
                                     />
                                     Enabled
                                 </label>
@@ -868,7 +1041,7 @@ export default function UserDetailPage({ currentModule }) {
                             {activeTab === 'User Details' && (
                                 <div className="tab-content">
                                     <div className="form-section">
-                                        <div className="section-title">Basic Info</div>
+                                        <div className="section-title">Basic Information</div>
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label required">Email</label>
@@ -891,7 +1064,13 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Language</label>
-                                                <select className="form-select" name="language" value={formData.language} onChange={handleChange}>
+                                                <select 
+                                                    className="form-select" 
+                                                    name="language" 
+                                                    value={formData.language} 
+                                                    onChange={handleChange}
+                                                    disabled={!canEdit}
+                                                >
                                                     <option value="English">English</option>
                                                     <option value="Hindi">Hindi</option>
                                                     <option value="Spanish">Spanish</option>
@@ -900,7 +1079,13 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label required">First Name</label>
-                                                <input className="form-input" name="first_name" value={formData.first_name} onChange={handleChange} />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="first_name" 
+                                                    value={formData.first_name} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Username</label>
@@ -908,7 +1093,13 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Time Zone</label>
-                                                <select className="form-select" name="timezone" value={formData.timezone} onChange={handleChange}>
+                                                <select 
+                                                    className="form-select" 
+                                                    name="timezone" 
+                                                    value={formData.timezone} 
+                                                    onChange={handleChange}
+                                                    disabled={!canEdit}
+                                                >
                                                     <option value="Asia/Kolkata">Asia/Kolkata</option>
                                                     <option value="America/New_York">America/New_York</option>
                                                     <option value="Europe/London">Europe/London</option>
@@ -917,22 +1108,40 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Middle Name</label>
-                                                <input className="form-input" name="middle_name" value={formData.middle_name} onChange={handleChange} />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="middle_name" 
+                                                    value={formData.middle_name} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                             <div className="form-group span-2" />
                                             <div className="form-group">
                                                 <label className="form-label">Last Name</label>
-                                                <input className="form-input" name="last_name" value={formData.last_name} onChange={handleChange} />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="last_name" 
+                                                    value={formData.last_name} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="form-section">
-                                        <div className="section-title">Work Info</div>
+                                        <div className="section-title">Work Information</div>
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label">Role</label>
-                                                <select className="form-select" name="role" value={formData.role} onChange={handleChange}>
+                                                <select 
+                                                    className="form-select" 
+                                                    name="role" 
+                                                    value={formData.role} 
+                                                    onChange={handleChange}
+                                                    disabled={!canEdit}
+                                                >
                                                     <option value="user">User</option>
                                                     <option value="admin">Admin</option>
                                                     <option value="manager">Manager</option>
@@ -941,11 +1150,23 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Designation</label>
-                                                <input className="form-input" name="designation" value={formData.designation} onChange={handleChange} />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="designation" 
+                                                    value={formData.designation} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Employee Type</label>
-                                                <select className="form-select" name="employee_type" value={formData.employee_type} onChange={handleChange}>
+                                                <select 
+                                                    className="form-select" 
+                                                    name="employee_type" 
+                                                    value={formData.employee_type} 
+                                                    onChange={handleChange}
+                                                    disabled={!canEdit}
+                                                >
                                                     <option value="Full-time">Full-time</option>
                                                     <option value="Part-time">Part-time</option>
                                                     <option value="Contract">Contract</option>
@@ -954,7 +1175,13 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Gender</label>
-                                                <select className="form-select" name="gender" value={formData.gender} onChange={handleChange}>
+                                                <select 
+                                                    className="form-select" 
+                                                    name="gender" 
+                                                    value={formData.gender} 
+                                                    onChange={handleChange}
+                                                    disabled={!canEdit}
+                                                >
                                                     <option value="">Select</option>
                                                     <option value="Male">Male</option>
                                                     <option value="Female">Female</option>
@@ -963,25 +1190,51 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Birth Date</label>
-                                                <input type="date" className="form-input" name="birth_date" value={formData.birth_date} onChange={handleChange} />
+                                                <input 
+                                                    type="date" 
+                                                    className="form-input" 
+                                                    name="birth_date" 
+                                                    value={formData.birth_date} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Location</label>
-                                                <input className="form-input" name="location" value={formData.location} onChange={handleChange} placeholder="City, Country" />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="location" 
+                                                    value={formData.location} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                    placeholder="City, Country" 
+                                                />
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="form-section">
-                                        <div className="section-title">Contact</div>
+                                        <div className="section-title">Contact Information</div>
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label">Mobile</label>
-                                                <input className="form-input" name="mobile" value={formData.mobile} onChange={handleChange} />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="mobile" 
+                                                    value={formData.mobile} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Phone</label>
-                                                <input className="form-input" name="phone" value={formData.phone} onChange={handleChange} />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="phone" 
+                                                    value={formData.phone} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                         </div>
                                     </div>
@@ -995,7 +1248,13 @@ export default function UserDetailPage({ currentModule }) {
                                         <div className="form-grid">
                                             <div className="form-group span-2">
                                                 <label className="form-label">Current Role</label>
-                                                <select className="form-select" name="role" value={formData.role} onChange={handleChange}>
+                                                <select 
+                                                    className="form-select" 
+                                                    name="role" 
+                                                    value={formData.role} 
+                                                    onChange={handleChange}
+                                                    disabled={!canEdit}
+                                                >
                                                     <option value="user">User</option>
                                                     <option value="admin">Admin</option>
                                                     <option value="manager">Manager</option>
@@ -1014,7 +1273,13 @@ export default function UserDetailPage({ currentModule }) {
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label">Gender</label>
-                                                <select className="form-select" name="gender" value={formData.gender} onChange={handleChange}>
+                                                <select 
+                                                    className="form-select" 
+                                                    name="gender" 
+                                                    value={formData.gender} 
+                                                    onChange={handleChange}
+                                                    disabled={!canEdit}
+                                                >
                                                     <option value="">Select</option>
                                                     <option value="Male">Male</option>
                                                     <option value="Female">Female</option>
@@ -1023,11 +1288,24 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Birth Date</label>
-                                                <input type="date" className="form-input" name="birth_date" value={formData.birth_date} onChange={handleChange} />
+                                                <input 
+                                                    type="date" 
+                                                    className="form-input" 
+                                                    name="birth_date" 
+                                                    value={formData.birth_date} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Location</label>
-                                                <input className="form-input" name="location" value={formData.location} onChange={handleChange} />
+                                                <input 
+                                                    className="form-input" 
+                                                    name="location" 
+                                                    value={formData.location} 
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                />
                                             </div>
                                         </div>
                                     </div>
@@ -1036,177 +1314,235 @@ export default function UserDetailPage({ currentModule }) {
 
                             {activeTab === 'Settings' && (
                                 <div className="tab-content">
-                                    {/* Password Change Section */}
-                                    <div className="form-section">
-                                        <div className="section-title">Password</div>
+                                    {canEdit ? (
+                                        <>
+                                            {/* Password Change Section */}
+                                            <div className="form-section">
+                                                <div className="section-title">Password</div>
 
-                                        {!showChangePassword ? (
-                                            <div style={{ padding: '20px 0' }}>
-                                                <button
-                                                    className="action-btn primary"
-                                                    onClick={() => setShowChangePassword(true)}
-                                                    style={{ padding: '10px 24px', fontSize: '14px' }}
-                                                >
-                                                    Change Password
-                                                </button>
-                                                <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '12px' }}>
-                                                    Choose a strong password that you don't use elsewhere
-                                                </p>
+                                                {!showChangePassword ? (
+                                                    <div style={{ padding: '20px 0' }}>
+                                                        <button
+                                                            className="action-btn primary"
+                                                            onClick={() => setShowChangePassword(true)}
+                                                            style={{ padding: '10px 24px', fontSize: '14px' }}
+                                                        >
+                                                            Change Password
+                                                        </button>
+                                                        <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '12px' }}>
+                                                            Choose a strong password that you don't use elsewhere
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <div style={{ maxWidth: '550px' }}>
+                                                        {passwordError && (
+                                                            <div className="error-banner" style={{ marginBottom: '24px' }}>
+                                                                {passwordError}
+                                                            </div>
+                                                        )}
+                                                        {passwordSuccess && (
+                                                            <div style={{
+                                                                background: '#e6f9f0',
+                                                                color: '#0f6e56',
+                                                                padding: '12px 16px',
+                                                                borderRadius: '8px',
+                                                                marginBottom: '24px',
+                                                                fontSize: '14px'
+                                                            }}>
+                                                                ✓ {passwordSuccess}
+                                                            </div>
+                                                        )}
+
+                                                        <div className="form-group" style={{ marginBottom: '20px' }}>
+                                                            <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
+                                                                Current Password
+                                                            </label>
+                                                            <div style={{ position: 'relative' }}>
+                                                                <input
+                                                                    type={showCurrentPassword ? "text" : "password"}
+                                                                    name="current_password"
+                                                                    className="form-input"
+                                                                    value={passwordData.current_password}
+                                                                    onChange={handlePasswordChange}
+                                                                    placeholder="Enter your current password"
+                                                                    style={{ width: '100%', padding: '12px', paddingRight: '40px' }}
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                                                                    style={{
+                                                                        position: 'absolute',
+                                                                        right: '12px',
+                                                                        top: '50%',
+                                                                        transform: 'translateY(-50%)',
+                                                                        background: 'none',
+                                                                        border: 'none',
+                                                                        cursor: 'pointer',
+                                                                        color: '#94a3b8'
+                                                                    }}
+                                                                >
+                                                                    {showCurrentPassword ? 'Hide' : 'Show'}
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="form-group" style={{ marginBottom: '20px' }}>
+                                                            <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
+                                                                New Password
+                                                            </label>
+                                                            <div style={{ position: 'relative' }}>
+                                                                <input
+                                                                    type={showNewPassword ? "text" : "password"}
+                                                                    name="new_password"
+                                                                    className="form-input"
+                                                                    value={passwordData.new_password}
+                                                                    onChange={handlePasswordChange}
+                                                                    placeholder="Enter new password (min. 6 characters)"
+                                                                    style={{ width: '100%', padding: '12px', paddingRight: '40px' }}
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setShowNewPassword(!showNewPassword)}
+                                                                    style={{
+                                                                        position: 'absolute',
+                                                                        right: '12px',
+                                                                        top: '50%',
+                                                                        transform: 'translateY(-50%)',
+                                                                        background: 'none',
+                                                                        border: 'none',
+                                                                        cursor: 'pointer',
+                                                                        color: '#94a3b8'
+                                                                    }}
+                                                                >
+                                                                    {showNewPassword ? 'Hide' : 'Show'}
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="form-group" style={{ marginBottom: '24px' }}>
+                                                            <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
+                                                                Confirm New Password
+                                                            </label>
+                                                            <div style={{ position: 'relative' }}>
+                                                                <input
+                                                                    type={showConfirmPassword ? "text" : "password"}
+                                                                    name="confirm_password"
+                                                                    className="form-input"
+                                                                    value={passwordData.confirm_password}
+                                                                    onChange={handlePasswordChange}
+                                                                    placeholder="Re-enter your new password"
+                                                                    style={{ width: '100%', padding: '12px', paddingRight: '40px' }}
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                                    style={{
+                                                                        position: 'absolute',
+                                                                        right: '12px',
+                                                                        top: '50%',
+                                                                        transform: 'translateY(-50%)',
+                                                                        background: 'none',
+                                                                        border: 'none',
+                                                                        cursor: 'pointer',
+                                                                        color: '#94a3b8'
+                                                                    }}
+                                                                >
+                                                                    {showConfirmPassword ? 'Hide' : 'Show'}
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="form-group" style={{ marginBottom: '28px' }}>
+                                                            <label className="status-checkbox" style={{
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                gap: '12px',
+                                                                cursor: 'pointer',
+                                                                padding: '12px',
+                                                                background: '#f8fafc',
+                                                                borderRadius: '8px',
+                                                                border: '1px solid #e2e8f0'
+                                                            }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={logoutAllDevices}
+                                                                    onChange={(e) => setLogoutAllDevices(e.target.checked)}
+                                                                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                                                                />
+                                                                <span style={{ fontSize: '14px', fontWeight: '500', color: '#1e293b' }}>
+                                                                    Logout From All Devices After Changing Password
+                                                                </span>
+                                                            </label>
+                                                            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '8px', marginLeft: '12px' }}>
+                                                                This will invalidate all existing sessions and require you to login again on all devices.
+                                                            </p>
+                                                        </div>
+
+                                                        <div style={{
+                                                            display: 'flex',
+                                                            gap: '12px',
+                                                            justifyContent: 'flex-start',
+                                                            borderTop: '1px solid #e2e8f0',
+                                                            paddingTop: '24px',
+                                                            marginTop: '8px'
+                                                        }}>
+                                                            <button
+                                                                className="action-btn"
+                                                                onClick={() => {
+                                                                    setShowChangePassword(false);
+                                                                    setPasswordData({
+                                                                        current_password: '',
+                                                                        new_password: '',
+                                                                        confirm_password: ''
+                                                                    });
+                                                                    setPasswordError('');
+                                                                    setLogoutAllDevices(false);
+                                                                }}
+                                                                style={{ padding: '10px 20px' }}
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                            <button
+                                                                className="action-btn primary"
+                                                                onClick={handleUpdatePassword}
+                                                                disabled={changingPassword}
+                                                                style={{ padding: '10px 24px' }}
+                                                            >
+                                                                {changingPassword ? 'Updating...' : 'Update Password'}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
-                                        ) : (
-                                            <div style={{ maxWidth: '550px' }}>
-                                                {passwordError && (
-                                                    <div className="error-banner" style={{ marginBottom: '24px' }}>
-                                                        {passwordError}
-                                                    </div>
-                                                )}
-                                                {passwordSuccess && (
-                                                    <div style={{
-                                                        background: '#e6f9f0',
-                                                        color: '#0f6e56',
-                                                        padding: '12px 16px',
-                                                        borderRadius: '8px',
-                                                        marginBottom: '24px',
-                                                        fontSize: '14px'
-                                                    }}>
-                                                        ✓ {passwordSuccess}
-                                                    </div>
-                                                )}
 
-                                                {/* Current Password */}
-                                                <div className="form-group" style={{ marginBottom: '20px' }}>
-                                                    <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
-                                                        Current Password
-                                                    </label>
-                                                    <input
-                                                        type="password"
-                                                        name="current_password"
-                                                        className="form-input"
-                                                        value={passwordData.current_password}
-                                                        onChange={handlePasswordChange}
-                                                        placeholder="Enter your current password"
-                                                        style={{ width: '100%', padding: '12px' }}
-                                                    />
-                                                </div>
-
-                                                {/* New Password */}
-                                                <div className="form-group" style={{ marginBottom: '20px' }}>
-                                                    <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
-                                                        New Password
-                                                    </label>
-                                                    <input
-                                                        type="password"
-                                                        name="new_password"
-                                                        className="form-input"
-                                                        value={passwordData.new_password}
-                                                        onChange={handlePasswordChange}
-                                                        placeholder="Enter new password (min. 6 characters)"
-                                                        style={{ width: '100%', padding: '12px' }}
-                                                    />
-                                                </div>
-
-                                                {/* Confirm Password */}
-                                                <div className="form-group" style={{ marginBottom: '24px' }}>
-                                                    <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
-                                                        Confirm New Password
-                                                    </label>
-                                                    <input
-                                                        type="password"
-                                                        name="confirm_password"
-                                                        className="form-input"
-                                                        value={passwordData.confirm_password}
-                                                        onChange={handlePasswordChange}
-                                                        placeholder="Re-enter your new password"
-                                                        style={{ width: '100%', padding: '12px' }}
-                                                    />
-                                                </div>
-
-                                                {/* Logout From All Devices Checkbox */}
-                                                <div className="form-group" style={{ marginBottom: '28px' }}>
-                                                    <label className="status-checkbox" style={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: '12px',
-                                                        cursor: 'pointer',
-                                                        padding: '12px',
-                                                        background: '#f8fafc',
-                                                        borderRadius: '8px',
-                                                        border: '1px solid #e2e8f0'
-                                                    }}>
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={logoutAllDevices}
-                                                            onChange={(e) => setLogoutAllDevices(e.target.checked)}
-                                                            style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                                                        />
-                                                        <span style={{ fontSize: '14px', fontWeight: '500', color: '#1e293b' }}>
-                                                            Logout From All Devices After Changing Password
-                                                        </span>
-                                                    </label>
-                                                    <p style={{ fontSize: '12px', color: '#64748b', marginTop: '8px', marginLeft: '12px' }}>
-                                                        This will invalidate all existing sessions and require you to login again on all devices.
-                                                    </p>
-                                                </div>
-
-                                                {/* Action Buttons - NOW ALIGNED TO LEFT */}
-                                                <div style={{
-                                                    display: 'flex',
-                                                    gap: '12px',
-                                                    justifyContent: 'flex-start',
-                                                    borderTop: '1px solid #e2e8f0',
-                                                    paddingTop: '24px',
-                                                    marginTop: '8px'
-                                                }}>
+                                            {/* Session Management Section */}
+                                            <div className="form-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '24px', marginTop: '8px' }}>
+                                                <div className="section-title">Session</div>
+                                                <div style={{ padding: '8px 0' }}>
                                                     <button
-                                                        className="action-btn"
+                                                        className="action-btn danger"
                                                         onClick={() => {
-                                                            setShowChangePassword(false);
-                                                            setPasswordData({
-                                                                current_password: '',
-                                                                new_password: '',
-                                                                confirm_password: ''
-                                                            });
-                                                            setPasswordError('');
-                                                            setLogoutAllDevices(false);
+                                                            if (window.confirm('Are you sure you want to logout from all devices? This will end all active sessions across all devices.')) {
+                                                                localStorage.clear();
+                                                                navigate('/');
+                                                            }
                                                         }}
-                                                        style={{ padding: '10px 20px' }}
-                                                    >
-                                                        Cancel
-                                                    </button>
-                                                    <button
-                                                        className="action-btn primary"
-                                                        onClick={handleUpdatePassword}
-                                                        disabled={changingPassword}
                                                         style={{ padding: '10px 24px' }}
                                                     >
-                                                        {changingPassword ? 'Updating...' : 'Update Password'}
+                                                        Logout From All Devices
                                                     </button>
+                                                    <p style={{ fontSize: '13px', color: '#64748b', marginTop: '12px' }}>
+                                                        This will end all active sessions and require you to login again on all devices.
+                                                    </p>
                                                 </div>
                                             </div>
-                                        )}
-                                    </div>
-
-                                   {/* Session Management Section */}
-                                    <div className="form-section" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '24px', marginTop: '8px' }}>
-                                        <div className="section-title">Session</div>
-                                        <div style={{ padding: '8px 0' }}>
-                                            <button
-                                                className="action-btn danger"
-                                                onClick={() => {
-                                                    if (window.confirm('Are you sure you want to logout from all devices? This will end all active sessions across all devices.')) {
-                                                        localStorage.clear();
-                                                        navigate('/');
-                                                    }
-                                                }}
-                                                style={{ padding: '10px 24px' }}
-                                            >
-                                                Logout From All Devices
-                                            </button>
-                                            <p style={{ fontSize: '13px', color: '#64748b', marginTop: '12px' }}>
-                                                This will end all active sessions and require you to login again on all devices.
-                                            </p>
+                                        </>
+                                    ) : (
+                                        <div className="warning-banner" style={{ textAlign: 'center' }}>
+                                            <strong>Settings Unavailable</strong><br />
+                                            Settings are only available for your own profile or users you have permission to edit.
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             )}
 
@@ -1214,7 +1550,9 @@ export default function UserDetailPage({ currentModule }) {
                             <div className="comments-section">
                                 <div className="comments-title">Comments</div>
                                 <div className="comment-input-row">
-                                    <div className="user-icon-small">A</div>
+                                    <div className="user-icon-small">
+                                        {formData.full_name?.charAt(0) || 'U'}
+                                    </div>
                                     <input
                                         className="comment-input"
                                         placeholder="Type a reply / comment"
@@ -1247,7 +1585,6 @@ export default function UserDetailPage({ currentModule }) {
                     </div>
                 </div>
             </div>
-
 
             {success && <div className="success-toast">{success}</div>}
         </>

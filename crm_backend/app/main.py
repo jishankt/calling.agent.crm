@@ -504,19 +504,53 @@ async def update_user_details(
 
     return {"success": True, "detail": "User updated successfully"}
 
-@app.delete("/opportunities/{opp_id}")
-async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
-    db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+
+@app.delete("/api/users/{user_id}")
+async def delete_user(user_id: int, current_user: dict = Depends(get_current_user)):
+    from .models import role_permissions, User
+    from .database import database
+
     
-    if not db_opp:
-        raise HTTPException(status_code=404, detail="Opportunity not found")
-    title_to_return = db_opp.title 
+    perm_query = role_permissions.select().where(
+        (role_permissions.c.user_id == current_user["user_id"]) & 
+        (role_permissions.c.module_name == "Users")
+    )
+    perm = await database.fetch_one(perm_query)
+
+    if not (perm and perm.can_delete) and current_user["role"] not in ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Not authorized to delete users")
+
+    user_to_delete = await database.fetch_one(User.__table__.select().where(User.__table__.c.id == user_id))
+    if not user_to_delete:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    if user_to_delete["role"] == "super_admin":
+        raise HTTPException(status_code=400, detail="Cannot delete super admin")
     
-    db.delete(db_opp)
-    db.commit()   
+    if user_to_delete["email"] == current_user["email"]:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+
+    try:
+        from .models import Profile
+        await database.execute(Profile.__table__.delete().where(Profile.__table__.c.user_id == user_id))
+    except:
+        pass 
+
+    await database.execute(User.__table__.delete().where(User.__table__.c.id == user_id))
     
-    # 🟢 Ippol error varilla
-    return {"message": f"Opportunity '{title_to_return}' has been successfully deleted"}
+    try:
+        from utils.audit import log_activity
+        await log_activity(
+            module="Users",
+            record_id=user_id,
+            action="DELETE",
+            user_id=current_user["user_id"],
+            details={"email": user_to_delete["email"]}
+        )
+    except:
+        pass
+
+    return {"success": True, "detail": "User deleted"}
 
 @app.get("/api/users/{user_id}")
 async def get_user_by_id(
