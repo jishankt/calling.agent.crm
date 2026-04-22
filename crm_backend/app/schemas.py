@@ -53,61 +53,55 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class LeadBase(BaseModel):
-    # 1-8: Basic Info
-    salutation: Optional[str] = "Mr."
+    # Main Information
+    series: Optional[str] = "CRM-LEAD-.YYYY.-"
+    salutation: Optional[str] = None
     first_name: str
+    middle_name: Optional[str] = None
     last_name: Optional[str] = None
     full_name: Optional[str] = None
-    email: Optional[EmailStr] = None
-    title: Optional[str] = None
-    phone1: Optional[str] = None
-    phone2: Optional[str] = None
-    
-    # 9-15: Work Info
-    designation: Optional[str] = None
-    department: Optional[str] = None
-    company: Optional[str] = None
-    industry: Optional[str] = None
-    website: Optional[str] = None
-    fax: Optional[str] = None
-    address: Optional[str] = None
-    
-    # 16-19: Geography
-    city: Optional[str] = None
-    state: Optional[str] = None
-    country: Optional[str] = "India"
-    pincode: Optional[str] = None
-    
-    # 20-23: Deal Details
-    deal_value: Optional[float] = 0.0
-    currency: Optional[str] = "INR"
-    rating: Optional[str] = "Warm"
-    expected_close: Optional[date] = None
-    
-    # 24-25: Company Stats
-    employee_count: Optional[str] = None
-    annual_revenue: Optional[str] = None
-    
-    # 26-31: CRM Metrics
-    lead_score: Optional[int] = 0
-    source: Optional[str] = None
-    status: Optional[str] = "New"
-    tags: Optional[str] = None
-    notes: Optional[str] = None
-    assigned_to: Optional[int] = None # ForeignKey
-    
-    # 32-34: Preferences
-    is_subscribed: bool = True
-    do_not_call: bool = False
-    email_opt_out: bool = False
-    middle_name: Optional[str] = None
-    gender : Optional[str] = None
-    whatsapp : Optional[str] = None
-    phone_ext : Optional[str] = None
-    territory : Optional[str] = None
-    market_segment : Optional[str] = None
+    gender: Optional[str] = None
+    status: Optional[str] = "Lead"
+    job_title: Optional[str] = None
+    lead_owner: Optional[str] = None
     lead_type: Optional[str] = None
-    request_type : Optional[str] = None
+    request_type: Optional[str] = None
+    source: Optional[str] = None
+
+    # Contact Information
+    email: Optional[EmailStr] = None
+    mobile_no: Optional[str] = None
+    phone: Optional[str] = None
+    phone_ext: Optional[str] = None
+    whatsapp: Optional[str] = None
+    website: Optional[str] = None
+
+    # Organization
+    organization_name: Optional[str] = None
+    annual_revenue: Optional[str] = None
+    territory: Optional[str] = None
+    no_of_employees: Optional[str] = None
+    industry: Optional[str] = None
+    fax: Optional[str] = None
+    market_segment: Optional[str] = None
+
+    # Address
+    city: Optional[str] = None
+    state_province: Optional[str] = None
+    country: Optional[str] = "India"
+
+    # Qualification
+    qualification_status: Optional[str] = "Unqualified"
+    qualified_by: Optional[str] = None
+    qualified_on: Optional[date] = None
+
+    # Additional Information
+    campaign_name: Optional[str] = None
+    print_language: Optional[str] = "English"
+    company: Optional[str] = None
+    disabled: Optional[bool] = False
+    unsubscribed: Optional[bool] = False
+    blog_subscriber: Optional[bool] = False
 
 
 class LeadCreate(LeadBase):
@@ -115,7 +109,6 @@ class LeadCreate(LeadBase):
 
 
 class LeadResponse(LeadBase):
-    # 35-37: Database generated fields
     id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
@@ -188,3 +181,127 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPassword(BaseModel):
     token: str
     new_password: str
+    
+    
+class GenderBase(BaseModel):
+    name: str
+    is_active: Optional[bool] = True
+    sort_order: Optional[int] = 0
+
+class GenderCreate(GenderBase):
+    pass
+
+class GenderUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+class GenderResponse(GenderBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+class SalutationCreate(BaseModel):
+    name: str
+
+class SalutationResponse(BaseModel):
+    id: int
+    name: str
+    
+    class Config:
+        from_attributes = True
+        
+class SourceCreate(BaseModel):
+    name: str
+    description: Optional[str] = None  
+    is_active: Optional[bool] = True
+    sort_order: Optional[int] = 0
+
+class SourceUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None  
+    is_active: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+class SourceResponse(BaseModel):
+    id: int
+    name: str
+    description: Optional[str] = None 
+    is_active: bool
+    sort_order: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+        
+
+class CompanyBase(BaseModel):
+    company_name: str
+    abbr: str
+    default_currency: str
+    country: Optional[str] = "India"
+    is_group: Optional[bool] = False
+    default_holiday_list: Optional[str] = None
+    default_letter_head: Optional[str] = None
+    tax_id: Optional[str] = None
+    domain: Optional[str] = None
+    date_of_establishment: Optional[date] = None
+    parent_company_id: Optional[str] = None
+    registration_details: Optional[str] = None
+
+
+class CompanyCreate(CompanyBase):
+    pass
+
+class CompanyUpdate(BaseModel):
+    company_name: Optional[str] = None
+    abbr: Optional[str] = None
+    default_currency: Optional[str] = None
+    country: Optional[str] = None
+    is_group: Optional[bool] = None
+    default_holiday_list: Optional[str] = None
+    default_letter_head: Optional[str] = None
+    tax_id: Optional[str] = None
+    domain: Optional[str] = None
+    date_of_establishment: Optional[date] = None
+    parent_company_id: Optional[str] = None
+    registration_details: Optional[str] = None
+
+
+class CompanyResponse(CompanyBase):
+    id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+        
+# --- COUNTRY SCHEMAS ---
+class CountryBase(BaseModel):
+    country_name: str
+    date_format: Optional[str] = "dd-mm-yyyy"
+    time_format: Optional[str] = "HH:mm:ss"
+    time_zones: Optional[str] = None
+    code: Optional[str] = None
+
+class CountryCreate(CountryBase):
+    pass
+
+class CountryUpdate(BaseModel):
+    country_name: Optional[str] = None
+    date_format: Optional[str] = None
+    time_format: Optional[str] = None
+    time_zones: Optional[str] = None
+    code: Optional[str] = None
+
+class CountryResponse(CountryBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True

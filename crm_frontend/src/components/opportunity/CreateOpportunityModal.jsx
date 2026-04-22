@@ -575,10 +575,9 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
 
   return (
     <>
-      <style>{modalCss}</style>
+    <style>{modalCss}</style>
       <div className="opp-overlay" onClick={onClose}>
         <div className="opp-modal" onClick={e => e.stopPropagation()}>
-
           {/* ── HEADER ── */}
           <div className="opp-header">
             <div className="opp-header-left">

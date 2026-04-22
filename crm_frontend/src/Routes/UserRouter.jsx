@@ -9,11 +9,20 @@ import OpportunityScreen from '../components/opportunity/OpportunityScreen'
 import UserDetailPage from '../components/user/UserDetailpage'
 import ForgotPassword from '../components/login/ForgotPassword'
 import ResetPassword from '../components/login/ResetPassword'
+import NewGenderPage from '../components/subModals/NewGenderPage'
+import AddSalutation from '../components/subModals/AddSalutation'
+import SalutationDetailPage from '../components/subModals/SalutationDetailPage'
+import NewSourcePage from '../components/subModals/NewSourcePage'
+import Navbar from '../components/navbar/Navbar'
+import CompanyCreationList from '../components/company/CompanyCreationList'
+import CompanyCreationDetails from '../components/company/CompanyCreationDetails'
+import CountryList from '../components/country/CountryList'
 
 
 function UserRouter() {
   return (
     <>
+    <Navbar />
     <Routes>
         <Route path='/' element={<LoginPage/>}/>
         <Route path='/dashboard' element={<DashboardPage/>}/>
@@ -25,6 +34,13 @@ function UserRouter() {
         <Route path="/users/:userId" element={<UserDetailPage />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/genders/new" element={<NewGenderPage />} />
+        <Route path="/salutations/new" element={<AddSalutation />} />
+        <Route path="/salutations/:id" element={<SalutationDetailPage />} />
+        <Route path="/sources/new" element={<NewSourcePage />} />
+        <Route path="/companies" element={<CompanyCreationList />} />
+        <Route path="/company/:id" element={<CompanyCreationDetails />} />
+        <Route path="/countries" element={<CountryList />} />
     </Routes>
     </>
   )

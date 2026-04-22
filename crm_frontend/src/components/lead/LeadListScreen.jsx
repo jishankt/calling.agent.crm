@@ -1491,7 +1491,13 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   const [sortField, setSortField] = useState('createdAt');
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(() => {
+    const shouldOpen = sessionStorage.getItem('leadModalOpen') === 'true';
+    if (shouldOpen) {
+      sessionStorage.removeItem('navigatingFromModal');
+    }
+    return shouldOpen;
+  });
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -1507,6 +1513,8 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
+
+  const isNavigating = sessionStorage.getItem('navigatingFromModal') === 'true';
 
   const handleLeadClick = (lead) => {
     navigate(`/lead/${lead.id}`);
@@ -1616,11 +1624,11 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     try {
       const formattedLead = mapLead(newLead);
       setLeads(prevLeads => [formattedLead, ...prevLeads]);
+      sessionStorage.removeItem('leadModalOpen');
       setIsCreateModalOpen(false);
       setSuccessMessage('Lead created successfully');
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
-      if (onLeadCreated) onLeadCreated();
     } catch (err) {
       console.error('Error adding lead:', err);
       setError(err.message);
@@ -1637,13 +1645,13 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
       lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       lead.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       lead.email?.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
     const matchesId = filters.id === '' || lead.id?.toString().includes(filters.id);
     const matchesJobTitle = filters.jobTitle === '' || lead.title?.toLowerCase().includes(filters.jobTitle.toLowerCase());
     const matchesTerritory = filters.territory === '' || (lead.territory || '').toLowerCase().includes(filters.territory.toLowerCase());
     const matchesOrganization = filters.organization === '' || lead.company?.toLowerCase().includes(filters.organization.toLowerCase());
-    
+
     return matchesSearch && matchesStatus && matchesId && matchesJobTitle && matchesTerritory && matchesOrganization;
   });
 
@@ -1737,7 +1745,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     return (
       <>
         <style>{css}</style>
-        <div className="app-container">
+        <div className="app-container" style={{ visibility: isNavigating ? 'hidden' : 'visible' }}>
           <Sidebar currentModule={currentModule} navigate={navigate} />
           <div className="main-content">
             <div className="loading-container"><div className="spinner" /></div>
@@ -1751,7 +1759,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     return (
       <>
         <style>{css}</style>
-        <div className="app-container">
+        <div className="app-container" style={{ visibility: isNavigating ? 'hidden' : 'visible' }}>
           <Sidebar currentModule={currentModule} navigate={navigate} />
           <div className="main-content">
             <div className="error-container">
@@ -1782,7 +1790,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   return (
     <>
       <style>{css}</style>
-      <div className="app-container">
+      <div className="app-container" style={{ visibility: isNavigating ? 'hidden' : 'visible' }}>
         <Sidebar currentModule={currentModule} navigate={navigate} />
 
         <div className="main-content">
@@ -1795,7 +1803,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                 <option value="card">Card View</option>
                 <option value="kanban">Kanban View</option>
               </select>
-              
+
               <div className="action-icons">
                 <button className="icon-btn" onClick={fetchLeads} title="Refresh">
                   <RefreshIcon />
@@ -1804,8 +1812,11 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                   <MoreIcon />
                 </button>
               </div>
-              
-              <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
+
+              <button className="btn btn-primary" onClick={() => {
+                sessionStorage.setItem('leadModalOpen', 'true');
+                setIsCreateModalOpen(true);
+              }}>
                 + Add Lead
               </button>
             </div>
@@ -1862,7 +1873,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                   value={filters.organization}
                   onChange={handleFilterChange}
                 />
-                
+
                 <select className="status-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                   <option value="all">All Status</option>
                   <option value="Lead">Lead</option>
@@ -1877,7 +1888,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                 </select>
               </div>
             </div>
-            
+
             <div className="filter-row">
               <div className="filter-inputs">
                 <div className="search-wrapper" style={{ position: 'relative' }}>
@@ -1890,13 +1901,13 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                     style={{ width: '200px' }}
                   />
                 </div>
-                
+
                 {isFilterActive && (
                   <span className="active-filter" onClick={clearFilters}>
                     Clear Filters ✕
                   </span>
                 )}
-                
+
                 <button className="sort-button" onClick={() => handleSort('createdAt')}>
                   Last Updated On
                   {sortField === 'createdAt' && (sortDirection === 'asc' ? ' ↑' : ' ↓')}
@@ -1971,7 +1982,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                   ))}
                 </tbody>
               </table>
-              
+
               {totalPages > 1 && (
                 <div className="pagination">
                   <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
@@ -2043,7 +2054,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                   </div>
                 </div>
               ))}
-              
+
               {totalPages > 1 && (
                 <div className="pagination" style={{ gridColumn: '1 / -1' }}>
                   <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
@@ -2101,7 +2112,11 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
       {/* Create Lead Modal */}
       <CreateLeadModal
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        onClose={() => {
+          sessionStorage.removeItem('leadModalOpen');
+          sessionStorage.removeItem('leadModalFormData');
+          setIsCreateModalOpen(false);
+        }}
         onSubmit={handleCreateLead}
       />
 

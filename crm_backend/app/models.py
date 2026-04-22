@@ -2,14 +2,10 @@ import uuid
 from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Boolean, Float, Date, Text, Numeric
 from sqlalchemy.sql import func
 from app.database import Base
-
 import uuid
 from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Boolean, Float, Date, Text, Numeric
-from sqlalchemy.sql import func
-from app.database import Base
-
 from sqlalchemy import Column, Integer, String, Boolean, Date, JSON, Text
-from .database import Base #
+from .database import Base 
 
 class User(Base):
     __tablename__ = "users"
@@ -51,68 +47,60 @@ class Lead(Base):
     __tablename__ = "leads"
     
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    # Basic Info
+    
+    # Main Information
+    series = Column(String(50), nullable=True, default="CRM-LEAD-.YYYY.-")
     salutation = Column(String(10), nullable=True)
     first_name = Column(String(100), nullable=False)
+    middle_name = Column(String(100), nullable=True)
     last_name = Column(String(100), nullable=True)
     full_name = Column(String(210), nullable=True)
-    middle_name = Column(String(100), nullable=True)
     gender = Column(String(20), nullable=True)
-    email = Column(String, unique=True, index=True)
-    title = Column(String(100), nullable=True)
-    phone1 = Column(String)
-    phone2 = Column(String)
-    whatsapp = Column(String(20), nullable=True)
-    phone_ext = Column(String(10), nullable=True)
-    territory = Column(String(100), nullable=True)
-    
-    # Work Info
-    designation = Column(String)
-    department = Column(String(100), nullable=True)
-    company = Column(String)
-    industry = Column(String)
-    website = Column(String(255), nullable=True)
-    fax = Column(String(20), nullable=True)
-    address = Column(Text, nullable=True)
-
-
-    
-    # Geography
-    city = Column(String(100), nullable=True)
-    state = Column(String(100), nullable=True)
-    country = Column(String(100), default="India")
-    pincode = Column(String(20), nullable=True)
-    
-    # Deal Details
-    deal_value = Column(Float, nullable=True)
-    currency = Column(String(10), default="INR")
-    rating = Column(String(50), default="Warm")
-    expected_close = Column(Date, nullable=True)
-    
-    # Company Stats
-    employee_count = Column(String(50), nullable=True)
-    annual_revenue = Column(String(100), nullable=True)
-    
-    # CRM Metrics
-    lead_score = Column(Integer, nullable=True)
-    source = Column(String) 
-    status = Column(String, default="New")
-    tags = Column(String(255), nullable=True)
-    notes = Column(Text, nullable=True)
-    
-    # Preferences
-    is_subscribed = Column(Boolean, default=True, nullable=False)
-    do_not_call = Column(Boolean, default=False, nullable=False)
-    email_opt_out = Column(Boolean, default=False, nullable=False)
-    
-    # Timestamps
-    assigned_to = Column(Integer, ForeignKey("users.id"))
-    updated_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-
-    market_segment = Column(String(100), nullable=True)
-    lead_type = Column(String(50), nullable=True)    
+    status = Column(String, default="Lead")
+    job_title = Column(String(100), nullable=True)
+    lead_owner = Column(String(100), nullable=True)
+    lead_type = Column(String(50), nullable=True)
     request_type = Column(String(100), nullable=True)
+    source = Column(String, nullable=True)
+
+    # Contact Information
+    email = Column(String, unique=True, index=True, nullable=True)
+    mobile_no = Column(String(20), nullable=True)
+    phone = Column(String(20), nullable=True)
+    phone_ext = Column(String(10), nullable=True)
+    whatsapp = Column(String(20), nullable=True)
+    website = Column(String(255), nullable=True)
+
+    # Organization
+    organization_name = Column(String(255), nullable=True)
+    annual_revenue = Column(String(100), nullable=True)
+    territory = Column(String(100), nullable=True)
+    no_of_employees = Column(String(50), nullable=True)
+    industry = Column(String(100), nullable=True)
+    fax = Column(String(20), nullable=True)
+    market_segment = Column(String(100), nullable=True)
+
+    # Address
+    city = Column(String(100), nullable=True)
+    state_province = Column(String(100), nullable=True)
+    country = Column(String(100), default="India")
+
+    # Qualification
+    qualification_status = Column(String(50), default="Unqualified")
+    qualified_by = Column(String(100), nullable=True)
+    qualified_on = Column(Date, nullable=True)
+
+    # Additional Information
+    company = Column(String(255), nullable=True)
+    campaign_name = Column(String(100), nullable=True)
+    print_language = Column(String(50), default="English")
+    disabled = Column(Boolean, default=False)
+    unsubscribed = Column(Boolean, default=False)
+    blog_subscriber = Column(Boolean, default=False)
+
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=True)
     
 
 # OPPORTUNITY
@@ -165,5 +153,66 @@ class Opportunity(Base):
     loss_reason = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now()) 
+
+
+class GenderMaster(Base):
+    __tablename__ = "gender_master"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False, unique=True, index=True)
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+class SalutationMaster(Base):
+    __tablename__ = "salutation_master"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(50), unique=True, nullable=False)
+    is_active = Column(Boolean, default=True)  # Add this
+    sort_order = Column(Integer, default=0)     # Add this
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+class SourceMaster(Base):
+    __tablename__ = "source_master"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False)
+    description = Column(String(255), nullable=True) 
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+class Company(Base):
+    __tablename__ = "companies"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    company_name = Column(String(255), nullable=False)      # Company *
+    abbr = Column(String(50), nullable=False)               # Abbr *
+    default_currency = Column(String(10), nullable=False)   # Default Currency *
+    country = Column(String(100), nullable=False, default="India") # Country *
+    is_group = Column(Boolean, default=False)               # Is Group Checkbox
+    default_holiday_list = Column(String(255), nullable=True) # Default Holiday List
+    # --- Details Section (Right Column) ---
+    default_letter_head = Column(String(255), nullable=True) # Default Letter Head
+    tax_id = Column(String(100), nullable=True)             # Tax ID
+    domain = Column(String(100), nullable=True)             # Domain
+    date_of_establishment = Column(Date, nullable=True)     # Date of Establishment
+    parent_company_id = Column(String, ForeignKey("companies.id"), nullable=True)
+    registration_details = Column(Text, nullable=True) 
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     
+class CountryMaster(Base):
+    __tablename__ = "country_master"  
+    id = Column(Integer, primary_key=True, index=True)
+    country_name = Column(String(100), unique=True, nullable=False)
+    date_format = Column(String(50), default="dd-mm-yyyy")
+    time_format = Column(String(50), default="HH:mm:ss")
+    time_zones = Column(Text, nullable=True) # Textarea 
+    code = Column(String(10), nullable=True) # e.g., af, in, us
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

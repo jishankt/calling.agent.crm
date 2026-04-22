@@ -8,12 +8,12 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from app.database import engine, get_db
 from app import models
-from .schemas import ForgotPasswordRequest, LeadCreate, LeadResponse, ResetPassword, UserCreate, OpportunityCreate, OpportunityResponse, UserUpdate
+from .schemas import CompanyUpdate, LeadCreate, LeadResponse, SourceCreate, SourceResponse, UserCreate, OpportunityCreate, OpportunityResponse, UserUpdate,ForgotPasswordRequest,ResetPassword,SalutationCreate,SalutationResponse,CompanyCreate, CompanyUpdate, CompanyResponse,CountryCreate, CountryUpdate, CountryResponse
 from typing import Annotated
 from fastapi.middleware.cors import CORSMiddleware
 from .auth import get_current_user 
 import databases
-from .models import User
+from .models import User, Company, CountryMaster
 from typing import Optional, Annotated
 import json
 from sqlalchemy import func
@@ -127,7 +127,7 @@ from app import schemas
 
 @app.post("/leads/", response_model=schemas.LeadResponse)
 async def create_lead(
-    lead_data: schemas.LeadCreate, 
+    lead_data: schemas.LeadCreate,
     db: Session = Depends(get_db)
 ):
     new_lead = models.Lead(**lead_data.dict())
@@ -146,40 +146,32 @@ async def create_lead(
 async def get_leads(db: Session = Depends(get_db)):
     return db.query(models.Lead).all()
 
-from datetime import datetime
-
-@app.put("/leads/{lead_id}/contacted")
-async def update_contacted_time(lead_id: str, db: Session = Depends(get_db)):
-    
-    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-    
-    if not db_lead:
-        return {"error": "Lead not found"}
-
-    db_lead.last_contacted_at = datetime.now()
-    
-    db.commit()
-    db.refresh(db_lead)
-    
-    return {"message": "Contact time updated", "last_contacted_at": db_lead.last_contacted_at}
-
-# PUT
-
-@app.put("/leads/{lead_id}", response_model=schemas.LeadResponse)
-async def update_lead(
-    lead_id: str, 
-    lead_update: schemas.LeadCreate, 
-    db: Session = Depends(get_db)
-):
+@app.get("/leads/{lead_id}", response_model=schemas.LeadResponse)
+async def get_lead(lead_id: str, db: Session = Depends(get_db)):
     db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
     
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    
+    return db_lead
+
+
+@app.put("/leads/{lead_id}", response_model=schemas.LeadResponse)
+async def update_lead(
+    lead_id: str,
+    lead_update: schemas.LeadCreate,
+    db: Session = Depends(get_db)
+):
+    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+
+    if not db_lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
 
     update_data = lead_update.dict(exclude_unset=True)
-    
+
     for key, value in update_data.items():
         setattr(db_lead, key, value)
+
     if lead_update.first_name:
         last_name = lead_update.last_name if lead_update.last_name else ""
         db_lead.full_name = f"{lead_update.first_name} {last_name}".strip()
@@ -191,22 +183,20 @@ async def update_lead(
     return db_lead
 
 
-# DELETE
-
 @app.delete("/leads/{lead_id}")
 async def delete_lead(lead_id: str, db: Session = Depends(get_db)):
     db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-    
+
     if not db_lead:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, 
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Lead not found"
         )
-    deleted_lead_name = db_lead.full_name if db_lead.full_name else "Unknown Lead"
 
+    deleted_lead_name = db_lead.full_name if db_lead.full_name else "Unknown Lead"
     db.delete(db_lead)
     db.commit()
-    
+
     return {"message": f"Lead '{deleted_lead_name}' has been successfully deleted"}
 
 # OPPORTUNITY
@@ -729,3 +719,588 @@ async def reset_password(data: ResetPassword):
     
     return {"success": True, "detail": "Password has been reset successfully."}
 
+from app.schemas import GenderCreate, GenderUpdate, GenderResponse
+from app.models import GenderMaster
+
+# Initialize default gender data on startup
+@app.on_event("startup")
+async def init_gender_data():
+    """Initialize default gender options if not exists"""
+    default_genders = [
+        "Female", "Genderqueer", "Male", "Non-Conforming", 
+        "Other", "Prefer not to say", "Transgender"
+    ]
+    
+    for idx, gender in enumerate(default_genders):
+        # Check if exists
+        query = GenderMaster.__table__.select().where(GenderMaster.__table__.c.name == gender)
+        existing = await database.fetch_one(query)
+        
+        if not existing:
+            insert_query = GenderMaster.__table__.insert().values(
+                name=gender,
+                sort_order=idx,
+                is_active=True
+            )
+            await database.execute(insert_query)
+
+# Get all genders
+@app.get("/api/genders", response_model=list[str])
+async def get_genders(
+    is_active: bool = True,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get all gender options"""
+    query = """
+        SELECT name 
+        FROM gender_master 
+        WHERE is_active = :is_active
+        ORDER BY sort_order, id
+    """
+    rows = await database.fetch_all(query, {"is_active": is_active})
+    return [row["name"] for row in rows]
+
+# Get genders with full details (for admin management)
+@app.get("/api/genders/details", response_model=list[GenderResponse])
+async def get_genders_details(
+    is_active: Optional[bool] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get all gender options with full details for management"""
+    query = "SELECT * FROM gender_master WHERE 1=1"
+    params = {}
+    
+    if is_active is not None:
+        query += " AND is_active = :is_active"
+        params["is_active"] = is_active
+    
+    query += " ORDER BY sort_order, id"
+    rows = await database.fetch_all(query, params)
+    return rows
+
+# Create new gender
+@app.post("/api/genders", response_model=GenderResponse)
+async def create_gender(
+    gender_data: GenderCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    """Create a new gender option"""
+    # Check if already exists
+    check_query = GenderMaster.__table__.select().where(
+        GenderMaster.__table__.c.name == gender_data.name
+    )
+    existing = await database.fetch_one(check_query)
+    
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Gender '{gender_data.name}' already exists")
+    
+    # Get max sort order
+    sort_query = "SELECT MAX(sort_order) as max_sort FROM gender_master"
+    max_sort = await database.fetch_val(sort_query) or -1
+    
+    insert_query = GenderMaster.__table__.insert().values(
+        name=gender_data.name,
+        is_active=gender_data.is_active,
+        sort_order=max_sort + 1
+    )
+    gender_id = await database.execute(insert_query)
+    
+    return {
+        "id": gender_id,
+        "name": gender_data.name,
+        "is_active": gender_data.is_active,
+        "sort_order": max_sort + 1,
+        "created_at": datetime.now()
+    }
+
+# Update gender
+@app.put("/api/genders/{gender_id}")
+async def update_gender(
+    gender_id: int,
+    gender_data: GenderUpdate,
+    current_user: dict = Depends(get_current_user)
+):
+    """Update a gender option"""
+    update_data = {}
+    if gender_data.name is not None:
+        # Check if new name already exists
+        check_query = GenderMaster.__table__.select().where(
+            (GenderMaster.__table__.c.name == gender_data.name) & 
+            (GenderMaster.__table__.c.id != gender_id)
+        )
+        existing = await database.fetch_one(check_query)
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Gender '{gender_data.name}' already exists")
+        update_data["name"] = gender_data.name
+    if gender_data.is_active is not None:
+        update_data["is_active"] = gender_data.is_active
+    if gender_data.sort_order is not None:
+        update_data["sort_order"] = gender_data.sort_order
+    
+    if not update_data:
+        return {"success": True, "detail": "No changes"}
+    
+    query = GenderMaster.__table__.update().where(
+        GenderMaster.__table__.c.id == gender_id
+    ).values(**update_data)
+    
+    await database.execute(query)
+    return {"success": True, "detail": "Gender updated successfully"}
+
+# Delete gender (soft delete)
+@app.delete("/api/genders/{gender_id}")
+async def delete_gender(
+    gender_id: int,
+    current_user: dict = Depends(get_current_user)
+):
+    """Soft delete a gender option"""
+    query = GenderMaster.__table__.update().where(
+        GenderMaster.__table__.c.id == gender_id
+    ).values(is_active=False)
+    
+    await database.execute(query)
+    return {"success": True, "detail": "Gender deleted successfully"}
+
+# Hard delete gender (admin only)
+@app.delete("/api/genders/{gender_id}/hard")
+async def hard_delete_gender(
+    gender_id: int,
+    current_user: dict = Depends(get_current_user)
+):
+    """Permanently delete a gender option (Admin only)"""
+    if current_user.get("role") not in ["admin", "super_admin"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    query = GenderMaster.__table__.delete().where(GenderMaster.__table__.c.id == gender_id)
+    await database.execute(query)
+    return {"success": True, "detail": "Gender permanently deleted"}
+
+# ==================== SALUTATION ENDPOINTS ====================
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app.database import get_db 
+from app.models import SalutationMaster
+from app.schemas import SalutationCreate, SalutationResponse
+
+# Create the router
+router = APIRouter()
+
+# Get all salutations
+@router.get("/salutations/", response_model=list[SalutationResponse])
+def get_salutations(db: Session = Depends(get_db)):
+    salutations = db.query(SalutationMaster).all()
+    return [{"id": s.id, "name": s.name} for s in salutations]
+
+# Get single salutation by ID (MISSING - ADD THIS)
+@router.get("/salutations/{salutation_id}", response_model=SalutationResponse)
+def get_salutation(
+    salutation_id: int, 
+    db: Session = Depends(get_db)
+):
+    salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
+    
+    if not salutation:
+        raise HTTPException(status_code=404, detail="Salutation not found")
+    
+    return {"id": salutation.id, "name": salutation.name}
+
+# Create new salutation
+@router.post("/salutations/", response_model=SalutationResponse)
+def create_salutation(
+    salutation: SalutationCreate, 
+    db: Session = Depends(get_db)
+):
+    # Check if salutation already exists
+    db_salutation = db.query(SalutationMaster).filter(
+        SalutationMaster.name == salutation.name
+    ).first()
+    
+    if db_salutation:
+        raise HTTPException(status_code=400, detail="Salutation already exists")
+    
+    # Create new salutation
+    new_salutation = SalutationMaster(name=salutation.name)
+    db.add(new_salutation)
+    db.commit()
+    db.refresh(new_salutation)
+    return new_salutation
+
+# Update salutation (MISSING - ADD THIS)
+@router.put("/salutations/{salutation_id}", response_model=SalutationResponse)
+def update_salutation(
+    salutation_id: int,
+    salutation: SalutationCreate,
+    db: Session = Depends(get_db)
+):
+    db_salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
+    
+    if not db_salutation:
+        raise HTTPException(status_code=404, detail="Salutation not found")
+    
+    # Check if name already exists (excluding current record)
+    existing = db.query(SalutationMaster).filter(
+        SalutationMaster.name == salutation.name,
+        SalutationMaster.id != salutation_id
+    ).first()
+    
+    if existing:
+        raise HTTPException(status_code=400, detail="Salutation already exists")
+    
+    db_salutation.name = salutation.name
+    db.commit()
+    db.refresh(db_salutation)
+    
+    return {"id": db_salutation.id, "name": db_salutation.name}
+
+# Delete salutation (MISSING - ADD THIS)
+@router.delete("/salutations/{salutation_id}")
+def delete_salutation(
+    salutation_id: int, 
+    db: Session = Depends(get_db)
+):
+    salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
+    
+    if not salutation:
+        raise HTTPException(status_code=404, detail="Salutation not found")
+    
+    db.delete(salutation)
+    db.commit()
+    
+    return {"message": f"Salutation '{salutation.name}' deleted successfully"}
+
+# Include the router
+app.include_router(router, prefix="/api", tags=["salutations"])
+
+
+# ==================== SALUTATION INITIALIZATION ====================
+@app.on_event("startup")
+async def init_salutation_data():
+    """Initialize default salutation options if not exists"""
+    from app.database import SessionLocal
+    from app.models import SalutationMaster
+    
+    db = SessionLocal()
+    try:
+        default_salutations = ["Dr", "Madam", "Master", "Miss", "Mr", "Mrs", "Ms", "Mx", "Prof"]
+        
+        for salutation in default_salutations:
+            existing = db.query(SalutationMaster).filter(
+                SalutationMaster.name == salutation
+            ).first()
+            if not existing:
+                new_salutation = SalutationMaster(name=salutation)
+                db.add(new_salutation)
+                print(f"Added salutation: {salutation}")
+        db.commit()
+        print("✅ Salutation data initialized successfully")
+    except Exception as e:
+        print(f"Error initializing salutation data: {e}")
+        db.rollback()
+    finally:
+        db.close()
+
+        
+from sqlalchemy import func
+
+# Initialize default source data on startup
+async def init_source_data():
+    """Initialize default source options if not exists"""
+    from app.database import SessionLocal
+    from app.models import SourceMaster
+    
+    db = SessionLocal()
+    try:
+        default_sources = [
+            "Advertisement", "Campaign", "Cold Calling", "Customer's Vendor", 
+            "Exhibition", "Existing Customer", "Mass Mailing", "Reference", 
+            "Supplier Reference", "Walk In"
+        ]
+        
+        for idx, source in enumerate(default_sources):
+            existing = db.query(SourceMaster).filter(SourceMaster.name == source).first()
+            if not existing:
+                new_source = SourceMaster(name=source, sort_order=idx, is_active=True)
+                db.add(new_source)
+        db.commit()
+    finally:
+        db.close()
+
+# Get all sources
+@app.get("/api/sources", response_model=list[str])
+async def get_sources(
+    is_active: bool = True,
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    from app.database import SessionLocal
+    
+    db = SessionLocal()
+    try:
+        sources = db.query(SourceMaster).filter(
+            SourceMaster.is_active == is_active
+        ).order_by(SourceMaster.sort_order).all()
+        return [s.name for s in sources]
+    finally:
+        db.close()
+
+# Get sources with details
+@app.get("/api/sources/details", response_model=list[SourceResponse])
+async def get_sources_details(
+    is_active: Optional[bool] = None,
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    from app.database import SessionLocal
+    
+    db = SessionLocal()
+    try:
+        query = db.query(SourceMaster)
+        if is_active is not None:
+            query = query.filter(SourceMaster.is_active == is_active)
+        return query.order_by(SourceMaster.sort_order).all()
+    finally:
+        db.close()
+
+# Create new source
+@app.post("/api/sources", response_model=SourceResponse)
+async def create_source(
+    source_data: SourceCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    from app.database import SessionLocal
+    
+    if current_user.get("role") not in ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    db = SessionLocal()
+    try:
+        existing = db.query(SourceMaster).filter(SourceMaster.name == source_data.name).first()
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Source '{source_data.name}' already exists")
+        
+        # Fixed: was db.func.max which is wrong
+        max_sort = db.query(func.max(SourceMaster.sort_order)).scalar() or -1
+        
+        new_source = SourceMaster(
+        name=source_data.name,
+        description=source_data.description,  
+        is_active=source_data.is_active,
+        sort_order=max_sort + 1
+    )
+        db.add(new_source)
+        db.commit()
+        db.refresh(new_source)
+        return new_source
+    finally:
+        db.close()
+
+
+# ==================== SOURCE INITIALIZATION ====================
+@app.on_event("startup")
+async def init_source_data_event():
+    """Initialize default source options if not exists"""
+    from app.database import SessionLocal
+    from app.models import SourceMaster
+    
+    db = SessionLocal()
+    try:
+        default_sources = [
+            "Advertisement", "Campaign", "Cold Calling", "Customer's Vendor", 
+            "Exhibition", "Existing Customer", "Mass Mailing", "Reference", 
+            "Supplier Reference", "Walk In"
+        ]
+        
+        for idx, source in enumerate(default_sources):
+            existing = db.query(SourceMaster).filter(SourceMaster.name == source).first()
+            if not existing:
+                new_source = SourceMaster(name=source, sort_order=idx, is_active=True)
+                db.add(new_source)
+        db.commit()
+        print("✅ Source data initialized")
+    except Exception as e:
+        print(f"Error initializing source data: {e}")
+    finally:
+        db.close()
+        
+# ==================== COMPANY ENDPOINTS ====================
+
+# Create a new Company
+@app.post("/api/companies", response_model=CompanyResponse)
+def create_company(
+    company_data: CompanyCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Check if company with same name already exists
+    existing_company = db.query(Company).filter(Company.company_name == company_data.company_name).first()
+    if existing_company:
+        raise HTTPException(status_code=400, detail="Company with this name already exists")
+    
+    # Create new company instance
+    new_company = Company(**company_data.model_dump())
+    
+    db.add(new_company)
+    db.commit()
+    db.refresh(new_company)
+    
+    return new_company
+
+
+# Get all Companies
+@app.get("/api/companies", response_model=list[CompanyResponse])
+def get_all_companies(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    companies = db.query(Company).all()
+    return companies
+
+
+# Get a single Company by ID
+@app.get("/api/companies/{company_id}", response_model=CompanyResponse)
+def get_company(
+    company_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    company = db.query(Company).filter(Company.id == company_id).first()
+    
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+        
+    return company
+
+
+# Update a Company
+@app.put("/api/companies/{company_id}", response_model=CompanyResponse)
+def update_company(
+    company_id: str, 
+    company_update: CompanyUpdate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    db_company = db.query(Company).filter(Company.id == company_id).first()
+    
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Company not found")
+
+    # Check if updating name to an existing one
+    if company_update.company_name:
+        name_check = db.query(Company).filter(
+            Company.company_name == company_update.company_name,
+            Company.id != company_id
+        ).first()
+        if name_check:
+            raise HTTPException(status_code=400, detail="Another company with this name already exists")
+
+    # Update only the provided fields
+    update_data = company_update.model_dump(exclude_unset=True)
+    
+    for key, value in update_data.items():
+        setattr(db_company, key, value)
+        
+    db.commit()
+    db.refresh(db_company)
+    
+    return db_company
+
+
+# Delete a Company
+@app.delete("/api/companies/{company_id}")
+def delete_company(
+    company_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Optional: Restrict deletion to admins only
+    if current_user.get("role") not in ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Not authorized to delete companies")
+
+    db_company = db.query(Company).filter(Company.id == company_id).first()
+    
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Company not found")
+        
+    company_name = db_company.company_name
+    
+    db.delete(db_company)
+    db.commit()
+    
+    return {"message": f"Company '{company_name}' has been successfully deleted"}
+
+# ==================== COUNTRY ENDPOINTS ====================
+
+@app.get("/api/countries", response_model=list[CountryResponse])
+def get_countries(db: Session = Depends(get_db)):
+    return db.query(CountryMaster).order_by(CountryMaster.country_name).all()
+
+@app.post("/api/countries", response_model=CountryResponse)
+def create_country(country_data: CountryCreate, db: Session = Depends(get_db)):
+    existing = db.query(CountryMaster).filter(CountryMaster.country_name == country_data.country_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Country '{country_data.country_name}' already exists")
+    
+    new_country = CountryMaster(**country_data.model_dump())
+    db.add(new_country)
+    db.commit()
+    db.refresh(new_country)
+    return new_country
+
+@app.put("/api/countries/{country_id}", response_model=CountryResponse)
+def update_country(country_id: int, country_data: CountryUpdate, db: Session = Depends(get_db)):
+    db_country = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+        
+    if country_data.country_name:
+        existing = db.query(CountryMaster).filter(
+            CountryMaster.country_name == country_data.country_name,
+            CountryMaster.id != country_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Country name already exists")
+
+    update_data = country_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_country, key, value)
+        
+    db.commit()
+    db.refresh(db_country)
+    return db_country
+
+@app.delete("/api/countries/{country_id}")
+def delete_country(country_id: int, db: Session = Depends(get_db)):
+    db_country = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+        
+    country_name = db_country.country_name
+    db.delete(db_country)
+    db.commit()
+    return {"message": f"Country '{country_name}' deleted successfully"}
+
+# --- Add Default Countries on Startup ---
+@app.on_event("startup")
+async def init_country_data():
+    from app.database import SessionLocal
+    db = SessionLocal()
+    try:
+        defaults = [
+            {"name": "India", "code": "in", "tz": "Asia/Kolkata"},
+            {"name": "Afghanistan", "code": "af", "tz": "Asia/Kabul"}
+        ]
+        for country in defaults:
+            existing = db.query(CountryMaster).filter(CountryMaster.country_name == country["name"]).first()
+            if not existing:
+                new_country = CountryMaster(
+                    country_name=country["name"], 
+                    code=country["code"], 
+                    time_zones=country["tz"]
+                )
+                db.add(new_country)
+        db.commit()
+    except Exception as e:
+        print(f"Error initializing countries: {e}")
+    finally:
+        db.close()
