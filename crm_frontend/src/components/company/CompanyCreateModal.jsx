@@ -14,8 +14,8 @@ const modalCss = `
   .form-group { display: flex; flex-direction: column; gap: 8px; }
   .form-group label { font-size: 14px; font-weight: 600; color: #495057; }
   .form-group label .req { color: #e03131; }
-  .form-group input, .form-group select, .form-group textarea { padding: 12px 16px; border: 1.5px solid #dee2e6; border-radius: 8px; font-size: 15px; font-family: inherit; }
-  .form-group input:focus, .form-group textarea:focus { border-color: #4263eb; outline: none; box-shadow: 0 0 0 3px rgba(66, 99, 235, 0.1); }
+  .form-group input, .form-group select, .form-group textarea { padding: 12px 16px; border: 1.5px solid #dee2e6; border-radius: 8px; font-size: 15px; font-family: inherit; background-color: #fff; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #4263eb; outline: none; box-shadow: 0 0 0 3px rgba(66, 99, 235, 0.1); }
   .checkbox-group { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 500; font-size: 15px; margin-top: 10px; }
   .checkbox-group input { width: 18px; height: 18px; accent-color: #4263eb; }
   .modal-footer { padding: 20px 32px; border-top: 1px solid #e9ecef; display: flex; justify-content: flex-end; gap: 16px; background: #fff; }
@@ -25,7 +25,7 @@ const modalCss = `
 `;
 
 const INITIAL_FORM = {
-  company_name: "", abbr: "", default_currency: "INR", country: "India",
+  company_name: "", abbr: "", default_currency: "", country: "",
   is_group: false, default_holiday_list: "", default_letter_head: "",
   tax_id: "", domain: "", date_of_establishment: "", parent_company_id: "",
   registration_details: ""
@@ -35,11 +35,15 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [companies, setCompanies] = useState([]); // For parent company dropdown
+  const [countriesList, setCountriesList] = useState([]); // For countries dropdown
+  const [currenciesList, setCurrenciesList] = useState([]); // For currencies dropdown
 
   useEffect(() => {
     if (isOpen) {
       setFormData(initialData || INITIAL_FORM);
       fetchParentCompanies();
+      fetchCountries();
+      fetchCurrencies();
     }
   }, [isOpen, initialData]);
 
@@ -53,6 +57,29 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     } catch (e) { console.error(e); }
   };
 
+  const fetchCountries = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) setCountriesList(await res.json());
+    } catch (e) { console.error("Error fetching countries", e); }
+  };
+
+  const fetchCurrencies = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/currencies`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCurrenciesList(data.filter(c => c.enabled));
+      }
+    } catch (e) { console.error("Error fetching currencies", e); }
+  };
+
   const handleChange = (field, value) => setFormData(prev => ({ ...prev, [field]: value }));
 
   const handleSubmit = async (e) => {
@@ -60,7 +87,6 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
     setLoading(true);
 
     const payload = { ...formData };
-    // Clean empty strings for optional fields
     if (!payload.date_of_establishment) payload.date_of_establishment = null;
     if (!payload.parent_company_id) payload.parent_company_id = null;
 
@@ -71,7 +97,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
       const response = await fetch(url, {
         method,
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
@@ -126,7 +152,18 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
               <div className="form-group">
                 <label>Default Currency <span className="req">*</span></label>
-                <input type="text" required value={formData.default_currency} onChange={e => handleChange("default_currency", e.target.value)} />
+                <select
+                  required
+                  value={formData.default_currency}
+                  onChange={e => handleChange("default_currency", e.target.value)}
+                >
+                  <option value="">Select currency...</option>
+                  {currenciesList.map(curr => (
+                    <option key={curr.id} value={curr.currency_name}>
+                      {curr.currency_name} ({curr.symbol})
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="form-group">
                 <label>Domain</label>
@@ -135,7 +172,18 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
               <div className="form-group">
                 <label>Country <span className="req">*</span></label>
-                <input type="text" required value={formData.country} onChange={e => handleChange("country", e.target.value)} />
+                <select
+                  required
+                  value={formData.country}
+                  onChange={e => handleChange("country", e.target.value)}
+                >
+                  <option value="">Select a country...</option>
+                  {countriesList.map(c => (
+                    <option key={c.id} value={c.country_name}>
+                      {c.country_name}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="form-group">
                 <label>Date of Establishment</label>
@@ -164,12 +212,12 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
               </div>
             </div>
 
-            <div className="two-col-grid" style={{marginBottom: 0}}>
+            <div className="two-col-grid" style={{ marginBottom: 0 }}>
               <div className="form-group full-col">
                 <label>Registration Details</label>
-                <textarea 
-                  rows="4" 
-                  value={formData.registration_details} 
+                <textarea
+                  rows="4"
+                  value={formData.registration_details}
                   onChange={e => handleChange("registration_details", e.target.value)}
                   placeholder="Company registration numbers for your reference. Tax numbers etc."
                 />

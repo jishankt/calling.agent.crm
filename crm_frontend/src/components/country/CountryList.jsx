@@ -1,28 +1,39 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-import CountryModal from "./CountryModal";
 
 const listCss = `
-  .page-container { padding: 24px 32px; background: #f5f7fa; min-height: 100vh; font-family: 'Inter', sans-serif; }
-  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-  .page-title { font-size: 24px; font-weight: 700; color: #1a1f2e; margin: 0; }
-  .btn-primary { background: #1a1f2e; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; }
-  .table-container { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden; border: 1px solid #e9ecef; }
-  .data-table { width: 100%; border-collapse: collapse; }
-  .data-table th, .data-table td { padding: 16px 24px; text-align: left; border-bottom: 1px solid #e9ecef; }
-  .data-table th { background: #f8f9fa; font-weight: 600; color: #495057; font-size: 13px; text-transform: uppercase; }
-  .data-table td { font-size: 14px; color: #1a1f2e; }
-  .action-btn { background: none; border: none; cursor: pointer; color: #4263eb; font-weight: 600; margin-right: 16px; font-size: 13px;}
-  .action-btn.delete { color: #e03131; }
-  .tz-badge { background: #f1f3f5; padding: 4px 8px; border-radius: 6px; font-size: 12px; color: #495057; display: inline-block;}
+  .page-container { padding: 30px 40px; background: #ffffff; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid #f3f4f6; padding-bottom: 16px; }
+  .page-title { font-size: 20px; font-weight: 700; color: #111827; margin: 0; display: flex; align-items: center; gap: 12px;}
+  .hamburger-icon { color: #6b7280; font-size: 20px; cursor: pointer; background: none; border: none; padding: 0; }
+  
+  .btn-primary { background: #111827; color: #ffffff; padding: 6px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; border: none; font-size: 13px; }
+  
+  .table-container { background: #fff; border-radius: 8px; border: 1px solid #e5e7eb; overflow-x: auto; }
+  .data-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+  .data-table th, .data-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e5e7eb; font-size: 13px; color: #374151;}
+  .data-table th { color: #6b7280; font-weight: 500; background: #f9fafb; font-size: 12px;}
+  .data-table td { cursor: pointer; }
+  .data-table tbody tr:hover { background-color: #f3f4f6; }
+  
+  .tz-badge { background: #f3f4f6; padding: 4px 8px; border-radius: 6px; font-size: 12px; color: #4b5563; display: inline-block; margin-right: 4px;}
+  .checkbox-cell input { width: 14px; height: 14px; accent-color: #4b5563; pointer-events: none; }
+  
+  .action-btn { background: none; border: none; font-size: 13px; font-weight: 500; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: 0.2s;}
+  .action-btn.delete { color: #ef4444; }
+  .action-btn.delete:hover { background: #fef2f2; }
 `;
 
 export default function CountryList() {
+  const navigate = useNavigate();
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
-  
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingCountry, setEditingCountry] = useState(null);
+
+  useEffect(() => {
+    fetchCountries();
+  }, []);
 
   const fetchCountries = async () => {
     try {
@@ -40,35 +51,27 @@ export default function CountryList() {
     }
   };
 
-  useEffect(() => {
-    fetchCountries();
-  }, []);
-
-  const handleEdit = (country) => {
-    setEditingCountry(country);
-    setIsModalOpen(true);
-  };
-
-  const handleAddNew = () => {
-    setEditingCountry(null);
-    setIsModalOpen(true);
-  };
-
-  const handleDelete = async (id, name) => {
+  const handleDelete = async (e, id, name) => {
+    e.stopPropagation(); 
+    
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
+    
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/api/countries/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      
       if (response.ok) {
         fetchCountries();
       } else {
-        alert("Failed to delete country");
+        const error = await response.json();
+        alert(error.detail || "Failed to delete country");
       }
     } catch (error) {
       console.error(error);
+      alert("An error occurred while deleting.");
     }
   };
 
@@ -77,44 +80,62 @@ export default function CountryList() {
       <style>{listCss}</style>
       <div className="page-container">
         <div className="page-header">
-          <h1 className="page-title">Countries</h1>
-          <button className="btn-primary" onClick={handleAddNew}>+ New Country</button>
+          <div className="page-title">
+            <button className="hamburger-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            Countries
+          </div>
+          <button className="btn-primary" onClick={() => navigate('/countries/new')}>
+            + Add Country
+          </button>
         </div>
 
         <div className="table-container">
           <table className="data-table">
             <thead>
               <tr>
+                <th style={{width: 40}}><input type="checkbox" disabled /></th>
                 <th>Name</th>
                 <th>Code</th>
                 <th>Date Format</th>
                 <th>Time Format</th>
                 <th>Time Zones</th>
-                <th>Actions</th>
+                <th style={{textAlign: 'right'}}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan="6" style={{textAlign: "center"}}>Loading...</td></tr>
+                <tr><td colSpan="7" style={{textAlign: "center", padding: 30}}>Loading...</td></tr>
               ) : countries.length === 0 ? (
-                <tr><td colSpan="6" style={{textAlign: "center"}}>No countries found</td></tr>
+                <tr><td colSpan="7" style={{textAlign: "center", padding: 30}}>No countries found</td></tr>
               ) : (
-                countries.map(c => (
-                  <tr key={c.id}>
-                    <td style={{fontWeight: 600}}>{c.country_name}</td>
-                    <td>{c.code || '-'}</td>
-                    <td>{c.date_format}</td>
-                    <td>{c.time_format}</td>
+                countries.map(country => (
+                  <tr key={country.id} onClick={() => navigate(`/countries/${country.id}`)}>
+                    <td onClick={e => e.stopPropagation()} className="checkbox-cell"><input type="checkbox" /></td>
+                    <td style={{fontWeight: 500, color: '#111827'}}>{country.country_name}</td>
+                    <td style={{color: '#6b7280'}}>{country.code || '-'}</td>
+                    <td>{country.date_format}</td>
+                    <td>{country.time_format}</td>
                     <td>
-                      {c.time_zones ? (
-                        <div style={{display: 'flex', gap: '4px', flexWrap: 'wrap'}}>
-                           {c.time_zones.split('\n').map((tz, i) => tz.trim() && <span key={i} className="tz-badge">{tz}</span>)}
+                      {country.time_zones ? (
+                        <div>
+                           {country.time_zones.split('\n').slice(0, 2).map((tz, i) => tz.trim() && <span key={i} className="tz-badge">{tz}</span>)}
+                           {country.time_zones.split('\n').length > 2 && <span className="tz-badge">...</span>}
                         </div>
                       ) : '-'}
                     </td>
-                    <td>
-                      <button className="action-btn" onClick={() => handleEdit(c)}>Edit</button>
-                      <button className="action-btn delete" onClick={() => handleDelete(c.id, c.country_name)}>Delete</button>
+                    <td style={{textAlign: 'right'}}>
+                      <button 
+                        className="action-btn delete" 
+                        onClick={(e) => handleDelete(e, country.id, country.country_name)}
+                      >
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -123,17 +144,6 @@ export default function CountryList() {
           </table>
         </div>
       </div>
-
-      <CountryModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSubmit={() => {
-          setIsModalOpen(false);
-          fetchCountries();
-        }}
-        initialData={editingCountry}
-        isEditing={!!editingCountry}
-      />
     </>
   );
 }

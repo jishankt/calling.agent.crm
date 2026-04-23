@@ -210,6 +210,7 @@ class SalutationCreate(BaseModel):
 class SalutationResponse(BaseModel):
     id: int
     name: str
+    created_at: Optional[datetime] = None 
     
     class Config:
         from_attributes = True
@@ -305,3 +306,86 @@ class CountryResponse(CountryBase):
     
     class Config:
         from_attributes = True
+        
+              
+# --- CURRENCY SCHEMAS ---
+class CurrencyBase(BaseModel):
+    currency_name: str
+    enabled: Optional[bool] = True
+    fraction: Optional[str] = None
+    fraction_units: Optional[int] = None
+    smallest_fraction_value: Optional[float] = None
+    symbol: Optional[str] = None
+    symbol_on_right: Optional[bool] = False
+    number_format: Optional[str] = None
+
+class CurrencyCreate(CurrencyBase):
+    pass
+
+class CurrencyUpdate(BaseModel):
+    currency_name: Optional[str] = None
+    enabled: Optional[bool] = None
+    fraction: Optional[str] = None
+    fraction_units: Optional[int] = None
+    smallest_fraction_value: Optional[float] = None
+    symbol: Optional[str] = None
+    symbol_on_right: Optional[bool] = None
+    number_format: Optional[str] = None
+
+class CurrencyResponse(CurrencyBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+        
+ # --- TERRITORY SCHEMAS ---
+
+class TerritoryTargetCreate(BaseModel):
+    item_group: Optional[str] = None
+    fiscal_year: str
+    target_qty: Optional[float] = 0
+    target_amount: Optional[Decimal] = 0
+    target_distribution: Optional[str] = None
+
+class TerritoryTargetResponse(BaseModel):
+    id: int
+    territory_id: int
+    item_group: Optional[str] = None
+    fiscal_year: str
+    target_qty: float
+    target_amount: float
+    target_distribution: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
+class TerritoryCreate(BaseModel):
+    territory_name: str
+    parent_territory: Optional[str] = None
+    is_group: Optional[bool] = False
+    territory_manager: Optional[str] = None
+    targets: Optional[list[TerritoryTargetCreate]] = []
+
+class TerritoryUpdate(BaseModel):
+    territory_name: Optional[str] = None
+    parent_territory: Optional[str] = None
+    is_group: Optional[bool] = None
+    territory_manager: Optional[str] = None
+    targets: Optional[list[TerritoryTargetCreate]] = None
+
+class TerritoryResponse(BaseModel):
+    id: int
+    territory_name: str
+    parent_territory: Optional[str] = None
+    is_group: bool
+    territory_manager: Optional[str] = None
+    targets: Optional[list[TerritoryTargetResponse]] = []
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+        
+       

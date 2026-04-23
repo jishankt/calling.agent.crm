@@ -5,6 +5,7 @@ import CreateUserModal from "../user/CreateUserModal";
 import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
 import NewSourcePage from "../subModals/NewSourcePage";
+import CountryModal from "../country/CountryModal";
 
 
 const modalCss = `
@@ -893,7 +894,7 @@ const INITIAL_FORM = {
   marketSegment: "",
   city: "",
   stateProvince: "",
-  country: "India",
+  country: "",
   qualificationStatus: "Unqualified",
   qualifiedBy: "",
   qualifiedOn: "",
@@ -934,6 +935,176 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const [sourceAdvSearch, setSourceAdvSearch] = useState("");
   const [showCreateSourceModal, setShowCreateSourceModal] = useState(false);
   const [salutationIdMap, setSalutationIdMap] = useState({});
+  const [genderIdMap, setGenderIdMap] = useState({});
+  const [territoryOptions, setTerritoryOptions] = useState([]);
+  const [territoriesLoading, setTerritoriesLoading] = useState(false);
+  const [showTerritoryAdvSearch, setShowTerritoryAdvSearch] = useState(false);
+  const [territoryAdvSearch, setTerritoryAdvSearch] = useState("");
+  const [showCreateTerritoryModal, setShowCreateTerritoryModal] = useState(false);
+  const [territoryIdMap, setTerritoryIdMap] = useState({});
+  const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
+  const [countryOptions, setCountryOptions] = useState([]);
+  const [countryIdMap, setCountryIdMap] = useState({});
+  const [countriesLoading, setCountriesLoading] = useState(false);
+
+  const handleOpenCountryModal = () => {
+    setShowCreateCountryModal(true);
+    window.history.pushState({ modal: 'country' }, '');
+  };
+
+  const fetchCountryOptions = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) setCountriesList(await res.json());
+    } catch (e) { console.error("Error fetching countries", e); }
+  };
+
+  const handleNavigateToCountry = () => {
+    const selectedCountry = formData.country;
+    if (selectedCountry && countryIdMap[selectedCountry]) {
+      const id = countryIdMap[selectedCountry];
+      sessionStorage.setItem('leadModalOpen', 'true');
+      sessionStorage.setItem('navigatingFromModal', 'true');
+      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+      navigate(`/countries/${id}`); 
+    } else {
+      alert("Please select a valid country first");
+    }
+  };
+
+  const handleCreateCountry = () => {
+      sessionStorage.setItem('leadModalOpen', 'true');
+      sessionStorage.setItem('navigatingFromModal', 'true');
+      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+      navigate('/countries/new');
+  };
+
+  const fetchTerritoryOptions = async () => {
+    setTerritoriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/territories`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const territoryNames = data.map(item => item.territory_name);
+          setTerritoryOptions(territoryNames);
+
+
+          const idMap = {};
+          data.forEach(item => {
+            idMap[item.territory_name] = item.id;
+          });
+          setTerritoryIdMap(idMap);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch territory options:", err);
+    } finally {
+      setTerritoriesLoading(false);
+    }
+  };
+
+  const handleNavigateToTerritory = () => {
+    const selectedTerritory = formData.territory;
+    if (selectedTerritory && territoryIdMap[selectedTerritory]) {
+      const territoryId = territoryIdMap[selectedTerritory];
+      sessionStorage.setItem('leadModalOpen', 'true');
+      sessionStorage.setItem('navigatingFromModal', 'true');
+      navigate(`/territories/${territoryId}`);
+    } else {
+      alert("Please select a valid territory first");
+    }
+  };
+
+  const handleOpenTerritoryModal = () => {
+    sessionStorage.setItem('leadModalOpen', 'true');
+    sessionStorage.setItem('navigatingFromModal', 'true');
+    sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+    navigate('/territories/new');
+  };
+
+  const handleAdvancedTerritorySearch = () => {
+    setShowTerritoryAdvSearch(true);
+    setTerritoryAdvSearch("");
+  };
+
+  useEffect(() => {
+    const newTerritory = sessionStorage.getItem('newTerritoryCreated');
+    if (newTerritory && isOpen) {
+      handleChange("territory", newTerritory);
+      sessionStorage.removeItem('newTerritoryCreated');
+      fetchTerritoryOptions(); // Refresh the list
+    }
+  }, [isOpen]);
+
+
+  const fetchGenderOptions = async () => {
+    setGendersLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/genders/details`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const genderNames = data.map(item => item.name);
+          setGenderOptions(genderNames);
+
+          // Create mapping from name to ID
+          const idMap = {};
+          data.forEach(item => {
+            idMap[item.name] = item.id;
+          });
+          setGenderIdMap(idMap);
+        } else {
+          setGenderOptions(["Female", "Male", "Other", "Prefer not to say"]);
+        }
+      } else {
+        setGenderOptions(["Female", "Male", "Other", "Prefer not to say"]);
+      }
+    } catch (err) {
+      console.error("Failed to fetch gender options:", err);
+      setGenderOptions(["Female", "Male", "Other", "Prefer not to say"]);
+    } finally {
+      setGendersLoading(false);
+    }
+  };
+
+  const handleNavigateToSource = () => {
+    const selectedSource = formData.source;
+    if (selectedSource) {
+      navigate(`/sources/${encodeURIComponent(selectedSource)}`);
+    } else {
+      alert("Please select a source first");
+    }
+  };
+
+  const handleNavigateToGender = () => {
+    const selectedGender = formData.gender;
+    if (selectedGender && genderIdMap[selectedGender]) {
+      const genderId = genderIdMap[selectedGender];
+      sessionStorage.setItem('leadModalOpen', 'true');
+      sessionStorage.setItem('navigatingFromModal', 'true');
+      navigate(`/genders/${genderId}`);
+    } else {
+      alert("Please select a valid gender first");
+    }
+  };
 
   const fetchSalutationOptions = async () => {
     setSalutationsLoading(true);
@@ -984,60 +1155,19 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     }
   };
 
-
-
-  const fetchGenderOptions = async () => {
-    setGendersLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/genders`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setGenderOptions(data);
-        } else {
-          // Fallback to default options if API returns empty
-          setGenderOptions(GENDER_OPTIONS);
-        }
-      } else {
-        // Fallback to default options on error
-        setGenderOptions(GENDER_OPTIONS);
-      }
-    } catch (err) {
-      console.error("Failed to fetch gender options:", err);
-      setGenderOptions(GENDER_OPTIONS);
-    } finally {
-      setGendersLoading(false);
-    }
-  };
-
   const fetchSourceOptions = async () => {
     setSourcesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/api/sources`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Authorization': `Bearer ${token}` }
       });
-
       if (response.ok) {
         const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setSourceOptions(data);
-        }
-        // No fallback - if no data, just keep empty array
+        setSourceOptions(data);
       }
     } catch (err) {
-      console.error("Failed to fetch source options:", err);
-      // Don't set any fallback - just leave empty
+      console.error(err);
     } finally {
       setSourcesLoading(false);
     }
@@ -1193,9 +1323,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   useEffect(() => {
     if (isOpen) {
       fetchUsers();
-      fetchGenderOptions(); // Add this line
+      fetchGenderOptions();
       fetchSalutationOptions();
-      fetchSourceOptions(); // Add this
+      fetchSourceOptions();
+      fetchTerritoryOptions();
+      fetchCountryOptions();
     }
   }, [isOpen]);
 
@@ -1210,11 +1342,13 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       if (showCreateSourceModal) {
         setShowCreateSourceModal(false);
       }
+      if (showCreateTerritoryModal) setShowCreateTerritoryModal(false);
+      if (showCreateCountryModal) setShowCreateCountryModal(false);
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal]);
+  }, [showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal, showCreateTerritoryModal, showCreateCountryModal]);
 
   const handleChange = (field, value) => {
     setFormData(prev => {
@@ -1390,7 +1524,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                     onAddNew={(newGender) => window.location.href = '/genders/new'}
                     onAdvancedSearch={handleAdvancedGenderSearch}
                     entityName="Gender"
-                    onCreateNew={() => handleOpenGenderModal()}  // Open modal, not navigate
+                    onCreateNew={() => handleOpenGenderModal()}
+                    canNavigate={true}
+                    onNavigateToDetail={handleNavigateToGender}
                   />
                 )}
               </div>
@@ -1420,7 +1556,10 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                     onAddNew={(newSource) => window.location.href = '/sources/new'}
                     onAdvancedSearch={handleAdvancedSourceSearch}
                     entityName="Lead Source"
-                    onCreateNew={() => handleOpenSourceModal()}  // Use modal, not navigation
+                    onCreateNew={() => handleOpenSourceModal()}
+
+                    canNavigate={true}
+                    onNavigateToDetail={handleNavigateToSource}
                   />
                 )}
               </div>
@@ -1502,15 +1641,22 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
               <div className="form-group">
                 <label>Territory</label>
-                <SearchableDropdown
-                  options={TERRITORY_OPTIONS}
-                  value={formData.territory}
-                  onChange={(val) => handleChange("territory", val)}
-                  placeholder="Select territory..."
-                  onAddNew={handleAddNew}
-                  onAdvancedSearch={handleAdvancedSearch}
-                  entityName="Territory"
-                />
+                {territoriesLoading ? (
+                  <input type="text" className="searchable-input" value="Loading territories..." disabled />
+                ) : (
+                  <SearchableDropdown
+                    options={territoryOptions}
+                    value={formData.territory}
+                    onChange={(val) => handleChange("territory", val)}
+                    placeholder="Select territory..."
+                    onAddNew={(newTerritory) => window.location.href = '/territories/new'}  // ← This opens new page in same tab
+                    onAdvancedSearch={handleAdvancedTerritorySearch}
+                    entityName="Territory"
+                    onCreateNew={() => window.location.href = '/territories/new'}  // ← This also opens new page
+                    canNavigate={true}
+                    onNavigateToDetail={handleNavigateToTerritory}
+                  />
+                )}
               </div>
 
               <div className="form-group">
@@ -1568,7 +1714,20 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
               <div className="form-group">
                 <label>Country</label>
-                <input type="text" value={formData.country} onChange={(e) => handleChange("country", e.target.value)} />
+                {countriesLoading ? (
+                  <input type="text" className="searchable-input" value="Loading..." disabled />
+                ) : (
+                  <SearchableDropdown
+                    options={countryOptions}
+                    value={formData.country}
+                    onChange={(val) => handleChange("country", val)}
+                    placeholder="Select country..."
+                    entityName="Country"
+                    onCreateNew={handleCreateCountry}       
+                    canNavigate={true}
+                    onNavigateToDetail={handleNavigateToCountry} 
+                  />
+                )}
               </div>
             </div>
 
@@ -1672,12 +1831,12 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           )}
           {/* Source Create Modal */}
           {showCreateSourceModal && (
-            <div className="sub-modal-overlay" onClick={() => setShowCreateSourceModal(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "600px", maxWidth: "90%", padding: 0, overflow: "hidden" }}>
+            <div className="sub-modal-overlay">
+              <div className="sub-modal">
                 <NewSourcePage
-                  onSuccess={(newSource) => {
-                    fetchSourceOptions();
-                    handleChange("source", newSource);
+                  onSuccess={async (newSourceName) => {
+                    await fetchSourceOptions();
+                    handleChange("source", newSourceName);
                     setShowCreateSourceModal(false);
                   }}
                   onCancel={() => setShowCreateSourceModal(false)}
@@ -1685,6 +1844,22 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               </div>
             </div>
           )}
+          {showCreateCountryModal && (
+            <div className="sub-modal-overlay" onClick={() => setShowCreateCountryModal(false)}>
+              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "500px", maxWidth: "90%", padding: 0, overflow: "hidden" }}>
+                <CountryModal 
+                  isOpen={true} 
+                  onClose={() => setShowCreateCountryModal(false)} 
+                  onSubmit={async () => {
+                    await fetchCountryOptions();
+                    setShowCreateCountryModal(false);
+                  }} 
+                  isEditing={false}
+                />
+              </div>
+            </div>
+          )}
+
           {showGenderAdvSearch && (
             <div className="sub-modal-overlay" onClick={() => setShowGenderAdvSearch(false)}>
               <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
@@ -1800,6 +1975,46 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 <div className="sub-modal-actions">
                   <button onClick={() => setShowSourceAdvSearch(false)}>Cancel</button>
                   <button style={{ background: "#171717", color: "white" }} onClick={() => setShowSourceAdvSearch(false)}>Search</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showTerritoryAdvSearch && (
+            <div className="sub-modal-overlay" onClick={() => setShowTerritoryAdvSearch(false)}>
+              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+                  <h4 style={{ margin: 0 }}>Select Territory</h4>
+                  <button onClick={() => setShowTerritoryAdvSearch(false)} style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", color: "#868e96" }}>×</button>
+                </div>
+                <div className="form-group">
+                  <label>Beginning with</label>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={territoryAdvSearch}
+                    onChange={e => setTerritoryAdvSearch(e.target.value)}
+                    placeholder=""
+                  />
+                  <div style={{ fontSize: "12px", color: "#868e96", marginTop: "6px" }}>You can use wildcard %</div>
+                </div>
+                <div className="user-list">
+                  {territoryOptions
+                    .filter(t => {
+                      if (!territoryAdvSearch.trim()) return true;
+                      let p = territoryAdvSearch.toLowerCase().replace(/%/g, '');
+                      return t.toLowerCase().includes(p);
+                    })
+                    .map(t => (
+                      <div key={t} className="user-list-item" onClick={() => { handleChange("territory", t); setShowTerritoryAdvSearch(false); }}>
+                        <div className="user-name">{t}</div>
+                      </div>
+                    ))
+                  }
+                </div>
+                <div className="sub-modal-actions">
+                  <button onClick={() => setShowTerritoryAdvSearch(false)}>Cancel</button>
+                  <button style={{ background: "#171717", color: "white" }} onClick={() => setShowTerritoryAdvSearch(false)}>Search</button>
                 </div>
               </div>
             </div>

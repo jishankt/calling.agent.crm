@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
+import NewSourcePage from "../subModals/NewSourcePage";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -726,6 +727,14 @@ export default function LeadScreen() {
   const [showSourceAdvSearch, setShowSourceAdvSearch] = useState(false);
   const [sourceAdvSearch, setSourceAdvSearch] = useState("");
   const [salutationIdMap, setSalutationIdMap] = useState({});
+  const [genderIdMap, setGenderIdMap] = useState({});
+
+  const [territoryOptions, setTerritoryOptions] = useState([]);
+  const [territoriesLoading, setTerritoriesLoading] = useState(false);
+  const [showTerritoryAdvSearch, setShowTerritoryAdvSearch] = useState(false);
+  const [territoryAdvSearch, setTerritoryAdvSearch] = useState("");
+  const [showCreateTerritoryModal, setShowCreateTerritoryModal] = useState(false);
+  const [territoryIdMap, setTerritoryIdMap] = useState({});
 
   // Collapsed sections state
   const [collapsed, setCollapsed] = useState({
@@ -740,6 +749,15 @@ export default function LeadScreen() {
   // Editable form state
   const [form, setForm] = useState(null);
 
+  useEffect(() => {
+  const newTerritory = sessionStorage.getItem('newTerritoryCreated');
+  if (newTerritory) {
+    handleChange('territory', newTerritory);
+    sessionStorage.removeItem('newTerritoryCreated');
+    fetchTerritoryOptions();
+  }
+}, [location.pathname]); // This will trigger when returning from territory page
+
 
   useEffect(() => {
     const handlePopState = () => {
@@ -752,11 +770,61 @@ export default function LeadScreen() {
       if (showSalutationAdvSearch) setShowSalutationAdvSearch(false);
       if (showSourceAdvSearch) setShowSourceAdvSearch(false);
       if (showUserAdvSearch) setShowUserAdvSearch(false);
+      if (showTerritoryAdvSearch) setShowTerritoryAdvSearch(false);
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal, showCreateUserModal, showGenderAdvSearch, showSalutationAdvSearch, showSourceAdvSearch, showUserAdvSearch]);
+
+  const fetchTerritoryOptions = async () => {
+    setTerritoriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/territories`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const territoryNames = data.map(item => item.territory_name);
+        setTerritoryOptions(territoryNames);
+
+        // Create mapping from name to ID
+        const idMap = {};
+        data.forEach(item => {
+          idMap[item.territory_name] = item.id;
+        });
+        setTerritoryIdMap(idMap);
+      }
+    } catch (err) { console.error(err); }
+    finally { setTerritoriesLoading(false); }
+  };
+
+  const handleNavigateToTerritory = () => {
+    const selectedTerritory = form?.territory;
+    if (selectedTerritory && territoryIdMap[selectedTerritory]) {
+      const territoryId = territoryIdMap[selectedTerritory];
+      sessionStorage.setItem('returnToLeadScreen', 'true');
+      sessionStorage.setItem('leadFormData', JSON.stringify(form));
+      sessionStorage.setItem('leadId', id);
+      navigate(`/territories/${territoryId}`);
+    } else {
+      alert("Please select a valid territory first");
+    }
+  };
+
+  const handleOpenTerritoryModal = () => {
+    sessionStorage.setItem('leadModalOpen', 'true');
+    sessionStorage.setItem('navigatingFromModal', 'true');
+    sessionStorage.setItem('leadFormData', JSON.stringify(form));
+    sessionStorage.setItem('leadId', id);
+    navigate('/territories/new');
+  };
+
+  const handleAdvancedTerritorySearch = () => {
+    setShowTerritoryAdvSearch(true);
+    setTerritoryAdvSearch("");
+  };
 
   const fetchUsers = async () => {
     setUsersLoading(true);
@@ -805,16 +873,28 @@ export default function LeadScreen() {
     setGendersLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/genders`, {
+      const response = await fetch(`${API_BASE_URL}/api/genders/details`, {  // Change to /details endpoint
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const data = await response.json();
-        setGenderOptions(data);
+        const genderNames = data.map(item => item.name);
+        setGenderOptions(genderNames);
+
+        // Create mapping from name to ID
+        const idMap = {};
+        data.forEach(item => {
+          idMap[item.name] = item.id;
+        });
+        setGenderIdMap(idMap);
       }
     } catch (err) { console.error(err); }
     finally { setGendersLoading(false); }
   };
+
+
+
+
 
   const fetchSourceOptions = async () => {
     setSourcesLoading(true);
@@ -859,11 +939,12 @@ export default function LeadScreen() {
 
   const handleNavigateToGender = () => {
     const selectedGender = form?.gender;
-    if (selectedGender) {
+    if (selectedGender && genderIdMap[selectedGender]) {
+      const genderId = genderIdMap[selectedGender];
       sessionStorage.setItem('returnToLeadScreen', 'true');
       sessionStorage.setItem('leadFormData', JSON.stringify(form));
       sessionStorage.setItem('leadId', id);
-      navigate(`/genders`);
+      navigate(`/genders/${genderId}`);  // Navigate to specific gender detail
     } else {
       alert("Please select a valid gender first");
     }
@@ -875,7 +956,7 @@ export default function LeadScreen() {
       sessionStorage.setItem('returnToLeadScreen', 'true');
       sessionStorage.setItem('leadFormData', JSON.stringify(form));
       sessionStorage.setItem('leadId', id);
-      navigate(`/sources`);
+      navigate(`/sources/${encodeURIComponent(selectedSource)}`);
     } else {
       alert("Please select a valid source first");
     }
@@ -899,6 +980,8 @@ export default function LeadScreen() {
       fetchGenderOptions();
       fetchSourceOptions();
       fetchUsers();
+      fetchTerritoryOptions(); // Add this line
+
     }
   }, [location?.pathname]);
 
@@ -908,7 +991,9 @@ export default function LeadScreen() {
     fetchGenderOptions();
     fetchSourceOptions();
     fetchUsers();
+    fetchTerritoryOptions(); // Add this line
   }, [id]);
+
 
   const fetchLead = async () => {
     setLoading(true);
@@ -1338,10 +1423,21 @@ export default function LeadScreen() {
                         </div>
                         <div className="form-field">
                           <div className="field-label">Territory</div>
-                          <select className="field-select" value={form.territory} onChange={e => handleChange('territory', e.target.value)}>
-                            <option value="">Select</option>
-                            {TERRITORY_OPTIONS.map(o => <option key={o}>{o}</option>)}
-                          </select>
+                          <AdvancedSearchableDropdown
+                            options={territoryOptions}
+                            value={form.territory}
+                            onChange={(val) => handleChange('territory', val)}
+                            placeholder="Select territory..."
+                            entityName="Territory"
+                            onCreateNew={() => handleOpenTerritoryModal()}
+                            onAdvancedSearch={() => {
+                              setShowTerritoryAdvSearch(true);
+                              window.history.pushState({ advSearch: 'territory' }, '');
+                            }}
+                            onNavigateToDetail={handleNavigateToTerritory}
+                            canNavigate={true}
+                            loading={territoriesLoading}
+                          />
                         </div>
                         <div className="form-field">
                           <div className="field-label">No of Employees</div>
@@ -1822,6 +1918,65 @@ export default function LeadScreen() {
           </div>
         </div>
       )}
+      {showTerritoryAdvSearch && (
+        <div className="modal-overlay" onClick={() => {
+          setShowTerritoryAdvSearch(false);
+          window.history.back();
+        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Territory</h4>
+              <button onClick={() => {
+                setShowTerritoryAdvSearch(false);
+                window.history.back();
+              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
+            </div>
+            <div className="form-group" style={{ marginBottom: '20px' }}>
+              <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
+              <input
+                type="text"
+                autoFocus
+                value={territoryAdvSearch}
+                onChange={e => setTerritoryAdvSearch(e.target.value)}
+                placeholder=""
+                style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }}
+              />
+              <div style={{ fontSize: '12px', color: '#868e96', marginTop: '6px' }}>You can use wildcard %</div>
+            </div>
+            <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
+              {territoryOptions.filter(t => {
+                if (!territoryAdvSearch.trim()) return true;
+                let p = territoryAdvSearch.toLowerCase().replace(/%/g, '');
+                return t.toLowerCase().includes(p);
+              }).map(t => (
+                <div
+                  key={t}
+                  className="user-list-item"
+                  style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }}
+                  onClick={() => {
+                    handleChange('territory', t);
+                    setShowTerritoryAdvSearch(false);
+                    setTerritoryAdvSearch("");
+                    window.history.back();
+                  }}
+                >
+                  <div className="user-name" style={{ fontWeight: 600 }}>{t}</div>
+                </div>
+              ))}
+            </div>
+            <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
+              <button onClick={() => {
+                setShowTerritoryAdvSearch(false);
+                window.history.back();
+              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
+              <button onClick={() => {
+                setShowTerritoryAdvSearch(false);
+                window.history.back();
+              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
+            </div>
+          </div>
+        </div>
+      )}
 
 
       {isConvertModalOpen && (
@@ -1831,6 +1986,24 @@ export default function LeadScreen() {
           onSubmit={() => { setIsConvertModalOpen(false); navigate('/opportunity'); }}
           initialData={{ company: form?.organizationName || form?.company || '', source: form?.source }}
         />
+      )}
+
+      {showCreateTerritoryModal && (
+        <div className="modal-overlay" onClick={() => {
+          setShowCreateTerritoryModal(false);
+          window.history.back();
+        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
+            <NewTerritoryPage
+              onSuccess={(newTerritory) => {
+                fetchTerritoryOptions();
+                handleChange('territory', newTerritory);
+                setShowCreateTerritoryModal(false);
+              }}
+              onCancel={() => setShowCreateTerritoryModal(false)}
+            />
+          </div>
+        </div>
       )}
     </>
   );

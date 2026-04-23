@@ -849,15 +849,10 @@ async def update_gender(
 
 # Delete gender (soft delete)
 @app.delete("/api/genders/{gender_id}")
-async def delete_gender(
-    gender_id: int,
-    current_user: dict = Depends(get_current_user)
-):
-    """Soft delete a gender option"""
-    query = GenderMaster.__table__.update().where(
+async def delete_gender(gender_id: int, current_user: dict = Depends(get_current_user)):
+    query = GenderMaster.__table__.delete().where(
         GenderMaster.__table__.c.id == gender_id
-    ).values(is_active=False)
-    
+    )
     await database.execute(query)
     return {"success": True, "detail": "Gender deleted successfully"}
 
@@ -890,6 +885,10 @@ router = APIRouter()
 def get_salutations(db: Session = Depends(get_db)):
     salutations = db.query(SalutationMaster).all()
     return [{"id": s.id, "name": s.name} for s in salutations]
+
+@router.get("/salutations/", response_model=list[SalutationResponse])
+def get_salutations(db: Session = Depends(get_db)):
+    return db.query(SalutationMaster).all()  # return full objects, not dicts
 
 # Get single salutation by ID (MISSING - ADD THIS)
 @router.get("/salutations/{salutation_id}", response_model=SalutationResponse)
@@ -1001,29 +1000,6 @@ async def init_salutation_data():
 
         
 from sqlalchemy import func
-
-# Initialize default source data on startup
-async def init_source_data():
-    """Initialize default source options if not exists"""
-    from app.database import SessionLocal
-    from app.models import SourceMaster
-    
-    db = SessionLocal()
-    try:
-        default_sources = [
-            "Advertisement", "Campaign", "Cold Calling", "Customer's Vendor", 
-            "Exhibition", "Existing Customer", "Mass Mailing", "Reference", 
-            "Supplier Reference", "Walk In"
-        ]
-        
-        for idx, source in enumerate(default_sources):
-            existing = db.query(SourceMaster).filter(SourceMaster.name == source).first()
-            if not existing:
-                new_source = SourceMaster(name=source, sort_order=idx, is_active=True)
-                db.add(new_source)
-        db.commit()
-    finally:
-        db.close()
 
 # Get all sources
 @app.get("/api/sources", response_model=list[str])
@@ -1280,27 +1256,222 @@ def delete_country(country_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": f"Country '{country_name}' deleted successfully"}
 
-# --- Add Default Countries on Startup ---
+
+        
+
+from app.schemas import CurrencyCreate, CurrencyUpdate, CurrencyResponse
+from app.models import CurrencyMaster
+
+# ==================== CURRENCY ENDPOINTS ====================
+
+@app.get("/api/currencies", response_model=list[CurrencyResponse])
+def get_currencies(db: Session = Depends(get_db)):
+    return db.query(CurrencyMaster).order_by(CurrencyMaster.currency_name).all()
+
+@app.post("/api/currencies", response_model=CurrencyResponse)
+def create_currency(currency_data: CurrencyCreate, db: Session = Depends(get_db)):
+    existing = db.query(CurrencyMaster).filter(CurrencyMaster.currency_name == currency_data.currency_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Currency '{currency_data.currency_name}' already exists")
+    
+    new_currency = CurrencyMaster(**currency_data.model_dump())
+    db.add(new_currency)
+    db.commit()
+    db.refresh(new_currency)
+    return new_currency
+
+@app.put("/api/currencies/{currency_id}", response_model=CurrencyResponse)
+def update_currency(currency_id: int, currency_data: CurrencyUpdate, db: Session = Depends(get_db)):
+    db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
+    if not db_currency:
+        raise HTTPException(status_code=404, detail="Currency not found")
+        
+    if currency_data.currency_name:
+        existing = db.query(CurrencyMaster).filter(
+            CurrencyMaster.currency_name == currency_data.currency_name,
+            CurrencyMaster.id != currency_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Currency name already exists")
+
+    update_data = currency_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_currency, key, value)
+        
+    db.commit()
+    db.refresh(db_currency)
+    return db_currency
+
+@app.delete("/api/currencies/{currency_id}")
+def delete_currency(currency_id: int, db: Session = Depends(get_db)):
+    db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
+    if not db_currency:
+        raise HTTPException(status_code=404, detail="Currency not found")
+        
+    curr_name = db_currency.currency_name
+    db.delete(db_currency)
+    db.commit()
+    return {"message": f"Currency '{curr_name}' deleted successfully"}
+
+
+# ==================== TERRITORY ENDPOINTS ====================
+from app.models import Territory, TerritoryTarget
+from app.schemas import TerritoryCreate, TerritoryUpdate, TerritoryResponse
+
+@app.get("/api/territories", response_model=list[TerritoryResponse])
+def get_territories(db: Session = Depends(get_db)):
+    territories = db.query(Territory).order_by(Territory.territory_name).all()
+    result = []
+    for t in territories:
+        targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == t.id).all()
+        t_dict = {
+            "id": t.id,
+            "territory_name": t.territory_name,
+            "parent_territory": t.parent_territory,
+            "is_group": t.is_group,
+            "territory_manager": t.territory_manager,
+            "created_at": t.created_at,
+            "updated_at": t.updated_at,
+            "targets": targets
+        }
+        result.append(t_dict)
+    return result
+
+@app.get("/api/territories/{territory_id}", response_model=TerritoryResponse)
+def get_territory(territory_id: int, db: Session = Depends(get_db)):
+    t = db.query(Territory).filter(Territory.id == territory_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="Territory not found")
+    targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
+    return {**t.__dict__, "targets": targets}
+
+@app.post("/api/territories", response_model=TerritoryResponse)
+def create_territory(
+    data: TerritoryCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Check for duplicate territory name
+    existing = db.query(Territory).filter(Territory.territory_name == data.territory_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Territory already exists")
+    
+    # Create new territory
+    new_territory = Territory(
+        territory_name=data.territory_name,
+        parent_territory=data.parent_territory,
+        is_group=data.is_group,
+        territory_manager=data.territory_manager
+    )
+    db.add(new_territory)
+    db.flush()  # Get the ID without committing
+    
+    # Add targets if provided
+    targets = []
+    for target in (data.targets or []):
+        new_target = TerritoryTarget(
+            territory_id=new_territory.id,
+            item_group=target.item_group,
+            fiscal_year=target.fiscal_year,
+            target_qty=target.target_qty,
+            target_amount=target.target_amount,
+            target_distribution=target.target_distribution
+        )
+        db.add(new_target)
+        targets.append(new_target)
+    
+    db.commit()
+    db.refresh(new_territory)
+    
+    # Build the response dictionary manually
+    targets_response = []
+    for t in targets:
+        targets_response.append({
+            "id": t.id,
+            "territory_id": t.territory_id,
+            "item_group": t.item_group,
+            "fiscal_year": t.fiscal_year,
+            "target_qty": t.target_qty,
+            "target_amount": float(t.target_amount) if t.target_amount else 0,
+            "target_distribution": t.target_distribution
+        })
+    
+    # Return a dictionary that matches TerritoryResponse schema
+    return {
+        "id": new_territory.id,
+        "territory_name": new_territory.territory_name,
+        "parent_territory": new_territory.parent_territory,
+        "is_group": new_territory.is_group,
+        "territory_manager": new_territory.territory_manager,
+        "created_at": new_territory.created_at,
+        "updated_at": new_territory.updated_at,
+        "targets": targets_response
+    }
+
+@app.put("/api/territories/{territory_id}", response_model=TerritoryResponse)
+def update_territory(
+    territory_id: int,
+    data: TerritoryUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    t = db.query(Territory).filter(Territory.id == territory_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="Territory not found")
+    
+    if data.territory_name is not None: t.territory_name = data.territory_name
+    if data.parent_territory is not None: t.parent_territory = data.parent_territory
+    if data.is_group is not None: t.is_group = data.is_group
+    if data.territory_manager is not None: t.territory_manager = data.territory_manager
+    
+    # Replace targets if provided
+    if data.targets is not None:
+        db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).delete()
+        for target in data.targets:
+            db.add(TerritoryTarget(territory_id=territory_id, **target.dict()))
+    
+    db.commit()
+    db.refresh(t)
+    targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
+    return {**t.__dict__, "targets": targets}
+
+@app.delete("/api/territories/{territory_id}")
+def delete_territory(
+    territory_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    t = db.query(Territory).filter(Territory.id == territory_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="Territory not found")
+    
+    db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).delete()
+    db.delete(t)
+    db.commit()
+    return {"message": f"Territory '{t.territory_name}' deleted successfully"}
+
+# ==================== TERRITORY INITIALIZATION ====================
 @app.on_event("startup")
-async def init_country_data():
+async def init_territory_data():
     from app.database import SessionLocal
     db = SessionLocal()
     try:
         defaults = [
-            {"name": "India", "code": "in", "tz": "Asia/Kolkata"},
-            {"name": "Afghanistan", "code": "af", "tz": "Asia/Kabul"}
+            {"name": "All Territories", "is_group": True, "parent": None},
+            {"name": "India", "is_group": False, "parent": "All Territories"},
+            {"name": "Rest Of The World", "is_group": False, "parent": "All Territories"},
         ]
-        for country in defaults:
-            existing = db.query(CountryMaster).filter(CountryMaster.country_name == country["name"]).first()
+        for t in defaults:
+            existing = db.query(Territory).filter(Territory.territory_name == t["name"]).first()
             if not existing:
-                new_country = CountryMaster(
-                    country_name=country["name"], 
-                    code=country["code"], 
-                    time_zones=country["tz"]
-                )
-                db.add(new_country)
+                db.add(Territory(
+                    territory_name=t["name"],
+                    is_group=t["is_group"],
+                    parent_territory=t["parent"]
+                ))
         db.commit()
+        print("✅ Territory data initialized")
     except Exception as e:
-        print(f"Error initializing countries: {e}")
+        print(f"Error initializing territory data: {e}")
     finally:
         db.close()

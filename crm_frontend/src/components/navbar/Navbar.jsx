@@ -386,10 +386,13 @@ const PAGES = [
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
   { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization", "business", "group"] }, 
-  { title: "Genders", path: "/genders/new", icon: "G", keywords: ["gender", "master"] },
+  { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master", "gender list", "all genders"] },
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master", "salutation list", "all salutations"] },
   { title: "Sources", path: "/sources/new", icon: "S", keywords: ["lead source", "master"] },
   { title: "Countries", path: "/countries", icon: "C", keywords: ["country", "nation", "master"] },
+  { title: "Sources", path: "/sources", icon: "S", keywords: ["source", "sources", "lead source", "list"] },
+  { title: "Currencies", path: "/currencies", icon: "C", keywords: ["currency", "money", "master"] },
+  { title: "Territories", path: "/territories", icon: "T", keywords: ["territory", "area", "region", "sales territory"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -406,10 +409,16 @@ const getPageTitle = (pathname) => {
   if (pathname === "/salutations") return "Salutations";
   if (pathname === "/salutations/new") return "Create Salutation";
   if (pathname === "/genders/new") return "Genders";
+  if (pathname === "/sources") return "Source List";
   if (pathname === "/sources/new") return "Sources";
   if (pathname === "/lead/new") return "Create Lead";
   if (pathname === "/opportunity/new") return "Create Opportunity";
   if (pathname === "/countries") return "Countries";
+  if (pathname === "/genders") return "Genders";
+  if (pathname === "/currencies") return "Currencies";
+  if (pathname === "/currencies/new") return "New Currency";
+  if (pathname === "/territories") return "Territories";
+  if (pathname === "/territories/new") return "New Territory";
   
   // Dynamic routes
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
@@ -417,7 +426,8 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/users/") && pathname !== "/users") return "User Details";
   if (pathname.includes("/company/") && pathname !== "/companies") return "Company Details";
   if (pathname.includes("/salutations/") && pathname !== "/salutations" && pathname !== "/salutations/new") return "Salutation Details";
-  
+  if (pathname.includes("/sources/") && pathname !== "/sources" && pathname !== "/sources") return "Source Details";
+  if (pathname.includes("/currencies/") && pathname !== "/currencies" && pathname !== "/currencies/new") return "Currency Details";
   
   return "";
 };

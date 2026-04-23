@@ -164,6 +164,8 @@ class GenderMaster(Base):
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+
 
 class SalutationMaster(Base):
     __tablename__ = "salutation_master"
@@ -216,3 +218,42 @@ class CountryMaster(Base):
     code = Column(String(10), nullable=True) # e.g., af, in, us
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+  
+class CurrencyMaster(Base):
+    __tablename__ = "currency_master" 
+    id = Column(Integer, primary_key=True, index=True)
+    currency_name = Column(String(100), unique=True, nullable=False) # e.g., US Dollar
+    enabled = Column(Boolean, default=True) # Checkbox
+    fraction = Column(String(50), nullable=True) # e.g., Cent
+    fraction_units = Column(Integer, nullable=True) # e.g., 100
+    smallest_fraction_value = Column(Numeric(10, 4), nullable=True) # e.g., 0.01
+    symbol = Column(String(10), nullable=True) # e.g., $
+    symbol_on_right = Column(Boolean, default=False) # Checkbox
+    number_format = Column(String(50), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class Territory(Base):
+    __tablename__ = "territories" 
+    id = Column(Integer, primary_key=True, index=True)
+    territory_name = Column(String(100), unique=True, nullable=False)
+    parent_territory = Column(String(100), nullable=True)  # stores name of parent
+    is_group = Column(Boolean, default=False)
+    territory_manager = Column(String(100), nullable=True)  # for reference only
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class TerritoryTarget(Base):
+    __tablename__ = "territory_targets"
+    id = Column(Integer, primary_key=True, index=True)
+    territory_id = Column(Integer, ForeignKey("territories.id", ondelete="CASCADE"), nullable=False)
+    item_group = Column(String(100), nullable=True)
+    fiscal_year = Column(String(20), nullable=False)
+    target_qty = Column(Float, default=0)
+    target_amount = Column(Numeric(15, 2), default=0)
+    target_distribution = Column(String(100), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
