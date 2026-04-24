@@ -3,6 +3,8 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
 import NewSourcePage from "../subModals/NewSourcePage";
+import CustomizeFormModal from "../CustomizeFormModal";
+import NewGenderPage from "../subModals/NewGenderPage";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -552,8 +554,7 @@ const LEAD_TYPE_OPTIONS = ["", "Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
-const TERRITORY_OPTIONS = ["All Territories", "India (All Territories)", "Rest Of The World (All Territories)"];
-const MARKET_SEGMENT_OPTIONS = ["Lower Income", "Middle Income", "Upper Income"];
+
 
 // SVG Icons
 const MenuIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>;
@@ -736,6 +737,135 @@ export default function LeadScreen() {
   const [showCreateTerritoryModal, setShowCreateTerritoryModal] = useState(false);
   const [territoryIdMap, setTerritoryIdMap] = useState({});
 
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [customFields, setCustomFields] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [showActionDropdown, setShowActionDropdown] = useState(false);
+
+  const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
+  const [marketSegmentIdMap, setMarketSegmentIdMap] = useState({});
+  const [marketSegmentsLoading, setMarketSegmentsLoading] = useState(false);
+
+  const [countryOptions, setCountryOptions] = useState([]);
+  const [countriesLoading, setCountriesLoading] = useState(false);
+
+  const [industryOptions, setIndustryOptions] = useState([]);
+  const [industriesLoading, setIndustriesLoading] = useState(false);
+  const [industryIdMap, setIndustryIdMap] = useState({});
+
+  const [campaignOptions, setCampaignOptions] = useState([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(false);
+  const [campaignIdMap, setCampaignIdMap] = useState({});
+
+
+  const handleNavigateToIndustry = () => {
+    const selected = form?.industry;
+    if (selected && industryIdMap[selected]) {
+      navigate(`/industries/${industryIdMap[selected]}`);
+    } else {
+      alert("Please select valid industry");
+    }
+  };
+
+  const handleNavigateToCampaign = () => {
+  const selected = form?.campaignName;
+  if (selected && campaignIdMap[selected]) {
+    navigate(`/campaigns/${campaignIdMap[selected]}`);
+  }
+};
+
+  const fetchCountryOptions = async () => {
+    setCountriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+
+      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setCountryOptions(data.map(c => c.name));
+      }
+    } catch (err) {
+      console.error("Country fetch error", err);
+    } finally {
+      setCountriesLoading(false);
+    }
+  };
+
+  const fetchIndustryOptions = async () => {
+  setIndustriesLoading(true);
+  try {
+    const token = localStorage.getItem('access_token');
+
+    const res = await fetch(`${API_BASE_URL}/api/industries`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+
+      setIndustryOptions(data.map(i => i.name));
+
+      const idMap = {};
+      data.forEach(i => {
+        idMap[i.name] = i.id;
+      });
+      setIndustryIdMap(idMap);
+    }
+  } catch (err) {
+    console.error("Industry fetch error", err);
+  } finally {
+    setIndustriesLoading(false);
+  }
+};
+
+  const fetchCampaignOptions = async () => {
+  setCampaignsLoading(true);
+  try {
+    const token = localStorage.getItem('access_token');
+
+    const res = await fetch(`${API_BASE_URL}/api/campaigns`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+
+      setCampaignOptions(data.map(c => c.name));
+
+      const idMap = {};
+      data.forEach(c => {
+        idMap[c.name] = c.id;
+      });
+      setCampaignIdMap(idMap);
+    }
+  } catch (err) {
+    console.error("Campaign fetch error", err);
+  } finally {
+    setCampaignsLoading(false);
+  }
+};
+
+  const fetchMarketSegmentOptions = async () => {
+    setMarketSegmentsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/market-segments/details`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setMarketSegmentOptions(data.map(item => item.name));
+        const idMap = {};
+        data.forEach(item => { idMap[item.name] = item.id; });
+        setMarketSegmentIdMap(idMap);
+      }
+    } catch (err) { console.error(err); }
+    finally { setMarketSegmentsLoading(false); }
+  };
+
   // Collapsed sections state
   const [collapsed, setCollapsed] = useState({
     main: false,
@@ -750,13 +880,13 @@ export default function LeadScreen() {
   const [form, setForm] = useState(null);
 
   useEffect(() => {
-  const newTerritory = sessionStorage.getItem('newTerritoryCreated');
-  if (newTerritory) {
-    handleChange('territory', newTerritory);
-    sessionStorage.removeItem('newTerritoryCreated');
-    fetchTerritoryOptions();
-  }
-}, [location.pathname]); // This will trigger when returning from territory page
+    const newTerritory = sessionStorage.getItem('newTerritoryCreated');
+    if (newTerritory) {
+      handleChange('territory', newTerritory);
+      sessionStorage.removeItem('newTerritoryCreated');
+      fetchTerritoryOptions();
+    }
+  }, [location.pathname]); // This will trigger when returning from territory page
 
 
   useEffect(() => {
@@ -893,9 +1023,6 @@ export default function LeadScreen() {
   };
 
 
-
-
-
   const fetchSourceOptions = async () => {
     setSourcesLoading(true);
     try {
@@ -980,7 +1107,11 @@ export default function LeadScreen() {
       fetchGenderOptions();
       fetchSourceOptions();
       fetchUsers();
-      fetchTerritoryOptions(); // Add this line
+      fetchTerritoryOptions();
+      fetchMarketSegmentOptions();
+      fetchCountryOptions();
+      fetchIndustryOptions();
+      fetchCampaignOptions();
 
     }
   }, [location?.pathname]);
@@ -991,7 +1122,12 @@ export default function LeadScreen() {
     fetchGenderOptions();
     fetchSourceOptions();
     fetchUsers();
-    fetchTerritoryOptions(); // Add this line
+    fetchTerritoryOptions();
+    fetchMarketSegmentOptions();
+    fetchCustomFields();
+    fetchCountryOptions();
+    fetchIndustryOptions();
+    fetchCampaignOptions();
   }, [id]);
 
 
@@ -1044,6 +1180,7 @@ export default function LeadScreen() {
         disabled: raw.disabled || false,
         unsubscribed: raw.unsubscribed || false,
         blogSubscriber: raw.blog_subscriber || false,
+        custom_fields: {}
       });
       setIsDirty(false);
     } catch (err) {
@@ -1051,6 +1188,35 @@ export default function LeadScreen() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchCustomFields = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/custom-fields/Lead`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) setCustomFields(await res.json());
+    } catch (e) { console.error("Error fetching custom fields", e); }
+  };
+
+  const fetchActivities = async () => {
+    if (id === 'new') return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/activities/Lead/${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) setActivities(await res.json());
+    } catch (e) { console.error("Error fetching activities", e); }
+  };
+
+  const handleCustomChange = (fieldname, value) => {
+    setForm(prev => ({
+      ...prev,
+      custom_fields: { ...prev.custom_fields, [fieldname]: value }
+    }));
+    setIsDirty(true);
   };
 
   const handleChange = (field, value) => {
@@ -1099,6 +1265,7 @@ export default function LeadScreen() {
         disabled: form.disabled,
         unsubscribed: form.unsubscribed,
         blog_subscriber: form.blogSubscriber,
+        custom_fields: form.custom_fields
       };
 
       const token = localStorage.getItem('access_token');
@@ -1123,6 +1290,12 @@ export default function LeadScreen() {
       setSaving(false);
     }
   };
+
+  useEffect(() => {
+    if (activeTab === 'Activities') {
+      fetchActivities();
+    }
+  }, [activeTab]);
 
   const toggleSection = (key) => {
     setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
@@ -1163,9 +1336,18 @@ export default function LeadScreen() {
             {isDirty && <span className="not-saved-badge">Not Saved</span>}
           </div>
           <div className="topbar-right">
-            <button className="tb-btn">
-              Action <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
-            </button>
+            <div style={{ position: 'relative' }}>
+              <button className="tb-btn" onClick={() => setShowActionDropdown(!showActionDropdown)}>
+                Action <ChevronDown />
+              </button>
+              {showActionDropdown && (
+                <div style={{ position: 'absolute', top: '100%', right: 0, background: 'white', border: '1px solid #eee', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100, minWidth: '150px', padding: '8px 0', marginTop: '4px' }}>
+                  <div onClick={() => { setShowCustomizeModal(true); setShowActionDropdown(false); }} style={{ padding: '8px 16px', cursor: 'pointer', fontSize: '14px' }}>Customize Form</div>
+                  <div style={{ borderTop: '1px solid #eee', margin: '4px 0' }} />
+                  <div style={{ padding: '8px 16px', cursor: 'pointer', fontSize: '14px', color: 'red' }}>Delete</div>
+                </div>
+              )}
+            </div>
             <button className="tb-btn-icon" onClick={() => navigate(-1)}><ChevronLeft /></button>
             <button className="tb-btn-icon" onClick={() => navigate(1)}><ChevronRight /></button>
             <button className="tb-btn-icon" onClick={() => window.print()}><PrintIcon /></button>
@@ -1447,7 +1629,17 @@ export default function LeadScreen() {
                         </div>
                         <div className="form-field">
                           <div className="field-label">Industry</div>
-                          <input className="field-input" value={form.industry} onChange={e => handleChange('industry', e.target.value)} />
+                          <AdvancedSearchableDropdown
+                            options={industryOptions}
+                            value={form.industry}
+                            onChange={(val) => handleChange('industry', val)}
+                            placeholder="Select industry..."
+                            entityName="Industry"
+                            loading={industriesLoading}
+                            onCreateNew={() => navigate('/industries/new')}
+                            onNavigateToDetail={handleNavigateToIndustry}
+                            canNavigate={true}
+                          />
                         </div>
                         <div className="form-field">
                           <div className="field-label">Fax</div>
@@ -1455,10 +1647,17 @@ export default function LeadScreen() {
                         </div>
                         <div className="form-field">
                           <div className="field-label">Market Segment</div>
-                          <select className="field-select" value={form.marketSegment} onChange={e => handleChange('marketSegment', e.target.value)}>
-                            <option value="">Select</option>
-                            {MARKET_SEGMENT_OPTIONS.map(o => <option key={o}>{o}</option>)}
-                          </select>
+                          <AdvancedSearchableDropdown
+                            options={marketSegmentOptions}
+                            value={form.marketSegment}
+                            onChange={(val) => handleChange('marketSegment', val)}
+                            placeholder="Select market segment..."
+                            entityName="Market Segment"
+                            onCreateNew={() => navigate('/market-segments/new')}
+                            onNavigateToDetail={() => navigate(`/market-segments/${marketSegmentIdMap[form.marketSegment]}`)}
+                            canNavigate={true}
+                            loading={marketSegmentsLoading}
+                          />
                         </div>
 
                       </div>
@@ -1485,7 +1684,15 @@ export default function LeadScreen() {
                         </div>
                         <div className="form-field">
                           <div className="field-label">Country</div>
-                          <input className="field-input" value={form.country} onChange={e => handleChange('country', e.target.value)} />
+                          <AdvancedSearchableDropdown
+                            options={countryOptions}
+                            value={form.country}
+                            onChange={(val) => handleChange('country', val)}
+                            placeholder="Select country..."
+                            entityName="Country"
+                            loading={countriesLoading}
+                            onCreateNew={() => navigate('/countries/new')}
+                          />
                         </div>
                       </div>
                     </div>
@@ -1531,7 +1738,15 @@ export default function LeadScreen() {
                       <div className="form-grid">
                         <div className="form-field">
                           <div className="field-label">Campaign Name</div>
-                          <input className="field-input" value={form.campaignName} onChange={e => handleChange('campaignName', e.target.value)} />
+                          <AdvancedSearchableDropdown
+                            options={campaignOptions}
+                            value={form.campaignName}
+                            onChange={(val) => handleChange('campaignName', val)}
+                            placeholder="Select campaign..."
+                            entityName="Campaign"
+                            loading={campaignsLoading}
+                            onCreateNew={() => navigate('/campaigns/new')}
+                          />
                         </div>
                         <div className="form-field">
                           <div className="field-label">Print Language</div>
@@ -1558,13 +1773,79 @@ export default function LeadScreen() {
                       </div>
                     </div>
                   )}
+                  {/* ── Dynamic Custom Sections ── */}
+                  {Array.from(new Set(customFields.map(f => f.section))).map(sectionName => {
+                    const sectionFields = customFields.filter(f => f.section === sectionName);
+                    return (
+                      <div className="form-section" key={sectionName}>
+                        <div className="section-header-row" onClick={() => toggleSection(sectionName)}>
+                          <span className="section-title">{sectionName}</span>
+                          <span className={`section-chevron ${!collapsed[sectionName] ? 'open' : ''}`}><ChevronDown /></span>
+                        </div>
+                        {!collapsed[sectionName] && (
+                          <div className="section-body">
+                            <div className="form-grid">
+                              {sectionFields.map(field => (
+                                <div className="form-field" key={field.fieldname}>
+                                  <div className="field-label">{field.label}</div>
+                                  {field.fieldtype === 'Data' && (
+                                    <input className="field-input" value={form.custom_fields?.[field.fieldname] || ''} onChange={e => handleCustomChange(field.fieldname, e.target.value)} />
+                                  )}
+                                  {field.fieldtype === 'Select' && (
+                                    <select className="field-select" value={form.custom_fields?.[field.fieldname] || ''} onChange={e => handleCustomChange(field.fieldname, e.target.value)}>
+                                      <option value="">Select...</option>
+                                      {field.options?.split(',').map(opt => <option key={opt}>{opt.trim()}</option>)}
+                                    </select>
+                                  )}
+                                  {field.fieldtype === 'Date' && (
+                                    <input type="date" className="field-input" value={form.custom_fields?.[field.fieldname] || ''} onChange={e => handleCustomChange(field.fieldname, e.target.value)} />
+                                  )}
+                                  {field.fieldtype === 'Check' && (
+                                    <label className="field-checkbox-row" style={{ paddingTop: '10px' }}>
+                                      <input type="checkbox" checked={!!form.custom_fields?.[field.fieldname]} onChange={e => handleCustomChange(field.fieldname, e.target.checked)} />
+                                      {field.label}
+                                    </label>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
 
               </div>
             )}
 
             {activeTab === 'Activities' && (
-              <div style={{ padding: '40px 32px', color: '#9ca3af', fontSize: '15px' }}>No activities yet.</div>
+              <div style={{ padding: '32px', maxWidth: '800px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                  <h3 style={{ fontSize: '16px', color: '#111827' }}>Activity Log</h3>
+                  <button style={{ padding: '6px 12px', background: '#fff', border: '1px solid #e2e6ea', borderRadius: '6px', fontSize: '13px', cursor: 'pointer' }}>+ New Note</button>
+                </div>
+                <div style={{ position: 'relative', borderLeft: '2px solid #e5e7eb', paddingLeft: '20px', marginLeft: '8px' }}>
+                  {activities.length === 0 ? (
+                    <div style={{ color: '#6b7280', fontSize: '14px', position: 'relative' }}>
+                      <div style={{ position: 'absolute', left: '-25px', top: '4px', width: '8px', height: '8px', borderRadius: '50%', background: '#d1d5db', border: '2px solid white' }} />
+                      No activity yet
+                    </div>
+                  ) : (
+                    activities.map(log => (
+                      <div key={log.id} style={{ position: 'relative', marginBottom: '24px' }}>
+                        <div style={{ position: 'absolute', left: '-25px', top: '4px', width: '8px', height: '8px', borderRadius: '50%', background: '#111827', border: '2px solid white' }} />
+                        <div style={{ fontSize: '14px', color: '#374151' }}>
+                          <span style={{ fontWeight: 600, color: '#111827' }}>{log.user_email}</span> {log.description}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '6px' }}>
+                          {timeAgo(log.created_at)}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             )}
 
             {activeTab === 'Notes' && (
@@ -2005,6 +2286,13 @@ export default function LeadScreen() {
           </div>
         </div>
       )}
+      {/* ── Customize Form Modal ── */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Lead"
+        onSave={() => fetchCustomFields()}
+      />
     </>
   );
 }

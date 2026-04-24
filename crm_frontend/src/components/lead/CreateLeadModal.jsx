@@ -6,6 +6,7 @@ import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
 import NewSourcePage from "../subModals/NewSourcePage";
 import CountryModal from "../country/CountryModal";
+import IndustryModal from "../industry/IndustryModal";
 
 
 const modalCss = `
@@ -393,26 +394,8 @@ const STATUS_OPTIONS = [
   "Lead", "Open", "Replied", "Opportunity", "Quotation",
   "Lost Quotation", "Interested", "Converted", "Do Not Contact"
 ];
-
 const LEAD_TYPE_OPTIONS = ["Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["Product Enquiry", "Request for Information", "Suggestions", "Other"];
-
-
-
-const INDUSTRY_OPTIONS = [
-  "Accounting", "Advertising", "Aerospace", "Agriculture", "Airline", "Apparel & Accessories",
-  "Automotive", "Banking", "Biotechnology", "Broadcasting", "Brokerage", "Chemical",
-  "Computer", "Consulting", "Consumer Products", "Cosmetics", "Defense", "Department Stores",
-  "Education", "Electronics", "Energy", "Entertainment & Leisure", "Executive Search",
-  "Financial Services", "Food Beverage & Tobacco", "Grocery", "Health Care", "Internet Publishing",
-  "Investment Banking", "Legal", "Manufacturing", "Motion Picture & Video", "Music",
-  "Newspaper Publishers", "Online Auctions", "Pension Funds", "Pharmaceuticals", "Private Equity",
-  "Publishing", "Real Estate", "Retail & Wholesale", "Securities & Commodity Exchanges",
-  "Service", "Soap & Detergent", "Software", "Sports", "Technology", "Telecommunications",
-  "Television", "Transportation", "Venture Capital"
-];
-const TERRITORY_OPTIONS = ["All Territories", "India (All Territories)", "Rest Of The World (All Territories)"];
-const MARKET_SEGMENT_OPTIONS = ["Lower Income", "Middle Income", "Upper Income"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 
 // Updated LeadOwnerDropdown component - with CreateUserModal integration and navigation arrow
@@ -748,9 +731,10 @@ function SearchableDropdown({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredOptions = options.filter(opt =>
-    opt.toLowerCase().includes((searchTerm || "").toLowerCase())
-  );
+  const filteredOptions = (options || []).filter(opt => {
+    if (opt === undefined || opt === null) return false;
+    return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
+  });
 
   const handleSelect = (opt) => {
     onChange(opt);
@@ -946,6 +930,113 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const [countryOptions, setCountryOptions] = useState([]);
   const [countryIdMap, setCountryIdMap] = useState({});
   const [countriesLoading, setCountriesLoading] = useState(false);
+  const [CountriesList, setCountriesList] = useState([]);
+  const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
+  const [marketSegmentsLoading, setMarketSegmentsLoading] = useState(false);
+  const [showMarketSegmentAdvSearch, setShowMarketSegmentAdvSearch] = useState(false);
+  const [marketSegmentAdvSearch, setMarketSegmentAdvSearch] = useState("");
+  const [marketSegmentIdMap, setMarketSegmentIdMap] = useState({});
+  const [industryOptions, setIndustryOptions] = useState([]);
+  const [industriesLoading, setIndustriesLoading] = useState(false);
+  const [showIndustryModal, setShowIndustryModal] = useState(false);
+  const [industriesRawData, setIndustriesRawData] = useState([]);
+  const [campaignOptions, setCampaignOptions] = useState([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(false);
+  const [showCampaignAdvSearch, setShowCampaignAdvSearch] = useState(false);
+  const [campaignAdvSearch, setCampaignAdvSearch] = useState("");
+  const [campaignIdMap, setCampaignIdMap] = useState({});
+
+  const fetchCampaignOptions = async () => {
+    setCampaignsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/campaigns`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setCampaignOptions(data.map(item => item.name || item.campaign_name));
+        const idMap = {};
+        data.forEach(item => { idMap[item.name || item.campaign_name] = item.id; });
+        setCampaignIdMap(idMap);
+      }
+    } catch (err) {
+      console.error("Failed to fetch campaigns", err);
+    } finally {
+      setCampaignsLoading(false);
+    }
+  };
+
+  const fetchIndustryOptions = async () => {
+    setIndustriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/industries`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setIndustriesRawData(data);
+        setIndustryOptions(data.map(item => item.industry_name));
+      }
+    } catch (err) { console.error(err); }
+    finally { setIndustriesLoading(false); }
+  };
+
+  const fetchMarketSegmentOptions = async () => {
+    setMarketSegmentsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/market-segments/details`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const segmentNames = data.map(item => item.name);
+        setMarketSegmentOptions(segmentNames);
+
+        const idMap = {};
+        data.forEach(item => {
+          idMap[item.name] = item.id;
+        });
+        setMarketSegmentIdMap(idMap);
+      }
+    } catch (err) {
+      console.error("Failed to fetch market segments:", err);
+    } finally {
+      setMarketSegmentsLoading(false);
+    }
+  };
+
+  const handleNavigateToMarketSegment = () => {
+    const selectedSegment = formData.marketSegment;
+    if (selectedSegment && marketSegmentIdMap[selectedSegment]) {
+      const segmentId = marketSegmentIdMap[selectedSegment];
+      sessionStorage.setItem('leadModalOpen', 'true');
+      sessionStorage.setItem('navigatingFromModal', 'true');
+      navigate(`/market-segments/${segmentId}`);
+    } else {
+      alert("Please select a valid market segment first");
+    }
+  };
+
+  const handleAdvancedMarketSegmentSearch = () => {
+    setShowMarketSegmentAdvSearch(true);
+    setMarketSegmentAdvSearch("");
+  };
+
+  useEffect(() => {
+    const newMarketSegment = sessionStorage.getItem('newMarketSegmentCreated');
+    if (newMarketSegment) {
+      handleChange('marketSegment', newMarketSegment);
+      sessionStorage.removeItem('newMarketSegmentCreated');
+      fetchMarketSegmentOptions();
+    }
+  }, [location.pathname]);
 
   const handleOpenCountryModal = () => {
     setShowCreateCountryModal(true);
@@ -953,13 +1044,27 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   };
 
   const fetchCountryOptions = async () => {
+    setCountriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+      const response = await fetch(`${API_BASE_URL}/api/countries`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      if (res.ok) setCountriesList(await res.json());
-    } catch (e) { console.error("Error fetching countries", e); }
+      if (response.ok) {
+        const rawData = await response.json();
+        const data = Array.isArray(rawData[0]) ? rawData.flat() : rawData;
+        setCountryOptions(data.map(item => item.country_name));
+        const idMap = {};
+        data.forEach(item => {
+          idMap[item.country_name] = item.id;
+        });
+        setCountryIdMap(idMap);
+      }
+    } catch (err) {
+      console.error("Fetch error:", err);
+    } finally {
+      setCountriesLoading(false);
+    }
   };
 
   const handleNavigateToCountry = () => {
@@ -969,17 +1074,17 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       sessionStorage.setItem('leadModalOpen', 'true');
       sessionStorage.setItem('navigatingFromModal', 'true');
       sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-      navigate(`/countries/${id}`); 
+      navigate(`/countries/${id}`);
     } else {
       alert("Please select a valid country first");
     }
   };
 
   const handleCreateCountry = () => {
-      sessionStorage.setItem('leadModalOpen', 'true');
-      sessionStorage.setItem('navigatingFromModal', 'true');
-      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-      navigate('/countries/new');
+    sessionStorage.setItem('leadModalOpen', 'true');
+    sessionStorage.setItem('navigatingFromModal', 'true');
+    sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+    navigate('/countries/new');
   };
 
   const fetchTerritoryOptions = async () => {
@@ -1328,8 +1433,36 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       fetchSourceOptions();
       fetchTerritoryOptions();
       fetchCountryOptions();
+      fetchMarketSegmentOptions();
+      fetchIndustryOptions();
+      fetchCampaignOptions();
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    const shouldReturn = sessionStorage.getItem('returnToLeadScreen');
+    if (shouldReturn === 'true') {
+      sessionStorage.removeItem('returnToLeadScreen');
+      const savedFormData = sessionStorage.getItem('leadFormData');
+      const savedLeadId = sessionStorage.getItem('leadId');
+
+      if (savedFormData && savedLeadId === id) {
+        setForm(JSON.parse(savedFormData));
+        sessionStorage.removeItem('leadFormData');
+        sessionStorage.removeItem('leadId');
+      }
+      // Refresh data
+      fetchLead();
+      fetchSalutationOptions();
+      fetchGenderOptions();
+      fetchSourceOptions();
+      fetchUsers();
+      fetchTerritoryOptions();
+      fetchMarketSegmentOptions();
+    }
+  }, [location?.pathname]);
+
+
 
   useEffect(() => {
     const handlePopState = () => {
@@ -1443,6 +1576,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   };
 
   if (!isOpen) return null;
+  if (showTerritoryAdvSearch) setShowTerritoryAdvSearch(false);
+  if (showMarketSegmentAdvSearch) setShowMarketSegmentAdvSearch(false);
 
   return (
     <>
@@ -1668,15 +1803,77 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
               <div className="form-group">
                 <label>Industry</label>
-                <SearchableDropdown
-                  options={INDUSTRY_OPTIONS}
-                  value={formData.industry}
-                  onChange={(val) => handleChange("industry", val)}
-                  placeholder="Select industry..."
-                  onAddNew={handleAddNew}
-                  onAdvancedSearch={handleAdvancedSearch}
-                  entityName="Industry Type"
-                />
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <div style={{ flex: 1 }}>
+                    {industriesLoading ? (
+                      <input type="text" className="searchable-input" value="Loading industries..." disabled />
+                    ) : (
+                      <SearchableDropdown
+                        options={industryOptions || []}
+                        value={formData.industry || ""}
+                        onChange={(val) => handleChange("industry", val)}
+                        placeholder="Select industry..."
+                        entityName="Industry Type"
+                        onAddNew={(newVal) => {
+                          handleChange("industry", newVal);
+                          navigate("/industries/new");
+                        }}
+                        onCreateNew={() => {
+                          sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                          navigate("/industries/new");
+                        }}
+                      />
+                    )}
+                  </div>
+
+                  {formData.industry && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (formData.industry) {
+                          const selected = industriesRawData.find(i => i.industry_name === formData.industry);
+                          if (selected) {
+                            sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                            navigate(`/industries/${selected.id}`);
+                          }
+                        }
+                      }}
+                      style={{
+                        height: "44px",
+                        width: "44px",
+                        padding: "0",
+                        border: "1.5px solid #e5e7eb",
+                        borderRadius: "10px",
+                        background: "#fff",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        transition: "all 0.2s",
+                        flexShrink: 0,
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "#f9fafb")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")}
+                      title="View all industries"
+                    >
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        style={{ opacity: 0.6 }}
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="16" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12.01" y2="8" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="form-group">
@@ -1684,17 +1881,27 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 <input type="text" value={formData.fax} onChange={(e) => handleChange("fax", e.target.value)} placeholder="Fax number" />
               </div>
 
-              <div className="form-group">
-                <label>Market Segment</label>
-                <SearchableDropdown
-                  options={MARKET_SEGMENT_OPTIONS}
-                  value={formData.marketSegment}
-                  onChange={(val) => handleChange("marketSegment", val)}
-                  placeholder="Select market segment..."
-                  onAddNew={handleAddNew}
-                  onAdvancedSearch={handleAdvancedSearch}
-                  entityName="Market Segment"
-                />
+              <div className="form-field">
+                <div className="form-group">
+                  <label>Market Segment</label>
+                  <SearchableDropdown
+                    options={marketSegmentOptions}
+                    value={formData.marketSegment}
+                    onChange={(val) => handleChange("marketSegment", val)}
+                    placeholder="Select market segment..."
+                    onAddNew={(newSegment) => window.location.href = '/market-segments/new'}
+                    onAdvancedSearch={handleAdvancedMarketSegmentSearch}
+                    entityName="Market Segment"
+                    onCreateNew={() => {
+                      sessionStorage.setItem('leadModalOpen', 'true');
+                      sessionStorage.setItem('navigatingFromModal', 'true');
+                      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                      navigate('/market-segments/new');
+                    }}
+                    canNavigate={true}
+                    onNavigateToDetail={handleNavigateToMarketSegment}
+                  />
+                </div>
               </div>
             </div>
 
@@ -1723,9 +1930,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                     onChange={(val) => handleChange("country", val)}
                     placeholder="Select country..."
                     entityName="Country"
-                    onCreateNew={handleCreateCountry}       
+                    onCreateNew={handleCreateCountry}
                     canNavigate={true}
-                    onNavigateToDetail={handleNavigateToCountry} 
+                    onNavigateToDetail={handleNavigateToCountry}
                   />
                 )}
               </div>
@@ -1761,9 +1968,32 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
               <div className="form-group">
                 <label>Campaign Name</label>
-                <input type="text" value={formData.campaignName} onChange={(e) => handleChange("campaignName", e.target.value)} />
+                {campaignsLoading ? (
+                  <input type="text" className="searchable-input" value="Loading campaigns..." disabled />
+                ) : (
+                  <SearchableDropdown
+                    options={campaignOptions || []}
+                    value={formData.campaignName}
+                    onChange={(val) => handleChange("campaignName", val)}
+                    placeholder="Select campaign..."
+                    entityName="Campaign"
+                    onAddNew={(newVal) => {
+                      handleChange("campaignName", newVal);
+                      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                      navigate("/campaigns/new");
+                    }}
+                    onCreateNew={() => {
+                      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                      navigate("/campaigns/new");
+                    }}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      const id = campaignIdMap[formData.campaignName];
+                      if (id) navigate(`/campaigns/${id}`);
+                    }}
+                  />
+                )}
               </div>
-
               <div className="form-group">
                 <label>Print Language</label>
                 <input type="text" value={formData.printLanguage} onChange={(e) => handleChange("printLanguage", e.target.value)} />
@@ -1847,17 +2077,29 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           {showCreateCountryModal && (
             <div className="sub-modal-overlay" onClick={() => setShowCreateCountryModal(false)}>
               <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "500px", maxWidth: "90%", padding: 0, overflow: "hidden" }}>
-                <CountryModal 
-                  isOpen={true} 
-                  onClose={() => setShowCreateCountryModal(false)} 
+                <CountryModal
+                  isOpen={true}
+                  onClose={() => setShowCreateCountryModal(false)}
                   onSubmit={async () => {
                     await fetchCountryOptions();
                     setShowCreateCountryModal(false);
-                  }} 
+                  }}
                   isEditing={false}
                 />
               </div>
             </div>
+          )}
+
+          {showIndustryModal && (
+            <IndustryModal
+              isOpen={showIndustryModal}
+              onClose={() => setShowIndustryModal(false)}
+              onSubmit={async () => {
+                await fetchIndustryOptions();
+                setShowIndustryModal(false);
+              }}
+              isEditing={false}
+            />
           )}
 
           {showGenderAdvSearch && (
@@ -2015,6 +2257,67 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 <div className="sub-modal-actions">
                   <button onClick={() => setShowTerritoryAdvSearch(false)}>Cancel</button>
                   <button style={{ background: "#171717", color: "white" }} onClick={() => setShowTerritoryAdvSearch(false)}>Search</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Advanced Search Modal - Market Segment */}
+          {showMarketSegmentAdvSearch && (
+            <div className="modal-overlay" onClick={() => {
+              setShowMarketSegmentAdvSearch(false);
+              window.history.back();
+            }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
+              <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Market Segment</h4>
+                  <button onClick={() => {
+                    setShowMarketSegmentAdvSearch(false);
+                    window.history.back();
+                  }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
+                </div>
+                <div className="form-group" style={{ marginBottom: '20px' }}>
+                  <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={marketSegmentAdvSearch}
+                    onChange={e => setMarketSegmentAdvSearch(e.target.value)}
+                    placeholder=""
+                    style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }}
+                  />
+                  <div style={{ fontSize: '12px', color: '#868e96', marginTop: '6px' }}>You can use wildcard %</div>
+                </div>
+                <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
+                  {marketSegmentOptions.filter(s => {
+                    if (!marketSegmentAdvSearch.trim()) return true;
+                    let p = marketSegmentAdvSearch.toLowerCase().replace(/%/g, '');
+                    return s.toLowerCase().includes(p);
+                  }).map(s => (
+                    <div
+                      key={s}
+                      className="user-list-item"
+                      style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }}
+                      onClick={() => {
+                        handleChange('marketSegment', s);
+                        setShowMarketSegmentAdvSearch(false);
+                        setMarketSegmentAdvSearch("");
+                        window.history.back();
+                      }}
+                    >
+                      <div className="user-name" style={{ fontWeight: 600 }}>{s}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
+                  <button onClick={() => {
+                    setShowMarketSegmentAdvSearch(false);
+                    window.history.back();
+                  }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
+                  <button onClick={() => {
+                    setShowMarketSegmentAdvSearch(false);
+                    window.history.back();
+                  }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
                 </div>
               </div>
             </div>

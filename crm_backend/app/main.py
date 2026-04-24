@@ -12,16 +12,14 @@ from .schemas import CompanyUpdate, LeadCreate, LeadResponse, SourceCreate, Sour
 from typing import Annotated
 from fastapi.middleware.cors import CORSMiddleware
 from .auth import get_current_user 
-import databases
-from .models import User, Company, CountryMaster
+
+from .models import User, Company, CountryMaster, CustomField, ActivityLog
 from typing import Optional, Annotated
 import json
 from sqlalchemy import func
 
 ADMIN_ROLES = ["admin", "super_admin", "System Admin", "Administrator"]
 DATABASE_URL = "sqlite:///./sql_app.db"
-
-database = databases.Database(DATABASE_URL)
 
 import hashlib
 
@@ -126,11 +124,29 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
 from app import schemas 
 
 @app.post("/leads/", response_model=schemas.LeadResponse)
-async def create_lead(
-    lead_data: schemas.LeadCreate,
-    db: Session = Depends(get_db)
-):
-    new_lead = models.Lead(**lead_data.dict())
+async def create_lead(lead_data: schemas.LeadCreate, db: Session = Depends(get_db)):
+    current_year = datetime.now().year
+    prefix = f"CRM-LEAD-{current_year}-"
+
+    last_lead = db.query(models.Lead).filter(
+        models.Lead.series.like(f"{prefix}%")
+    ).order_by(models.Lead.id.desc()).first()
+
+    if last_lead and last_lead.series:
+        try:
+            last_no = int(last_lead.series.split("-")[-1])
+            new_no = last_no + 1
+        except:
+            new_no = 1
+    else:
+        new_no = 1
+
+    new_generated_id = f"{prefix}{str(new_no).zfill(4)}"
+
+    lead_dict = lead_data.dict()
+    lead_dict["series"] = new_generated_id 
+    
+    new_lead = models.Lead(**lead_dict)
 
     if lead_data.first_name:
         last_name = lead_data.last_name if lead_data.last_name else ""
@@ -334,91 +350,77 @@ async def create_user(
         pass 
     return {"success": True, "detail": "User created successfully!", "id": uid}
 
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app import models
+
 @app.get("/api/users/")
-async def get_all_users(
+def get_all_users(
     skip: int = 0,
     limit: int = 20,
     search: str = "",
-    period: str = "all",
-    date_from: Optional[str] = None,
-    date_to: Optional[str] = None,
     exclude_admins: bool = False,
+    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    query = """
-        SELECT 
-            u.id, u.email, u.first_name, u.middle_name, u.last_name, 
-            u.role, u.designation, u.is_recording, u.language, 
-            u.timezone, u.gender, u.phone, u.mobile, u.birth_date, 
-            u.location, u.employee_type, u.custom_fields
-        FROM users u
-        WHERE 1=1
-    """
-    params = {}
-    
+    query = db.query(models.User)
+
     if exclude_admins:
-        query += " AND u.role NOT IN ('admin', 'super_admin', 'System Admin', 'Administrator')"
-    
+        query = query.filter(~models.User.role.in_([
+            "admin", "super_admin", "System Admin", "Administrator"
+        ]))
+
     if search:
-        query += " AND (u.email LIKE :search OR u.first_name LIKE :search OR u.last_name LIKE :search)"
-        params["search"] = f"%{search}%"
+        search_filter = f"%{search}%"
+        query = query.filter(
+            (models.User.email.like(search_filter)) |
+            (models.User.first_name.like(search_filter)) |
+            (models.User.last_name.like(search_filter))
+        )
 
-    # Pagination logic
-    count_query = f"SELECT COUNT(*) FROM users u WHERE 1=1"
-    if search:
-        count_query += " AND (u.email LIKE :search OR u.first_name LIKE :search OR u.last_name LIKE :search)"
-    
-    total = await database.fetch_val(count_query, params) or 0
+    # 🔥 total count
+    total = query.count()
 
-    query += " ORDER BY u.id DESC LIMIT :limit OFFSET :offset"
-    params["limit"] = limit
-    params["offset"] = skip
+    # 🔥 pagination
+    users = query.order_by(models.User.id.desc()).offset(skip).limit(limit).all()
 
-    rows = await database.fetch_all(query, params)
-    
     users_list = []
-    for row in rows:
-        fn = (row["first_name"] or "").strip()
-        ln = (row["last_name"] or "").strip()
-        full_name = f"{fn} {ln}".strip().title()
-        
+
+    for user in users:
+        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip().title()
+
         user_dict = {
-            "id": row["id"],
-            "email": row["email"],
-            "first_name": row["first_name"],
-            "middle_name": row["middle_name"],
-            "last_name": row["last_name"],
+            "id": user.id,
+            "email": user.email,
+            "first_name": user.first_name,
+            "middle_name": user.middle_name,
+            "last_name": user.last_name,
             "full_name": full_name,
-            "role": row["role"],
-            "designation": row["designation"],
-            "mobile": row["mobile"],
-            "phone": row["phone"],
-            "gender": row["gender"],
-            "birth_date": str(row["birth_date"]) if row["birth_date"] else None,
-            "location": row["location"],
-            "language": row["language"],
-            "timezone": row["timezone"],
-            "employee_type": row["employee_type"],
-            "is_recording": row["is_recording"],
+            "role": user.role,
+            "designation": user.designation,
+            "mobile": user.mobile,
+            "phone": user.phone,
+            "gender": user.gender,
+            "birth_date": str(user.birth_date) if user.birth_date else None,
+            "location": user.location,
+            "language": user.language,
+            "timezone": user.timezone,
+            "employee_type": user.employee_type,
+            "is_recording": user.is_recording,
         }
 
-        custom_data = row["custom_fields"]
-        
-        if custom_data:
-            try:
-                if isinstance(custom_data, str):
-                    custom_dict = json.loads(custom_data)
-                else:
-                    custom_dict = custom_data
-                
-                if isinstance(custom_dict, dict):
-                    user_dict.update(custom_dict)
-            except Exception as e:
-                print(f"Error parsing custom_fields: {e}")
+        # 🔥 custom fields
+        if user.custom_fields:
+            if isinstance(user.custom_fields, dict):
+                user_dict.update(user.custom_fields)
 
         users_list.append(user_dict)
 
-    return {"success": True, "users": users_list, "total": total}
+    return {
+        "success": True,
+        "users": users_list,
+        "total": total
+    }
 
 
 
@@ -722,139 +724,100 @@ async def reset_password(data: ResetPassword):
 from app.schemas import GenderCreate, GenderUpdate, GenderResponse
 from app.models import GenderMaster
 
-# Initialize default gender data on startup
-@app.on_event("startup")
-async def init_gender_data():
-    """Initialize default gender options if not exists"""
-    default_genders = [
-        "Female", "Genderqueer", "Male", "Non-Conforming", 
-        "Other", "Prefer not to say", "Transgender"
-    ]
-    
-    for idx, gender in enumerate(default_genders):
-        # Check if exists
-        query = GenderMaster.__table__.select().where(GenderMaster.__table__.c.name == gender)
-        existing = await database.fetch_one(query)
-        
-        if not existing:
-            insert_query = GenderMaster.__table__.insert().values(
-                name=gender,
-                sort_order=idx,
-                is_active=True
-            )
-            await database.execute(insert_query)
 
 # Get all genders
+from sqlalchemy.orm import Session
+from app.database import get_db
+
 @app.get("/api/genders", response_model=list[str])
-async def get_genders(
+def get_genders(
     is_active: bool = True,
+    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    """Get all gender options"""
-    query = """
-        SELECT name 
-        FROM gender_master 
-        WHERE is_active = :is_active
-        ORDER BY sort_order, id
-    """
-    rows = await database.fetch_all(query, {"is_active": is_active})
-    return [row["name"] for row in rows]
+    genders = db.query(GenderMaster).filter(
+        GenderMaster.is_active == is_active
+    ).order_by(GenderMaster.sort_order, GenderMaster.id).all()
 
-# Get genders with full details (for admin management)
+    return [g.name for g in genders]
+
 @app.get("/api/genders/details", response_model=list[GenderResponse])
-async def get_genders_details(
+def get_genders_details(
     is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    """Get all gender options with full details for management"""
-    query = "SELECT * FROM gender_master WHERE 1=1"
-    params = {}
-    
-    if is_active is not None:
-        query += " AND is_active = :is_active"
-        params["is_active"] = is_active
-    
-    query += " ORDER BY sort_order, id"
-    rows = await database.fetch_all(query, params)
-    return rows
+    query = db.query(GenderMaster)
 
-# Create new gender
+    if is_active is not None:
+        query = query.filter(GenderMaster.is_active == is_active)
+
+    return query.order_by(GenderMaster.sort_order, GenderMaster.id).all()
+
 @app.post("/api/genders", response_model=GenderResponse)
-async def create_gender(
+def create_gender(
     gender_data: GenderCreate,
+    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    """Create a new gender option"""
-    # Check if already exists
-    check_query = GenderMaster.__table__.select().where(
-        GenderMaster.__table__.c.name == gender_data.name
-    )
-    existing = await database.fetch_one(check_query)
-    
+    existing = db.query(GenderMaster).filter(
+        GenderMaster.name == gender_data.name
+    ).first()
+
     if existing:
-        raise HTTPException(status_code=400, detail=f"Gender '{gender_data.name}' already exists")
-    
-    # Get max sort order
-    sort_query = "SELECT MAX(sort_order) as max_sort FROM gender_master"
-    max_sort = await database.fetch_val(sort_query) or -1
-    
-    insert_query = GenderMaster.__table__.insert().values(
+        raise HTTPException(status_code=400, detail="Gender already exists")
+
+    max_sort = db.query(func.max(GenderMaster.sort_order)).scalar() or -1
+
+    new_gender = GenderMaster(
         name=gender_data.name,
         is_active=gender_data.is_active,
         sort_order=max_sort + 1
     )
-    gender_id = await database.execute(insert_query)
-    
-    return {
-        "id": gender_id,
-        "name": gender_data.name,
-        "is_active": gender_data.is_active,
-        "sort_order": max_sort + 1,
-        "created_at": datetime.now()
-    }
 
-# Update gender
+    db.add(new_gender)
+    db.commit()
+    db.refresh(new_gender)
+
+    return new_gender
+
 @app.put("/api/genders/{gender_id}")
-async def update_gender(
+def update_gender(
     gender_id: int,
     gender_data: GenderUpdate,
+    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    """Update a gender option"""
-    update_data = {}
-    if gender_data.name is not None:
-        # Check if new name already exists
-        check_query = GenderMaster.__table__.select().where(
-            (GenderMaster.__table__.c.name == gender_data.name) & 
-            (GenderMaster.__table__.c.id != gender_id)
-        )
-        existing = await database.fetch_one(check_query)
-        if existing:
-            raise HTTPException(status_code=400, detail=f"Gender '{gender_data.name}' already exists")
-        update_data["name"] = gender_data.name
-    if gender_data.is_active is not None:
-        update_data["is_active"] = gender_data.is_active
-    if gender_data.sort_order is not None:
-        update_data["sort_order"] = gender_data.sort_order
-    
-    if not update_data:
-        return {"success": True, "detail": "No changes"}
-    
-    query = GenderMaster.__table__.update().where(
-        GenderMaster.__table__.c.id == gender_id
-    ).values(**update_data)
-    
-    await database.execute(query)
-    return {"success": True, "detail": "Gender updated successfully"}
+    gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
 
-# Delete gender (soft delete)
+    if not gender:
+        raise HTTPException(status_code=404, detail="Gender not found")
+
+    if gender_data.name:
+        gender.name = gender_data.name
+    if gender_data.is_active is not None:
+        gender.is_active = gender_data.is_active
+    if gender_data.sort_order is not None:
+        gender.sort_order = gender_data.sort_order
+
+    db.commit()
+    return {"success": True}
+
 @app.delete("/api/genders/{gender_id}")
-async def delete_gender(gender_id: int, current_user: dict = Depends(get_current_user)):
-    query = GenderMaster.__table__.delete().where(
-        GenderMaster.__table__.c.id == gender_id
-    )
-    await database.execute(query)
-    return {"success": True, "detail": "Gender deleted successfully"}
+def delete_gender(
+    gender_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
+
+    if not gender:
+        raise HTTPException(status_code=404, detail="Gender not found")
+
+    db.delete(gender)
+    db.commit()
+
+    return {"success": True}
 
 # Hard delete gender (admin only)
 @app.delete("/api/genders/{gender_id}/hard")
@@ -1475,3 +1438,289 @@ async def init_territory_data():
         print(f"Error initializing territory data: {e}")
     finally:
         db.close()
+        
+        
+        # ==================== MARKET SEGMENT ENDPOINTS ====================
+from app.models import MarketSegment
+from app.schemas import MarketSegmentCreate, MarketSegmentUpdate, MarketSegmentResponse
+
+# Get all market segments (just names for dropdown)
+@app.get("/api/market-segments", response_model=list[str])
+async def get_market_segments(
+    is_active: bool = True,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    segments = db.query(MarketSegment).filter(
+        MarketSegment.is_active == is_active
+    ).order_by(MarketSegment.sort_order).all()
+    return [s.name for s in segments]
+
+# Get market segments with full details (for admin management)
+@app.get("/api/market-segments/details", response_model=list[MarketSegmentResponse])
+async def get_market_segments_details(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    query = db.query(MarketSegment)
+    if is_active is not None:
+        query = query.filter(MarketSegment.is_active == is_active)
+    return query.order_by(MarketSegment.sort_order).all()
+
+# Create new market segment
+@app.post("/api/market-segments", response_model=MarketSegmentResponse)
+async def create_market_segment(
+    segment_data: MarketSegmentCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    existing = db.query(MarketSegment).filter(MarketSegment.name == segment_data.name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Market segment '{segment_data.name}' already exists")
+    
+    max_sort = db.query(func.max(MarketSegment.sort_order)).scalar() or -1
+    
+    new_segment = MarketSegment(
+        name=segment_data.name,
+        is_active=segment_data.is_active,
+        sort_order=max_sort + 1
+    )
+    db.add(new_segment)
+    db.commit()
+    db.refresh(new_segment)  # This populates created_at and updated_at
+    
+    return new_segment  # Make sure your response model includes created_at
+
+# Update market segment
+@app.put("/api/market-segments/{segment_id}", response_model=MarketSegmentResponse)
+async def update_market_segment(
+    segment_id: int,
+    segment_data: MarketSegmentUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    segment = db.query(MarketSegment).filter(MarketSegment.id == segment_id).first()
+    if not segment:
+        raise HTTPException(status_code=404, detail="Market segment not found")
+    
+    if segment_data.name is not None:
+        # Check if new name already exists
+        existing = db.query(MarketSegment).filter(
+            MarketSegment.name == segment_data.name,
+            MarketSegment.id != segment_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Market segment '{segment_data.name}' already exists")
+        segment.name = segment_data.name
+    
+    if segment_data.is_active is not None:
+        segment.is_active = segment_data.is_active
+    if segment_data.sort_order is not None:
+        segment.sort_order = segment_data.sort_order
+    
+    db.commit()
+    db.refresh(segment)
+    return segment
+
+@app.delete("/api/market-segments/{segment_id}")
+async def delete_market_segment(
+    segment_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    segment = db.query(MarketSegment).filter(MarketSegment.id == segment_id).first()
+    if not segment:
+        raise HTTPException(status_code=404, detail="Market segment not found")
+    
+    # Hard delete - permanently remove from database
+    db.delete(segment)
+    db.commit()
+    return {"success": True, "detail": "Market segment deleted successfully"}
+
+@app.on_event("startup")
+async def init_market_segment_data():
+    """Initialize default market segment options if not exists"""
+    from app.database import SessionLocal
+    db = SessionLocal()
+    try:
+        default_segments = [
+            "Lower Income",
+            "Middle Income", 
+            "Upper Income"
+        ]
+        
+        for idx, segment in enumerate(default_segments):
+            existing = db.query(MarketSegment).filter(MarketSegment.name == segment).first()
+            if not existing:
+                new_segment = MarketSegment(
+                    name=segment,
+                    sort_order=idx,
+                    is_active=True
+                )
+                db.add(new_segment)
+        db.commit()
+        print("✅ Market Segment data initialized")
+    except Exception as e:
+        print(f"Error initializing market segment data: {e}")
+    finally:
+        db.close()
+        
+        
+from pydantic import BaseModel
+from typing import Optional, Dict, Any
+
+class CustomFieldCreate(BaseModel):
+    doctype: str
+    section: str
+    label: str
+    fieldname: str
+    fieldtype: str
+    options: Optional[str] = None
+    idx: int
+
+# --- CUSTOM FIELDS API ---
+@app.get("/api/custom-fields/{doctype}")
+def get_custom_fields(doctype: str, db: Session = Depends(get_db)):
+    fields = db.query(CustomField).filter(CustomField.doctype == doctype).order_by(CustomField.idx).all()
+    return fields
+
+@app.post("/api/custom-fields")
+def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    new_field = CustomField(**field.model_dump())
+    db.add(new_field)
+    
+    # Log this activity
+    log = ActivityLog(
+        entity_type="DocType", entity_id=field.doctype, 
+        action="Field Added", description=f"Added custom field '{field.label}' in section '{field.section}'",
+        user_email=current_user.get("email", "System")
+    )
+    db.add(log)
+    db.commit()
+    return new_field
+
+@app.delete("/api/custom-fields/{field_id}")
+def delete_custom_field(field_id: int, db: Session = Depends(get_db)):
+    field = db.query(CustomField).filter(CustomField.id == field_id).first()
+    if field:
+        db.delete(field)
+        db.commit()
+    return {"status": "success"}
+
+# --- ACTIVITY LOG API ---
+@app.get("/api/activities/{entity_type}/{entity_id}")
+def get_activities(entity_type: str, entity_id: str, db: Session = Depends(get_db)):
+    logs = db.query(ActivityLog).filter(
+        ActivityLog.entity_type == entity_type,
+        ActivityLog.entity_id == entity_id
+    ).order_by(ActivityLog.created_at.desc()).all()
+    return logs
+
+
+# ==================== INDUSTRY ENDPOINTS ====================
+
+from fastapi import Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from typing import List
+from . import models, schemas
+from .database import get_db
+
+
+@app.post("/api/industries", response_model=schemas.IndustryResponse)
+def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_db)):
+    db_industry = db.query(models.Industry).filter(models.Industry.industry_name == industry.industry_name).first()
+    if db_industry:
+        raise HTTPException(status_code=400, detail="Industry name already exists")
+    
+    new_ind = models.Industry(industry_name=industry.industry_name)
+    db.add(new_ind)
+    db.commit()
+    db.refresh(new_ind)
+    return new_ind
+
+@app.get("/api/industries", response_model=List[schemas.IndustryResponse])
+def get_industries(db: Session = Depends(get_db)):
+    return db.query(models.Industry).all()
+
+@app.get("/api/industries/{industry_id}", response_model=schemas.IndustryResponse)
+def get_industry(industry_id: int, db: Session = Depends(get_db)):
+    db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
+    if not db_industry:
+        raise HTTPException(status_code=404, detail="Industry not found")
+    return db_industry
+
+@app.put("/api/industries/{industry_id}", response_model=schemas.IndustryResponse)
+def update_industry(industry_id: int, updated_industry: schemas.IndustryCreate, db: Session = Depends(get_db)):
+    db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
+    
+    if not db_industry:
+        raise HTTPException(status_code=404, detail="Industry not found")
+    
+    db_industry.industry_name = updated_industry.industry_name
+    db.commit()
+    db.refresh(db_industry)
+    return db_industry
+
+@app.delete("/api/industries/{industry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_industry(industry_id: int, db: Session = Depends(get_db)):
+    db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
+    
+    if not db_industry:
+        raise HTTPException(status_code=404, detail="Industry not found")
+    
+    db.delete(db_industry)
+    db.commit()
+    return None
+
+
+from sqlalchemy.orm import Session
+from typing import List
+from . import models, schemas, database
+
+@app.post("/api/campaigns", response_model=schemas.CampaignResponse, status_code=status.HTTP_201_CREATED)
+def create_campaign(campaign: schemas.CampaignCreate, db: Session = Depends(database.get_db)):
+    db_campaign = db.query(models.Campaign).filter(models.Campaign.campaign_name == campaign.campaign_name).first()
+    if db_campaign:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Campaign name already exists")
+    
+    new_campaign = models.Campaign(**campaign.dict())
+    db.add(new_campaign)
+    db.commit()
+    db.refresh(new_campaign)
+    return new_campaign
+
+@app.get("/api/campaigns", response_model=List[schemas.CampaignResponse])
+def get_all_campaigns(db: Session = Depends(database.get_db)):
+    return db.query(models.Campaign).all()
+
+@app.get("/api/campaigns/{id}", response_model=schemas.CampaignResponse)
+def get_campaign(id: int, db: Session = Depends(database.get_db)):
+    campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
+    if not campaign:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
+
+@app.put("/api/campaigns/{id}", response_model=schemas.CampaignResponse)
+def update_campaign(id: int, campaign_update: schemas.CampaignCreate, db: Session = Depends(database.get_db)):
+    db_campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
+    if not db_campaign:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    
+    db_campaign.campaign_name = campaign_update.campaign_name
+    db_campaign.description = campaign_update.description
+    db_campaign.status = campaign_update.status
+    
+    db.commit()
+    db.refresh(db_campaign)
+    return db_campaign
+
+@app.delete("/api/campaigns/{id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_campaign(id: int, db: Session = Depends(database.get_db)):
+    db_campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
+    if not db_campaign:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    
+    db.delete(db_campaign)
+    db.commit()
+    return None

@@ -29,20 +29,30 @@ import TerritoryDetailPage from '../components/territory/TerritoryDetailPage'
 import CountryCreateForm from '../components/country/CountryCreateForm'
 import CountryDetailsPage from '../components/country/CountryDetailsPage'
 import SourceListPage from '../components/subModals/SourceListPage'
+import SourceDetailsPage from '../components/subModals/SourceDetailsPage'
+import MarketSegmentListPage from '../components/marketSegments/MarketSegmentListPage'
+import NewMarketSegmentPage from '../components/marketSegments/NewMarketSegmentPage'
+import MarketSegmentDetailPage from '../components/marketSegments/MarketSegmentDetailPage'
+import IndustryModal from '../components/industry/IndustryModal'
+import IndustryList from '../components/industry/IndustryList'
+import IndustryDetails from '../components/industry/IndustryDetails'
+import CampaignModal from '../components/campaign/CampaignModal'
+import CampaignList from '../components/campaign/CampaignList'
+import CampaignDetails from '../components/campaign/CampaignDetails'
 
 
 function UserRouter() {
   return (
     <>
-    <Navbar />
-    <Routes>
-        <Route path='/' element={<LoginPage/>}/>
-        <Route path='/dashboard' element={<DashboardPage/>}/>
-        <Route path='/leadlist' element={<LeadListPage/>}/>
-        <Route path='/lead/:id' element={<LeadScreen/>}/>
-        <Route path='/opportunity' element={<OpportunityPage/>}/>
-        <Route path="/opportunity/:id" element={<OpportunityScreen/>} />
-         <Route path="/users" element={<UserListScreen currentModule="users" />} />
+      <Navbar />
+      <Routes>
+        <Route path='/' element={<LoginPage />} />
+        <Route path='/dashboard' element={<DashboardPage />} />
+        <Route path='/leadlist' element={<LeadListPage />} />
+        <Route path='/lead/:id' element={<LeadScreen />} />
+        <Route path='/opportunity' element={<OpportunityPage />} />
+        <Route path="/opportunity/:id" element={<OpportunityScreen />} />
+        <Route path="/users" element={<UserListScreen currentModule="users" />} />
         <Route path="/users/:userId" element={<UserDetailPage />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -52,6 +62,7 @@ function UserRouter() {
         <Route path="/salutations" element={<SalutationListPage />} />
         <Route path="/sources" element={<SourceListPage />} />
         <Route path="/sources/new" element={<NewSourcePage />} />
+        <Route path="/sources/:id" element={<SourceDetailsPage />} />
         <Route path="/companies" element={<CompanyCreationList />} />
         <Route path="/company/:id" element={<CompanyCreationDetails />} />
         <Route path="/countries" element={<CountryList />} />
@@ -65,7 +76,16 @@ function UserRouter() {
         <Route path="/territories" element={<TerritoryListPage />} />
         <Route path="/territories/new" element={<NewTerritoryPage />} />
         <Route path="/territories/:id" element={<TerritoryDetailPage />} />
-    </Routes>
+        <Route path="/market-segments" element={<MarketSegmentListPage />} />
+        <Route path="/market-segments/new" element={<NewMarketSegmentPage />} />
+        <Route path="/market-segments/:id" element={<MarketSegmentDetailPage />} />
+        <Route path="/industries/new" element={<IndustryModal />} />
+        <Route path="/industries" element={<IndustryList />} />
+        <Route path="/industries/:id" element={<IndustryDetails />} />
+        <Route path="/campaigns/new" element={<CampaignModal />} />
+        <Route path="/campaigns" element={<CampaignList />} />
+        <Route path="/campaigns/:id" element={<CampaignDetails />} />
+      </Routes>
     </>
   )
 }

@@ -729,20 +729,29 @@ const CommentIcon = () => (
 );
 
 const calculateTimeElapsed = (createdAt) => {
-  if (!createdAt) return 'N/A';
-  const created = new Date(createdAt);
+  if (!createdAt) return '—';
+  const created = new Date(createdAt + 'Z'); // add 'Z' here
   const now = new Date();
-  const diffHours = Math.floor((now - created) / (1000 * 60 * 60));
-  if (diffHours < 24) return `${diffHours}h`;
+  const diffMins = Math.floor((now - created) / (1000 * 60));
+  if (diffMins < 60) return `${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
   const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays}d`;
+  return `${diffDays}d ago`;
 };
 
 const formatDate = (dateString) => {
-  if (!dateString) return 'N/A';
-  const date = new Date(dateString);
-  if (isNaN(date)) return 'N/A';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  if (!dateString) return '—';
+  const date = new Date(dateString + 'Z'); // 'Z' tells JS it's UTC
+  if (isNaN(date)) return '—';
+  return date.toLocaleDateString('en-IN', { 
+    month: 'short', 
+    day: 'numeric', 
+    year: 'numeric', 
+    hour: '2-digit', 
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata'
+  });
 };
 
 export default function SalutationListPage({ currentModule = "salutations" }) {
@@ -784,6 +793,7 @@ export default function SalutationListPage({ currentModule = "salutations" }) {
       
       if (response.ok) {
         const data = await response.json();
+        console.log(data[0]);
         const formattedSalutations = data.map(salutation => ({
           ...salutation,
           timeElapsed: calculateTimeElapsed(salutation.created_at),

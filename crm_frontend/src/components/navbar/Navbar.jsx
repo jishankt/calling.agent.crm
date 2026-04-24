@@ -393,6 +393,9 @@ const PAGES = [
   { title: "Sources", path: "/sources", icon: "S", keywords: ["source", "sources", "lead source", "list"] },
   { title: "Currencies", path: "/currencies", icon: "C", keywords: ["currency", "money", "master"] },
   { title: "Territories", path: "/territories", icon: "T", keywords: ["territory", "area", "region", "sales territory"] },
+  { title: "Market Segments", path: "/market-segments", icon: "M", keywords: ["market", "segment", "income", "lower income", "middle income", "upper income"] },
+  { title: "Industries", path: "/industries", icon: "I", keywords: ["industry", "sectors", "business", "master"] },
+  { title: "Campaigns", path: "/campaigns", icon: "C", keywords: ["campaign", "marketing", "promotion"] }
 ];
 
 const STORAGE_KEY = "search_history";
@@ -419,7 +422,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/currencies/new") return "New Currency";
   if (pathname === "/territories") return "Territories";
   if (pathname === "/territories/new") return "New Territory";
-  
+  if (pathname === "/market-segments") return "Market Segments";
+  if (pathname === "/industries") return "Industries";
+  if (pathname === "/campaigns/new") return "New Campaign";
   // Dynamic routes
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";

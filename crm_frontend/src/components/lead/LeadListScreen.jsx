@@ -1932,7 +1932,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                     <th onClick={() => handleSort('name')}>Title</th>
                     <th onClick={() => handleSort('status')}>Status</th>
                     <th onClick={() => handleSort('title')}>Job Title</th>
-                    <th onClick={() => handleSort('id')}>ID</th>
+                    <th onClick={() => handleSort('series')}>ID</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -1956,7 +1956,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                         </span>
                       </td>
                       <td onClick={() => handleLeadClick(lead)}>{lead.title || '—'}</td>
-                      <td onClick={() => handleLeadClick(lead)}>{lead.id}</td>
+                      <td onClick={() => handleLeadClick(lead)}>{lead.series || lead.id}</td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <div className="table-meta">
                           <span className="time-elapsed">{lead.timeElapsed}</span>

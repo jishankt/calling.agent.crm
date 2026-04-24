@@ -117,7 +117,7 @@ class LeadResponse(LeadBase):
         from_attributes = True
         
         
-        
+       
 # OPPORTUNITY
 
 from pydantic import BaseModel
@@ -388,4 +388,52 @@ class TerritoryResponse(BaseModel):
     class Config:
         from_attributes = True
         
-       
+# Market Segment Schemas
+class MarketSegmentCreate(BaseModel):
+    name: str
+    is_active: Optional[bool] = True
+    sort_order: Optional[int] = 0
+
+class MarketSegmentUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+class MarketSegmentResponse(BaseModel):
+    id: int
+    name: str
+    is_active: bool
+    sort_order: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True   
+        
+
+class IndustryBase(BaseModel):
+    industry_name: str
+
+class IndustryCreate(IndustryBase):
+    pass
+
+class IndustryResponse(IndustryBase):
+    id: int
+
+    class Config:
+        from_attributes = True    
+
+class CampaignBase(BaseModel):
+    campaign_name: str
+    description: Optional[str] = None
+    status: Optional[str] = "Active"
+
+class CampaignCreate(CampaignBase):
+    pass
+
+class CampaignResponse(CampaignBase):
+    id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

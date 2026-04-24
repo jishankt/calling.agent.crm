@@ -1,4 +1,9 @@
+from datetime import datetime
+from typing import Optional
+from typing import Optional
 import uuid
+from pydantic import BaseModel
+from pydantic import BaseModel
 from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Boolean, Float, Date, Text, Numeric
 from sqlalchemy.sql import func
 from app.database import Base
@@ -49,7 +54,7 @@ class Lead(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     
     # Main Information
-    series = Column(String(50), nullable=True, default="CRM-LEAD-.YYYY.-")
+    series = Column(String(50), unique=True, nullable=False)
     salutation = Column(String(10), nullable=True)
     first_name = Column(String(100), nullable=False)
     middle_name = Column(String(100), nullable=True)
@@ -97,10 +102,17 @@ class Lead(Base):
     disabled = Column(Boolean, default=False)
     unsubscribed = Column(Boolean, default=False)
     blog_subscriber = Column(Boolean, default=False)
-
+    
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
+   
+class LeadCreate(BaseModel):
+    first_name: str
+    last_name: Optional[str] = None  
+    organization_name: str
+    series: Optional[str] = None
     
 
 # OPPORTUNITY
@@ -257,3 +269,49 @@ class TerritoryTarget(Base):
     target_distribution = Column(String(100), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
+class MarketSegment(Base):
+    __tablename__ = "market_segments"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False, unique=True, index=True)
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+
+class CustomField(Base):
+    __tablename__ = "custom_fields"
+    id = Column(Integer, primary_key=True, index=True)
+    doctype = Column(String, index=True) # e.g., "Lead"
+    section = Column(String) # e.g., "Additional Information"
+    label = Column(String, nullable=False) # e.g., "Skype ID"
+    fieldname = Column(String, nullable=False) # e.g., "skype_id"
+    fieldtype = Column(String, nullable=False) # Data, Select, Date, Checkbox
+    options = Column(Text, nullable=True) # For Dropdowns (Select)
+    idx = Column(Integer, default=0) # For ordering
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    entity_type = Column(String, index=True) # e.g., "Lead"
+    entity_id = Column(String, index=True)
+    action = Column(String) # e.g., "Created", "Updated", "Field Added"
+    description = Column(Text)
+    user_email = Column(String)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class Industry(Base):
+    __tablename__ = "industries"
+    id = Column(Integer, primary_key=True, index=True)
+    industry_name = Column(String(100), unique=True, nullable=False)
+    
+
+class Campaign(Base):
+    __tablename__ = "campaigns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    campaign_name = Column(String(255), unique=True, nullable=False)
+    description = Column(Text, nullable=True)
+    status = Column(String(50), default="Active") # Active, Completed, Planned
+    created_at = Column(DateTime, default=datetime.utcnow)
