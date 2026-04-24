@@ -1415,51 +1415,66 @@ export default function LeadScreen() {
   };
 
   const handleSaveNote = async () => {
-    if (!noteInput.trim()) return;
-    try {
-      const token = localStorage.getItem('access_token');
-      const method = editingNoteId ? "PUT" : "POST";
-      const url = editingNoteId
-        ? `${API_BASE_URL}/api/notes/${editingNoteId}`
-        : `${API_BASE_URL}/api/notes/Lead/${id}`;
+  if (!noteInput.trim()) return;
+  
+  try {
+    const token = localStorage.getItem('access_token');
+    // If editingNoteId exists, we update; otherwise, we create new.
+    const method = editingNoteId ? "PUT" : "POST";
+    const url = editingNoteId 
+      ? `${API_BASE_URL}/api/notes/${editingNoteId}` 
+      : `${API_BASE_URL}/api/notes/Lead/${id}`;
 
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ content: noteInput })
-      });
+    const res = await fetch(url, {
+      method,
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}` 
+      },
+      body: JSON.stringify({ content: noteInput })
+    });
 
-      if (res.ok) {
-        setNoteInput("");
-        setIsAddingNote(false);
-        setEditingNoteId(null);
-        fetchNotes();
-      }
-    } catch (e) { alert("Failed to save note"); }
-  };
+    if (res.ok) {
+      setNoteInput("");
+      setIsAddingNote(false);
+      setEditingNoteId(null);
+      fetchNotes(); // Refresh the list from backend
+    } else {
+      const errorData = await res.json();
+      alert(`Error: ${errorData.detail || "Failed to save note"}`);
+    }
+  } catch (e) {
+    console.error("Note save error:", e);
+    alert("Network error: Could not save note");
+  }
+};
 
-  const deleteNote = async (noteId) => {
-    if (!window.confirm("Are you sure you want to delete this note?")) return;
-    try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/notes/${noteId}`, {
-        method: "DELETE",
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        setNotes(notes.filter(n => n.id !== noteId));
-      }
-    } catch (e) { alert("Delete failed"); }
-  };
+const startEditNote = (note) => {
+  setEditingNoteId(note.id);
+  setNoteInput(note.content);
+  setIsAddingNote(true); // Open the editor box
+  
+  // Optional: Scroll to top of note editor
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
-  const startEditNote = (note) => {
-    setEditingNoteId(note.id);
-    setNoteInput(note.content);
-    setIsAddingNote(true);
-  };
+const deleteNote = async (noteId) => {
+  if (!window.confirm("Are you sure you want to delete this note?")) return;
+  
+  try {
+    const token = localStorage.getItem('access_token');
+    const res = await fetch(`${API_BASE_URL}/api/notes/${noteId}`, {
+      method: "DELETE",
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    
+    if (res.ok) {
+      setNotes(notes.filter(n => n.id !== noteId));
+    }
+  } catch (e) {
+    alert("Delete failed");
+  }
+};
 
   // Fetch tasks from backend
   const fetchTasks = async () => {
