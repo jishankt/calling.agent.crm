@@ -80,11 +80,8 @@ async def dashboard(
 
 
 @app.post("/login")
-async def login(form_data: OAuth2PasswordRequestForm = Depends()):
-    from .models import User
-    from .database import database
+async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     from datetime import datetime, timezone, timedelta
-    import jwt
 
     if form_data.username == "admin" and form_data.password == "admin123":
         expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -97,10 +94,10 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
         return {"access_token": encoded_jwt, "token_type": "bearer"}
 
-    query = User.__table__.select().where(User.__table__.c.email == form_data.username)
-    user = await database.fetch_one(query)
+    # Use SQLAlchemy instead of database.fetch_one
+    user = db.query(User).filter(User.email == form_data.username).first()
 
-    if not user or not verify_password(form_data.password, user["hashed_password"]):
+    if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
@@ -109,15 +106,14 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
-        "sub": user["email"], 
-        "role": user["role"],
-        "user_id": user["id"],
+        "sub": user.email, 
+        "role": user.role,
+        "user_id": user.id,
         "exp": expire
     }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     
     return {"access_token": encoded_jwt, "token_type": "bearer"}
-
 
 # --- LEADS ---
 
@@ -295,7 +291,8 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
 @app.post("/api/create-user")
 async def create_user(
     user_data: UserCreate,
-    current_user: Annotated[dict, Depends(get_current_user)]
+    current_user: Annotated[dict, Depends(get_current_user)],
+    db: Session = Depends(get_db)  # Add this
 ):
     current_role = current_user.get("role")
 
@@ -305,8 +302,8 @@ async def create_user(
     if user_data.role == "admin" and current_role != "super_admin":
         raise HTTPException(status_code=403, detail="Only Super Admin can create Admin accounts")
 
-    query = User.__table__.select().where(User.__table__.c.email == user_data.email)
-    existing_user = await database.fetch_one(query)
+    # Check if user exists - using SQLAlchemy
+    existing_user = db.query(User).filter(User.email == user_data.email).first()
     
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -317,7 +314,8 @@ async def create_user(
     all_data = user_data.model_dump()
     custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
 
-    insert_query = User.__table__.insert().values(
+    # Create new user using SQLAlchemy
+    new_user = User(
         email=user_data.email,
         first_name=user_data.firstName,
         middle_name=user_data.middleName or None,
@@ -335,20 +333,13 @@ async def create_user(
         designation=user_data.designation or "Employee",
         employee_type=user_data.employee_type,
         custom_fields=custom_fields_data
-    )   
-    uid = await database.execute(insert_query)
-    try:
-        from utils.audit import log_activity
-        await log_activity(
-            module="Users",
-            record_id=uid,
-            action="CREATE",
-            user_id=current_user["user_id"],
-            details={"email": user_data.email, "role": user_data.role}
-        )
-    except Exception:
-        pass 
-    return {"success": True, "detail": "User created successfully!", "id": uid}
+    )
+    
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    
+    return {"success": True, "detail": "User created successfully!", "id": new_user.id}
 
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -429,42 +420,51 @@ def get_all_users(
 async def update_user_details(
     user_id: int, 
     data: UserUpdate, 
-    current_user: Annotated[dict, Depends(get_current_user)]
+    current_user: Annotated[dict, Depends(get_current_user)],
+    db: Session = Depends(get_db)  # Add this
 ):
     if current_user["role"] not in ADMIN_ROLES:
         raise HTTPException(status_code=403, detail="Not authorized")
     
-    existing_user = await database.fetch_one(User.__table__.select().where(User.__table__.c.id == user_id))
+    existing_user = db.query(User).filter(User.id == user_id).first()
     if not existing_user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    update_data = {}
-    if data.firstName is not None: update_data["first_name"] = data.firstName
-    if data.lastName is not None: update_data["last_name"] = data.lastName
-    if data.middleName is not None: update_data["middle_name"] = data.middleName  # ADD THIS
+    # Update fields
+    if data.firstName is not None:
+        existing_user.first_name = data.firstName
+    if data.lastName is not None:
+        existing_user.last_name = data.lastName
+    if data.middleName is not None:
+        existing_user.middle_name = data.middleName
     if data.email is not None:
-        dup_query = User.__table__.select().where(
-            (User.__table__.c.email == data.email) & (User.__table__.c.id != user_id)
-        )
-        dup = await database.fetch_one(dup_query)
+        # Check if email already exists for another user
+        dup = db.query(User).filter(User.email == data.email, User.id != user_id).first()
         if dup:
             raise HTTPException(status_code=400, detail="Email already registered")
-        update_data["email"] = data.email
-    
-    if data.mobile is not None: update_data["mobile"] = data.mobile
-    if data.location is not None: update_data["location"] = data.location
-    if data.designation is not None: update_data["designation"] = data.designation
-    if data.role is not None: update_data["role"] = data.role
-    if data.employee_type is not None: update_data["employee_type"] = data.employee_type
-    if data.gender is not None: update_data["gender"] = data.gender
-    if data.language is not None: update_data["language"] = data.language      # ADD THIS
-    if data.timezone is not None: update_data["timezone"] = data.timezone      # ADD THIS
+        existing_user.email = data.email
+    if data.mobile is not None:
+        existing_user.mobile = data.mobile
+    if data.location is not None:
+        existing_user.location = data.location
+    if data.designation is not None:
+        existing_user.designation = data.designation
+    if data.role is not None:
+        existing_user.role = data.role
+    if data.employee_type is not None:
+        existing_user.employee_type = data.employee_type
+    if data.gender is not None:
+        existing_user.gender = data.gender
+    if data.language is not None:
+        existing_user.language = data.language
+    if data.timezone is not None:
+        existing_user.timezone = data.timezone
     
     # Date handling
     if data.birth_date is not None:
         try:
             from datetime import datetime
-            update_data["birth_date"] = datetime.strptime(data.birth_date, "%Y-%m-%d").date()
+            existing_user.birth_date = datetime.strptime(data.birth_date, "%Y-%m-%d").date()
         except:
             pass
 
@@ -473,132 +473,74 @@ async def update_user_details(
     all_data = data.model_dump()
     custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
     if custom_fields_data:
-        update_data["custom_fields"] = custom_fields_data
+        existing_user.custom_fields = custom_fields_data
 
-    if not update_data:
-        return {"success": True, "detail": "No changes"}
-
-    # Final Update Execution
-    await database.execute(User.__table__.update().where(User.__table__.c.id == user_id).values(**update_data))
+    db.commit()
     
-    # Log activity
-    try:
-        from utils.audit import log_activity
-        await log_activity(
-            module="Users",
-            record_id=user_id,
-            action="UPDATE",
-            user_id=current_user["user_id"],
-            details=update_data
-        )
-    except:
-        pass
-
     return {"success": True, "detail": "User updated successfully"}
 
 
 @app.delete("/api/users/{user_id}")
-async def delete_user(user_id: int, current_user: dict = Depends(get_current_user)):
-    from .models import role_permissions, User
-    from .database import database
-
-    
-    perm_query = role_permissions.select().where(
-        (role_permissions.c.user_id == current_user["user_id"]) & 
-        (role_permissions.c.module_name == "Users")
-    )
-    perm = await database.fetch_one(perm_query)
-
-    if not (perm and perm.can_delete) and current_user["role"] not in ADMIN_ROLES:
+async def delete_user(
+    user_id: int, 
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)  # Add this
+):
+    if current_user["role"] not in ADMIN_ROLES:
         raise HTTPException(status_code=403, detail="Not authorized to delete users")
 
-    user_to_delete = await database.fetch_one(User.__table__.select().where(User.__table__.c.id == user_id))
+    user_to_delete = db.query(User).filter(User.id == user_id).first()
     if not user_to_delete:
         raise HTTPException(status_code=404, detail="User not found")
         
-    if user_to_delete["role"] == "super_admin":
+    if user_to_delete.role == "super_admin":
         raise HTTPException(status_code=400, detail="Cannot delete super admin")
     
-    if user_to_delete["email"] == current_user["email"]:
+    if user_to_delete.email == current_user["email"]:
         raise HTTPException(status_code=400, detail="Cannot delete yourself")
 
-    try:
-        from .models import Profile
-        await database.execute(Profile.__table__.delete().where(Profile.__table__.c.user_id == user_id))
-    except:
-        pass 
-
-    await database.execute(User.__table__.delete().where(User.__table__.c.id == user_id))
+    db.delete(user_to_delete)
+    db.commit()
     
-    try:
-        from utils.audit import log_activity
-        await log_activity(
-            module="Users",
-            record_id=user_id,
-            action="DELETE",
-            user_id=current_user["user_id"],
-            details={"email": user_to_delete["email"]}
-        )
-    except:
-        pass
-
     return {"success": True, "detail": "User deleted"}
 
 @app.get("/api/users/{user_id}")
 async def get_user_by_id(
     user_id: int, 
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)  # Add this
 ):
-    from .database import database
+    user = db.query(User).filter(User.id == user_id).first()
     
-    query = """
-        SELECT 
-            u.*
-        FROM users u
-        WHERE u.id = :user_id
-    """
-    
-    row = await database.fetch_one(query, {"user_id": user_id})
-    
-    if not row:
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
-    fn = (row["first_name"] or "").strip()
-    ln = (row["last_name"] or "").strip()
-    full_name = f"{fn} {ln}".strip().title()
+    full_name = f"{user.first_name or ''} {user.last_name or ''}".strip().title()
     
     user_dict = {
-        "id": row["id"],
-        "email": row["email"],
-        "first_name": row["first_name"],
-        "middle_name": row["middle_name"],
-        "last_name": row["last_name"],
+        "id": user.id,
+        "email": user.email,
+        "first_name": user.first_name,
+        "middle_name": user.middle_name,
+        "last_name": user.last_name,
         "full_name": full_name,
-        "role": row["role"],
-        "designation": row["designation"],
-        "mobile": row["mobile"],
-        "phone": row["phone"],
-        "gender": row["gender"],
-        "birth_date": str(row["birth_date"]) if row["birth_date"] else None,
-        "location": row["location"],
-        "language": row["language"],
-        "timezone": row["timezone"],
-        "employee_type": row["employee_type"],
-        "is_recording": row["is_recording"],
+        "role": user.role,
+        "designation": user.designation,
+        "mobile": user.mobile,
+        "phone": user.phone,
+        "gender": user.gender,
+        "birth_date": str(user.birth_date) if user.birth_date else None,
+        "location": user.location,
+        "language": user.language,
+        "timezone": user.timezone,
+        "employee_type": user.employee_type,
+        "is_recording": user.is_recording,
     }
 
-    custom_data = row["custom_fields"]
-    if custom_data:
-        try:
-            if isinstance(custom_data, str):
-                custom_dict = json.loads(custom_data)
-            else:
-                custom_dict = custom_data
+    if user.custom_fields:
+        if isinstance(user.custom_fields, dict):
+            user_dict.update(user.custom_fields)
             
-            if isinstance(custom_dict, dict):
-                user_dict.update(custom_dict)
-        except Exception:
-            pass
     return {"success": True, "user": user_dict}
 
 

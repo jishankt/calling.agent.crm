@@ -778,75 +778,57 @@ export default function LeadScreen() {
     setCountriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-
       const res = await fetch(`${API_BASE_URL}/api/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-
       if (res.ok) {
-        const data = await res.json();
-        setCountryOptions(data.map(c => c.name));
+        const rawData = await res.json();
+        const data = Array.isArray(rawData[0]) ? rawData.flat() : rawData;
+        setCountryOptions(data.map(c => c.country_name));
       }
-    } catch (err) {
-      console.error("Country fetch error", err);
-    } finally {
-      setCountriesLoading(false);
-    }
+    } catch (err) { console.error("Country fetch error", err); } 
+    finally { setCountriesLoading(false); }
   };
 
   const fetchIndustryOptions = async () => {
-  setIndustriesLoading(true);
-  try {
-    const token = localStorage.getItem('access_token');
-
-    const res = await fetch(`${API_BASE_URL}/api/industries`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-
-      setIndustryOptions(data.map(i => i.name));
-
-      const idMap = {};
-      data.forEach(i => {
-        idMap[i.name] = i.id;
+    setIndustriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/industries`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
-      setIndustryIdMap(idMap);
-    }
-  } catch (err) {
-    console.error("Industry fetch error", err);
-  } finally {
-    setIndustriesLoading(false);
-  }
-};
+      if (res.ok) {
+        const data = await res.json();
+        // Changed i.name to i.industry_name
+        setIndustryOptions(data.map(i => i.industry_name)); 
+        const idMap = {};
+        // Changed i.name to i.industry_name
+        data.forEach(i => { idMap[i.industry_name] = i.id; }); 
+        setIndustryIdMap(idMap);
+      }
+    } catch (err) { console.error("Industry fetch error", err); } 
+    finally { setIndustriesLoading(false); }
+  };
 
   const fetchCampaignOptions = async () => {
-  setCampaignsLoading(true);
-  try {
-    const token = localStorage.getItem('access_token');
-
-    const res = await fetch(`${API_BASE_URL}/api/campaigns`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-
-      setCampaignOptions(data.map(c => c.name));
-
-      const idMap = {};
-      data.forEach(c => {
-        idMap[c.name] = c.id;
+    setCampaignsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/campaigns`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
-      setCampaignIdMap(idMap);
-    }
-  } catch (err) {
-    console.error("Campaign fetch error", err);
-  } finally {
-    setCampaignsLoading(false);
-  }
-};
+      if (res.ok) {
+        const data = await res.json();
+        // Changed c.name to c.campaign_name
+        setCampaignOptions(data.map(c => c.campaign_name)); 
+        const idMap = {};
+        // Changed c.name to c.campaign_name
+        data.forEach(c => { idMap[c.campaign_name] = c.id; }); 
+        setCampaignIdMap(idMap);
+      }
+    } catch (err) { console.error("Campaign fetch error", err); } 
+    finally { setCampaignsLoading(false); }
+  };
 
   const fetchMarketSegmentOptions = async () => {
     setMarketSegmentsLoading(true);
