@@ -8,20 +8,24 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 from app.database import engine, get_db
 from app import models
-from .schemas import CompanyUpdate, LeadCreate, LeadResponse, SourceCreate, SourceResponse, UserCreate, OpportunityCreate, OpportunityResponse, UserUpdate,ForgotPasswordRequest,ResetPassword,SalutationCreate,SalutationResponse,CompanyCreate, CompanyUpdate, CompanyResponse,CountryCreate, CountryUpdate, CountryResponse
+from .schemas import CompanyUpdate, LeadCreate, LeadResponse, NoteResponse, SourceCreate, SourceResponse, UserCreate, OpportunityCreate, OpportunityResponse, UserUpdate,ForgotPasswordRequest,ResetPassword,SalutationCreate,SalutationResponse,CompanyCreate, CompanyUpdate, CompanyResponse,CountryCreate, CountryUpdate, CountryResponse, NoteCreate
 from typing import Annotated
 from fastapi.middleware.cors import CORSMiddleware
 from .auth import get_current_user 
 
-from .models import User, Company, CountryMaster, CustomField, ActivityLog
+from .models import NoteModel, User, Company, CountryMaster, CustomField, ActivityLog
 from typing import Optional, Annotated
 import json
 from sqlalchemy import func
+from uuid import UUID
+from datetime import datetime, timedelta
+from fastapi import FastAPI, Depends, HTTPException, status
 
 ADMIN_ROLES = ["admin", "super_admin", "System Admin", "Administrator"]
 DATABASE_URL = "sqlite:///./sql_app.db"
 
 import hashlib
+db_notes = []
 
 def safe_hash(password: str):
     return hashlib.sha256(password.encode()).hexdigest()
@@ -1666,3 +1670,518 @@ def delete_campaign(id: int, db: Session = Depends(database.get_db)):
     db.delete(db_campaign)
     db.commit()
     return None
+
+from app.models import LeadTask
+from app.schemas import LeadTaskCreate, LeadTaskResponse
+
+# Get all tasks for a lead
+@app.get("/leads/{lead_id}/tasks", response_model=list[LeadTaskResponse])
+def get_lead_tasks(
+    lead_id: str, 
+    db: Session = Depends(get_db)
+):
+    # Simple query - no relationship needed
+    tasks = db.query(LeadTask).filter(
+        LeadTask.lead_id == lead_id
+    ).order_by(LeadTask.created_at.desc()).all()
+    
+    return tasks
+
+# Create a new task
+@app.post("/leads/{lead_id}/tasks", response_model=LeadTaskResponse)
+def create_lead_task(
+    lead_id: str,
+    task_data: LeadTaskCreate,
+    db: Session = Depends(get_db)
+):
+    # Just create and save - no relationship logic
+    new_task = LeadTask(
+        lead_id=lead_id,
+        title=task_data.title,
+        description=task_data.description,
+        due_date=task_data.due_date,
+        assigned_to=task_data.assigned_to,
+        status=task_data.status or "Pending"
+    )
+    
+    db.add(new_task)
+    db.commit()
+    db.refresh(new_task)
+    
+    return new_task
+
+# Update task status
+@app.patch("/tasks/{task_id}/status")
+def update_task_status(
+    task_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    task = db.query(LeadTask).filter(LeadTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    task.status = status
+    db.commit()
+    
+    return {"success": True}
+
+# Delete task
+@app.delete("/tasks/{task_id}")
+def delete_task(
+    task_id: int,
+    db: Session = Depends(get_db)
+):
+    task = db.query(LeadTask).filter(LeadTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    db.delete(task)
+    db.commit()
+    
+    return {"success": True}
+
+from app.models import LeadEvent
+from app.schemas import LeadEventCreate, LeadEventUpdate, LeadEventResponse
+
+# Get all events for a lead
+@app.get("/leads/{lead_id}/events")
+def get_lead_events(
+    lead_id: str, 
+    db: Session = Depends(get_db)
+):
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    events = db.query(LeadEvent).filter(
+        LeadEvent.lead_id == lead_id
+    ).order_by(LeadEvent.date.desc()).all()
+    
+    # Manually convert to dict to avoid schema issues
+    result = []
+    for event in events:
+        result.append({
+            "id": event.id,
+            "lead_id": event.lead_id,
+            "category": event.category,
+            "summary": event.summary,
+            "description": event.description,
+            "date": event.date.isoformat() if event.date else None,
+            "assigned_to": event.assigned_to,
+            "attachments": event.attachments,
+            "is_public": event.is_public,
+            "created_at": event.created_at.isoformat() if event.created_at else None,
+            "updated_at": event.updated_at.isoformat() if event.updated_at else None
+        })
+    
+    return result
+
+# Create a new event for a lead
+from datetime import datetime
+from pydantic import ValidationError
+
+@app.post("/leads/{lead_id}/events", response_model=LeadEventResponse)
+def create_lead_event(
+    lead_id: str,
+    event_data: LeadEventCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    # Log the incoming data for debugging
+    print(f"Creating event for lead {lead_id}: {event_data.dict()}")
+    
+    # Convert date string to datetime - handle the datetime-local format
+    event_datetime = None
+    if event_data.date:
+        try:
+            # Try to parse the date string
+            date_str = event_data.date
+            if 'T' in date_str:
+                # Format from datetime-local input: "2026-04-15T16:36"
+                event_datetime = datetime.fromisoformat(date_str)
+            else:
+                event_datetime = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
+        except Exception as e:
+            print(f"Date parsing error: {e}")
+            raise HTTPException(status_code=400, detail=f"Invalid date format: {str(e)}")
+    
+    # Handle attachments
+    attachments_str = None
+    if event_data.attachments:
+        if isinstance(event_data.attachments, list):
+            attachments_str = ",".join(event_data.attachments)
+        elif isinstance(event_data.attachments, str):
+            attachments_str = event_data.attachments
+    
+    # Create new event
+    new_event = LeadEvent(
+        lead_id=lead_id,
+        category=event_data.category or "Event",
+        summary=event_data.summary,
+        description=event_data.description,
+        date=event_datetime,
+        assigned_to=event_data.assigned_to,
+        attachments=attachments_str,
+        is_public=event_data.is_public or False
+    )
+    
+    db.add(new_event)
+    db.commit()
+    db.refresh(new_event)
+    
+    # Return the response with proper date format
+    return {
+        "id": new_event.id,
+        "lead_id": new_event.lead_id,
+        "category": new_event.category,
+        "summary": new_event.summary,
+        "description": new_event.description,
+        "date": new_event.date.isoformat() if new_event.date else None,
+        "assigned_to": new_event.assigned_to,
+        "attachments": new_event.attachments,
+        "is_public": new_event.is_public,
+        "created_at": new_event.created_at,
+        "updated_at": new_event.updated_at
+    }
+
+
+# Update an event
+@app.put("/events/{event_id}", response_model=LeadEventResponse)
+def update_event(
+    event_id: int,
+    event_data: LeadEventUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    event = db.query(LeadEvent).filter(LeadEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    
+    # Update only provided fields
+    update_data = event_data.model_dump(exclude_unset=True)
+    
+    # Convert date if present
+    if 'date' in update_data and update_data['date']:
+        try:
+            if 'T' in update_data['date']:
+                update_data['date'] = datetime.fromisoformat(update_data['date'])
+            else:
+                update_data['date'] = datetime.strptime(update_data['date'], "%Y-%m-%d %H:%M:%S")
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid date format: {str(e)}")
+    
+    # Handle attachments conversion if present
+    if 'attachments' in update_data and update_data['attachments']:
+        if isinstance(update_data['attachments'], list):
+            update_data['attachments'] = ",".join(update_data['attachments'])
+    
+    for key, value in update_data.items():
+        setattr(event, key, value)
+    
+    db.commit()
+    db.refresh(event)
+    
+    return event
+
+@app.delete("/events/{event_id}")
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db)
+):
+    print(f"Deleting event with ID: {event_id}")  # Debug log
+    
+    event = db.query(LeadEvent).filter(LeadEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    
+    db.delete(event)
+    db.commit()
+    
+    return {"success": True, "message": "Event deleted successfully"}
+
+
+from app.models import LeadTask
+from app.schemas import LeadTaskCreate, LeadTaskResponse
+
+# Get all tasks for a lead
+@app.get("/leads/{lead_id}/tasks", response_model=list[LeadTaskResponse])
+def get_lead_tasks(
+    lead_id: str, 
+    db: Session = Depends(get_db)
+):
+    # Simple query - no relationship needed
+    tasks = db.query(LeadTask).filter(
+        LeadTask.lead_id == lead_id
+    ).order_by(LeadTask.created_at.desc()).all()
+    
+    return tasks
+
+# Create a new task
+@app.post("/leads/{lead_id}/tasks", response_model=LeadTaskResponse)
+def create_lead_task(
+    lead_id: str,
+    task_data: LeadTaskCreate,
+    db: Session = Depends(get_db)
+):
+    # Just create and save - no relationship logic
+    new_task = LeadTask(
+        lead_id=lead_id,
+        title=task_data.title,
+        description=task_data.description,
+        due_date=task_data.due_date,
+        assigned_to=task_data.assigned_to,
+        status=task_data.status or "Pending"
+    )
+    
+    db.add(new_task)
+    db.commit()
+    db.refresh(new_task)
+    
+    return new_task
+
+# Update task status
+@app.patch("/tasks/{task_id}/status")
+def update_task_status(
+    task_id: int,
+    status: str,
+    db: Session = Depends(get_db)
+):
+    task = db.query(LeadTask).filter(LeadTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    task.status = status
+    db.commit()
+    
+    return {"success": True}
+
+# Delete task
+@app.delete("/tasks/{task_id}")
+def delete_task(
+    task_id: int,
+    db: Session = Depends(get_db)
+):
+    task = db.query(LeadTask).filter(LeadTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    db.delete(task)
+    db.commit()
+    
+    return {"success": True}
+
+from app.models import LeadEvent
+from app.schemas import LeadEventCreate, LeadEventUpdate, LeadEventResponse
+
+# Get all events for a lead
+@app.get("/leads/{lead_id}/events")
+def get_lead_events(
+    lead_id: str, 
+    db: Session = Depends(get_db)
+):
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    events = db.query(LeadEvent).filter(
+        LeadEvent.lead_id == lead_id
+    ).order_by(LeadEvent.date.desc()).all()
+    
+    # Manually convert to dict to avoid schema issues
+    result = []
+    for event in events:
+        result.append({
+            "id": event.id,
+            "lead_id": event.lead_id,
+            "category": event.category,
+            "summary": event.summary,
+            "description": event.description,
+            "date": event.date.isoformat() if event.date else None,
+            "assigned_to": event.assigned_to,
+            "attachments": event.attachments,
+            "is_public": event.is_public,
+            "created_at": event.created_at.isoformat() if event.created_at else None,
+            "updated_at": event.updated_at.isoformat() if event.updated_at else None
+        })
+    
+    return result
+
+# Create a new event for a lead
+from datetime import datetime
+from pydantic import ValidationError
+
+@app.post("/leads/{lead_id}/events", response_model=LeadEventResponse)
+def create_lead_event(
+    lead_id: str,
+    event_data: LeadEventCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    # Log the incoming data for debugging
+    print(f"Creating event for lead {lead_id}: {event_data.dict()}")
+    
+    # Convert date string to datetime - handle the datetime-local format
+    event_datetime = None
+    if event_data.date:
+        try:
+            # Try to parse the date string
+            date_str = event_data.date
+            if 'T' in date_str:
+                # Format from datetime-local input: "2026-04-15T16:36"
+                event_datetime = datetime.fromisoformat(date_str)
+            else:
+                event_datetime = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
+        except Exception as e:
+            print(f"Date parsing error: {e}")
+            raise HTTPException(status_code=400, detail=f"Invalid date format: {str(e)}")
+    
+    # Handle attachments
+    attachments_str = None
+    if event_data.attachments:
+        if isinstance(event_data.attachments, list):
+            attachments_str = ",".join(event_data.attachments)
+        elif isinstance(event_data.attachments, str):
+            attachments_str = event_data.attachments
+    
+    # Create new event
+    new_event = LeadEvent(
+        lead_id=lead_id,
+        category=event_data.category or "Event",
+        summary=event_data.summary,
+        description=event_data.description,
+        date=event_datetime,
+        assigned_to=event_data.assigned_to,
+        attachments=attachments_str,
+        is_public=event_data.is_public or False
+    )
+    
+    db.add(new_event)
+    db.commit()
+    db.refresh(new_event)
+    
+    # Return the response with proper date format
+    return {
+        "id": new_event.id,
+        "lead_id": new_event.lead_id,
+        "category": new_event.category,
+        "summary": new_event.summary,
+        "description": new_event.description,
+        "date": new_event.date.isoformat() if new_event.date else None,
+        "assigned_to": new_event.assigned_to,
+        "attachments": new_event.attachments,
+        "is_public": new_event.is_public,
+        "created_at": new_event.created_at,
+        "updated_at": new_event.updated_at
+    }
+
+
+# Update an event
+@app.put("/events/{event_id}", response_model=LeadEventResponse)
+def update_event(
+    event_id: int,
+    event_data: LeadEventUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    event = db.query(LeadEvent).filter(LeadEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    
+    # Update only provided fields
+    update_data = event_data.model_dump(exclude_unset=True)
+    
+    # Convert date if present
+    if 'date' in update_data and update_data['date']:
+        try:
+            if 'T' in update_data['date']:
+                update_data['date'] = datetime.fromisoformat(update_data['date'])
+            else:
+                update_data['date'] = datetime.strptime(update_data['date'], "%Y-%m-%d %H:%M:%S")
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid date format: {str(e)}")
+    
+    # Handle attachments conversion if present
+    if 'attachments' in update_data and update_data['attachments']:
+        if isinstance(update_data['attachments'], list):
+            update_data['attachments'] = ",".join(update_data['attachments'])
+    
+    for key, value in update_data.items():
+        setattr(event, key, value)
+    
+    db.commit()
+    db.refresh(event)
+    
+    return event
+
+@app.delete("/events/{event_id}")
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db)
+):
+    print(f"Deleting event with ID: {event_id}")  # Debug log
+    
+    event = db.query(LeadEvent).filter(LeadEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    
+    db.delete(event)
+    db.commit()
+    
+    return {"success": True, "message": "Event deleted successfully"}
+
+
+
+@app.get("/api/notes/{parent_type}/{parent_id}", response_model=List[NoteResponse])
+async def get_notes(parent_type: str, parent_id: str):
+    return [n for n in db_notes if n.parent_type == parent_type and n.parent_id == parent_id]
+
+@app.post("/api/notes/{parent_type}/{parent_id}", response_model=NoteResponse)
+async def create_note(
+    parent_type: str,
+    parent_id: str,
+    note_in: NoteCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    new_note = NoteModel(
+        content=note_in.content,
+        parent_type=parent_type,
+        parent_id=parent_id,
+        user_email=current_user["email"] 
+    )
+    db_notes.append(new_note)
+    return new_note
+
+@app.put("/api/notes/{note_id}", response_model=NoteResponse)
+async def update_note(note_id: UUID, note_in: NoteCreate):
+    for n in db_notes:
+        if n.id == note_id:
+            n.content = note_in.content
+            return n
+    raise HTTPException(status_code=404, detail="Note not found")
+
+@app.delete("/api/notes/{note_id}")
+async def delete_note(note_id: UUID):
+    global db_notes
+    initial_len = len(db_notes)
+    db_notes[:] = [n for n in db_notes if n.id != note_id]
+    
+    if len(db_notes) < initial_len:
+        return {"status": "deleted"}
+    raise HTTPException(status_code=404, detail="Note not found")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)

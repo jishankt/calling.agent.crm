@@ -437,3 +437,74 @@ class CampaignResponse(CampaignBase):
 
     class Config:
         from_attributes = True
+        
+class LeadTaskCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    due_date: Optional[datetime] = None  # Change to datetime
+    assigned_to: Optional[str] = None
+    status: Optional[str] = "Pending"
+
+class LeadTaskResponse(LeadTaskCreate):
+    id: int
+    lead_id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+# Event Schemas
+class LeadEventCreate(BaseModel):
+    category: Optional[str] = "Event"
+    summary: str
+    description: Optional[str] = None
+    date: str  # Change from datetime to str to accept the frontend format
+    assigned_to: Optional[str] = None
+    attachments: Optional[str] = None
+    is_public: Optional[bool] = False
+
+class LeadEventUpdate(BaseModel):
+    category: Optional[str] = None
+    summary: Optional[str] = None
+    description: Optional[str] = None
+    date: Optional[str] = None  # Change to str
+    assigned_to: Optional[str] = None
+    attachments: Optional[str] = None
+    is_public: Optional[bool] = None
+
+class LeadEventResponse(BaseModel):
+    id: int
+    lead_id: str
+    category: Optional[str] = None
+    summary: str
+    description: Optional[str] = None
+    date: Optional[str] = None  # Change to Optional[str]
+    assigned_to: Optional[str] = None
+    attachments: Optional[str] = None
+    is_public: Optional[bool] = False
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+        
+
+from pydantic import BaseModel
+from uuid import UUID
+from datetime import datetime
+from typing import List, Optional
+
+class NoteCreate(BaseModel):
+    content: str
+
+class NoteResponse(BaseModel):
+    id: UUID
+    content: str
+    parent_type: str
+    parent_id: str
+    user_email: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

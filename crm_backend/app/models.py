@@ -315,3 +315,47 @@ class Campaign(Base):
     description = Column(Text, nullable=True)
     status = Column(String(50), default="Active") # Active, Completed, Planned
     created_at = Column(DateTime, default=datetime.utcnow)
+    
+class LeadTask(Base):
+    __tablename__ = "lead_tasks"
+    id = Column(Integer, primary_key=True, index=True)
+    lead_id = Column(String, nullable=False)  # Simple foreign key, no relationship
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    due_date = Column(DateTime, nullable=True)
+    assigned_to = Column(String, nullable=True)
+    status = Column(String, default="Pending")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+class LeadEvent(Base):
+    __tablename__ = "lead_events"  
+    id = Column(Integer, primary_key=True, index=True)
+    lead_id = Column(String, nullable=False)  # Simple foreign key
+    category = Column(String, default="Event")  # Event, Meeting, Call, Sent/Received Email, Other
+    summary = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    date = Column(DateTime, nullable=False)  # Changed from Date to DateTime for datetime-local input
+    assigned_to = Column(String, nullable=True)
+    attachments = Column(Text, nullable=True)  # Store as JSON string or comma separated
+    is_public = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    
+from uuid import UUID, uuid4
+from datetime import datetime
+from pydantic import Field
+from typing import List
+
+db_notes = []
+
+class NoteModel:
+    def __init__(self, content: str, parent_type: str, parent_id: str, user_email: str):
+        self.id = uuid4()
+        self.content = content
+        self.parent_type = parent_type
+        self.parent_id = parent_id
+        self.user_email = user_email
+        self.created_at = datetime.now()
+        

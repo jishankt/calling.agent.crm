@@ -534,6 +534,8 @@ const css = `
   }
 `;
 
+
+
 const timeAgo = (dateString) => {
   if (!dateString) return '';
   const diff = Date.now() - new Date(dateString).getTime();
@@ -545,6 +547,35 @@ const timeAgo = (dateString) => {
   if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
   if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
   return `${mins} min ago`;
+};
+
+// Helper function to format date to DD/MM/YYYY
+const formatDate = (dateString) => {
+  if (!dateString) return '';
+  // Create date object and ensure it's interpreted correctly
+  const date = new Date(dateString);
+  // Check if date is valid
+  if (isNaN(date.getTime())) return '';
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+};
+
+// Helper function to format date and time to DD/MM/YYYY at HH:MM
+const formatDateTime = (dateString) => {
+  if (!dateString) return '';
+  // Create date object and ensure it's interpreted correctly
+  const date = new Date(dateString);
+  // Check if date is valid
+  if (isNaN(date.getTime())) return '';
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const year = date.getFullYear();
+  const hours = date.getHours().toString().padStart(2, '0');
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+
+  return `${day}/${month}/${year} at ${hours}:${minutes}`;
 };
 
 const SECTIONS = ['Details', 'Activities', 'Notes', 'Connections'];
@@ -692,6 +723,604 @@ function AdvancedSearchableDropdown({
   );
 }
 
+// add this before leadscreen function
+function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoading, timezone = "Asia/Kolkata" }) {
+  const [taskDate, setTaskDate] = useState("");
+  const [assignedTo, setAssignedTo] = useState("");
+  const [description, setDescription] = useState("");
+  const [attachments, setAttachments] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const editorRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+  const [taskTitle, setTaskTitle] = useState("");
+  const navigate = useNavigate();
+
+  const toolbarActions = [
+    { label: "B", cmd: "bold", style: { fontWeight: "bold" } },
+    { label: "I", cmd: "italic", style: { fontStyle: "italic" } },
+    { label: "U", cmd: "underline", style: { textDecoration: "underline" } },
+    { label: "S", cmd: "strikeThrough", style: { textDecoration: "line-through" } },
+  ];
+
+  const exec = (cmd) => {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, null);
+  };
+
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files);
+    setAttachments(prev => [...prev, ...files.map(f => f.name)]);
+  };
+
+  // Filter users based on search term
+  const filteredUsers = users.filter(user =>
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (user.first_name + " " + user.last_name)?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)) {
+        setIsUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const savedState = sessionStorage.getItem('restoreEventModal');
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        if (state.eventCategory) setEventCategory(state.eventCategory);
+        if (state.isPublic !== undefined) setIsPublic(state.isPublic);
+        if (state.assignedTo) setAssignedTo(state.assignedTo);
+        if (state.summary) setSummary(state.summary);
+        if (state.description) setDescription(state.description);
+        if (state.attachments) setAttachments(state.attachments);
+        if (state.eventDate) setEventDate(state.eventDate);
+        sessionStorage.removeItem('restoreEventModal');
+      } catch (e) { }
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (showCreateUserModal) {
+        setShowCreateUserModal(false);
+        return;
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [showCreateUserModal]);
+
+  const handleOpenCreateUser = () => {
+    window.history.pushState({ modal: 'createUserInTask' }, '');
+    setShowCreateUserModal(true);
+  };
+
+
+
+  const handleSelectUser = (user) => {
+    setAssignedTo(user.email);
+    setSearchTerm("");
+    setIsUserDropdownOpen(false);
+  };
+
+  const handleUserCreated = async (newUser) => {
+    if (onRefreshUsers) {
+      await onRefreshUsers();
+    }
+    setAssignedTo(newUser.email);
+    setSearchTerm("");
+    setShowCreateUserModal(false);
+    setIsUserDropdownOpen(false);
+  };
+
+  const handleSubmit = () => {
+    if (!taskTitle.trim()) {
+      alert("Please enter a task title");
+      return;
+    }
+    const content = editorRef.current?.innerHTML || "";
+    onSubmit({
+      title: taskTitle.trim(),
+      due: taskDate,
+      assignedTo,
+      description: content,
+      attachments,
+      done: false,
+    });
+  };
+
+  const selectedUser = users.find(u => u.email === assignedTo);
+
+  return (
+    <>
+      <div
+        onClick={onClose}
+        style={{
+          position: "fixed", inset: 0,
+          background: "rgba(0,0,0,0.5)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          zIndex: 1200,
+        }}
+      >
+        <div
+          onClick={e => e.stopPropagation()}
+          style={{
+            background: "white",
+            borderRadius: "20px",
+            width: "900px",
+            maxWidth: "95%",
+            maxHeight: "85vh",
+            overflowY: "auto",
+            fontFamily: "Inter, sans-serif",
+          }}
+        >
+          {/* Header */}
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            padding: "24px 32px 20px",
+            borderBottom: "1px solid #f1f3f5",
+            position: "sticky",
+            top: 0,
+            background: "white",
+            zIndex: 10,
+          }}>
+            <span style={{ fontSize: "22px", fontWeight: 600, color: "#111827" }}>New Task</span>
+            <button
+              onClick={onClose}
+              style={{
+                background: "none", border: "none", cursor: "pointer",
+                color: "#6b7280", fontSize: "24px", lineHeight: 1,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                width: "36px", height: "36px", borderRadius: "8px",
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+            >
+              ×
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: "28px 32px" }}>
+
+            {/* Title */}
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                Title <span style={{ color: "#e53e3e" }}>*</span>
+              </label>
+              <input
+                type="text"
+                value={taskTitle}
+                onChange={e => setTaskTitle(e.target.value)}
+                placeholder="Enter task title..."
+                style={{
+                  width: "100%", height: "44px", padding: "0 16px",
+                  border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                  fontSize: "14px", fontFamily: "inherit", outline: "none",
+                  color: "#111827", background: "white",
+                }}
+                onFocus={e => e.target.style.borderColor = "#4263eb"}
+                onBlur={e => e.target.style.borderColor = "#e2e6ea"}
+                autoFocus
+              />
+            </div>
+
+            {/* Two column layout for Date and Assigned To */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+              {/* Date - Changed to datetime-local */}
+              <div>
+                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                  Date & Time
+                </label>
+                <input
+                  type="datetime-local"  // Changed from "date" to "datetime-local"
+                  value={taskDate}
+                  onChange={e => setTaskDate(e.target.value)}
+                  style={{
+                    width: "100%", height: "44px", padding: "0 16px",
+                    border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                    fontSize: "14px", fontFamily: "inherit", outline: "none",
+                    color: "#111827", background: "white",
+                  }}
+                  onFocus={e => e.target.style.borderColor = "#4263eb"}
+                  onBlur={e => e.target.style.borderColor = "#e2e6ea"}
+                />
+                <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "5px" }}>{timezone}</div>
+              </div>
+              {/* Assigned To - Searchable Dropdown */}
+              <div style={{ position: "relative" }}>
+                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                  Assigned To
+                </label>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <div style={{ flex: 1, position: "relative" }}>
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      value={searchTerm || assignedTo || ""}
+                      onChange={(e) => { setSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
+                      onFocus={() => setIsUserDropdownOpen(true)}
+                      placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
+                      style={{
+                        width: "100%", height: "44px", padding: "0 16px",
+                        border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                        fontSize: "14px", fontFamily: "inherit", outline: "none",
+                        color: "#111827", background: "white",
+                      }}
+                      disabled={usersLoading}
+                    />
+                    {isUserDropdownOpen && !usersLoading && (
+                      <div ref={dropdownRef} style={{
+                        position: "absolute", top: "100%", left: 0, right: 0,
+                        background: "white", border: "1.5px solid #dee2e6",
+                        borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
+                        overflowY: "auto", zIndex: 100, boxShadow: "0 8px 20px rgba(0,0,0,0.12)"
+                      }}>
+                        <input
+                          type="text"
+                          placeholder="Search users..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          style={{
+                            margin: "8px", width: "calc(100% - 16px)", height: "38px",
+                            padding: "0 12px", border: "1.5px solid #e2e6ea",
+                            borderRadius: "8px", fontSize: "13px", outline: "none"
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                        {filteredUsers.length > 0 ? (
+                          filteredUsers.map(user => (
+                            <div
+                              key={user.id}
+                              onClick={() => handleSelectUser(user)}
+                              style={{
+                                padding: "12px 16px", cursor: "pointer", fontSize: "14px",
+                                borderBottom: "1px solid #f1f3f5", transition: "background 0.15s"
+                              }}
+                              onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
+                              onMouseLeave={e => e.currentTarget.style.background = "white"}
+                            >
+                              <div style={{ fontWeight: 500 }}>{user.email}</div>
+                              <div style={{ fontSize: "12px", color: "#868e96" }}>
+                                {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div style={{ padding: "12px 16px", color: "#9ca3af", fontSize: "14px" }}>
+                            No users found matching "{searchTerm}"
+                          </div>
+                        )}
+                        <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
+                        <div
+                          onClick={handleOpenCreateUser}
+                          style={{
+                            padding: "12px 16px", cursor: "pointer", fontSize: "14px",
+                            color: "#4263eb", fontWeight: 600, transition: "background 0.15s"
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
+                          onMouseLeave={e => e.currentTarget.style.background = "white"}
+                        >
+                          + Create New User
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  {/* Info/View button */}
+                  {selectedUser && selectedUser.id > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                        sessionStorage.setItem('activeTab', 'Activities');
+                        sessionStorage.setItem('taskModalWasOpen', 'true');
+                        sessionStorage.setItem('taskModalState', JSON.stringify({
+                          taskTitle,
+                          taskDate,
+                          assignedTo,
+                          description,
+                          attachments,
+                          searchTerm,
+                        }));
+                        navigate(`/users/${selectedUser.id}`);
+                      }}
+                      style={{
+                        height: "44px", width: "44px", padding: "0",
+                        border: "1.5px solid #dee2e6", borderRadius: "10px",
+                        background: "#fff", cursor: "pointer",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        transition: "all 0.2s", flexShrink: 0,
+                      }}
+                      title={`View ${selectedUser.email} details`}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4Z" />
+                        <path d="M12 12V16" />
+                        <path d="M12 8H12.01" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Divider */}
+            <div style={{ height: "1px", background: "#f1f3f5", margin: "24px 0" }} />
+
+            {/* Rich Text Editor */}
+            <div style={{ marginBottom: "24px" }}>
+              <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                Description
+              </label>
+              <div style={{
+                border: "1.5px solid #e2e6ea", borderRadius: "12px", overflow: "hidden",
+              }}>
+                {/* Toolbar row */}
+                <div style={{
+                  display: "flex", alignItems: "center", gap: "4px",
+                  padding: "10px 14px", borderBottom: "1px solid #e2e6ea",
+                  background: "#f9fafb", flexWrap: "wrap",
+                }}>
+                  <select
+                    onChange={e => { exec("formatBlock"); document.execCommand("formatBlock", false, e.target.value); }}
+                    style={{
+                      height: "32px", padding: "0 10px", border: "1px solid #e2e6ea",
+                      borderRadius: "6px", fontSize: "12px", fontFamily: "inherit",
+                      background: "white", cursor: "pointer", marginRight: "4px",
+                    }}
+                  >
+                    <option value="p">Normal</option>
+                    <option value="h1">Heading 1</option>
+                    <option value="h2">Heading 2</option>
+                    <option value="h3">Heading 3</option>
+                  </select>
+
+                  <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+
+                  {toolbarActions.map(({ label, cmd, style: btnStyle }) => (
+                    <button
+                      key={cmd}
+                      onMouseDown={e => { e.preventDefault(); exec(cmd); }}
+                      title={cmd}
+                      style={{
+                        background: "none", border: "none", borderRadius: "6px",
+                        padding: "6px 10px", cursor: "pointer", fontSize: "13px",
+                        color: "#374151", height: "32px", minWidth: "32px",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        ...btnStyle,
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                      onMouseLeave={e => e.currentTarget.style.background = "none"}
+                    >
+                      {label}
+                    </button>
+                  ))}
+
+                  <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+
+                  <button
+                    onMouseDown={e => { e.preventDefault(); exec("insertUnorderedList"); }}
+                    title="Bullet List"
+                    style={{
+                      background: "none", border: "none", borderRadius: "6px",
+                      padding: "6px 9px", cursor: "pointer", height: "32px",
+                      display: "flex", alignItems: "center", color: "#374151",
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                    onMouseLeave={e => e.currentTarget.style.background = "none"}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="9" y1="6" x2="20" y2="6" /><line x1="9" y1="12" x2="20" y2="12" /><line x1="9" y1="18" x2="20" y2="18" />
+                      <circle cx="4" cy="6" r="1.5" fill="currentColor" /><circle cx="4" cy="12" r="1.5" fill="currentColor" /><circle cx="4" cy="18" r="1.5" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button
+                    onMouseDown={e => { e.preventDefault(); exec("insertOrderedList"); }}
+                    title="Numbered List"
+                    style={{
+                      background: "none", border: "none", borderRadius: "6px",
+                      padding: "6px 9px", cursor: "pointer", height: "32px",
+                      display: "flex", alignItems: "center", color: "#374151",
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                    onMouseLeave={e => e.currentTarget.style.background = "none"}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="10" y1="6" x2="21" y2="6" /><line x1="10" y1="12" x2="21" y2="12" /><line x1="10" y1="18" x2="21" y2="18" />
+                      <path d="M4 6h1v4" /><path d="M4 10h2" /><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+                    </svg>
+                  </button>
+
+                  <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+
+                  {[
+                    { title: "Align Left", cmd: "justifyLeft", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="15" y2="12" /><line x1="3" y1="18" x2="18" y2="18" /></svg> },
+                    { title: "Align Center", cmd: "justifyCenter", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="6" y1="12" x2="18" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg> },
+                    { title: "Align Right", cmd: "justifyRight", icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="9" y1="12" x2="21" y2="12" /><line x1="6" y1="18" x2="21" y2="18" /></svg> },
+                  ].map(({ title, cmd, icon }) => (
+                    <button
+                      key={cmd}
+                      onMouseDown={e => { e.preventDefault(); exec(cmd); }}
+                      title={title}
+                      style={{
+                        background: "none", border: "none", borderRadius: "6px",
+                        padding: "6px 9px", cursor: "pointer", height: "32px",
+                        display: "flex", alignItems: "center", color: "#374151",
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                      onMouseLeave={e => e.currentTarget.style.background = "none"}
+                    >
+                      {icon}
+                    </button>
+                  ))}
+
+                  <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+
+                  <button
+                    onMouseDown={e => { e.preventDefault(); exec("formatBlock"); document.execCommand("formatBlock", false, "blockquote"); }}
+                    title="Blockquote"
+                    style={{
+                      background: "none", border: "none", borderRadius: "6px",
+                      padding: "6px 10px", cursor: "pointer", height: "32px",
+                      display: "flex", alignItems: "center", color: "#374151", fontSize: "14px",
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                    onMouseLeave={e => e.currentTarget.style.background = "none"}
+                  >
+                    "
+                  </button>
+
+                  <button
+                    onMouseDown={e => { e.preventDefault(); exec("formatBlock"); document.execCommand("formatBlock", false, "pre"); }}
+                    title="Code"
+                    style={{
+                      background: "none", border: "none", borderRadius: "6px",
+                      padding: "6px 10px", cursor: "pointer", height: "32px",
+                      display: "flex", alignItems: "center", color: "#374151", fontSize: "12px",
+                      fontFamily: "monospace",
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                    onMouseLeave={e => e.currentTarget.style.background = "none"}
+                  >
+                    {"</>"}
+                  </button>
+                </div>
+
+                {/* Editor area */}
+                <div
+                  ref={editorRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  onInput={e => setDescription(e.currentTarget.innerHTML)}
+                  style={{
+                    minHeight: "220px",
+                    padding: "16px 18px",
+                    fontSize: "14px",
+                    fontFamily: "Inter, sans-serif",
+                    color: "#111827",
+                    outline: "none",
+                    lineHeight: "1.6",
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Attachments */}
+            <div style={{ marginTop: "24px" }}>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px" }}>
+                Select Attachments
+              </div>
+              {attachments.length > 0 && (
+                <div style={{ marginBottom: "12px" }}>
+                  {attachments.map((name, i) => (
+                    <div key={i} style={{
+                      display: "inline-flex", alignItems: "center", gap: "8px",
+                      background: "#f3f4f6", borderRadius: "8px",
+                      padding: "6px 12px", fontSize: "13px", color: "#374151",
+                      marginRight: "10px", marginBottom: "8px",
+                    }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                      </svg>
+                      {name}
+                      <button
+                        onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
+                        style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", fontSize: "16px", lineHeight: 1, padding: "0 4px" }}
+                      >×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <input
+                type="file"
+                ref={fileInputRef}
+                multiple
+                onChange={handleFileChange}
+                style={{ display: "none" }}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  display: "flex", alignItems: "center", gap: "8px",
+                  background: "none", border: "none", cursor: "pointer",
+                  color: "#4263eb", fontSize: "14px", fontFamily: "inherit",
+                  fontWeight: 500, padding: 0,
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Add Attachment
+              </button>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div style={{
+            display: "flex", justifyContent: "flex-end",
+            padding: "20px 32px 28px",
+            borderTop: "1px solid #f1f3f5",
+            position: "sticky",
+            bottom: 0,
+            background: "white",
+          }}>
+            <button
+              onClick={handleSubmit}
+              style={{
+                padding: "12px 36px",
+                background: "#111827", color: "white",
+                border: "none", borderRadius: "10px",
+                fontSize: "15px", fontWeight: 600,
+                cursor: "pointer", fontFamily: "inherit",
+                transition: "background 0.12s",
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#1f2937"}
+              onMouseLeave={e => e.currentTarget.style.background = "#111827"}
+            >
+              Create Task
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Create User Modal */}
+      {showCreateUserModal && (
+        <div className="modal-overlay" onClick={() => {
+          setShowCreateUserModal(false);
+          // REMOVE window.history.back() from here
+        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
+            <CreateUserModal
+              isOpen={showCreateUserModal}
+              onClose={() => {
+                setShowCreateUserModal(false);
+                // REMOVE window.history.back() from here too
+              }}
+              onSubmit={handleUserCreated}
+              isEditing={false}
+              initialData={null}
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function LeadScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -757,6 +1386,308 @@ export default function LeadScreen() {
   const [campaignsLoading, setCampaignsLoading] = useState(false);
   const [campaignIdMap, setCampaignIdMap] = useState({});
 
+  const [tasks, setTasks] = useState([]);
+  const [tasksLoading, setTasksLoading] = useState(false);
+  const [showAllActivity, setShowAllActivity] = useState(true);
+  const [showNewTaskModal, setShowNewTaskModal] = useState(false);
+  const [showNewEventModal, setShowNewEventModal] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [showNewEmailBox, setShowNewEmailBox] = useState(false);
+  const [events, setEvents] = useState([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+
+  const [notes, setNotes] = useState([]);
+  const [isAddingNote, setIsAddingNote] = useState(false);
+  const [noteInput, setNoteInput] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState(null);
+
+  const fetchNotes = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/notes/Lead/${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setNotes(data);
+      }
+    } catch (e) { console.error("Error fetching notes", e); }
+  };
+
+  const handleSaveNote = async () => {
+    if (!noteInput.trim()) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const method = editingNoteId ? "PUT" : "POST";
+      const url = editingNoteId
+        ? `${API_BASE_URL}/api/notes/${editingNoteId}`
+        : `${API_BASE_URL}/api/notes/Lead/${id}`;
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ content: noteInput })
+      });
+
+      if (res.ok) {
+        setNoteInput("");
+        setIsAddingNote(false);
+        setEditingNoteId(null);
+        fetchNotes();
+      }
+    } catch (e) { alert("Failed to save note"); }
+  };
+
+  const deleteNote = async (noteId) => {
+    if (!window.confirm("Are you sure you want to delete this note?")) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/notes/${noteId}`, {
+        method: "DELETE",
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setNotes(notes.filter(n => n.id !== noteId));
+      }
+    } catch (e) { alert("Delete failed"); }
+  };
+
+  const startEditNote = (note) => {
+    setEditingNoteId(note.id);
+    setNoteInput(note.content);
+    setIsAddingNote(true);
+  };
+
+  // Fetch tasks from backend
+  const fetchTasks = async () => {
+    if (!id || id === 'new') return;
+    setTasksLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/tasks`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setTasks(data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch tasks:", error);
+    } finally {
+      setTasksLoading(false);
+    }
+  };
+
+  // Create task in backend
+  const createTask = async (taskData) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/tasks`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: taskData.title,
+          description: taskData.description,
+          due_date: taskData.due || null,
+          assigned_to: taskData.assignedTo || null,
+          status: "Pending"
+        })
+      });
+
+      if (response.ok) {
+        const newTask = await response.json();
+        setTasks(prev => [newTask, ...prev]);
+        return true;
+      } else {
+        const error = await response.json();
+        console.error("Failed to create task:", error);
+        alert(error.detail || "Failed to create task");
+        return false;
+      }
+    } catch (error) {
+      console.error("Error creating task:", error);
+      alert("Network error. Please try again.");
+      return false;
+    }
+  };
+
+  // Update task status
+  const updateTaskStatus = async (taskId, newStatus) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/tasks/${taskId}/status?status=${newStatus}`, {
+        method: 'PATCH',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        setTasks(prev => prev.map(task =>
+          task.id === taskId ? { ...task, status: newStatus } : task
+        ));
+        return true;
+      }
+    } catch (error) {
+      console.error("Failed to update task status:", error);
+    }
+    return false;
+  };
+
+  // Delete task
+  const deleteTask = async (taskId) => {
+    if (!confirm("Are you sure you want to delete this task?")) return false;
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/tasks/${taskId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        setTasks(prev => prev.filter(task => task.id !== taskId));
+        return true;
+      }
+    } catch (error) {
+      console.error("Failed to delete task:", error);
+      alert("Failed to delete task");
+    }
+    return false;
+  };
+
+  // Fetch events from backend
+  const fetchEvents = async () => {
+    if (!id || id === 'new') {
+      console.log("No lead ID, skipping fetchEvents");
+      return;
+    }
+
+    console.log("Fetching events for lead:", id);
+    setEventsLoading(true);
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/events`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      console.log("Fetch events response status:", response.status);
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("Fetched events:", data);
+        setEvents(data);
+      } else {
+        const error = await response.text();
+        console.error("Failed to fetch events:", error);
+      }
+    } catch (error) {
+      console.error("Error fetching events:", error);
+    } finally {
+      setEventsLoading(false);
+    }
+  };
+
+  // Create event in backend
+  const createEvent = async (eventData) => {
+    console.log("Sending event data:", eventData);
+
+    try {
+      const token = localStorage.getItem('access_token');
+
+      // Clean up the data - remove empty strings and undefined values
+      const payload = {
+        category: eventData.category || "Event",
+        summary: eventData.summary,
+        date: eventData.date, // Already in correct format from datetime-local
+        assigned_to: eventData.assignedTo || null,
+        description: eventData.description || null,
+        attachments: eventData.attachments && eventData.attachments.length > 0 ? eventData.attachments : null,
+        is_public: eventData.isPublic || false
+      };
+
+      // Remove null/undefined values to avoid validation issues
+      Object.keys(payload).forEach(key => {
+        if (payload[key] === null || payload[key] === undefined) {
+          delete payload[key];
+        }
+      });
+
+      console.log("Cleaned payload:", payload);
+
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/events`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      console.log("Response status:", response.status);
+
+      if (response.ok) {
+        const newEvent = await response.json();
+        console.log("Created event:", newEvent);
+        setEvents(prev => [newEvent, ...prev]);
+        return true;
+      } else {
+        const error = await response.json();
+        console.error("Failed to create event - full error:", error);
+        alert(error.detail || "Failed to create event");
+        return false;
+      }
+    } catch (error) {
+      console.error("Error creating event:", error);
+      alert("Network error. Please try again.");
+      return false;
+    }
+  };
+
+  // Delete event
+  const deleteEvent = async (eventId) => {
+    if (!confirm("Are you sure you want to delete this event?")) return false;
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/events/${eventId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        setEvents(prev => prev.filter(event => event.id !== eventId));
+        return true;
+      }
+    } catch (error) {
+      console.error("Failed to delete event:", error);
+      alert("Failed to delete event");
+    }
+    return false;
+  };
+
+  // Fetch tasks when lead loads
+  useEffect(() => {
+    if (id && id !== 'new') {
+      fetchTasks();
+    }
+  }, [id]);
+
+  // Fetch events when lead loads
+  useEffect(() => {
+    if (id && id !== 'new') {
+      fetchEvents();
+    }
+  }, [id]);
+
 
   const handleNavigateToIndustry = () => {
     const selected = form?.industry;
@@ -768,11 +1699,11 @@ export default function LeadScreen() {
   };
 
   const handleNavigateToCampaign = () => {
-  const selected = form?.campaignName;
-  if (selected && campaignIdMap[selected]) {
-    navigate(`/campaigns/${campaignIdMap[selected]}`);
-  }
-};
+    const selected = form?.campaignName;
+    if (selected && campaignIdMap[selected]) {
+      navigate(`/campaigns/${campaignIdMap[selected]}`);
+    }
+  };
 
   const fetchCountryOptions = async () => {
     setCountriesLoading(true);
@@ -786,7 +1717,7 @@ export default function LeadScreen() {
         const data = Array.isArray(rawData[0]) ? rawData.flat() : rawData;
         setCountryOptions(data.map(c => c.country_name));
       }
-    } catch (err) { console.error("Country fetch error", err); } 
+    } catch (err) { console.error("Country fetch error", err); }
     finally { setCountriesLoading(false); }
   };
 
@@ -800,13 +1731,13 @@ export default function LeadScreen() {
       if (res.ok) {
         const data = await res.json();
         // Changed i.name to i.industry_name
-        setIndustryOptions(data.map(i => i.industry_name)); 
+        setIndustryOptions(data.map(i => i.industry_name));
         const idMap = {};
         // Changed i.name to i.industry_name
-        data.forEach(i => { idMap[i.industry_name] = i.id; }); 
+        data.forEach(i => { idMap[i.industry_name] = i.id; });
         setIndustryIdMap(idMap);
       }
-    } catch (err) { console.error("Industry fetch error", err); } 
+    } catch (err) { console.error("Industry fetch error", err); }
     finally { setIndustriesLoading(false); }
   };
 
@@ -820,13 +1751,13 @@ export default function LeadScreen() {
       if (res.ok) {
         const data = await res.json();
         // Changed c.name to c.campaign_name
-        setCampaignOptions(data.map(c => c.campaign_name)); 
+        setCampaignOptions(data.map(c => c.campaign_name));
         const idMap = {};
         // Changed c.name to c.campaign_name
-        data.forEach(c => { idMap[c.campaign_name] = c.id; }); 
+        data.forEach(c => { idMap[c.campaign_name] = c.id; });
         setCampaignIdMap(idMap);
       }
-    } catch (err) { console.error("Campaign fetch error", err); } 
+    } catch (err) { console.error("Campaign fetch error", err); }
     finally { setCampaignsLoading(false); }
   };
 
@@ -874,6 +1805,8 @@ export default function LeadScreen() {
   useEffect(() => {
     const handlePopState = () => {
       // Close all modals when back button is pressed
+      if (showNewTaskModal) { setShowNewTaskModal(false); return; } //Add this line
+      if (showNewEventModal) { setShowNewEventModal(false); return; } //add this
       if (showCreateGenderModal) setShowCreateGenderModal(false);
       if (showCreateSalutationModal) setShowCreateSalutationModal(false);
       if (showCreateSourceModal) setShowCreateSourceModal(false);
@@ -887,7 +1820,8 @@ export default function LeadScreen() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal, showCreateUserModal, showGenderAdvSearch, showSalutationAdvSearch, showSourceAdvSearch, showUserAdvSearch]);
+  }, [showNewTaskModal, showNewEventModal, showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal, showCreateUserModal, showGenderAdvSearch, showSalutationAdvSearch, showSourceAdvSearch, showUserAdvSearch]);
+
 
   const fetchTerritoryOptions = async () => {
     setTerritoriesLoading(true);
@@ -1075,15 +2009,47 @@ export default function LeadScreen() {
     const shouldReturn = sessionStorage.getItem('returnToLeadScreen');
     if (shouldReturn === 'true') {
       sessionStorage.removeItem('returnToLeadScreen');
+
+      // Restore active tab
+      const savedTab = sessionStorage.getItem('activeTab');
+      if (savedTab) {
+        setActiveTab(savedTab);
+        sessionStorage.removeItem('activeTab');
+      }
+
+      // Restore lead form data
       const savedFormData = sessionStorage.getItem('leadFormData');
       const savedLeadId = sessionStorage.getItem('leadId');
-
       if (savedFormData && savedLeadId === id) {
         setForm(JSON.parse(savedFormData));
         sessionStorage.removeItem('leadFormData');
         sessionStorage.removeItem('leadId');
       }
-      // Refresh data
+
+      // Restore task modal
+      const taskModalWasOpen = sessionStorage.getItem('taskModalWasOpen');
+      if (taskModalWasOpen === 'true') {
+        sessionStorage.removeItem('taskModalWasOpen');
+        const savedState = sessionStorage.getItem('taskModalState');
+        if (savedState) {
+          sessionStorage.setItem('restoreTaskModal', savedState);
+          sessionStorage.removeItem('taskModalState');
+        }
+        setShowNewTaskModal(true);
+      }
+
+      // Restore event modal
+      const eventModalWasOpen = sessionStorage.getItem('eventModalWasOpen');
+      if (eventModalWasOpen === 'true') {
+        sessionStorage.removeItem('eventModalWasOpen');
+        const savedState = sessionStorage.getItem('eventModalState');
+        if (savedState) {
+          sessionStorage.setItem('restoreEventModal', savedState);
+          sessionStorage.removeItem('eventModalState');
+        }
+        setShowNewEventModal(true);
+      }
+
       fetchLead();
       fetchSalutationOptions();
       fetchGenderOptions();
@@ -1094,7 +2060,6 @@ export default function LeadScreen() {
       fetchCountryOptions();
       fetchIndustryOptions();
       fetchCampaignOptions();
-
     }
   }, [location?.pathname]);
 
@@ -1110,6 +2075,7 @@ export default function LeadScreen() {
     fetchCountryOptions();
     fetchIndustryOptions();
     fetchCampaignOptions();
+    fetchNotes();
   }, [id]);
 
 
@@ -1286,6 +2252,12 @@ export default function LeadScreen() {
   const createdTime = lead?.created_at ? timeAgo(lead.created_at) : '';
   const updatedTime = lead?.updated_at ? timeAgo(lead.updated_at) : '';
   const userEmail = localStorage.getItem("user_email") || "user@company.com";
+
+  //add this
+  const activityLog = [
+    updatedTime && { type: 'edited', text: `${userEmail} last edited this`, time: updatedTime },
+    createdTime && { type: 'created', text: `${userEmail} created this`, time: createdTime },
+  ].filter(Boolean);
 
   const fullName = form ? [form.salutation, form.firstName, form.middleName, form.lastName].filter(Boolean).join(' ') : '';
   const initials = form ? ((form.firstName?.[0] || '') + (form.lastName?.[0] || '')).toUpperCase() : '?';
@@ -1802,36 +2774,782 @@ export default function LeadScreen() {
             )}
 
             {activeTab === 'Activities' && (
-              <div style={{ padding: '32px', maxWidth: '800px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                  <h3 style={{ fontSize: '16px', color: '#111827' }}>Activity Log</h3>
-                  <button style={{ padding: '6px 12px', background: '#fff', border: '1px solid #e2e6ea', borderRadius: '6px', fontSize: '13px', cursor: 'pointer' }}>+ New Note</button>
+              <div style={{ padding: '32px' }}>
+
+                {/* Top Action Buttons */}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginBottom: '24px' }}>
+                  <button
+                    onClick={() => {
+                      window.history.pushState({ modal: 'newTask' }, '');
+                      setShowNewTaskModal(true);
+                    }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '8px',
+                      padding: '8px 18px', border: '1px solid #e2e6ea', borderRadius: '8px',
+                      background: 'white', fontSize: '14px', fontWeight: 500, cursor: 'pointer',
+                      color: '#374151', fontFamily: 'inherit'
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    New Task
+                  </button>
+                  <button
+                    onClick={() => {
+                      window.history.pushState({ modal: 'newEvent' }, '');
+                      setShowNewEventModal(true);
+                    }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '8px',
+                      padding: '8px 18px', border: '1px solid #e2e6ea', borderRadius: '8px',
+                      background: 'white', fontSize: '14px', fontWeight: 500, cursor: 'pointer',
+                      color: '#374151', fontFamily: 'inherit'
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    New Event
+                  </button>
                 </div>
-                <div style={{ position: 'relative', borderLeft: '2px solid #e5e7eb', paddingLeft: '20px', marginLeft: '8px' }}>
-                  {activities.length === 0 ? (
-                    <div style={{ color: '#6b7280', fontSize: '14px', position: 'relative' }}>
-                      <div style={{ position: 'absolute', left: '-25px', top: '4px', width: '8px', height: '8px', borderRadius: '50%', background: '#d1d5db', border: '2px solid white' }} />
-                      No activity yet
+
+                {/* Open Tasks & Open Events - Two Column */}
+                <div style={{
+                  display: 'grid', gridTemplateColumns: '1fr 1fr',
+                  background: 'white', borderRadius: '12px',
+                  border: '1px solid #e2e6ea', marginBottom: '24px', overflow: 'hidden'
+                }}>
+                  {/* Open Tasks */}
+                  <div style={{ padding: '24px 28px', borderRight: '1px solid #e2e6ea' }}>
+                    <div style={{
+                      fontSize: '16px',
+                      fontWeight: 600,
+                      color: '#111827',
+                      marginBottom: '20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}>
+                      <span>Open Tasks ({tasks.filter(t => t.status !== 'Completed').length})</span>
+                      <button
+                        onClick={() => {
+                          window.history.pushState({ modal: 'newTask' }, '');
+                          setShowNewTaskModal(true);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 14px',
+                          background: '#f3f4f6',
+                          border: 'none',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          color: '#374151',
+                          fontFamily: 'inherit'
+                        }}
+                      >
+                        <PlusIcon /> New Task
+                      </button>
+                    </div>
+
+                    {tasksLoading ? (
+                      <div style={{ textAlign: 'center', padding: '48px', color: '#9ca3af' }}>Loading tasks...</div>
+                    ) : tasks.filter(t => t.status !== 'Completed').length === 0 ? (
+                      <div style={{
+                        color: '#9ca3af',
+                        fontSize: '15px',
+                        textAlign: 'center',
+                        padding: '48px 24px',
+                        background: '#fafbfc',
+                        borderRadius: '12px',
+                        border: '1px dashed #e2e6ea'
+                      }}>
+                        No open tasks
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {tasks.filter(t => t.status !== 'Completed').map((task) => (
+                          <div key={task.id} style={{
+                            padding: '18px 20px',
+                            background: '#ffffff',
+                            borderRadius: '12px',
+                            fontSize: '15px',
+                            color: '#1f2937',
+                            transition: 'all 0.2s',
+                            border: '1px solid #e9ecef',
+                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                          }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.borderColor = '#cbd5e1';
+                              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.borderColor = '#e9ecef';
+                              e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.02)';
+                            }}
+                          >
+                            {/* Task Header with Title and Delete */}
+                            <div style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'flex-start',
+                              marginBottom: '14px'
+                            }}>
+                              <span style={{
+                                fontWeight: 600,
+                                fontSize: '16px',
+                                color: '#111827',
+                                lineHeight: '1.4',
+                                flex: 1,
+                                paddingRight: '12px'
+                              }}>
+                                {task.title}
+                              </span>
+                              <button
+                                onClick={async () => {
+                                  if (window.confirm(`Delete task "${task.title}"?`)) {
+                                    await deleteTask(task.id);
+                                  }
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  color: '#9ca3af',
+                                  padding: '6px 10px',
+                                  borderRadius: '8px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  transition: 'all 0.2s',
+                                  opacity: 0.5,
+                                  flexShrink: 0
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.background = '#fee2e2';
+                                  e.currentTarget.style.color = '#dc2626';
+                                  e.currentTarget.style.opacity = '1';
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.background = 'none';
+                                  e.currentTarget.style.color = '#9ca3af';
+                                  e.currentTarget.style.opacity = '0.5';
+                                }}
+                                title="Delete task"
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M3 6h18" />
+                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                                  <path d="M8 4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />
+                                  <line x1="10" y1="11" x2="10" y2="17" />
+                                  <line x1="14" y1="11" x2="14" y2="17" />
+                                </svg>
+                              </button>
+                            </div>
+
+                            {/* Task Description (if exists) */}
+                            {task.description && task.description !== '<br>' && (
+                              <div style={{
+                                fontSize: '14px',
+                                color: '#6b7280',
+                                marginBottom: '14px',
+                                lineHeight: '1.5',
+                                paddingLeft: '4px',
+                                borderLeft: '3px solid #e5e7eb'
+                              }}>
+                                <div dangerouslySetInnerHTML={{ __html: task.description }} />
+                              </div>
+                            )}
+
+                            {/* Task Meta Info - Date and Time and Assigned To */}
+                            <div style={{
+                              display: 'flex',
+                              gap: '24px',
+                              alignItems: 'center',
+                              fontSize: '13px',
+                              color: '#6b7280',
+                              flexWrap: 'wrap',
+                              paddingTop: task.description ? '0' : '0'
+                            }}>
+                              {task.due_date && (
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '8px',
+                                  background: '#f8fafc',
+                                  padding: '6px 12px',
+                                  borderRadius: '8px'
+                                }}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                                    <line x1="16" y1="2" x2="16" y2="6" />
+                                    <line x1="8" y1="2" x2="8" y2="6" />
+                                    <line x1="3" y1="10" x2="21" y2="10" />
+                                  </svg>
+                                  <span>Due: <strong>{formatDateTime(task.due_date)}</strong></span>
+                                </div>
+                              )}
+
+                              {task.assigned_to && (
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '8px',
+                                  background: '#f8fafc',
+                                  padding: '6px 12px',
+                                  borderRadius: '8px'
+                                }}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                    <circle cx="12" cy="7" r="4" />
+                                  </svg>
+                                  <span>Assigned to: <strong>{task.assigned_to}</strong></span>
+                                </div>
+                              )}
+
+                              {/* Created date - optional */}
+                              {task.created_at && (
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  fontSize: '12px',
+                                  color: '#9ca3af'
+                                }}>
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                  </svg>
+                                  <span>Created: {formatDate(task.created_at)}</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Open Events */}
+                  <div style={{ padding: '24px 28px' }}>
+                    <div style={{
+                      fontSize: '16px',
+                      fontWeight: 600,
+                      color: '#111827',
+                      marginBottom: '20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}>
+                      <span>Upcoming Events ({events.length})</span>
+                      <button
+                        onClick={() => {
+                          window.history.pushState({ modal: 'newEvent' }, '');
+                          setShowNewEventModal(true);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 14px',
+                          background: '#f3f4f6',
+                          border: 'none',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          color: '#374151',
+                          fontFamily: 'inherit'
+                        }}
+                      >
+                        <PlusIcon /> New Event
+                      </button>
+                    </div>
+
+                    {eventsLoading ? (
+                      <div style={{ textAlign: 'center', padding: '48px', color: '#9ca3af' }}>Loading events...</div>
+                    ) : events.length === 0 ? (
+                      <div style={{
+                        color: '#9ca3af',
+                        fontSize: '15px',
+                        textAlign: 'center',
+                        padding: '48px 24px',
+                        background: '#fafbfc',
+                        borderRadius: '12px',
+                        border: '1px dashed #e2e6ea'
+                      }}>
+                        No upcoming events
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {events.map((event) => (
+                          <div key={event.id} style={{
+                            padding: '18px 20px',
+                            background: '#ffffff',
+                            borderRadius: '12px',
+                            fontSize: '15px',
+                            color: '#1f2937',
+                            transition: 'all 0.2s',
+                            border: '1px solid #e9ecef',
+                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                          }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.borderColor = '#cbd5e1';
+                              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.borderColor = '#e9ecef';
+                              e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.02)';
+                            }}
+                          >
+                            {/* Event Header */}
+                            <div style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'flex-start',
+                              marginBottom: '12px'
+                            }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
+                                {/* Category Badge */}
+                                <span style={{
+                                  display: 'inline-block',
+                                  padding: '4px 12px',
+                                  background: event.category === 'Meeting' ? '#e8f0fe' :
+                                    event.category === 'Call' ? '#e6f7e6' :
+                                      event.category === 'Sent/Received Email' ? '#fef3e2' :
+                                        event.category === 'Event' ? '#f3e8ff' : '#f1f3f5',
+                                  color: event.category === 'Meeting' ? '#1a56db' :
+                                    event.category === 'Call' ? '#0e9f0e' :
+                                      event.category === 'Sent/Received Email' ? '#d97706' :
+                                        event.category === 'Event' ? '#7e22ce' : '#6b7280',
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  borderRadius: '6px'
+                                }}>
+                                  {event.category}
+                                </span>
+
+                                {/* Public Badge */}
+                                {event.is_public && (
+                                  <span style={{
+                                    display: 'inline-block',
+                                    padding: '4px 12px',
+                                    background: '#e8f0fe',
+                                    color: '#1a56db',
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    borderRadius: '6px'
+                                  }}>
+                                    Public
+                                  </span>
+                                )}
+                              </div>
+
+                              <button
+                                onClick={() => deleteEvent(event.id)}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  color: '#9ca3af',
+                                  padding: '6px 10px',
+                                  borderRadius: '8px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  transition: 'all 0.2s',
+                                  opacity: 0.5,
+                                  flexShrink: 0
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.background = '#fee2e2';
+                                  e.currentTarget.style.color = '#dc2626';
+                                  e.currentTarget.style.opacity = '1';
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.background = 'none';
+                                  e.currentTarget.style.color = '#9ca3af';
+                                  e.currentTarget.style.opacity = '0.5';
+                                }}
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M3 6h18" />
+                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                                  <path d="M8 4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />
+                                  <line x1="10" y1="11" x2="10" y2="17" />
+                                  <line x1="14" y1="11" x2="14" y2="17" />
+                                </svg>
+                              </button>
+                            </div>
+
+                            {/* Summary */}
+                            <div style={{
+                              fontWeight: 600,
+                              fontSize: '16px',
+                              color: '#111827',
+                              marginBottom: '12px',
+                              lineHeight: '1.4'
+                            }}>
+                              {event.summary}
+                            </div>
+
+                            {/* Description */}
+                            {event.description && event.description !== '<br>' && (
+                              <div style={{
+                                fontSize: '14px',
+                                color: '#6b7280',
+                                marginBottom: '14px',
+                                lineHeight: '1.5',
+                                paddingLeft: '4px',
+                                borderLeft: '3px solid #e5e7eb'
+                              }}>
+                                <div dangerouslySetInnerHTML={{ __html: event.description }} />
+                              </div>
+                            )}
+
+                            {/* Event Meta Info */}
+                            <div style={{
+                              display: 'flex',
+                              gap: '24px',
+                              alignItems: 'center',
+                              fontSize: '13px',
+                              color: '#6b7280',
+                              flexWrap: 'wrap'
+                            }}>
+                              {/* Date - Use formatDateTime for events with time */}
+                              <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                background: '#f8fafc',
+                                padding: '6px 12px',
+                                borderRadius: '8px'
+                              }}>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                                  <line x1="16" y1="2" x2="16" y2="6" />
+                                  <line x1="8" y1="2" x2="8" y2="6" />
+                                  <line x1="3" y1="10" x2="21" y2="10" />
+                                </svg>
+                                <span>{formatDateTime(event.date)}</span>
+                              </div>
+
+                              {/* Assigned To */}
+                              {event.assigned_to && (
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '8px',
+                                  background: '#f8fafc',
+                                  padding: '6px 12px',
+                                  borderRadius: '8px'
+                                }}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                    <circle cx="12" cy="7" r="4" />
+                                  </svg>
+                                  <span>Assigned to: <strong>{event.assigned_to}</strong></span>
+                                </div>
+                              )}
+
+                              {/* Created date - optional */}
+                              <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                fontSize: '12px',
+                                color: '#9ca3af'
+                              }}>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                  <circle cx="12" cy="12" r="10" />
+                                  <polyline points="12 6 12 12 16 14" />
+                                </svg>
+                                <span>Created: {formatDate(event.created_at)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* All Activities Section */}
+                <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e6ea', overflow: 'hidden' }}>
+                  <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f3f5' }}>
+                    <span style={{ fontSize: '15px', fontWeight: 600, color: '#111827' }}>All Activities</span>
+                  </div>
+
+                  {/* Activity row header */}
+                  <div style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '14px 24px', borderBottom: '1px solid #f1f3f5'
+                  }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#374151' }}>Activity</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                      {/* Toggle */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#6b7280' }}>
+                        Show all activity
+                        <div
+                          onClick={() => setShowAllActivity(prev => !prev)}
+                          style={{
+                            width: '40px', height: '22px', borderRadius: '11px', cursor: 'pointer',
+                            background: showAllActivity ? '#111827' : '#d1d5db',
+                            position: 'relative', transition: 'background 0.2s'
+                          }}
+                        >
+                          <div style={{
+                            position: 'absolute', top: '3px',
+                            left: showAllActivity ? '21px' : '3px',
+                            width: '16px', height: '16px', borderRadius: '50%',
+                            background: 'white', transition: 'left 0.2s'
+                          }} />
+                        </div>
+                      </div>
+                      {/* New Email */}
+                      <button
+                        onClick={() => setShowNewEmailBox(prev => !prev)}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: '6px',
+                          padding: '6px 14px', border: '1px solid #e2e6ea', borderRadius: '7px',
+                          background: 'white', fontSize: '13px', fontWeight: 500,
+                          cursor: 'pointer', color: '#374151', fontFamily: 'inherit'
+                        }}
+                      >
+                        + New Email
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* New Email Box */}
+                  {showNewEmailBox && (
+                    <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f3f5', background: '#f9fafb' }}>
+                      <input
+                        type="text" placeholder="Subject"
+                        style={{
+                          width: '100%', marginBottom: '10px', padding: '8px 12px',
+                          border: '1.5px solid #e2e6ea', borderRadius: '8px',
+                          fontSize: '14px', fontFamily: 'inherit', outline: 'none'
+                        }}
+                      />
+                      <textarea
+                        placeholder="Write your email..."
+                        rows={4}
+                        style={{
+                          width: '100%', padding: '8px 12px', border: '1.5px solid #e2e6ea',
+                          borderRadius: '8px', fontSize: '14px', fontFamily: 'inherit',
+                          outline: 'none', resize: 'vertical'
+                        }}
+                      />
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
+                        <button onClick={() => setShowNewEmailBox(false)}
+                          style={{ padding: '7px 18px', borderRadius: '7px', border: '1px solid #e2e6ea', background: 'white', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px' }}>
+                          Cancel
+                        </button>
+                        <button
+                          style={{ padding: '7px 18px', borderRadius: '7px', border: 'none', background: '#111827', color: 'white', cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', fontWeight: 600 }}>
+                          Send
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Activity Log */}
+                  <div style={{ padding: '16px 24px' }}>
+                    {showAllActivity && activityLog.length > 0 ? (
+                      activityLog.map((entry, i) => (
+                        <div key={i} style={{
+                          display: 'flex', alignItems: 'flex-start', gap: '12px',
+                          padding: '10px 0', borderBottom: i < activityLog.length - 1 ? '1px solid #f9fafb' : 'none'
+                        }}>
+                          <div style={{
+                            width: '7px', height: '7px', borderRadius: '50%',
+                            background: '#9ca3af', marginTop: '6px', flexShrink: 0
+                          }} />
+                          <div style={{ fontSize: '14px', color: '#374151' }}>
+                            {entry.text}
+                            <span style={{ color: '#9ca3af', marginLeft: '6px' }}>· {entry.time}</span>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div style={{ color: '#9ca3af', fontSize: '14px', padding: '12px 0' }}>
+                        No activity to show
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* New Task Modal */}
+                {showNewTaskModal && (
+                  <NewTaskModal
+                    onClose={() => setShowNewTaskModal(false)}
+                    onSubmit={async (task) => {
+                      const success = await createTask(task);
+                      if (success) {
+                        setShowNewTaskModal(false);
+                      }
+                    }}
+                    users={users}
+                    onRefreshUsers={fetchUsers}
+                    usersLoading={usersLoading}
+                    timezone="Asia/Kolkata"
+                  />
+                )}
+
+                {showNewEventModal && (
+                  <NewEventModal
+                    onClose={() => setShowNewEventModal(false)}
+                    onSubmit={async (event) => {
+                      const success = await createEvent(event);
+                      if (success) {
+                        setShowNewEventModal(false);
+                      }
+                    }}
+                    users={users}
+                    onRefreshUsers={fetchUsers}
+                    usersLoading={usersLoading}
+                    timezone="Asia/Kolkata"
+                  />
+                )}
+
+              </div>
+            )}
+
+            {activeTab === 'Notes' && (
+              <div style={{ padding: '20px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
+
+                {/* New Note Button Header */}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '15px', width: '100%' }}>
+                  {!isAddingNote && (
+                    <button
+                      onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
+                      style={{
+                        background: 'none', border: 'none', color: '#6b7280',
+                        cursor: 'pointer', fontSize: '13px',
+                        display: 'flex', alignItems: 'center', gap: '6px',
+                        fontWeight: '500'
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                      New Note
+                    </button>
+                  )}
+                </div>
+
+                {/* Note Editor Box - Full Width */}
+                {isAddingNote && (
+                  <div style={{
+                    width: '100%', // Full screen width
+                    marginBottom: '20px', border: '1px solid #ddd',
+                    padding: '20px', borderRadius: '8px', background: '#fff',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                    borderLeft: '4px solid #3b82f6'
+                  }}>
+                    <textarea
+                      autoFocus
+                      className="note-textarea"
+                      placeholder="Type your note here..."
+                      value={noteInput}
+                      onChange={(e) => setNoteInput(e.target.value)}
+                      style={{
+                        width: '100%', border: 'none', outline: 'none',
+                        minHeight: '120px', fontSize: '15px', lineHeight: '1.6',
+                        color: '#1a1a1a', resize: 'vertical', fontFamily: 'inherit'
+                      }}
+                    />
+                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '15px' }}>
+                      <button
+                        className="tb-btn"
+                        style={{ padding: '8px 20px' }}
+                        onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}>
+                        Cancel
+                      </button>
+                      <button
+                        className="save-btn"
+                        style={{ padding: '8px 25px', background: '#111827' }}
+                        onClick={handleSaveNote}>
+                        {editingNoteId ? "Update Note" : "Save Note"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Notes List - Full Width Display */}
+                <div style={{
+                  width: '100%',
+                  border: '1px solid #e2e6ea',
+                  borderRadius: '8px',
+                  background: '#fff',
+                  overflow: 'hidden'
+                }}>
+                  {notes.length === 0 && !isAddingNote ? (
+                    <div style={{ padding: '100px 0', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
+                      No notes yet. Click 'New Note' to start.
                     </div>
                   ) : (
-                    activities.map(log => (
-                      <div key={log.id} style={{ position: 'relative', marginBottom: '24px' }}>
-                        <div style={{ position: 'absolute', left: '-25px', top: '4px', width: '8px', height: '8px', borderRadius: '50%', background: '#111827', border: '2px solid white' }} />
-                        <div style={{ fontSize: '14px', color: '#374151' }}>
-                          <span style={{ fontWeight: 600, color: '#111827' }}>{log.user_email}</span> {log.description}
+                    notes.map((note, index) => (
+                      <div key={note.id} style={{
+                        display: 'flex',
+                        padding: '24px 30px',
+                        borderBottom: index === notes.length - 1 ? 'none' : '1px solid #f1f3f5',
+                        alignItems: 'flex-start',
+                      }}>
+                        {/* Left: Avatar */}
+                        <div style={{ marginRight: '20px' }}>
+                          <div style={{
+                            width: '40px', height: '40px', borderRadius: '50%',
+                            background: '#d1fae5', color: '#059669',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            fontSize: '15px', fontWeight: '700'
+                          }}>
+                            {(note.user_email?.[0] || 'A').toUpperCase()}
+                          </div>
                         </div>
-                        <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '6px' }}>
-                          {timeAgo(log.created_at)}
+
+                        {/* Middle: Content (Spans full width available) */}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
+                            <span style={{ fontWeight: '700', fontSize: '15px', color: '#111827' }}>
+                              {note.user_email === 'vishu@example.com' ? 'Administrator' : 'Administrator'}
+                            </span>
+                            <span style={{ color: '#4b5563', fontSize: '15px', lineHeight: '1.5' }}>
+                              {note.content}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#9ca3af' }}>
+                            {new Date(note.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })},
+                            {" " + new Date(note.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                        </div>
+
+                        {/* Right: Actions */}
+                        <div style={{ display: 'flex', gap: '15px', marginLeft: '20px' }}>
+                          <button
+                            onClick={() => startEditNote(note)}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}
+                            title="Edit"
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                          </button>
+                          <button
+                            onClick={() => deleteNote(note.id)}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}
+                            title="Delete"
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                          </button>
                         </div>
                       </div>
                     ))
                   )}
                 </div>
               </div>
-            )}
-
-            {activeTab === 'Notes' && (
-              <div style={{ padding: '40px 32px', color: '#9ca3af', fontSize: '15px' }}>No notes yet.</div>
             )}
 
             {activeTab === 'Connections' && (
