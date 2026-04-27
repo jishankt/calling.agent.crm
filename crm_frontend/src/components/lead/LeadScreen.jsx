@@ -1321,6 +1321,536 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
   );
 }
 
+// add this before leadscreen function
+function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoading, timezone = "Asia/Kolkata" }) {
+  const [eventDate, setEventDate] = useState("");
+  const [eventCategory, setEventCategory] = useState("Event");
+  const [isPublic, setIsPublic] = useState(false);
+  const [assignedTo, setAssignedTo] = useState("");
+  const [summary, setSummary] = useState("");
+  const [description, setDescription] = useState("");
+  const [attachments, setAttachments] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const editorRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+  const navigate = useNavigate();
+
+  const eventCategories = ["Event", "Meeting", "Call", "Sent/Received Email", "Other"];
+
+  const toolbarActions = [
+    { label: "B", cmd: "bold", style: { fontWeight: "bold" } },
+    { label: "I", cmd: "italic", style: { fontStyle: "italic" } },
+    { label: "U", cmd: "underline", style: { textDecoration: "underline" } },
+    { label: "S", cmd: "strikeThrough", style: { textDecoration: "line-through" } },
+  ];
+
+  const exec = (cmd) => {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, null);
+  };
+
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files);
+    setAttachments(prev => [...prev, ...files.map(f => f.name)]);
+  };
+
+  const filteredUsers = users.filter(user =>
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (user.first_name + " " + user.last_name)?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)) {
+        setIsUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Restore modal state when returning from user page (same as Task modal)
+  useEffect(() => {
+  const savedState = sessionStorage.getItem('restoreEventModal');
+  if (savedState) {
+    try {
+      const state = JSON.parse(savedState);
+      if (state.eventCategory) setEventCategory(state.eventCategory);
+      if (state.isPublic !== undefined) setIsPublic(state.isPublic);
+      if (state.assignedTo) setAssignedTo(state.assignedTo);
+      if (state.summary) setSummary(state.summary);
+      if (state.description) setDescription(state.description);
+      if (state.attachments) setAttachments(state.attachments);
+      if (state.eventDate) setEventDate(state.eventDate);
+      sessionStorage.removeItem('restoreEventModal');
+    } catch(e) {}
+  }
+}, []);
+
+  useEffect(() => {
+  const handlePopState = () => {
+    if (showCreateUserModal) {
+      setShowCreateUserModal(false);
+      return;
+    }
+  };
+  window.addEventListener('popstate', handlePopState);
+  return () => window.removeEventListener('popstate', handlePopState);
+}, [showCreateUserModal]);
+
+const handleOpenCreateUser = () => {
+  window.history.pushState({ modal: 'createUserInEvent' }, '');
+  setShowCreateUserModal(true);
+};
+
+  const handleSelectUser = (user) => {
+    setAssignedTo(user.email);
+    setSearchTerm("");
+    setIsUserDropdownOpen(false);
+  };
+
+  const handleUserCreated = async (newUser) => {
+    if (onRefreshUsers) {
+      await onRefreshUsers();
+    }
+    setAssignedTo(newUser.email);
+    setSearchTerm("");
+    setShowCreateUserModal(false);
+    setIsUserDropdownOpen(false);
+  };
+
+  const handleSubmit = () => {
+    if (!summary.trim()) {
+      alert("Please enter an event summary");
+      return;
+    }
+    if (!eventDate) {
+      alert("Please select a date");
+      return;
+    }
+    const content = editorRef.current?.innerHTML || "";
+    onSubmit({
+      category: eventCategory,
+      summary: summary.trim(),
+      date: eventDate,
+      assignedTo: assignedTo,
+      description: content,
+      attachments: attachments,
+      isPublic: isPublic
+    });
+  };
+
+  const selectedUser = users.find(u => u.email === assignedTo);
+
+  return (
+    <>
+      <div
+        onClick={onClose}
+        style={{
+          position: "fixed", inset: 0,
+          background: "rgba(0,0,0,0.5)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          zIndex: 1200,
+        }}
+      >
+        <div
+          onClick={e => e.stopPropagation()}
+          style={{
+            background: "white",
+            borderRadius: "20px",
+            width: "900px",
+            maxWidth: "95%",
+            maxHeight: "85vh",
+            overflowY: "auto",
+            fontFamily: "Inter, sans-serif",
+          }}
+        >
+          {/* Header */}
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            padding: "24px 32px 20px",
+            borderBottom: "1px solid #f1f3f5",
+            position: "sticky",
+            top: 0,
+            background: "white",
+            zIndex: 10,
+          }}>
+            <span style={{ fontSize: "22px", fontWeight: 600, color: "#111827" }}>New Event</span>
+            <button
+              onClick={onClose}
+              style={{
+                background: "none", border: "none", cursor: "pointer",
+                color: "#6b7280", fontSize: "24px", lineHeight: 1,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                width: "36px", height: "36px", borderRadius: "8px",
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+            >
+              ×
+            </button>
+          </div>
+
+          {/* Body */}
+          <div style={{ padding: "28px 32px" }}>
+            {/* Category Dropdown */}
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                Category
+              </label>
+              <select
+                value={eventCategory}
+                onChange={e => setEventCategory(e.target.value)}
+                style={{
+                  width: "100%",
+                  height: "44px",
+                  padding: "0 16px",
+                  border: "1.5px solid #e2e6ea",
+                  borderRadius: "10px",
+                  fontSize: "14px",
+                  fontFamily: "inherit",
+                  outline: "none",
+                  color: "#111827",
+                  background: "white",
+                  cursor: "pointer"
+                }}
+              >
+                {eventCategories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+
+              {/* Public Checkbox */}
+              <label style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                marginTop: "12px",
+                fontSize: "14px",
+                color: "#374151",
+                cursor: "pointer"
+              }}>
+                <input
+                  type="checkbox"
+                  checked={isPublic}
+                  onChange={e => setIsPublic(e.target.checked)}
+                  style={{
+                    width: "16px",
+                    height: "16px",
+                    accentColor: "#4263eb",
+                    cursor: "pointer"
+                  }}
+                />
+                Public
+              </label>
+            </div>
+
+            {/* Summary and Date Row */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
+              <div>
+                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                  Summary <span style={{ color: "#e53e3e" }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  value={summary}
+                  onChange={e => setSummary(e.target.value)}
+                  placeholder="Enter event summary..."
+                  style={{
+                    width: "100%", height: "44px", padding: "0 16px",
+                    border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                    fontSize: "14px", fontFamily: "inherit", outline: "none",
+                    color: "#111827", background: "white",
+                  }}
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                  Date <span style={{ color: "#e53e3e" }}>*</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  value={eventDate}
+                  onChange={e => setEventDate(e.target.value)}
+                  style={{
+                    width: "100%", height: "44px", padding: "0 16px",
+                    border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                    fontSize: "14px", fontFamily: "inherit", outline: "none",
+                    color: "#111827", background: "white",
+                  }}
+                />
+                <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "5px" }}>{timezone}</div>
+              </div>
+            </div>
+
+            {/* Assigned To */}
+            <div style={{ marginBottom: "24px" }}>
+              <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                Assigned To
+              </label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div style={{ flex: 1, position: "relative" }}>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={searchTerm || assignedTo || ""}
+                    onChange={(e) => { setSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
+                    onFocus={() => setIsUserDropdownOpen(true)}
+                    placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
+                    style={{
+                      width: "100%", height: "44px", padding: "0 16px",
+                      border: "1.5px solid #e2e6ea", borderRadius: "10px",
+                      fontSize: "14px", fontFamily: "inherit", outline: "none",
+                      color: "#111827", background: "white",
+                    }}
+                    disabled={usersLoading}
+                  />
+                  {isUserDropdownOpen && !usersLoading && (
+                    <div ref={dropdownRef} style={{
+                      position: "absolute", top: "100%", left: 0, right: 0,
+                      background: "white", border: "1.5px solid #dee2e6",
+                      borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
+                      overflowY: "auto", zIndex: 100, boxShadow: "0 8px 20px rgba(0,0,0,0.12)"
+                    }}>
+                      <input
+                        type="text"
+                        placeholder="Search users..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        style={{
+                          margin: "8px", width: "calc(100% - 16px)", height: "38px",
+                          padding: "0 12px", border: "1.5px solid #e2e6ea",
+                          borderRadius: "8px", fontSize: "13px", outline: "none"
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                      {filteredUsers.length > 0 ? (
+                        filteredUsers.map(user => (
+                          <div
+                            key={user.id}
+                            onClick={() => handleSelectUser(user)}
+                            style={{
+                              padding: "12px 16px", cursor: "pointer", fontSize: "14px",
+                              borderBottom: "1px solid #f1f3f5"
+                            }}
+                            onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
+                            onMouseLeave={e => e.currentTarget.style.background = "white"}
+                          >
+                            <div style={{ fontWeight: 500 }}>{user.email}</div>
+                            <div style={{ fontSize: "12px", color: "#868e96" }}>
+                              {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ padding: "12px 16px", color: "#9ca3af", fontSize: "14px" }}>
+                          No users found matching "{searchTerm}"
+                        </div>
+                      )}
+                      <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
+                      <div
+                        onClick={handleOpenCreateUser}
+                        style={{
+                          padding: "12px 16px", cursor: "pointer", fontSize: "14px",
+                          color: "#4263eb", fontWeight: 600
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
+                        onMouseLeave={e => e.currentTarget.style.background = "white"}
+                      >
+                        + Create New User
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {selectedUser && selectedUser.id > 0 && (
+                  <button
+                    type="button"
+                   onClick={() => {
+  sessionStorage.setItem('returnToLeadScreen', 'true');
+  sessionStorage.setItem('activeTab', 'Activities');
+  sessionStorage.setItem('eventModalWasOpen', 'true');
+  sessionStorage.setItem('eventModalState', JSON.stringify({
+    eventCategory,
+    isPublic,
+    assignedTo,
+    summary,
+    description,
+    attachments,
+    searchTerm,
+    eventDate,
+  }));
+  navigate(`/users/${selectedUser.id}`);
+}}
+                    style={{
+                      height: "44px", width: "44px", padding: "0",
+                      border: "1.5px solid #dee2e6", borderRadius: "10px",
+                      background: "#fff", cursor: "pointer",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                    title={`View ${selectedUser.email} details`}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4Z" />
+                      <path d="M12 12V16" />
+                      <path d="M12 8H12.01" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Divider */}
+            <div style={{ height: "1px", background: "#f1f3f5", margin: "24px 0" }} />
+
+            {/* Rich Text Editor */}
+            <div style={{ marginBottom: "24px" }}>
+              <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                Description
+              </label>
+              <div style={{ border: "1.5px solid #e2e6ea", borderRadius: "12px", overflow: "hidden" }}>
+                <div style={{
+                  display: "flex", alignItems: "center", gap: "4px",
+                  padding: "10px 14px", borderBottom: "1px solid #e2e6ea",
+                  background: "#f9fafb", flexWrap: "wrap",
+                }}>
+                  <select
+                    onChange={e => { exec("formatBlock"); document.execCommand("formatBlock", false, e.target.value); }}
+                    style={{
+                      height: "32px", padding: "0 10px", border: "1px solid #e2e6ea",
+                      borderRadius: "6px", fontSize: "12px", background: "white", cursor: "pointer"
+                    }}
+                  >
+                    <option value="p">Normal</option>
+                    <option value="h1">Heading 1</option>
+                    <option value="h2">Heading 2</option>
+                    <option value="h3">Heading 3</option>
+                  </select>
+                  <div style={{ width: "1px", height: "24px", background: "#e2e6ea", margin: "0 6px" }} />
+                  {toolbarActions.map(({ label, cmd }) => (
+                    <button
+                      key={cmd}
+                      onMouseDown={e => { e.preventDefault(); exec(cmd); }}
+                      style={{
+                        background: "none", border: "none", borderRadius: "6px",
+                        padding: "6px 10px", cursor: "pointer", fontSize: "13px",
+                        height: "32px", minWidth: "32px"
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  ref={editorRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  onInput={e => setDescription(e.currentTarget.innerHTML)}
+                  style={{
+                    minHeight: "220px",
+                    padding: "16px 18px",
+                    fontSize: "14px",
+                    fontFamily: "Inter, sans-serif",
+                    color: "#111827",
+                    outline: "none",
+                    lineHeight: "1.6",
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Attachments */}
+            <div style={{ marginTop: "24px" }}>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px" }}>
+                Select Attachments
+              </div>
+              {attachments.length > 0 && (
+                <div style={{ marginBottom: "12px" }}>
+                  {attachments.map((name, i) => (
+                    <div key={i} style={{
+                      display: "inline-flex", alignItems: "center", gap: "8px",
+                      background: "#f3f4f6", borderRadius: "8px",
+                      padding: "6px 12px", fontSize: "13px", marginRight: "10px", marginBottom: "8px"
+                    }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                      </svg>
+                      {name}
+                      <button onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}>×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <input type="file" ref={fileInputRef} multiple onChange={handleFileChange} style={{ display: "none" }} />
+              <button onClick={() => fileInputRef.current?.click()} style={{
+                display: "flex", alignItems: "center", gap: "8px",
+                background: "none", border: "none", cursor: "pointer",
+                color: "#4263eb", fontSize: "14px", fontWeight: 500
+              }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Add Attachment
+              </button>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div style={{
+            display: "flex", justifyContent: "flex-end",
+            padding: "20px 32px 28px",
+            borderTop: "1px solid #f1f3f5",
+            position: "sticky", bottom: 0, background: "white"
+          }}>
+            <button
+              onClick={handleSubmit}
+              style={{
+                padding: "12px 36px",
+                background: "#111827", color: "white",
+                border: "none", borderRadius: "10px",
+                fontSize: "15px", fontWeight: 600, cursor: "pointer"
+              }}
+            >
+              Create Event
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Create User Modal */}
+      {showCreateUserModal && (
+        <div className="modal-overlay" onClick={() => {
+          setShowCreateUserModal(false);
+          sessionStorage.removeItem('eventModalWasOpen');
+          sessionStorage.removeItem('eventModalState');
+        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
+            <CreateUserModal
+              isOpen={showCreateUserModal}
+              onClose={() => {
+                setShowCreateUserModal(false);
+                sessionStorage.removeItem('eventModalWasOpen');
+                sessionStorage.removeItem('eventModalState');
+              }}
+              onSubmit={handleUserCreated}
+              isEditing={false}
+              initialData={null}
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function LeadScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
