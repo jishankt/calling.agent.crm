@@ -417,7 +417,7 @@ export default function Login() {
   };
 
 
-  const handleLogin = async (e) => {
+ const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -446,6 +446,15 @@ export default function Login() {
 
       // Save token
       localStorage.setItem("token", token);
+
+
+      localStorage.removeItem("user_email");
+      localStorage.removeItem("access_token");
+
+      // ✅ SET NEW DATA
+      localStorage.setItem("access_token", token);
+      localStorage.setItem("user_email", email);  // Use the email from the login form
+
 
       setSuccess(true);
       navigate("/dashboard");

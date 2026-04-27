@@ -734,6 +734,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const editorRef = useRef(null);
   const fileInputRef = useRef(null);
+  const dateInputRef = useRef(null);
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
   const [taskTitle, setTaskTitle] = useState("");
@@ -776,33 +777,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    const savedState = sessionStorage.getItem('restoreEventModal');
-    if (savedState) {
-      try {
-        const state = JSON.parse(savedState);
-        if (state.eventCategory) setEventCategory(state.eventCategory);
-        if (state.isPublic !== undefined) setIsPublic(state.isPublic);
-        if (state.assignedTo) setAssignedTo(state.assignedTo);
-        if (state.summary) setSummary(state.summary);
-        if (state.description) setDescription(state.description);
-        if (state.attachments) setAttachments(state.attachments);
-        if (state.eventDate) setEventDate(state.eventDate);
-        sessionStorage.removeItem('restoreEventModal');
-      } catch (e) { }
-    }
-  }, []);
 
-  useEffect(() => {
-    const handlePopState = () => {
-      if (showCreateUserModal) {
-        setShowCreateUserModal(false);
-        return;
-      }
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [showCreateUserModal]);
 
   const handleOpenCreateUser = () => {
     window.history.pushState({ modal: 'createUserInTask' }, '');
@@ -927,9 +902,13 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                   Date & Time
                 </label>
                 <input
-                  type="datetime-local"  // Changed from "date" to "datetime-local"
+                  type="datetime-local"
                   value={taskDate}
-                  onChange={e => setTaskDate(e.target.value)}
+                  onChange={(e) => {
+                    setTaskDate(e.target.value);
+                    e.target.blur(); // ← blur directly on the event target
+                  }}
+                  onClick={(e) => e.stopPropagation()}
                   style={{
                     width: "100%", height: "44px", padding: "0 16px",
                     border: "1.5px solid #e2e6ea", borderRadius: "10px",
@@ -1378,37 +1357,37 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
 
   // Restore modal state when returning from user page (same as Task modal)
   useEffect(() => {
-  const savedState = sessionStorage.getItem('restoreEventModal');
-  if (savedState) {
-    try {
-      const state = JSON.parse(savedState);
-      if (state.eventCategory) setEventCategory(state.eventCategory);
-      if (state.isPublic !== undefined) setIsPublic(state.isPublic);
-      if (state.assignedTo) setAssignedTo(state.assignedTo);
-      if (state.summary) setSummary(state.summary);
-      if (state.description) setDescription(state.description);
-      if (state.attachments) setAttachments(state.attachments);
-      if (state.eventDate) setEventDate(state.eventDate);
-      sessionStorage.removeItem('restoreEventModal');
-    } catch(e) {}
-  }
-}, []);
+    const savedState = sessionStorage.getItem('restoreEventModal');
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        if (state.eventCategory) setEventCategory(state.eventCategory);
+        if (state.isPublic !== undefined) setIsPublic(state.isPublic);
+        if (state.assignedTo) setAssignedTo(state.assignedTo);
+        if (state.summary) setSummary(state.summary);
+        if (state.description) setDescription(state.description);
+        if (state.attachments) setAttachments(state.attachments);
+        if (state.eventDate) setEventDate(state.eventDate);
+        sessionStorage.removeItem('restoreEventModal');
+      } catch (e) { }
+    }
+  }, []);
 
   useEffect(() => {
-  const handlePopState = () => {
-    if (showCreateUserModal) {
-      setShowCreateUserModal(false);
-      return;
-    }
-  };
-  window.addEventListener('popstate', handlePopState);
-  return () => window.removeEventListener('popstate', handlePopState);
-}, [showCreateUserModal]);
+    const handlePopState = () => {
+      if (showCreateUserModal) {
+        setShowCreateUserModal(false);
+        return;
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [showCreateUserModal]);
 
-const handleOpenCreateUser = () => {
-  window.history.pushState({ modal: 'createUserInEvent' }, '');
-  setShowCreateUserModal(true);
-};
+  const handleOpenCreateUser = () => {
+    window.history.pushState({ modal: 'createUserInEvent' }, '');
+    setShowCreateUserModal(true);
+  };
 
   const handleSelectUser = (user) => {
     setAssignedTo(user.email);
@@ -1579,7 +1558,10 @@ const handleOpenCreateUser = () => {
                 <input
                   type="datetime-local"
                   value={eventDate}
-                  onChange={e => setEventDate(e.target.value)}
+                  onChange={(e) => {
+                    setEventDate(e.target.value);
+                    e.target.blur(); // ← add this
+                  }}
                   style={{
                     width: "100%", height: "44px", padding: "0 16px",
                     border: "1.5px solid #e2e6ea", borderRadius: "10px",
@@ -1673,22 +1655,22 @@ const handleOpenCreateUser = () => {
                 {selectedUser && selectedUser.id > 0 && (
                   <button
                     type="button"
-                   onClick={() => {
-  sessionStorage.setItem('returnToLeadScreen', 'true');
-  sessionStorage.setItem('activeTab', 'Activities');
-  sessionStorage.setItem('eventModalWasOpen', 'true');
-  sessionStorage.setItem('eventModalState', JSON.stringify({
-    eventCategory,
-    isPublic,
-    assignedTo,
-    summary,
-    description,
-    attachments,
-    searchTerm,
-    eventDate,
-  }));
-  navigate(`/users/${selectedUser.id}`);
-}}
+                    onClick={() => {
+                      sessionStorage.setItem('returnToLeadScreen', 'true');
+                      sessionStorage.setItem('activeTab', 'Activities');
+                      sessionStorage.setItem('eventModalWasOpen', 'true');
+                      sessionStorage.setItem('eventModalState', JSON.stringify({
+                        eventCategory,
+                        isPublic,
+                        assignedTo,
+                        summary,
+                        description,
+                        attachments,
+                        searchTerm,
+                        eventDate,
+                      }));
+                      navigate(`/users/${selectedUser.id}`);
+                    }}
                     style={{
                       height: "44px", width: "44px", padding: "0",
                       border: "1.5px solid #dee2e6", borderRadius: "10px",
@@ -1931,6 +1913,28 @@ export default function LeadScreen() {
   const [noteInput, setNoteInput] = useState("");
   const [editingNoteId, setEditingNoteId] = useState(null);
 
+  const [currentUserEmail, setCurrentUserEmail] = useState("");
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+
+  const fetchCurrentUser = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = JSON.parse(atob(base64));
+      const userEmail = decoded.sub;
+
+      setCurrentUserEmail(userEmail);
+      localStorage.setItem("user_email", userEmail);
+
+    } catch (error) {
+      console.error("Failed to get user from token:", error);
+      const storedEmail = localStorage.getItem("user_email");
+      if (storedEmail) setCurrentUserEmail(storedEmail);
+    }
+  };
+
   const fetchNotes = async () => {
     try {
       const token = localStorage.getItem('access_token');
@@ -1945,66 +1949,66 @@ export default function LeadScreen() {
   };
 
   const handleSaveNote = async () => {
-  if (!noteInput.trim()) return;
-  
-  try {
-    const token = localStorage.getItem('access_token');
-    // If editingNoteId exists, we update; otherwise, we create new.
-    const method = editingNoteId ? "PUT" : "POST";
-    const url = editingNoteId 
-      ? `${API_BASE_URL}/api/notes/${editingNoteId}` 
-      : `${API_BASE_URL}/api/notes/Lead/${id}`;
+    if (!noteInput.trim()) return;
 
-    const res = await fetch(url, {
-      method,
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` 
-      },
-      body: JSON.stringify({ content: noteInput })
-    });
+    try {
+      const token = localStorage.getItem('access_token');
+      // If editingNoteId exists, we update; otherwise, we create new.
+      const method = editingNoteId ? "PUT" : "POST";
+      const url = editingNoteId
+        ? `${API_BASE_URL}/api/notes/${editingNoteId}`
+        : `${API_BASE_URL}/api/notes/Lead/${id}`;
 
-    if (res.ok) {
-      setNoteInput("");
-      setIsAddingNote(false);
-      setEditingNoteId(null);
-      fetchNotes(); // Refresh the list from backend
-    } else {
-      const errorData = await res.json();
-      alert(`Error: ${errorData.detail || "Failed to save note"}`);
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ content: noteInput })
+      });
+
+      if (res.ok) {
+        setNoteInput("");
+        setIsAddingNote(false);
+        setEditingNoteId(null);
+        fetchNotes(); // Refresh the list from backend
+      } else {
+        const errorData = await res.json();
+        alert(`Error: ${errorData.detail || "Failed to save note"}`);
+      }
+    } catch (e) {
+      console.error("Note save error:", e);
+      alert("Network error: Could not save note");
     }
-  } catch (e) {
-    console.error("Note save error:", e);
-    alert("Network error: Could not save note");
-  }
-};
+  };
 
-const startEditNote = (note) => {
-  setEditingNoteId(note.id);
-  setNoteInput(note.content);
-  setIsAddingNote(true); // Open the editor box
-  
-  // Optional: Scroll to top of note editor
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-};
+  const startEditNote = (note) => {
+    setEditingNoteId(note.id);
+    setNoteInput(note.content);
+    setIsAddingNote(true); // Open the editor box
 
-const deleteNote = async (noteId) => {
-  if (!window.confirm("Are you sure you want to delete this note?")) return;
-  
-  try {
-    const token = localStorage.getItem('access_token');
-    const res = await fetch(`${API_BASE_URL}/api/notes/${noteId}`, {
-      method: "DELETE",
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    
-    if (res.ok) {
-      setNotes(notes.filter(n => n.id !== noteId));
+    // Optional: Scroll to top of note editor
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const deleteNote = async (noteId) => {
+    if (!window.confirm("Are you sure you want to delete this note?")) return;
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/notes/${noteId}`, {
+        method: "DELETE",
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        setNotes(notes.filter(n => n.id !== noteId));
+      }
+    } catch (e) {
+      alert("Delete failed");
     }
-  } catch (e) {
-    alert("Delete failed");
-  }
-};
+  };
 
   // Fetch tasks from backend
   const fetchTasks = async () => {
@@ -2621,6 +2625,8 @@ const deleteNote = async (noteId) => {
     fetchIndustryOptions();
     fetchCampaignOptions();
     fetchNotes();
+    fetchCurrentUser();
+    fetchActivities();
   }, [id]);
 
 
@@ -2796,13 +2802,7 @@ const deleteNote = async (noteId) => {
 
   const createdTime = lead?.created_at ? timeAgo(lead.created_at) : '';
   const updatedTime = lead?.updated_at ? timeAgo(lead.updated_at) : '';
-  const userEmail = localStorage.getItem("user_email") || "user@company.com";
-
-  //add this
-  const activityLog = [
-    updatedTime && { type: 'edited', text: `${userEmail} last edited this`, time: updatedTime },
-    createdTime && { type: 'created', text: `${userEmail} created this`, time: createdTime },
-  ].filter(Boolean);
+  const userEmail = currentUserEmail || localStorage.getItem("user_email") || "Loading...";
 
   const fullName = form ? [form.salutation, form.firstName, form.middleName, form.lastName].filter(Boolean).join(' ') : '';
   const initials = form ? ((form.firstName?.[0] || '') + (form.lastName?.[0] || '')).toUpperCase() : '?';
@@ -2892,8 +2892,22 @@ const deleteNote = async (noteId) => {
                 <button className="follow-btn">FOLLOW</button>
               </div>
               <div className="meta-audit">
-                {updatedTime && <div>{userEmail} last edited this · {updatedTime}</div>}
-                {createdTime && <div>{userEmail} created this · {createdTime}</div>}
+                {activities.length > 0 && activities.find(a => a.action === 'CREATE') && (
+                  <div>
+                    {activities.find(a => a.action === 'CREATE').user_email === userEmail
+                      ? 'You'
+                      : activities.find(a => a.action === 'CREATE').user_email}
+                    created this · {timeAgo(activities.find(a => a.action === 'CREATE').created_at)}
+                  </div>
+                )}
+                {activities.length > 0 && activities.find(a => a.action === 'UPDATE') && (
+                  <div>
+                    {activities.find(a => a.action === 'UPDATE').user_email === userEmail
+                      ? 'You'
+                      : activities.find(a => a.action === 'UPDATE').user_email}
+                    last edited this · {timeAgo(activities.find(a => a.action === 'UPDATE').created_at)}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -3904,21 +3918,35 @@ const deleteNote = async (noteId) => {
                     </div>
                   )}
 
-                  {/* Activity Log */}
+                  {/* Activity Log - From Database */}
                   <div style={{ padding: '16px 24px' }}>
-                    {showAllActivity && activityLog.length > 0 ? (
-                      activityLog.map((entry, i) => (
-                        <div key={i} style={{
+                    {activitiesLoading ? (
+                      <div style={{ color: '#9ca3af', fontSize: '14px', padding: '12px 0' }}>
+                        Loading activities...
+                      </div>
+                    ) : showAllActivity && activities.length > 0 ? (
+                      activities.map((activity, i) => (
+                        <div key={activity.id || i} style={{
                           display: 'flex', alignItems: 'flex-start', gap: '12px',
-                          padding: '10px 0', borderBottom: i < activityLog.length - 1 ? '1px solid #f9fafb' : 'none'
+                          padding: '10px 0', borderBottom: i < activities.length - 1 ? '1px solid #f9fafb' : 'none'
                         }}>
                           <div style={{
                             width: '7px', height: '7px', borderRadius: '50%',
-                            background: '#9ca3af', marginTop: '6px', flexShrink: 0
+                            background: activity.action === 'CREATE' ? '#10b981' :
+                              activity.action === 'UPDATE' ? '#3b82f6' :
+                                activity.action === 'TASK' ? '#8b5cf6' :   // Purple for tasks
+                                  activity.action === 'EVENT' ? '#f59e0b' :  // Orange for events
+                                    '#9ca3af',
+                            marginTop: '6px', flexShrink: 0
                           }} />
                           <div style={{ fontSize: '14px', color: '#374151' }}>
-                            {entry.text}
-                            <span style={{ color: '#9ca3af', marginLeft: '6px' }}>· {entry.time}</span>
+                            <span style={{ fontWeight: 500 }}>
+                              {activity.user_email === userEmail ? 'You' : activity.user_email}
+                            </span>
+                            {' '}{activity.description}
+                            <span style={{ color: '#9ca3af', marginLeft: '6px' }}>
+                              · {timeAgo(activity.created_at)}
+                            </span>
                           </div>
                         </div>
                       ))

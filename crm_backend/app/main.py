@@ -87,18 +87,41 @@ async def dashboard(
 async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     from datetime import datetime, timezone, timedelta
 
+    # Check for hardcoded admin login
     if form_data.username == "admin" and form_data.password == "admin123":
+        # Create or update admin in database
+        admin_user = db.query(User).filter(User.email == "admin@example.com").first()
+        
+        if not admin_user:
+            # Create new admin user in database
+            hashed_pwd = get_password_hash("admin123")
+            admin_user = User(
+                email="admin@example.com",
+                first_name="Super",
+                last_name="Admin",
+                mobile="9999999999",
+                employee_type="admin",
+                role="super_admin",
+                hashed_password=hashed_pwd,
+                is_recording=False
+            )
+            db.add(admin_user)
+            db.commit()
+            db.refresh(admin_user)
+            print("✅ Admin user created in database")
+        
+        # Generate token
         expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
         to_encode = {
-            "sub": "admin", 
-            "role": "super_admin", 
-            "user_id": 0,  
+            "sub": "admin@example.com",  # Use the database email
+            "role": "super_admin",
+            "user_id": admin_user.id,
             "exp": expire
         }
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
         return {"access_token": encoded_jwt, "token_type": "bearer"}
 
-    # Use SQLAlchemy instead of database.fetch_one
+    # Regular user login
     user = db.query(User).filter(User.email == form_data.username).first()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
@@ -110,7 +133,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
-        "sub": user.email, 
+        "sub": user.email,
         "role": user.role,
         "user_id": user.id,
         "exp": expire
@@ -123,8 +146,33 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
 from app import schemas 
 
+def log_activity(
+    db: Session,
+    entity_type: str,
+    entity_id: str,
+    action: str,
+    description: str,
+    user_email: str
+):
+    """Helper function to log activities"""
+    activity = ActivityLog(
+        entity_type=entity_type,
+        entity_id=entity_id,
+        action=action,
+        description=description,
+        user_email=user_email,
+        created_at=datetime.now()
+    )
+    db.add(activity)
+    db.commit()
+
 @app.post("/leads/", response_model=schemas.LeadResponse)
-async def create_lead(lead_data: schemas.LeadCreate, db: Session = Depends(get_db)):
+async def create_lead(
+    lead_data: schemas.LeadCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # ← ADD THIS LINE
+):
+    print("DEBUG - current_user:", current_user)
     current_year = datetime.now().year
     prefix = f"CRM-LEAD-{current_year}-"
 
@@ -155,6 +203,17 @@ async def create_lead(lead_data: schemas.LeadCreate, db: Session = Depends(get_d
     db.add(new_lead)
     db.commit()
     db.refresh(new_lead)
+    
+    # ← ADD THIS ACTIVITY LOGGING
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=new_lead.id,
+        action="CREATE",
+        description=f"created this lead",
+        user_email=current_user.get("email")
+    )
+    
     return new_lead
 
 
@@ -176,7 +235,8 @@ async def get_lead(lead_id: str, db: Session = Depends(get_db)):
 async def update_lead(
     lead_id: str,
     lead_update: schemas.LeadCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # ← ADD THIS LINE
 ):
     db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
 
@@ -196,6 +256,17 @@ async def update_lead(
 
     db.commit()
     db.refresh(db_lead)
+    
+    # ← ADD THIS ACTIVITY LOGGING
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="UPDATE",
+        description=f"last edited this",
+        user_email=current_user.get("email")
+    )
+    
     return db_lead
 
 
@@ -214,6 +285,32 @@ async def delete_lead(lead_id: str, db: Session = Depends(get_db)):
     db.commit()
 
     return {"message": f"Lead '{deleted_lead_name}' has been successfully deleted"}
+
+@app.get("/api/activities/{entity_type}/{entity_id}")
+def get_activities(
+    entity_type: str, 
+    entity_id: str, 
+    limit: int = 50,
+    db: Session = Depends(get_db)
+):
+    """Get activity log for a specific entity"""
+    activities = db.query(ActivityLog).filter(
+        ActivityLog.entity_type == entity_type,
+        ActivityLog.entity_id == entity_id
+    ).order_by(ActivityLog.created_at.desc()).limit(limit).all()
+    
+    # Convert to list of dicts for JSON serialization
+    result = []
+    for activity in activities:
+        result.append({
+            "id": activity.id,
+            "action": activity.action,
+            "description": activity.description,
+            "user_email": activity.user_email,
+            "created_at": activity.created_at.isoformat() if activity.created_at else None
+        })
+    
+    return result
 
 # OPPORTUNITY
 
@@ -278,17 +375,54 @@ async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
 
 @app.get("/api/users/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
-    from .database import database
+    user_id = current_user.get("user_id")
+    email = current_user.get("sub")
+    role = current_user.get("role")
     
-    # The token already contains user info, return it directly
+    # For admin user
+    if email == "admin@example.com":
+        return {
+            "success": True,
+            "user": {
+                "id": user_id,
+                "email": "admin@example.com",
+                "role": "super_admin",
+                "first_name": "Super",
+                "last_name": "Admin",
+            }
+        }
+    
+    # For regular users, fetch from database
+    try:
+        from app.database import SessionLocal
+        from app.models import User
+        
+        db = SessionLocal()
+        user = db.query(User).filter(User.id == user_id).first()
+        db.close()
+        
+        if user:
+            return {
+                "success": True,
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "role": user.role,
+                    "first_name": user.first_name,
+                    "last_name": user.last_name,
+                }
+            }
+    except Exception as e:
+        print(f"Error fetching user: {e}")
+    
     return {
-        "success": True, 
+        "success": True,
         "user": {
-            "id": current_user.get("user_id"),
-            "email": current_user.get("sub"),
-            "role": current_user.get("role"),
-            "first_name": current_user.get("first_name", ""),
-            "last_name": current_user.get("last_name", ""),
+            "id": user_id,
+            "email": email,
+            "role": role,
+            "first_name": "",
+            "last_name": "",
         }
     }
 
@@ -1687,14 +1821,14 @@ def get_lead_tasks(
     
     return tasks
 
-# Create a new task
 @app.post("/leads/{lead_id}/tasks", response_model=LeadTaskResponse)
 def create_lead_task(
     lead_id: str,
     task_data: LeadTaskCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # Add this
 ):
-    # Just create and save - no relationship logic
+    # Create task
     new_task = LeadTask(
         lead_id=lead_id,
         title=task_data.title,
@@ -1707,6 +1841,17 @@ def create_lead_task(
     db.add(new_task)
     db.commit()
     db.refresh(new_task)
+    
+    # Log activity for task
+    assigned_to_name = task_data.assigned_to if task_data.assigned_to else "themselves"
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="TASK",
+        description=f"assigned {assigned_to_name} a task: {task_data.title}",
+        user_email=current_user.get("email")
+    )
     
     return new_task
 
@@ -1794,17 +1939,12 @@ def create_lead_event(
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     
-    # Log the incoming data for debugging
-    print(f"Creating event for lead {lead_id}: {event_data.dict()}")
-    
-    # Convert date string to datetime - handle the datetime-local format
+    # Convert date string to datetime
     event_datetime = None
     if event_data.date:
         try:
-            # Try to parse the date string
             date_str = event_data.date
             if 'T' in date_str:
-                # Format from datetime-local input: "2026-04-15T16:36"
                 event_datetime = datetime.fromisoformat(date_str)
             else:
                 event_datetime = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
@@ -1836,7 +1976,17 @@ def create_lead_event(
     db.commit()
     db.refresh(new_event)
     
-    # Return the response with proper date format
+    # Log activity for event
+    assigned_to_name = event_data.assigned_to if event_data.assigned_to else "themselves"
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="EVENT",
+        description=f"scheduled {assigned_to_name} for an event: {event_data.summary}",
+        user_email=current_user.get("email")
+    )
+    
     return {
         "id": new_event.id,
         "lead_id": new_event.lead_id,

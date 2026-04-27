@@ -3,6 +3,7 @@ import CreateLeadModal from "./CreateLeadModal";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import Sidebar from "../Sidebar";
+import CustomizeFormModal from "../CustomizeFormModal";
 
 
 
@@ -1510,6 +1511,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     organization: '',
   });
   const [isFilterActive, setIsFilterActive] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
@@ -1807,6 +1809,15 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
               <div className="action-icons">
                 <button className="icon-btn" onClick={fetchLeads} title="Refresh">
                   <RefreshIcon />
+                </button>
+
+                <button
+                  className="icon-btn"
+                  title="Customize Form"
+                  onClick={() => setShowCustomizeModal(true)}
+                  style={{ fontSize: 13, fontWeight: 600, color: "#374151" }}
+                >
+                  ⚙ Customize
                 </button>
                 <button className="icon-btn" title="More Actions">
                   <MoreIcon />
@@ -2118,6 +2129,18 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
           setIsCreateModalOpen(false);
         }}
         onSubmit={handleCreateLead}
+      />
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Lead"
+        onSave={() => {
+          // Optional: show a success message
+          setSuccessMessage("Form layout saved");
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 3000);
+        }}
       />
 
       {/* Success Toast */}
