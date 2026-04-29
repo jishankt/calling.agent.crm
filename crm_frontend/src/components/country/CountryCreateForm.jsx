@@ -1,3 +1,5 @@
+CountryCreateForm.jsx
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -26,6 +28,7 @@ export default function CountryCreateForm() {
     date_format: "dd-mm-yyyy",
     time_format: "HH:mm:ss",
     time_zones: "",
+    phone_code: "", 
     code: ""
   });
 
@@ -120,6 +123,16 @@ export default function CountryCreateForm() {
               placeholder="Asia/Kabul"
             />
             <div className="help-text">Add multiple time zones separated by new lines</div>
+          </div>
+
+          <div className="form-group">
+            <label>Phone Code</label>
+            <input 
+              type="text" 
+              value={formData.phone_code} 
+              onChange={e => handleChange("phone_code", e.target.value)} 
+              placeholder="e.g., +93"
+            />
           </div>
 
           <div className="form-group">

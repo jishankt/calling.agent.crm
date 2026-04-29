@@ -89,7 +89,12 @@ class LeadBase(BaseModel):
     city: Optional[str] = None
     state_province: Optional[str] = None
     country: Optional[str] = "India"
-
+    address_line_1: Optional[str] = None
+    address_line_2: Optional[str] = None
+    landmark: Optional[str] = None
+    postal_code: Optional[str] = None
+    address_type: Optional[str] = "Office"
+    
     # Qualification
     qualification_status: Optional[str] = "Unqualified"
     qualified_by: Optional[str] = None
@@ -282,12 +287,14 @@ class CompanyResponse(CompanyBase):
         from_attributes = True
         
 # --- COUNTRY SCHEMAS ---
+# --- COUNTRY SCHEMAS ---
 class CountryBase(BaseModel):
     country_name: str
     date_format: Optional[str] = "dd-mm-yyyy"
     time_format: Optional[str] = "HH:mm:ss"
     time_zones: Optional[str] = None
     code: Optional[str] = None
+    phone_code: Optional[str] = None  
 
 class CountryCreate(CountryBase):
     pass
@@ -298,14 +305,14 @@ class CountryUpdate(BaseModel):
     time_format: Optional[str] = None
     time_zones: Optional[str] = None
     code: Optional[str] = None
+    phone_code: Optional[str] = None  
 
 class CountryResponse(CountryBase):
     id: int
     created_at: datetime
     updated_at: Optional[datetime] = None
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
         
               
 # --- CURRENCY SCHEMAS ---
@@ -479,7 +486,7 @@ class LeadEventResponse(BaseModel):
     category: Optional[str] = None
     summary: str
     description: Optional[str] = None
-    date: Optional[str] = None  # Change to Optional[str]
+    date: Optional[datetime] = None  # ✅ Change from str to datetime
     assigned_to: Optional[str] = None
     attachments: Optional[str] = None
     is_public: Optional[bool] = False

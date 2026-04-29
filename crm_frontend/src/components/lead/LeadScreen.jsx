@@ -534,48 +534,121 @@ const css = `
   }
 `;
 
+const parseUTCDate = (dateString) => {
+  if (!dateString) return null;
 
+  // If it's already a Date object
+  if (dateString instanceof Date) return dateString;
+
+  // If the string doesn't have Z or timezone, add Z to treat as UTC
+  let dateStr = dateString;
+  if (!dateStr.includes('Z') && !dateStr.includes('+') && !dateStr.includes('-')) {
+    dateStr = dateStr + 'Z';
+  }
+
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) {
+    console.warn('Invalid date:', dateString);
+    return null;
+  }
+  return date;
+};
 
 const timeAgo = (dateString) => {
   if (!dateString) return '';
-  const diff = Date.now() - new Date(dateString).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(mins / 60);
-  const days = Math.floor(hours / 24);
-  const months = Math.floor(days / 30);
-  if (months > 0) return `${months} month${months > 1 ? 's' : ''} ago`;
-  if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-  if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  return `${mins} min ago`;
+
+  try {
+    let date;
+    if (dateString.includes('Z') || dateString.includes('+')) {
+      date = new Date(dateString);
+    } else if (dateString.includes(' ')) {
+      let fixedString = dateString.replace(' ', 'T') + 'Z';
+      date = new Date(fixedString);
+    } else {
+      date = new Date(dateString + 'Z');
+    }
+
+    if (isNaN(date.getTime())) return '';
+
+    const now = new Date();
+    const diff = now - date;
+    const mins = Math.floor(diff / 60000);
+    const hours = Math.floor(mins / 60);
+    const days = Math.floor(hours / 24);
+    const months = Math.floor(days / 30);
+
+    if (months > 0) return `${months} month${months > 1 ? 's' : ''} ago`;
+    if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
+    if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+    if (mins > 0) return `${mins} minute${mins > 1 ? 's' : ''} ago`;
+    return 'just now';
+  } catch (e) {
+    return '';
+  }
 };
 
 // Helper function to format date to DD/MM/YYYY
 const formatDate = (dateString) => {
   if (!dateString) return '';
-  // Create date object and ensure it's interpreted correctly
-  const date = new Date(dateString);
-  // Check if date is valid
-  if (isNaN(date.getTime())) return '';
-  const day = date.getDate().toString().padStart(2, '0');
-  const month = (date.getMonth() + 1).toString().padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
+
+  try {
+    let date;
+    if (dateString.includes('Z') || dateString.includes('+')) {
+      date = new Date(dateString);
+    } else if (dateString.includes(' ')) {
+      let fixedString = dateString.replace(' ', 'T') + 'Z';
+      date = new Date(fixedString);
+    } else {
+      date = new Date(dateString + 'Z');
+    }
+
+    if (isNaN(date.getTime())) return '';
+
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  } catch (e) {
+    return '';
+  }
 };
 
 // Helper function to format date and time to DD/MM/YYYY at HH:MM
 const formatDateTime = (dateString) => {
   if (!dateString) return '';
-  // Create date object and ensure it's interpreted correctly
-  const date = new Date(dateString);
-  // Check if date is valid
-  if (isNaN(date.getTime())) return '';
-  const day = date.getDate().toString().padStart(2, '0');
-  const month = (date.getMonth() + 1).toString().padStart(2, '0');
-  const year = date.getFullYear();
-  const hours = date.getHours().toString().padStart(2, '0');
-  const minutes = date.getMinutes().toString().padStart(2, '0');
 
-  return `${day}/${month}/${year} at ${hours}:${minutes}`;
+  try {
+    // Parse the date string (should be in UTC ISO format)
+    let date;
+
+    // Handle different date string formats
+    if (dateString.includes('Z') || dateString.includes('+')) {
+      // Already has timezone info
+      date = new Date(dateString);
+    } else if (dateString.includes(' ')) {
+      // Handle SQLite format "2026-04-29 11:39:00"
+      let fixedString = dateString.replace(' ', 'T');
+      fixedString = fixedString + 'Z'; // Treat as UTC
+      date = new Date(fixedString);
+    } else {
+      // Assume UTC
+      date = new Date(dateString + 'Z');
+    }
+
+    if (isNaN(date.getTime())) return '';
+
+    // Format in user's local timezone
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+
+    return `${day}/${month}/${year} at ${hours}:${minutes}`;
+  } catch (e) {
+    console.error('Date formatting error:', e, dateString);
+    return '';
+  }
 };
 
 const SECTIONS = ['Details', 'Activities', 'Notes', 'Connections'];
@@ -808,12 +881,13 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
       return;
     }
     const content = editorRef.current?.innerHTML || "";
+    // Send the date exactly as from the datetime-local input
     onSubmit({
       title: taskTitle.trim(),
-      due: taskDate,
-      assignedTo,
+      due: taskDate, // This is "YYYY-MM-DDThh:mm" format
+      assignedTo: assignedTo,
       description: content,
-      attachments,
+      attachments: attachments,
       done: false,
     });
   };
@@ -1415,10 +1489,13 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
       return;
     }
     const content = editorRef.current?.innerHTML || "";
+
+    // DON'T convert to UTC - send local datetime string
+    // The backend will handle conversion using user's timezone
     onSubmit({
       category: eventCategory,
       summary: summary.trim(),
-      date: eventDate,
+      date: eventDate, // Send local datetime string "2026-04-28T14:39"
       assignedTo: assignedTo,
       description: content,
       attachments: attachments,
@@ -1889,6 +1966,7 @@ export default function LeadScreen() {
 
   const [countryOptions, setCountryOptions] = useState([]);
   const [countriesLoading, setCountriesLoading] = useState(false);
+  const [countriesRawData, setCountriesRawData] = useState([]);
 
   const [industryOptions, setIndustryOptions] = useState([]);
   const [industriesLoading, setIndustriesLoading] = useState(false);
@@ -1900,7 +1978,7 @@ export default function LeadScreen() {
 
   const [tasks, setTasks] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(false);
-  const [showAllActivity, setShowAllActivity] = useState(true);
+  const [showAllActivity, setShowAllActivity] = useState(false);
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
   const [showNewEventModal, setShowNewEventModal] = useState(false);
   const [newEmail, setNewEmail] = useState("");
@@ -1915,6 +1993,15 @@ export default function LeadScreen() {
 
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [activitiesLoading, setActivitiesLoading] = useState(false);
+
+  const getUserTimezone = () => {
+    // Get from localStorage if stored
+    const storedTimezone = localStorage.getItem('user_timezone');
+    if (storedTimezone) return storedTimezone;
+
+    // Fallback to browser timezone
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  };
 
   const fetchCurrentUser = async () => {
     try {
@@ -1973,6 +2060,7 @@ export default function LeadScreen() {
         setIsAddingNote(false);
         setEditingNoteId(null);
         fetchNotes(); // Refresh the list from backend
+        fetchActivities();  // ← ADD THIS
       } else {
         const errorData = await res.json();
         alert(`Error: ${errorData.detail || "Failed to save note"}`);
@@ -1982,6 +2070,8 @@ export default function LeadScreen() {
       alert("Network error: Could not save note");
     }
   };
+
+
 
   const startEditNote = (note) => {
     setEditingNoteId(note.id);
@@ -2004,6 +2094,7 @@ export default function LeadScreen() {
 
       if (res.ok) {
         setNotes(notes.filter(n => n.id !== noteId));
+        fetchActivities();
       }
     } catch (e) {
       alert("Delete failed");
@@ -2152,25 +2243,29 @@ export default function LeadScreen() {
     try {
       const token = localStorage.getItem('access_token');
 
-      // Clean up the data - remove empty strings and undefined values
+      // ✅ Get the browser's actual timezone
+      const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      console.log("Sending with timezone:", browserTimezone); // Should show "Asia/Dubai"
+
       const payload = {
         category: eventData.category || "Event",
         summary: eventData.summary,
-        date: eventData.date, // Already in correct format from datetime-local
+        date: eventData.date,
+        timezone: browserTimezone, // ✅ ADD THIS LINE
         assigned_to: eventData.assignedTo || null,
         description: eventData.description || null,
         attachments: eventData.attachments && eventData.attachments.length > 0 ? eventData.attachments : null,
         is_public: eventData.isPublic || false
       };
 
-      // Remove null/undefined values to avoid validation issues
+      // Remove null/undefined values
       Object.keys(payload).forEach(key => {
         if (payload[key] === null || payload[key] === undefined) {
           delete payload[key];
         }
       });
 
-      console.log("Cleaned payload:", payload);
+      console.log("Final payload:", payload);
 
       const response = await fetch(`${API_BASE_URL}/leads/${id}/events`, {
         method: 'POST',
@@ -2268,6 +2363,26 @@ export default function LeadScreen() {
       }
     } catch (err) { console.error("Country fetch error", err); }
     finally { setCountriesLoading(false); }
+  };
+
+  const handleNavigateToCountry = () => {
+    const selectedCountryName = formData.country;
+
+    if (!selectedCountryName) {
+      alert("Please select a country first");
+      return;
+    }
+
+    const foundCountry = countriesRawData.find(
+      c => c.country_name.toLowerCase() === selectedCountryName.toLowerCase()
+    );
+
+    if (foundCountry && foundCountry.id) {
+      session_storage_logic();
+      navigate(`/countries/${foundCountry.id}`);
+    } else {
+      alert("This country is not registered in the system. Please add it first.");
+    }
   };
 
   const fetchIndustryOptions = async () => {
@@ -2655,7 +2770,6 @@ export default function LeadScreen() {
         requestType: raw.request_type || "",
         source: raw.source || "",
         email: raw.email || "",
-        mobileNo: raw.mobile_no || "",
         phone: raw.phone || "",
         website: raw.website || "",
         whatsapp: raw.whatsapp || "",
@@ -2679,7 +2793,15 @@ export default function LeadScreen() {
         disabled: raw.disabled || false,
         unsubscribed: raw.unsubscribed || false,
         blogSubscriber: raw.blog_subscriber || false,
-        custom_fields: {}
+        custom_fields: {},
+        // ── b13: properly parsed mobile fields ──
+        mobileNo: parsedNumber,
+        countryCode: raw.country_code || parsedCode || "+91",
+        addressLine1: raw.address_line_1 || "",
+        addressLine2: raw.address_line_2 || "",
+        landmark: raw.landmark || "",
+        postalCode: raw.postal_code || "",
+        addressType: raw.address_type || "Office",
       });
       setIsDirty(false);
     } catch (err) {
@@ -2703,11 +2825,18 @@ export default function LeadScreen() {
     if (id === 'new') return;
     try {
       const token = localStorage.getItem('access_token');
+
       const res = await fetch(`${API_BASE_URL}/api/activities/Lead/${id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      if (res.ok) setActivities(await res.json());
-    } catch (e) { console.error("Error fetching activities", e); }
+
+      if (res.ok) {
+        const data = await res.json();
+        setActivities(data);
+      }
+    } catch (e) {
+      console.error("Error fetching activities", e);
+    }
   };
 
   const handleCustomChange = (fieldname, value) => {
@@ -2722,6 +2851,7 @@ export default function LeadScreen() {
     setForm(prev => ({ ...prev, [field]: value }));
     setIsDirty(true);
   };
+
 
   const handleSave = async () => {
     setSaving(true);
@@ -2740,7 +2870,6 @@ export default function LeadScreen() {
         request_type: form.requestType,
         source: form.source,
         email: form.email || null,
-        mobile_no: form.mobileNo || null,
         phone: form.phone || null,
         website: form.website || null,
         whatsapp: form.whatsapp || null,
@@ -2764,9 +2893,18 @@ export default function LeadScreen() {
         disabled: form.disabled,
         unsubscribed: form.unsubscribed,
         blog_subscriber: form.blogSubscriber,
-        custom_fields: form.custom_fields
+        custom_fields: form.custom_fields,
+        // B12
+        mobile_no: form.mobileNo
+          ? (form.countryCode || "") + form.mobileNo
+          : null,
+        country_code: form.countryCode || null,
+        address_line_1: form.addressLine1 || null,
+        address_line_2: form.addressLine2 || null,
+        landmark: form.landmark || null,
+        postal_code: form.postalCode || null,
+        address_type: form.addressType || "Office",
       };
-
       const token = localStorage.getItem('access_token');
       const res = await fetch(`${API_BASE_URL}/leads/${id}`, {
         method: "PUT",
@@ -3076,7 +3214,52 @@ export default function LeadScreen() {
                         </div>
                         <div className="form-field">
                           <div className="field-label">Mobile No</div>
-                          <input className="field-input" value={form.mobileNo} onChange={e => handleChange('mobileNo', e.target.value)} />
+                          <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
+
+                            <select
+                              className="field-select"
+                              value={form.countryCode || "+91"}
+                              onChange={(e) => handleChange("countryCode", e.target.value)}
+                              style={{
+                                width: "85px",
+                                height: "40px",
+                                borderRight: "none",
+                                borderRadius: "8px 0 0 8px",
+                                background: "#f9fafb",
+                                fontSize: "14px",
+                                textAlign: "center",
+                                outline: "none",
+                                padding: "0 5px"
+                              }}
+                            >
+                              {countriesRawData && countriesRawData.length > 0 ? (
+                                [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))].map(code => (
+                                  <option key={code} value={code}>{code}</option>
+                                ))
+                              ) : (
+                                <option value="+91">+91</option>
+                              )}
+                            </select>
+
+                            <input
+                              className="field-input"
+                              type="tel"
+                              value={form.mobileNo || ""}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, "");
+                                if (val.length <= 15) {
+                                  handleChange("mobileNo", val);
+                                }
+                              }}
+                              placeholder=""
+                              style={{
+                                flex: 1,
+                                height: "40px",
+                                borderRadius: "0 8px 8px 0",
+                                borderLeft: "1px solid #e2e6ea"
+                              }}
+                            />
+                          </div>
                         </div>
                         <div className="form-field">
                           <div className="field-label">Phone</div>
@@ -3178,7 +3361,7 @@ export default function LeadScreen() {
                   )}
                 </div>
 
-                {/* ── Address ── */}
+                {/* ── Address & Contacts ── */}
                 <div className="form-section">
                   <div className="section-header-row" onClick={() => toggleSection('address')}>
                     <span className="section-title">Address & Contacts</span>
@@ -3187,6 +3370,19 @@ export default function LeadScreen() {
                   {!collapsed.address && (
                     <div className="section-body">
                       <div className="form-grid">
+                        {/* Full width fields using style override if needed, or keeping standard grid */}
+                        <div className="form-field">
+                          <div className="field-label">Address Line 1</div>
+                          <input className="field-input" value={form.addressLine1} onChange={e => handleChange('addressLine1', e.target.value)} placeholder="House Name/Building" />
+                        </div>
+                        <div className="form-field">
+                          <div className="field-label">Address Line 2</div>
+                          <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/Area" />
+                        </div>
+                        <div className="form-field">
+                          <div className="field-label">Landmark</div>
+                          <input className="field-input" value={form.landmark} onChange={e => handleChange('landmark', e.target.value)} />
+                        </div>
                         <div className="form-field">
                           <div className="field-label">City</div>
                           <input className="field-input" value={form.city} onChange={e => handleChange('city', e.target.value)} />
@@ -3196,16 +3392,37 @@ export default function LeadScreen() {
                           <input className="field-input" value={form.stateProvince} onChange={e => handleChange('stateProvince', e.target.value)} />
                         </div>
                         <div className="form-field">
+                          <div className="field-label">Postal Code</div>
+                          <input className="field-input" value={form.postalCode} onChange={e => handleChange('postalCode', e.target.value)} />
+                        </div>
+                        <div className="form-field">
                           <div className="field-label">Country</div>
                           <AdvancedSearchableDropdown
                             options={countryOptions}
                             value={form.country}
-                            onChange={(val) => handleChange('country', val)}
+                            onChange={(val) => {
+                              handleChange('country', val);
+                              if (countriesRawData) {
+                                const selected = countriesRawData.find(c => c.country_name === val);
+                                if (selected?.phone_code) handleChange("countryCode", selected.phone_code);
+                              }
+                            }}
                             placeholder="Select country..."
                             entityName="Country"
                             loading={countriesLoading}
                             onCreateNew={() => navigate('/countries/new')}
+                            canNavigate={true}
+                            onNavigateToDetail={handleNavigateToCountry}
                           />
+                        </div>
+                        <div className="form-field">
+                          <div className="field-label">Address Type</div>
+                          <select className="field-select" value={form.addressType} onChange={e => handleChange('addressType', e.target.value)}>
+                            <option value="Office">Office</option>
+                            <option value="Home">Home</option>
+                            <option value="Business">Business</option>
+                            <option value="Other">Other</option>
+                          </select>
                         </div>
                       </div>
                     </div>
@@ -3924,37 +4141,50 @@ export default function LeadScreen() {
                       <div style={{ color: '#9ca3af', fontSize: '14px', padding: '12px 0' }}>
                         Loading activities...
                       </div>
-                    ) : showAllActivity && activities.length > 0 ? (
-                      activities.map((activity, i) => (
-                        <div key={activity.id || i} style={{
-                          display: 'flex', alignItems: 'flex-start', gap: '12px',
-                          padding: '10px 0', borderBottom: i < activities.length - 1 ? '1px solid #f9fafb' : 'none'
-                        }}>
-                          <div style={{
-                            width: '7px', height: '7px', borderRadius: '50%',
-                            background: activity.action === 'CREATE' ? '#10b981' :
-                              activity.action === 'UPDATE' ? '#3b82f6' :
-                                activity.action === 'TASK' ? '#8b5cf6' :   // Purple for tasks
-                                  activity.action === 'EVENT' ? '#f59e0b' :  // Orange for events
-                                    '#9ca3af',
-                            marginTop: '6px', flexShrink: 0
-                          }} />
-                          <div style={{ fontSize: '14px', color: '#374151' }}>
-                            <span style={{ fontWeight: 500 }}>
-                              {activity.user_email === userEmail ? 'You' : activity.user_email}
-                            </span>
-                            {' '}{activity.description}
-                            <span style={{ color: '#9ca3af', marginLeft: '6px' }}>
-                              · {timeAgo(activity.created_at)}
-                            </span>
+                    ) : activities.length > 0 ? (
+                      (() => {
+                        // Decide which activities to show based on toggle
+                        const activitiesToShow = showAllActivity ? activities : activities.slice(0, 5);
+
+                        return activitiesToShow.map((activity, i) => (
+                          <div key={activity.id || i} style={{
+                            display: 'flex', alignItems: 'flex-start', gap: '12px',
+                            padding: '10px 0',
+                            borderBottom: i < activitiesToShow.length - 1 ? '1px solid #f9fafb' : 'none'
+                          }}>
+                            <div style={{
+                              width: '7px', height: '7px', borderRadius: '50%',
+                              background: activity.action === 'CREATE' ? '#9ca3af' :
+                                activity.action === 'UPDATE' ? '#9ca3af' :
+                                  activity.action === 'TASK' ? '#9ca3af' :
+                                    activity.action === 'TASK_DELETE' ? '#9ca3af' :
+                                      activity.action === 'EVENT' ? '#9ca3af' :
+                                        activity.action === 'EVENT_DELETE' ? '#9ca3af' :
+                                          activity.action === 'NOTE' ? '#9ca3af' :
+                                            activity.action === 'NOTE_EDIT' ? '#9ca3af' :
+                                              activity.action === 'NOTE_DELETE' ? '#9ca3af' :
+                                                '#9ca3af',
+                              marginTop: '6px', flexShrink: 0
+                            }} />
+                            <div style={{ fontSize: '14px', color: '#374151' }}>
+                              <span style={{ fontWeight: 500 }}>
+                                {activity.user_email === userEmail ? 'You' : activity.user_email}
+                              </span>
+                              {' '}{activity.description}
+                              <span style={{ color: '#9ca3af', marginLeft: '6px' }}>
+                                · {timeAgo(activity.created_at)}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      ))
+                        ));
+                      })()
                     ) : (
                       <div style={{ color: '#9ca3af', fontSize: '14px', padding: '12px 0' }}>
                         No activity to show
                       </div>
                     )}
+
+
                   </div>
                 </div>
 

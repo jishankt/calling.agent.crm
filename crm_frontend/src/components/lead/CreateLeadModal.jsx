@@ -421,10 +421,10 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
   };
 
   const filteredUsers = users.filter(user =>
-    (user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (user.last_name?.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (user.full_name?.toLowerCase().includes(searchTerm.toLowerCase())))
+  (user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (user.last_name?.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (user.full_name?.toLowerCase().includes(searchTerm.toLowerCase())))
   );
 
   useEffect(() => {
@@ -662,17 +662,50 @@ function SearchableDropdown({ options, value, onChange, placeholder, onAddNew, o
 // ─── INITIAL FORM ─────────────────────────────────────────────────────────────
 const INITIAL_FORM = {
   series: "CRM-LEAD-.YYYY.-",
-  jobTitle: "", leadOwner: "", salutation: "Mr", gender: "",
-  status: "Lead", firstName: "", lastName: "", middleName: "",
-  source: "", leadType: "", requestType: "",
-  email: "", mobileNo: "", phone: "", website: "", whatsapp: "", phoneExt: "",
-  organizationName: "", annualRevenue: "", territory: "",
-  noOfEmployees: "1-10", industry: "", fax: "", marketSegment: "",
-  city: "", stateProvince: "", country: "",
-  qualificationStatus: "Unqualified", qualifiedBy: "", qualifiedOn: "",
-  campaignName: "", printLanguage: "English", company: "",
-  disabled: false, unsubscribed: false, blogSubscriber: false,
-  custom_fields: {},
+  jobTitle: "",
+  leadOwner: "",
+  salutation: "Mr",
+  gender: "",
+  status: "Lead",
+  firstName: "",
+  lastName: "",
+  middleName: "",
+  source: "",
+  leadType: "",
+  requestType: "",
+  email: "",
+  phone: "",
+  website: "",
+  whatsapp: "",
+  phoneExt: "",
+  organizationName: "",
+  annualRevenue: "",
+  territory: "",
+  noOfEmployees: "1-10",
+  industry: "",
+  fax: "",
+  marketSegment: "",
+  city: "",
+  stateProvince: "",
+  qualificationStatus: "Unqualified",
+  qualifiedBy: "",
+  qualifiedOn: "",
+  campaignName: "",
+  printLanguage: "English",
+  company: "",
+  disabled: false,
+  unsubscribed: false,
+  blogSubscriber: false,
+
+  country: "India",
+  countryCode: "+91",
+  mobileNo: "",
+  // c1
+  addressLine1: "",      // New
+  addressLine2: "",      // New
+  landmark: "",          // New
+  postalCode: "",        // New
+  addressType: "Office", // New
 };
 
 // ─── KNOWN DEFAULT SECTIONS (must match what CustomizeFormModal uses) ──────────
@@ -733,6 +766,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const [countryOptions, setCountryOptions] = useState([]);
   const [countryIdMap, setCountryIdMap] = useState({});
   const [countriesLoading, setCountriesLoading] = useState(false);
+  const [countriesRawData, setCountriesRawData] = useState([]);
 
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
   const [marketSegmentsLoading, setMarketSegmentsLoading] = useState(false);
@@ -819,17 +853,19 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setCountriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/countries`, { headers: { 'Authorization': `Bearer ${token}` } });
-      if (response.ok) {
-        const rawData = await response.json();
-        const data = Array.isArray(rawData[0]) ? rawData.flat() : rawData;
-        setCountryOptions(data.map(item => item.country_name));
-        const idMap = {};
-        data.forEach(item => { idMap[item.country_name] = item.id; });
-        setCountryIdMap(idMap);
+      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCountriesRawData(data);
+        setCountryOptions(data.map(c => c.country_name));
       }
-    } catch (err) { console.error("Fetch error:", err); }
-    finally { setCountriesLoading(false); }
+    } catch (err) {
+      console.error("Country fetch error", err);
+    } finally {
+      setCountriesLoading(false);
+    }
   };
 
   const fetchTerritoryOptions = async () => {
@@ -974,6 +1010,16 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     else alert("Please select a source first");
   };
 
+  useEffect(() => {
+  if (!isEditing) {
+    setFormData(prev => ({
+      ...prev,
+      country: "India",
+      countryCode: "+91"
+    }));
+  }
+}, [isEditing]);
+
   // ─── useEffects ───────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -1107,96 +1153,105 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   // ─── Submit ───────────────────────────────────────────────────────────────
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  if (!formData.firstName || !formData.status || !formData.organizationName) {
-    setError("Please fill all required fields (*)");
-    return;
-  }
+    e.preventDefault();
 
-  setLoading(true);
-  setError("");
-
-  try {
-    // ✅ GET THE TOKEN
-    const token = localStorage.getItem('access_token');
-    
-    // ✅ CHECK IF TOKEN EXISTS
-    if (!token) {
-      setError("Authentication required. Please log in again.");
-      setLoading(false);
+    if (!formData.firstName || !formData.status || !formData.organizationName) {
+      setError("Please fill all required fields (*)");
       return;
     }
 
-    const leadData = {
-      series: formData.series,
-      job_title: formData.jobTitle,
-      lead_owner: formData.leadOwner,
-      salutation: formData.salutation,
-      gender: formData.gender,
-      status: formData.status,
-      first_name: formData.firstName,
-      middle_name: formData.middleName || null,
-      last_name: formData.lastName || null,
-      source: formData.source,
-      lead_type: formData.leadType,
-      request_type: formData.requestType,
-      email: formData.email || null,
-      mobile_no: formData.mobileNo || null,
-      phone: formData.phone || null,
-      website: formData.website || null,
-      whatsapp: formData.whatsapp || null,
-      phone_ext: formData.phoneExt || null,
-      organization_name: formData.organizationName,
-      annual_revenue: formData.annualRevenue || null,
-      territory: formData.territory,
-      no_of_employees: formData.noOfEmployees,
-      industry: formData.industry,
-      fax: formData.fax || null,
-      market_segment: formData.marketSegment,
-    };
+    setLoading(true);
+    setError("");
 
-    Object.keys(leadData).forEach(k => {
-      if (leadData[k] === null || leadData[k] === "" || leadData[k] === undefined) delete leadData[k];
-    });
+    try {
+      const token = localStorage.getItem('access_token');
 
-    let response;
-    if (isEditing && initialData?.id) {
-      response = await fetch(`${API_BASE_URL}/leads/${initialData.id}`, {
-        method: "PUT",
-        headers: { 
+      if (!token) {
+        throw new Error("Session expired. Please login again.");
+      }
+
+      const leadData = {
+        series: formData.series,
+        salutation: formData.salutation || null,
+        first_name: formData.firstName,
+        middle_name: formData.middleName || null,
+        last_name: formData.lastName || null,
+        gender: formData.gender || null,
+        status: formData.status,
+        job_title: formData.jobTitle || null,
+        lead_owner: formData.leadOwner || null,
+        lead_type: formData.leadType || null,
+        request_type: formData.requestType || null,
+        source: formData.source || null,
+        email: formData.email || null,
+        mobile_no: formData.mobileNo
+          ? (formData.countryCode || "+91") + formData.mobileNo
+          : null,
+        country_code: formData.countryCode || "+91",
+        phone: formData.phone || null,
+        website: formData.website || null,
+        whatsapp: formData.whatsapp || null,
+        phone_ext: formData.phoneExt || null,
+        organization_name: formData.organizationName,
+        company: formData.company || null,
+        annual_revenue: formData.annualRevenue || null,
+        territory: formData.territory || null,
+        employee_count: formData.noOfEmployees || null,
+        industry: formData.industry || null,
+        fax: formData.fax || null,
+        market_segment: formData.marketSegment || null,
+        city: formData.city || null,
+        state_province: formData.stateProvince || null,
+        country: formData.country || "India",
+        qualification_status: formData.qualificationStatus || "Unqualified",
+        qualified_by: formData.qualifiedBy || null,
+        qualified_on: formData.qualifiedOn || null,
+        campaign_name: formData.campaignName || null,
+        print_language: formData.printLanguage || "English",
+        disabled: formData.disabled || false,
+        unsubscribed: formData.unsubscribed || false,
+        blog_subscriber: formData.blogSubscriber || false,
+
+        address_line_1: formData.addressLine1 || null, // New
+        address_line_2: formData.addressLine2 || null, // New
+        landmark: formData.landmark || null,           // New
+        postal_code: formData.postalCode || null,      // New
+        address_type: formData.addressType || "Office",// New
+      };
+
+      const url = isEditing && initialData?.id
+        ? `${API_BASE_URL}/leads/${initialData.id}`
+        : `${API_BASE_URL}/leads/`;
+
+      const response = await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
+        headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`  // ✅ ADD THIS
+          "Authorization": `Bearer ${token}`
         },
         body: JSON.stringify(leadData),
       });
-    } else {
-      response = await fetch(`${API_BASE_URL}/leads/`, {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`  // ✅ ADD THIS
-        },
-        body: JSON.stringify(leadData),
-      });
-    }
 
-    if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.detail || "Failed to save lead");
-    }
+      if (response.status === 401) {
+        throw new Error("Unauthorized: Please login again.");
+      }
 
-    const saved = await response.json();
-    onSubmit(saved);
-    if (!isEditing) setFormData(INITIAL_FORM);
-    sessionStorage.removeItem('leadModalFormData');
-    sessionStorage.removeItem('leadModalOpen');
-    onClose();
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setLoading(false);
-  }
-};
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.detail || "Failed to save lead");
+      }
+
+      const saved = await response.json();
+      onSubmit(saved);
+      onClose();
+
+    } catch (err) {
+      setError(err.message);
+      console.error("Submit error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -1297,14 +1352,54 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             {/* ── Section 2 — Contact Information ── */}
             <div className="three-col-grid">
               <div className="section-header"><h3>Contact Information</h3></div>
-
               <div className="form-group">
                 <label>Email</label>
                 <input type="email" value={formData.email} onChange={(e) => handleChange("email", e.target.value)} placeholder="name@company.com" />
               </div>
               <div className="form-group">
                 <label>Mobile No</label>
-                <input type="tel" value={formData.mobileNo} onChange={(e) => handleChange("mobileNo", e.target.value)} placeholder="+91 98765 43210" />
+                <div style={{ display: "flex", gap: "0" }}>
+                  <select
+                    value={formData.countryCode}
+                    onChange={(e) => handleChange("countryCode", e.target.value)}
+                    style={{
+                      width: "80px",
+                      height: "52px",
+                      border: "1.5px solid #dee2e6",
+                      borderRight: "none",
+                      borderRadius: "12px 0 0 12px",
+                      background: "#f8f9fa",
+                      fontSize: "14px",
+                      textAlign: "center",
+                      outline: "none"
+                    }}
+                  >
+                    {countriesRawData.length > 0 ? (
+                      countriesRawData.map(c => (
+                        <option key={c.id} value={c.phone_code}>{c.phone_code}</option>
+                      ))
+                    ) : (
+                      <option value="+91">+91</option>
+                    )}
+                  </select>
+                  <input
+                    type="tel"
+                    value={formData.mobileNo}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "");
+                      if (val.length <= 15) {
+                        handleChange("mobileNo", val);
+                      }
+                    }}
+                    placeholder=""
+                    style={{
+                      flex: 1,
+                      borderRadius: "0 12px 12px 0",
+                      borderLeft: "1.5px solid #dee2e6",
+                      height: "52px"
+                    }}
+                  />
+                </div>
               </div>
               <div className="form-group">
                 <label>Phone</label>
@@ -1383,27 +1478,97 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               {getCustomFieldsForSection("Organization").map(renderCustomField)}
             </div>
 
-            {/* ── Section 4 — Address & Contacts ── */}
+            {/* Section 4 — Address & Contacts */}
             <div className="three-col-grid">
               <div className="section-header"><h3>Address & Contacts</h3></div>
+
+              {/* Full width fields for Address Lines */}
+              <div className="form-group" style={{ gridColumn: "span 3" }}>
+                <label>Address Line 1 (House/Building)</label>
+                <input
+                  type="text"
+                  value={formData.addressLine1}
+                  onChange={(e) => handleChange("addressLine1", e.target.value)}
+                  placeholder="e.g., Flat No, Building Name"
+                />
+              </div>
+
+              <div className="form-group" style={{ gridColumn: "span 3" }}>
+                <label>Address Line 2 (Street/Area)</label>
+                <input
+                  type="text"
+                  value={formData.addressLine2}
+                  onChange={(e) => handleChange("addressLine2", e.target.value)}
+                  placeholder="e.g., Main Street, Cross Road"
+                />
+              </div>
+
+              {/* Smaller fields in grid */}
+              <div className="form-group">
+                <label>Landmark</label>
+                <input
+                  type="text"
+                  value={formData.landmark}
+                  onChange={(e) => handleChange("landmark", e.target.value)}
+                  placeholder="Nearby famous place"
+                />
+              </div>
 
               <div className="form-group">
                 <label>City</label>
                 <input type="text" value={formData.city} onChange={(e) => handleChange("city", e.target.value)} />
               </div>
+
               <div className="form-group">
                 <label>State/Province</label>
                 <input type="text" value={formData.stateProvince} onChange={(e) => handleChange("stateProvince", e.target.value)} />
               </div>
+
+              <div className="form-group">
+                <label>Postal Code</label>
+                <input
+                  type="text"
+                  value={formData.postalCode}
+                  onChange={(e) => handleChange("postalCode", e.target.value)}
+                  placeholder="PIN Code"
+                />
+              </div>
+
               <div className="form-group">
                 <label>Country</label>
-                {countriesLoading ? <input type="text" className="searchable-input" value="Loading..." disabled /> : (
-                  <SearchableDropdown options={countryOptions} value={formData.country} onChange={(val) => handleChange("country", val)} placeholder="Select country..." entityName="Country" onCreateNew={handleCreateCountry} canNavigate={true} onNavigateToDetail={handleNavigateToCountry} />
+                {countriesLoading ? (
+                  <input type="text" className="searchable-input" value="Loading..." disabled />
+                ) : (
+                  <SearchableDropdown
+                    options={countryOptions}
+                    value={formData.country}
+                    onChange={(val) => {
+                      handleChange("country", val);
+                      if (val && countriesRawData?.length > 0) {
+                        const selectedCountry = countriesRawData.find(c => c.country_name === val);
+                        if (selectedCountry?.phone_code) {
+                          handleChange("countryCode", selectedCountry.phone_code);
+                        }
+                      }
+                    }}
+                    placeholder="Select country..."
+                    entityName="Country"
+                    onCreateNew={handleCreateCountry}
+                    canNavigate={true}
+                    onNavigateToDetail={handleNavigateToCountry}
+                  />
                 )}
               </div>
 
-              {/* ▼ Custom fields for "Address & Contacts" section ▼ */}
-              {getCustomFieldsForSection("Address & Contacts").map(renderCustomField)}
+              <div className="form-group">
+                <label>Address Type</label>
+                <select value={formData.addressType} onChange={(e) => handleChange("addressType", e.target.value)}>
+                  <option value="Office">Office</option>
+                  <option value="Home">Home</option>
+                  <option value="Business">Business</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
             </div>
 
             {/* ── Section 5 — Qualification ── */}

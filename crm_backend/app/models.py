@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from typing import Optional
 import uuid
@@ -218,8 +218,7 @@ class Company(Base):
     registration_details = Column(Text, nullable=True) 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    
-    
+
 class CountryMaster(Base):
     __tablename__ = "country_master"  
     id = Column(Integer, primary_key=True, index=True)
@@ -230,8 +229,8 @@ class CountryMaster(Base):
     code = Column(String(10), nullable=True) # e.g., af, in, us
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-
-  
+    phone_code = Column(String(10), nullable=True)  # e.g., +91 for India
+ 
 class CurrencyMaster(Base):
     __tablename__ = "currency_master" 
     id = Column(Integer, primary_key=True, index=True)
@@ -245,7 +244,6 @@ class CurrencyMaster(Base):
     number_format = Column(String(50), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-
 
 class Territory(Base):
     __tablename__ = "territories" 
@@ -329,17 +327,17 @@ class LeadTask(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 class LeadEvent(Base):
-    __tablename__ = "lead_events"  
-    id = Column(Integer, primary_key=True, index=True)
-    lead_id = Column(String, nullable=False)  # Simple foreign key
-    category = Column(String, default="Event")  # Event, Meeting, Call, Sent/Received Email, Other
+    __tablename__ = "lead_events"
+    id = Column(Integer, primary_key=True)
+    lead_id = Column(String, ForeignKey("leads.id"))
+    category = Column(String, default="Event")
     summary = Column(String, nullable=False)
-    description = Column(Text, nullable=True)
-    date = Column(DateTime, nullable=False)  # Changed from Date to DateTime for datetime-local input
+    description = Column(String, nullable=True)
+    date = Column(DateTime(timezone=True), nullable=True) 
     assigned_to = Column(String, nullable=True)
-    attachments = Column(Text, nullable=True)  # Store as JSON string or comma separated
+    attachments = Column(String, nullable=True)
     is_public = Column(Boolean, default=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now()) 
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     
@@ -357,5 +355,5 @@ class NoteModel:
         self.parent_type = parent_type
         self.parent_id = parent_id
         self.user_email = user_email
-        self.created_at = datetime.now()
+        self.created_at = datetime.now(timezone.utc)
         
