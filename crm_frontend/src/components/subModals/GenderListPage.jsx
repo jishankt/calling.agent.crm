@@ -65,64 +65,8 @@ const css = `
 
   .app-container {
     display: flex;
-    height: 100vh;
+    height: calc(100vh - 72px);
     overflow: hidden;
-  }
-
-  .sidebar {
-    width: 260px;
-    background: white;
-    border-right: 1px solid var(--gray-200);
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    flex-shrink: 0;
-  }
-
-  .sidebar-header {
-    padding: var(--spacing-xl);
-    border-bottom: 1px solid var(--gray-200);
-  }
-
-  .sidebar-header h1 {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
-    color: var(--gray-900);
-    margin-bottom: var(--spacing-xs);
-  }
-
-  .sidebar-header p {
-    font-size: var(--font-size-xs);
-    color: var(--gray-600);
-  }
-
-  .nav-items {
-    flex: 1;
-    padding: var(--spacing-md) 0;
-  }
-
-  .nav-item {
-    padding: 12px var(--spacing-xl);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--gray-700);
-    cursor: pointer;
-    transition: all 0.2s;
-    border-left: 3px solid transparent;
-    font-size: var(--font-size-sm);
-  }
-
-  .nav-item:hover {
-    background: var(--gray-50);
-    color: var(--primary);
-  }
-
-  .nav-item.active {
-    background: var(--primary-light);
-    color: var(--primary);
-    border-left-color: var(--primary);
-    font-weight: 500;
   }
 
   .main-content {

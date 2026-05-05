@@ -25,64 +25,8 @@ const css = `
 
   .app-container {
     display: flex;
-    height: 100vh;
+    height: calc(100vh - 72px);
     overflow: hidden;
-  }
-
-  .sidebar {
-    width: 260px;
-    background: white;
-    border-right: 1px solid #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    flex-shrink: 0;
-  }
-
-  .sidebar-header {
-    padding: 24px;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
-  .sidebar-header h1 {
-    font-size: 20px;
-    font-weight: 600;
-    color: #0f172a;
-    margin-bottom: 4px;
-  }
-
-  .sidebar-header p {
-    font-size: 13px;
-    color: #64748b;
-  }
-
-  .nav-items {
-    flex: 1;
-    padding: 16px 0;
-  }
-
-  .nav-item {
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: #475569;
-    cursor: pointer;
-    transition: all 0.2s;
-    border-left: 3px solid transparent;
-    font-size: 15px;
-  }
-
-  .nav-item:hover {
-    background: #f8fafc;
-    color: #2490ef;
-  }
-
-  .nav-item.active {
-    background: #e8f4ff;
-    color: #2490ef;
-    border-left-color: #2490ef;
-    font-weight: 500;
   }
 
   .main-content {

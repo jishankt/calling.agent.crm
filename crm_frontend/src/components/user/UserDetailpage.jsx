@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import RolePermissionModal from "../rolePermissions/RolePermissionModal";
+
 
 const css = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -539,81 +541,81 @@ const TABS = ['User Details', 'Roles & Permissions', 'More Information', 'Settin
 
 // Professional SVG Icons
 const PrinterIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-    <path d="M6 14h12v8H6z" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <path d="M6 14h12v8H6z" />
+    </svg>
 );
 
 const MoreIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="12" r="1" />
-    <circle cx="19" cy="12" r="1" />
-    <circle cx="5" cy="12" r="1" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="19" cy="12" r="1" />
+        <circle cx="5" cy="12" r="1" />
+    </svg>
 );
 
 const BackIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M19 12H5M12 19l-7-7 7-7" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+    </svg>
 );
 
 const EmailIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-    <polyline points="22,6 12,13 2,6" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+    </svg>
 );
 
 const PhoneIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+    </svg>
 );
 
 const LocationIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-    <circle cx="12" cy="10" r="3" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+        <circle cx="12" cy="10" r="3" />
+    </svg>
 );
 
 const CalendarIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-    <line x1="16" y1="2" x2="16" y2="6" />
-    <line x1="8" y1="2" x2="8" y2="6" />
-    <line x1="3" y1="10" x2="21" y2="10" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
 );
 
 const UserIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+    </svg>
 );
 
 const TagIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-    <line x1="7" y1="7" x2="7.01" y2="7" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+        <line x1="7" y1="7" x2="7.01" y2="7" />
+    </svg>
 );
 
 const ShareIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-    <polyline points="16 6 12 2 8 6" />
-    <line x1="12" y1="2" x2="12" y2="15" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+        <polyline points="16 6 12 2 8 6" />
+        <line x1="12" y1="2" x2="12" y2="15" />
+    </svg>
 );
 
 const AttachmentIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-  </svg>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+    </svg>
 );
 
 export default function UserDetailPage({ currentModule }) {
@@ -641,10 +643,20 @@ export default function UserDetailPage({ currentModule }) {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    
+    const [selectedPermissionRole, setSelectedPermissionRole] = useState(null);
+
     // Permission states
     const [currentUser, setCurrentUser] = useState(null);
     const [canEdit, setCanEdit] = useState(false);
+    const [selectedRoles, setSelectedRoles] = useState([]);
+
+    const [availableRoles] = useState([
+        { value: "user", label: "User", description: "Basic access" },
+        { value: "sales_manager", label: "Sales Manager", description: "Can manage leads & opportunities" },
+        { value: "support_agent", label: "Support Agent", description: "Can view and update tickets" },
+        { value: "admin", label: "Admin", description: "Full access except system settings" },
+        { value: "super_admin", label: "Super Admin", description: "Full system access" },
+    ]);
 
     const token = () => localStorage.getItem('token') || localStorage.getItem('access_token');
 
@@ -660,12 +672,12 @@ export default function UserDetailPage({ currentModule }) {
                         email: decoded.sub,
                         role: decoded.role
                     });
-                    
+
                     // Check if current user can edit this profile
                     const isOwnProfile = decoded.user_id === parseInt(userId);
                     const isEditingAdmin = userId === "0";
                     const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin';
-                    
+
                     if (isOwnProfile) {
                         setCanEdit(true);
                     } else if (isAdminUser && !isEditingAdmin) {
@@ -721,7 +733,7 @@ export default function UserDetailPage({ currentModule }) {
                 setLoading(false);
                 return;
             }
-            
+
             // Fetch regular user from API
             const res = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
                 headers: { 'Authorization': `Bearer ${token()}` }
@@ -729,7 +741,7 @@ export default function UserDetailPage({ currentModule }) {
             if (!res.ok) throw new Error(`Failed to load user: ${res.status}`);
             const data = await res.json();
             const u = data.user || data;
-            
+
             setUser(u);
             setFormData({
                 email: u.email || '',
@@ -755,6 +767,23 @@ export default function UserDetailPage({ currentModule }) {
             setLoading(false);
         }
     };
+
+    const toggleRole = (roleValue) => {
+        if (!canEdit) return;
+
+        setSelectedRoles(prev =>
+            prev.includes(roleValue)
+                ? prev.filter(r => r !== roleValue)
+                : [...prev, roleValue]
+        );
+    };
+
+    // Load existing role when user loads
+    useEffect(() => {
+        if (formData.role) {
+            setSelectedRoles([formData.role]);
+        }
+    }, [formData.role]);
 
     const handleChange = (e) => {
         if (!canEdit) return;
@@ -797,8 +826,9 @@ export default function UserDetailPage({ currentModule }) {
                     designation: formData.designation,
                     role: formData.role,
                     employee_type: formData.employee_type,
-                    language: formData.language,           
+                    language: formData.language,
                     timezone: formData.timezone,
+                    role: selectedRoles[0] || formData.role,
                 })
             });
             if (!res.ok) {
@@ -996,13 +1026,13 @@ export default function UserDetailPage({ currentModule }) {
                     {/* Right panel */}
                     <div className="right-panel">
                         {error && <div className="error-banner">{error}</div>}
-                        
+
                         {!canEdit && userId !== "0" && (
                             <div className="warning-banner">
                                 <strong>⚠ View Only Mode</strong> - You don't have permission to edit this user.
                             </div>
                         )}
-                        
+
                         {userId === "0" && !canEdit && (
                             <div className="warning-banner">
                                 <strong>⚠ System Admin</strong> - This user cannot be edited.
@@ -1064,10 +1094,10 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Language</label>
-                                                <select 
-                                                    className="form-select" 
-                                                    name="language" 
-                                                    value={formData.language} 
+                                                <select
+                                                    className="form-select"
+                                                    name="language"
+                                                    value={formData.language}
                                                     onChange={handleChange}
                                                     disabled={!canEdit}
                                                 >
@@ -1079,10 +1109,10 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label required">First Name</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="first_name" 
-                                                    value={formData.first_name} 
+                                                <input
+                                                    className="form-input"
+                                                    name="first_name"
+                                                    value={formData.first_name}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
@@ -1093,10 +1123,10 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Time Zone</label>
-                                                <select 
-                                                    className="form-select" 
-                                                    name="timezone" 
-                                                    value={formData.timezone} 
+                                                <select
+                                                    className="form-select"
+                                                    name="timezone"
+                                                    value={formData.timezone}
                                                     onChange={handleChange}
                                                     disabled={!canEdit}
                                                 >
@@ -1108,10 +1138,10 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Middle Name</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="middle_name" 
-                                                    value={formData.middle_name} 
+                                                <input
+                                                    className="form-input"
+                                                    name="middle_name"
+                                                    value={formData.middle_name}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
@@ -1119,10 +1149,10 @@ export default function UserDetailPage({ currentModule }) {
                                             <div className="form-group span-2" />
                                             <div className="form-group">
                                                 <label className="form-label">Last Name</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="last_name" 
-                                                    value={formData.last_name} 
+                                                <input
+                                                    className="form-input"
+                                                    name="last_name"
+                                                    value={formData.last_name}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
@@ -1135,10 +1165,10 @@ export default function UserDetailPage({ currentModule }) {
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label">Role</label>
-                                                <select 
-                                                    className="form-select" 
-                                                    name="role" 
-                                                    value={formData.role} 
+                                                <select
+                                                    className="form-select"
+                                                    name="role"
+                                                    value={formData.role}
                                                     onChange={handleChange}
                                                     disabled={!canEdit}
                                                 >
@@ -1150,20 +1180,20 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Designation</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="designation" 
-                                                    value={formData.designation} 
+                                                <input
+                                                    className="form-input"
+                                                    name="designation"
+                                                    value={formData.designation}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Employee Type</label>
-                                                <select 
-                                                    className="form-select" 
-                                                    name="employee_type" 
-                                                    value={formData.employee_type} 
+                                                <select
+                                                    className="form-select"
+                                                    name="employee_type"
+                                                    value={formData.employee_type}
                                                     onChange={handleChange}
                                                     disabled={!canEdit}
                                                 >
@@ -1175,10 +1205,10 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Gender</label>
-                                                <select 
-                                                    className="form-select" 
-                                                    name="gender" 
-                                                    value={formData.gender} 
+                                                <select
+                                                    className="form-select"
+                                                    name="gender"
+                                                    value={formData.gender}
                                                     onChange={handleChange}
                                                     disabled={!canEdit}
                                                 >
@@ -1190,24 +1220,24 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Birth Date</label>
-                                                <input 
-                                                    type="date" 
-                                                    className="form-input" 
-                                                    name="birth_date" 
-                                                    value={formData.birth_date} 
+                                                <input
+                                                    type="date"
+                                                    className="form-input"
+                                                    name="birth_date"
+                                                    value={formData.birth_date}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Location</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="location" 
-                                                    value={formData.location} 
+                                                <input
+                                                    className="form-input"
+                                                    name="location"
+                                                    value={formData.location}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
-                                                    placeholder="City, Country" 
+                                                    placeholder="City, Country"
                                                 />
                                             </div>
                                         </div>
@@ -1218,20 +1248,20 @@ export default function UserDetailPage({ currentModule }) {
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label">Mobile</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="mobile" 
-                                                    value={formData.mobile} 
+                                                <input
+                                                    className="form-input"
+                                                    name="mobile"
+                                                    value={formData.mobile}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Phone</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="phone" 
-                                                    value={formData.phone} 
+                                                <input
+                                                    className="form-input"
+                                                    name="phone"
+                                                    value={formData.phone}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
@@ -1244,25 +1274,66 @@ export default function UserDetailPage({ currentModule }) {
                             {activeTab === 'Roles & Permissions' && (
                                 <div className="tab-content">
                                     <div className="form-section">
-                                        <div className="section-title">Role</div>
-                                        <div className="form-grid">
-                                            <div className="form-group span-2">
-                                                <label className="form-label">Current Role</label>
-                                                <select 
-                                                    className="form-select" 
-                                                    name="role" 
-                                                    value={formData.role} 
-                                                    onChange={handleChange}
-                                                    disabled={!canEdit}
+                                        <div className="section-title">Roles</div>
+                                        <p style={{ color: '#64748b', marginBottom: '20px', fontSize: '14px' }}>
+                                            Click a role to view or edit its permissions
+                                        </p>
+
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                            {availableRoles.map(role => (
+                                                <div
+                                                    key={role.value}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between',
+                                                        padding: '14px 16px',
+                                                        border: '1px solid #e2e8f0',
+                                                        borderRadius: '8px',
+                                                        background: selectedRoles.includes(role.value) ? '#f0f9ff' : 'white',
+                                                    }}
                                                 >
-                                                    <option value="user">User</option>
-                                                    <option value="admin">Admin</option>
-                                                    <option value="manager">Manager</option>
-                                                    <option value="super_admin">Super Admin</option>
-                                                </select>
-                                            </div>
+                                                    <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: canEdit ? 'pointer' : 'default' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedRoles.includes(role.value)}
+                                                            onChange={() => toggleRole(role.value)}
+                                                            disabled={!canEdit}
+                                                            style={{ width: '18px', height: '18px', accentColor: '#2490ef' }}
+                                                        />
+                                                        <div>
+                                                            <div style={{ fontWeight: '500', fontSize: '15px' }}>{role.label}</div>
+                                                            <div style={{ fontSize: '13px', color: '#64748b' }}>{role.description}</div>
+                                                        </div>
+                                                    </label>
+                                                    {/* Click to open permission modal */}
+                                                    <button
+                                                        onClick={() => setSelectedPermissionRole(role.value)}
+                                                        style={{
+                                                            padding: '6px 14px',
+                                                            border: '1px solid #e2e8f0',
+                                                            borderRadius: '6px',
+                                                            background: 'white',
+                                                            fontSize: '13px',
+                                                            cursor: 'pointer',
+                                                            color: '#2490ef',
+                                                            fontWeight: '500',
+                                                        }}
+                                                    >
+                                                        View Permissions →
+                                                    </button>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
+
+                                    {/* Permission Matrix Modal */}
+                                    {selectedPermissionRole && (
+                                        <RolePermissionModal
+                                            roleName={selectedPermissionRole}
+                                            onClose={() => setSelectedPermissionRole(null)}
+                                        />
+                                    )}
                                 </div>
                             )}
 
@@ -1273,10 +1344,10 @@ export default function UserDetailPage({ currentModule }) {
                                         <div className="form-grid">
                                             <div className="form-group">
                                                 <label className="form-label">Gender</label>
-                                                <select 
-                                                    className="form-select" 
-                                                    name="gender" 
-                                                    value={formData.gender} 
+                                                <select
+                                                    className="form-select"
+                                                    name="gender"
+                                                    value={formData.gender}
                                                     onChange={handleChange}
                                                     disabled={!canEdit}
                                                 >
@@ -1288,21 +1359,21 @@ export default function UserDetailPage({ currentModule }) {
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Birth Date</label>
-                                                <input 
-                                                    type="date" 
-                                                    className="form-input" 
-                                                    name="birth_date" 
-                                                    value={formData.birth_date} 
+                                                <input
+                                                    type="date"
+                                                    className="form-input"
+                                                    name="birth_date"
+                                                    value={formData.birth_date}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
                                             </div>
                                             <div className="form-group">
                                                 <label className="form-label">Location</label>
-                                                <input 
-                                                    className="form-input" 
-                                                    name="location" 
-                                                    value={formData.location} 
+                                                <input
+                                                    className="form-input"
+                                                    name="location"
+                                                    value={formData.location}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />

@@ -1,16 +1,14 @@
 from datetime import datetime, timezone
-from typing import Optional
-from typing import Optional
+from typing import Optional, List
 import uuid
 from pydantic import BaseModel
-from pydantic import BaseModel
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Boolean, Float, Date, Text, Numeric
+from sqlalchemy import (
+    Column, String, Integer, DateTime, ForeignKey, Boolean, 
+    Float, Date, Text, JSON, Numeric, UniqueConstraint, Table
+)
 from sqlalchemy.sql import func
+from sqlalchemy.orm import relationship
 from app.database import Base
-import uuid
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, Boolean, Float, Date, Text, Numeric
-from sqlalchemy import Column, Integer, String, Boolean, Date, JSON, Text
-from .database import Base 
 
 class User(Base):
     __tablename__ = "users"
@@ -33,20 +31,6 @@ class User(Base):
     employee_type = Column(String, nullable=False) 
     custom_fields = Column(JSON, nullable=True) 
     is_recording = Column(Boolean, default=False)
-
-
-from sqlalchemy import Table, ForeignKey
-
-role_permissions = Table(
-    "role_permissions",
-    Base.metadata,
-    Column("id", Integer, primary_key=True),
-    Column("user_id", Integer, ForeignKey("users.id")),
-    Column("module_name", String),
-    Column("can_view", Boolean, default=False),
-    Column("can_edit", Boolean, default=False),
-    Column("can_delete", Boolean, default=False),
-)
 
 class Lead(Base):
     __tablename__ = "leads"
@@ -86,9 +70,14 @@ class Lead(Base):
     market_segment = Column(String(100), nullable=True)
 
     # Address
+    address_line_1 = Column(String(255), nullable=True)
+    address_line_2 = Column(String(255), nullable=True)
+    landmark = Column(String(255), nullable=True)
     city = Column(String(100), nullable=True)
     state_province = Column(String(100), nullable=True)
     country = Column(String(100), default="India")
+    postal_code = Column(String(20), nullable=True)
+    address_type = Column(String(50), default="Office")
 
     # Qualification
     qualification_status = Column(String(50), default="Unqualified")
@@ -113,15 +102,8 @@ class LeadCreate(BaseModel):
     last_name: Optional[str] = None  
     organization_name: str
     series: Optional[str] = None
-    
 
 # OPPORTUNITY
-
-
-from sqlalchemy import Column, String, Integer, Numeric, DateTime, Text, ForeignKey, Float
-from sqlalchemy.sql import func
-import uuid
-
 class Opportunity(Base):
     __tablename__ = "opportunities"
 
@@ -166,7 +148,6 @@ class Opportunity(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now()) 
 
-
 class GenderMaster(Base):
     __tablename__ = "gender_master"
     
@@ -176,8 +157,6 @@ class GenderMaster(Base):
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    
-
 
 class SalutationMaster(Base):
     __tablename__ = "salutation_master"
@@ -225,11 +204,20 @@ class CountryMaster(Base):
     country_name = Column(String(100), unique=True, nullable=False)
     date_format = Column(String(50), default="dd-mm-yyyy")
     time_format = Column(String(50), default="HH:mm:ss")
-    time_zones = Column(Text, nullable=True) # Textarea 
-    code = Column(String(10), nullable=True) # e.g., af, in, us
+    time_zones = Column(Text, nullable=True) 
+    code = Column(String(10), nullable=True) 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    phone_code = Column(String(10), nullable=True)  # e.g., +91 for India
+    phone_code = Column(String(10), nullable=True)  
+    states = relationship("State", back_populates="country")  
+
+class State(Base):
+    __tablename__ = "states"
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
+    state_name = Column(String(255), index=True, nullable=False)
+    country_id = Column(Integer, ForeignKey("country_master.id"), nullable=False)
+    # Relationship
+    country = relationship("CountryMaster", back_populates="states")
  
 class CurrencyMaster(Base):
     __tablename__ = "currency_master" 
@@ -255,7 +243,6 @@ class Territory(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
-
 class TerritoryTarget(Base):
     __tablename__ = "territory_targets"
     id = Column(Integer, primary_key=True, index=True)
@@ -276,7 +263,6 @@ class MarketSegment(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
-
 class CustomField(Base):
     __tablename__ = "custom_fields"
     id = Column(Integer, primary_key=True, index=True)
@@ -298,13 +284,11 @@ class ActivityLog(Base):
     user_email = Column(String)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-
 class Industry(Base):
     __tablename__ = "industries"
     id = Column(Integer, primary_key=True, index=True)
     industry_name = Column(String(100), unique=True, nullable=False)
     
-
 class Campaign(Base):
     __tablename__ = "campaigns"
 
@@ -339,21 +323,45 @@ class LeadEvent(Base):
     is_public = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now()) 
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    
-    
-from uuid import UUID, uuid4
-from datetime import datetime
-from pydantic import Field
-from typing import List
-
-db_notes = []
 
 class NoteModel:
     def __init__(self, content: str, parent_type: str, parent_id: str, user_email: str):
-        self.id = uuid4()
+        self.id = uuid.uuid4()
         self.content = content
         self.parent_type = parent_type
         self.parent_id = parent_id
         self.user_email = user_email
         self.created_at = datetime.now(timezone.utc)
+
+class Contact(Base):
+    __tablename__ = "contacts"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    first_name = Column(String(100), nullable=False)
+    last_name = Column(String(100), nullable=True)
+    email = Column(String, unique=True, index=True, nullable=True)
+    phone = Column(String(20), nullable=True)
+    mobile_no = Column(String(20), nullable=True)
+    organization_name = Column(String(255), nullable=True)
+    designation = Column(String(100), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
         
+class RolePermission(Base):
+    __tablename__ = "role_permissions"   
+    id = Column(Integer, primary_key=True, index=True)
+    role_name = Column(String(100), nullable=False, index=True)
+    doctype = Column(String(100), nullable=False, index=True)   
+    can_create = Column(Boolean, default=False)
+    can_read = Column(Boolean, default=False)
+    can_write = Column(Boolean, default=False)
+    can_delete = Column(Boolean, default=False)
+    can_submit = Column(Boolean, default=False)
+    can_cancel = Column(Boolean, default=False)   
+    create_if_owner = Column(Boolean, default=False)
+    read_if_owner = Column(Boolean, default=False)
+    write_if_owner = Column(Boolean, default=False)
+    delete_if_owner = Column(Boolean, default=False)
+    submit_if_owner = Column(Boolean, default=False)
+    cancel_if_owner = Column(Boolean, default=False)    
+    created_at = Column(DateTime(timezone=True), server_default=func.now()) 
+    __table_args__ = (UniqueConstraint('role_name', 'doctype', name='uix_role_doctype'),)

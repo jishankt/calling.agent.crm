@@ -159,6 +159,15 @@ export default function CountryDetailsPage() {
               onChange={e => handleChange("time_zones", e.target.value)} 
             />
           </div>
+          
+          <div className="form-group">
+            <label>Phone Code</label>
+            <input 
+              type="text" 
+              value={formData.phone_code || ""} 
+              onChange={e => handleChange("phone_code", e.target.value)} 
+            />
+          </div>
 
           <div className="form-group">
             <label>Code</label>

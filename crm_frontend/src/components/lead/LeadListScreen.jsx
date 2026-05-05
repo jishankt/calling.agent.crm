@@ -4,8 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import Sidebar from "../Sidebar";
 import CustomizeFormModal from "../CustomizeFormModal";
-
-
+import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 
 const css = `
   /* Modern Design System - Frappe Inspired */
@@ -70,64 +69,8 @@ const css = `
 
   .app-container {
     display: flex;
-    height: 100vh;
+    height: calc(100vh - 72px);
     overflow: hidden;
-  }
-
-  .sidebar {
-    width: 260px;
-    background: white;
-    border-right: 1px solid var(--gray-200);
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    flex-shrink: 0;
-  }
-
-  .sidebar-header {
-    padding: var(--spacing-xl);
-    border-bottom: 1px solid var(--gray-200);
-  }
-
-  .sidebar-header h1 {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
-    color: var(--gray-900);
-    margin-bottom: var(--spacing-xs);
-  }
-
-  .sidebar-header p {
-    font-size: var(--font-size-xs);
-    color: var(--gray-600);
-  }
-
-  .nav-items {
-    flex: 1;
-    padding: var(--spacing-md) 0;
-  }
-
-  .nav-item {
-    padding: 12px var(--spacing-xl);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--gray-700);
-    cursor: pointer;
-    transition: all 0.2s;
-    border-left: 3px solid transparent;
-    font-size: var(--font-size-sm);
-  }
-
-  .nav-item:hover {
-    background: var(--gray-50);
-    color: var(--primary);
-  }
-
-  .nav-item.active {
-    background: var(--primary-light);
-    color: var(--primary);
-    border-left-color: var(--primary);
-    font-weight: 500;
   }
 
   .main-content {
@@ -1469,6 +1412,7 @@ const mapLead = (raw) => {
     timeElapsed: calculateTimeElapsed(raw.created_at),
     commentCount: raw.comment_count || Math.floor(Math.random() * 10),
     isFavorite: raw.is_favorite || false,
+    title: raw.job_title || '',
   };
 };
 
@@ -1483,6 +1427,7 @@ const calculateTimeElapsed = (createdAt) => {
 };
 
 export default function LeadListScreen({ onLeadCreated, currentModule }) {
+  const permissions = usePermissions();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -1547,8 +1492,14 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     if (window.confirm(`Delete ${selectedLeads.length} leads?`)) {
       setDeleteLoading(true);
       try {
+        const token = localStorage.getItem('access_token');  // ← GET TOKEN
         for (const leadId of selectedLeads) {
-          await fetch(`${API_BASE_URL}/leads/${leadId}`, { method: 'DELETE' });
+          await fetch(`${API_BASE_URL}/leads/${leadId}`, {
+            method: 'DELETE',
+            headers: {
+              'Authorization': `Bearer ${token}`  // ← ADD THIS
+            }
+          });
         }
         setLeads(prev => prev.filter(lead => !selectedLeads.includes(lead.id)));
         setSelectedLeads([]);
@@ -1590,7 +1541,22 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     if (window.confirm('Are you sure you want to delete this lead?')) {
       setDeleteLoading(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/leads/${leadId}`, { method: 'DELETE' });
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/leads/${leadId}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (response.status === 403) {
+          const err = await response.json();
+          setSuccessMessage(err.detail || 'You are not authorized to delete this lead');
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 3000);
+          return;
+        }
+
         if (!response.ok) throw new Error(`Failed to delete lead: ${response.status}`);
         setLeads(prevLeads => prevLeads.filter(lead => lead.id !== leadId));
         setSuccessMessage('Lead deleted successfully');
@@ -1609,7 +1575,14 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_BASE_URL}/leads`);
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/leads`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.status === 403) throw new Error('403');
       if (!response.ok) throw new Error(`Failed to fetch leads: ${response.status}`);
       const data = await response.json();
       const raw = data.data || data;
@@ -1641,8 +1614,11 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     fetchLeads();
   }, []);
 
-  // Apply all filters (rating removed)
   const filteredLeads = leads.filter(lead => {
+    const canView = canViewLead(permissions, lead.lead_owner, permissions.email);
+    if (!canView) return false;  // User can't see this lead
+
+    // THEN apply regular filters
     const matchesSearch = searchTerm === '' ||
       lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       lead.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1757,7 +1733,9 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     );
   }
 
+
   if (error && leads.length === 0) {
+    const isUnauthorized = error === '403';
     return (
       <>
         <style>{css}</style>
@@ -1765,9 +1743,55 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
           <Sidebar currentModule={currentModule} navigate={navigate} />
           <div className="main-content">
             <div className="error-container">
-              <div className="error-message">
-                <p>Error loading leads: {error}</p>
-                <button className="retry-btn" onClick={fetchLeads}>Retry</button>
+              <div style={{
+                textAlign: 'center',
+                padding: '48px 32px',
+                background: 'white',
+                borderRadius: '12px',
+                border: '1px solid #e2e8f0',
+                maxWidth: '420px',
+                margin: 'auto',
+              }}>
+                <div style={{
+                  width: 64, height: 64, borderRadius: '50%',
+                  background: isUnauthorized ? '#fef3e2' : '#fce8e6',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  margin: '0 auto 20px', fontSize: 28,
+                }}>
+                  {isUnauthorized ? '🔒' : '⚠️'}
+                </div>
+                <h2 style={{ fontSize: 20, fontWeight: 600, color: '#0f172a', marginBottom: 10 }}>
+                  {isUnauthorized ? 'Access Denied' : 'Something went wrong'}
+                </h2>
+                <p style={{ fontSize: 14, color: '#64748b', marginBottom: 24, lineHeight: 1.6 }}>
+                  {isUnauthorized
+                    ? "You don't have permission to view leads. Please contact your administrator to request access."
+                    : `Error: ${error}`}
+                </p>
+                {!isUnauthorized && (
+                  <button
+                    onClick={fetchLeads}
+                    style={{
+                      padding: '10px 24px', background: '#2490ef', color: 'white',
+                      border: 'none', borderRadius: '6px', cursor: 'pointer',
+                      fontSize: '14px', fontWeight: '500',
+                    }}
+                  >
+                    Retry
+                  </button>
+                )}
+                {isUnauthorized && (
+                  <button
+                    onClick={() => navigate('/dashboard')}
+                    style={{
+                      padding: '10px 24px', background: '#f1f5f9', color: '#475569',
+                      border: '1px solid #e2e8f0', borderRadius: '6px', cursor: 'pointer',
+                      fontSize: '14px', fontWeight: '500',
+                    }}
+                  >
+                    Go to Dashboard
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1824,12 +1848,14 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                 </button>
               </div>
 
-              <button className="btn btn-primary" onClick={() => {
-                sessionStorage.setItem('leadModalOpen', 'true');
-                setIsCreateModalOpen(true);
-              }}>
-                + Add Lead
-              </button>
+              {permissions.canCreateLeads && (
+                <button className="btn btn-primary" onClick={() => {
+                  sessionStorage.setItem('leadModalOpen', 'true');
+                  setIsCreateModalOpen(true);
+                }}>
+                  + Add Lead
+                </button>
+              )}
             </div>
           </div>
 
@@ -1980,13 +2006,15 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                           >
                             <HeartIcon filled={lead.isFavorite} />
                           </button>
-                          <button
-                            className="delete-btn-small"
-                            onClick={(e) => handleDeleteLead(lead.id, e)}
-                            disabled={deleteLoading}
-                          >
-                            <DeleteIcon />
-                          </button>
+                          {(permissions.canDeleteAllLeads || lead.lead_owner === permissions.email) && (
+                            <button
+                              className="delete-btn-small"
+                              onClick={(e) => handleDeleteLead(lead.id, e)}
+                              disabled={deleteLoading}
+                            >
+                              <DeleteIcon />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2054,13 +2082,15 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>{lead.assignedTo}</span>
-                      <button
-                        className="delete-btn-small"
-                        onClick={(e) => handleDeleteLead(lead.id, e)}
-                        disabled={deleteLoading}
-                      >
-                        <DeleteIcon />
-                      </button>
+                      {(permissions.canDeleteAllLeads || lead.lead_owner === permissions.email) && (
+                        <button
+                          className="delete-btn-small"
+                          onClick={(e) => handleDeleteLead(lead.id, e)}
+                          disabled={deleteLoading}
+                        >
+                          <DeleteIcon />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2102,13 +2132,15 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                             <div className="kanban-card-company">{lead.company}</div>
                             <div className="kanban-card-value">{lead.dealValue}</div>
                           </div>
-                          <button
-                            className="delete-btn-small"
-                            onClick={(e) => handleDeleteLead(lead.id, e)}
-                            disabled={deleteLoading}
-                          >
-                            <DeleteIcon />
-                          </button>
+                          {(permissions.canDeleteAllLeads || lead.lead_owner === permissions.email) && (
+                            <button
+                              className="delete-btn-small"
+                              onClick={(e) => handleDeleteLead(lead.id, e)}
+                              disabled={deleteLoading}
+                            >
+                              <DeleteIcon />
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -2146,7 +2178,9 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
       {/* Success Toast */}
       {showSuccess && (
         <div style={{
-          position: 'fixed', bottom: 24, right: 24, background: '#f8f9fa', color: '#495057',
+          position: 'fixed', bottom: 24, right: 24,
+          background: successMessage.toLowerCase().includes('not authorized') || successMessage.toLowerCase().includes('permission') ? '#fce8e6' : '#f8f9fa',
+          color: successMessage.toLowerCase().includes('not authorized') || successMessage.toLowerCase().includes('permission') ? '#c5221f' : '#495057',
           padding: '10px 20px', borderRadius: '8px', fontSize: '13px', fontWeight: '500',
           boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #e9ecef',
           animation: 'fadeIn 0.3s ease', zIndex: 1000,

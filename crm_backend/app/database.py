@@ -3,12 +3,13 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from databases import Database
 
-# SQLite database file path
-SQLALCHEMY_DATABASE_URL = "sqlite:///./sql_app.db"
+# PostgreSQL database URL
+# Replace user, password, host, and dbname with your actual PostgreSQL credentials
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+    SQLALCHEMY_DATABASE_URL
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -21,3 +22,4 @@ def get_db():
         yield db
     finally:
         db.close()
+                          

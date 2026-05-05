@@ -5,16 +5,39 @@ import CreateUserModal from "../user/CreateUserModal";
 import NewSourcePage from "../subModals/NewSourcePage";
 import CustomizeFormModal from "../CustomizeFormModal";
 import NewGenderPage from "../subModals/NewGenderPage";
+import DatePicker from "react-datepicker";
+import {
+  ChevronDown, ChevronLeft, ChevronRight, Search, Bell, User, MoreVertical, Menu, Plus,
+  Phone, Mail, Briefcase, MapPin, Calendar, DollarSign, CheckCircle,
+  Clock, Globe, Filter, X, Printer, Paperclip, Tag, Share2, Heart, MessageSquare
+} from "lucide-react";
+import "react-datepicker/dist/react-datepicker.css";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
+  :root {
+    --primary-color: #4361ee;
+    --primary-hover: #3a56d4;
+    --bg-main: #f8f9fc;
+    --card-bg: rgba(255, 255, 255, 0.9);
+    --border-color: #e2e8f0;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.3);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f4f5f7;
-    color: #1a1a1a;
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-main);
+    color: var(--text-main);
   }
 
   .lead-page {
@@ -22,113 +45,113 @@ const css = `
     flex-direction: column;
     height: 100vh;
     overflow: hidden;
-    font-family: 'Inter', sans-serif;
-    font-size: 15px;
   }
+
+  /* DatePicker Full Width */
+  .react-datepicker-wrapper { width: 100%; }
 
   /* ── Top bar ── */
   .topbar {
-    height: 60px;
+    height: 72px;
     background: #fff;
-    border-bottom: 1px solid #e2e6ea;
+    border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 28px;
+    padding: 0 32px;
     flex-shrink: 0;
-    gap: 16px;
+    z-index: 100;
   }
 
   .topbar-left {
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-width: 0;
+    gap: 16px;
   }
 
   .menu-icon {
-    background: none;
+    background: #f1f5f9;
     border: none;
     cursor: pointer;
-    color: #6c7680;
-    padding: 8px;
+    color: var(--text-muted);
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
-    border-radius: 6px;
-    flex-shrink: 0;
+    justify-content: center;
+    border-radius: 10px;
+    transition: all 0.2s;
   }
-  .menu-icon:hover { background: #f4f5f7; }
+  .menu-icon:hover { background: #e2e8f0; color: var(--text-main); }
 
   .lead-title {
     font-size: 20px;
-    font-weight: 600;
-    color: #111827;
-    white-space: nowrap;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
   }
 
   .not-saved-badge {
-    font-size: 13px;
-    color: #e67e22;
-    background: #fef3e2;
-    border: 1px solid #f8d9a0;
-    border-radius: 6px;
+    font-size: 12px;
+    color: #d97706;
+    background: #fffbeb;
+    border: 1px solid #fef3c7;
+    border-radius: 20px;
     padding: 4px 12px;
-    white-space: nowrap;
+    font-weight: 600;
   }
 
   .topbar-right {
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
+    gap: 12px;
   }
 
   .tb-btn {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 16px;
-    border: 1px solid #e2e6ea;
-    border-radius: 8px;
+    padding: 10px 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
     background: white;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
-    color: #374151;
-    font-family: inherit;
-    white-space: nowrap;
-    transition: background 0.12s;
+    color: var(--text-main);
+    transition: all 0.2s;
   }
-  .tb-btn:hover { background: #f4f5f7; }
+  .tb-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
   .tb-btn-icon {
-    width: 36px;
-    height: 36px;
-    border: 1px solid #e2e6ea;
-    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
     background: white;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #6b7280;
-    transition: background 0.12s;
+    color: var(--text-muted);
+    transition: all 0.2s;
   }
-  .tb-btn-icon:hover { background: #f4f5f7; }
+  .tb-btn-icon:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
   .save-btn {
-    padding: 8px 24px;
-    background: #111827;
+    padding: 10px 28px;
+    background: var(--primary-color);
     color: white;
     border: none;
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: 600;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
     cursor: pointer;
-    font-family: inherit;
-    transition: background 0.12s;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
   }
-  .save-btn:hover { background: #1f2937; }
+  .save-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+  .save-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
 
   /* ── Body layout ── */
   .body-wrap {
@@ -137,42 +160,40 @@ const css = `
     overflow: hidden;
   }
 
-  /* ── Left panel ── */
   .left-panel {
-    width: 260px;
-    flex-shrink: 0;
-    border-right: 1px solid #e2e6ea;
+    width: 280px;
     background: white;
+    border-right: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
     overflow-y: auto;
   }
 
   .avatar-box {
-    padding: 32px 24px 24px;
-    border-bottom: 1px solid #f1f3f5;
+    padding: 40px 24px 32px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
+    border-bottom: 1px solid var(--border-color);
   }
 
   .avatar-circle {
-    width: 140px;
-    height: 140px;
-    background: #e9ecef;
-    border-radius: 12px;
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(135deg, #4361ee, #4cc9f0);
+    border-radius: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 36px;
+    font-size: 42px;
     font-weight: 700;
-    color: #6b7280;
-    letter-spacing: 1px;
+    color: white;
+    box-shadow: 0 10px 25px rgba(67, 97, 238, 0.2);
   }
 
   .meta-items {
-    padding: 20px 0;
+    padding: 24px 0;
     flex: 1;
   }
 
@@ -180,33 +201,35 @@ const css = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 24px;
+    padding: 14px 24px;
     cursor: pointer;
-    transition: background 0.12s;
-    color: #374151;
+    transition: all 0.2s;
+    color: var(--text-main);
     font-size: 14px;
+    font-weight: 500;
   }
-  .meta-row:hover { background: #f9fafb; }
+  .meta-row:hover { background: #f8fafc; color: var(--primary-color); }
 
   .meta-row-left {
     display: flex;
     align-items: center;
     gap: 12px;
-    color: #6b7280;
   }
 
   .meta-add {
-    background: none;
+    background: #f1f5f9;
     border: none;
     cursor: pointer;
-    color: #9ca3af;
-    padding: 4px;
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
     display: flex;
     align-items: center;
-    border-radius: 4px;
-    transition: color 0.12s;
+    justify-content: center;
+    border-radius: 8px;
+    transition: all 0.2s;
   }
-  .meta-add:hover { color: #374151; }
+  .meta-add:hover { background: var(--primary-color); color: white; }
 
   .meta-divider {
     height: 1px;
@@ -215,191 +238,136 @@ const css = `
   }
 
   .meta-footer {
-    padding: 20px 24px;
-    border-top: 1px solid #e2e6ea;
+    padding: 24px;
+    background: #f8fafc;
+    border-top: 1px solid var(--border-color);
   }
-
-  .meta-counts {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    font-size: 14px;
-    color: #6b7280;
-    margin-bottom: 14px;
-  }
-
-  .meta-count-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-  }
-  .meta-count-item:hover { color: #374151; }
 
   .follow-btn {
-    background: none;
-    border: 1px solid #e2e6ea;
-    border-radius: 6px;
-    padding: 5px 14px;
+    width: 100%;
+    margin-top: 16px;
+    padding: 10px;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
+    color: var(--text-main);
     cursor: pointer;
-    color: #374151;
-    font-family: inherit;
-    letter-spacing: 0.3px;
-    transition: background 0.12s;
+    transition: all 0.2s;
   }
-  .follow-btn:hover { background: #f4f5f7; }
-
-  .meta-audit {
-    font-size: 12.5px;
-    color: #9ca3af;
-    line-height: 1.8;
-    margin-top: 12px;
-  }
+  .follow-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
   /* ── Right content area ── */
   .right-area {
     flex: 1;
     overflow-y: auto;
-    background: #f4f5f7;
+    padding: 0;
+    background: var(--bg-main);
   }
 
-  /* ── Tabs ── */
   .tabs-bar {
-    background: white;
-    border-bottom: 1px solid #e2e6ea;
-    padding: 0 32px;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 40px;
     display: flex;
-    gap: 0;
+    gap: 8px;
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 50;
   }
 
   .tab {
-    padding: 16px 24px;
-    font-size: 15px;
-    font-weight: 500;
-    color: #6b7280;
+    padding: 20px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
     cursor: pointer;
-    border-bottom: 2px solid transparent;
     background: none;
-    border-top: none;
-    border-left: none;
-    border-right: none;
-    font-family: inherit;
-    transition: color 0.15s;
-    white-space: nowrap;
+    border: none;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
   }
-  .tab:hover { color: #111827; }
-  .tab.active {
-    color: #111827;
-    border-bottom-color: #111827;
-  }
+  .tab:hover { color: var(--text-main); }
+  .tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
 
-  /* ── Form content ── */
   .form-content {
-    padding: 0 0 56px;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
 
   /* ── Section ── */
-  .form-section {
+  .form-section-card {
     background: white;
-    border-bottom: 1px solid #e2e6ea;
-    margin-bottom: 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    /* removed overflow: hidden to allow dropdowns to be visible */
+    position: relative;
   }
 
   .section-header-row {
+    padding: 20px 28px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 18px 32px;
     cursor: pointer;
-    border-bottom: 1px solid #f1f3f5;
+    background: #fcfcfd;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 
   .section-title {
     font-size: 16px;
-    font-weight: 600;
-    color: #111827;
+    font-weight: 700;
+    color: var(--text-main);
   }
-
-  .section-chevron {
-    color: #9ca3af;
-    transition: transform 0.2s;
-  }
-  .section-chevron.open { transform: rotate(180deg); }
 
   .section-body {
-    padding: 12px 32px 28px;
+    padding: 28px;
   }
 
-  /* ── Three col form grid ── */
-  .form-grid {
+  .four-col-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    align-items: end;
   }
 
-  .form-field {
-    padding: 14px 20px 14px 0;
-    border-bottom: 1px solid #f1f3f5;
-  }
-
-  .form-field:nth-child(3n) {
-    padding-right: 0;
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0; /* Ensures content doesn't break grid */
   }
 
   .field-label {
     font-size: 13px;
     font-weight: 600;
-    color: #6b7280;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
+    color: var(--text-muted);
+    letter-spacing: 0.01em;
   }
 
-  .required-star { color: #e53e3e; }
-
-  .field-input {
+  .field-input, .field-select {
+    height: 44px;
+    padding: 0 12px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-main);
+    background: #fff;
+    transition: all 0.2s;
     width: 100%;
-    height: 40px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #111827;
-    background: white;
+  }
+  .field-input:focus, .field-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
     outline: none;
-    transition: border-color 0.15s;
   }
-  .field-input:focus {
-    border-color: #4263eb;
-    box-shadow: 0 0 0 3px rgba(66,99,235,0.08);
-  }
-  .field-input:read-only {
-    background: #f9fafb;
-    color: #6b7280;
-  }
-
-  .field-select {
-    width: 100%;
-    height: 40px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #111827;
-    background: white;
-    outline: none;
-    cursor: pointer;
-    transition: border-color 0.15s;
-  }
-  .field-select:focus { border-color: #4263eb; }
 
   .field-checkbox-row {
     display: flex;
@@ -480,59 +448,30 @@ const css = `
 }
 .advanced-search-link:hover { background: #f8f9fa; color: #4263eb; }
 
-  /* Loading / Error */
   .center {
     display: flex;
-    justify-content: center;
-    align-items: center;
     height: 100vh;
-    background: #f4f5f7;
+    align-items: center;
+    justify-content: center;
+    background: white;
   }
 
   .spinner {
-    border: 3px solid #e2e6ea;
-    border-top: 3px solid #4263eb;
+    width: 48px;
+    height: 48px;
+    border: 4px solid #f1f5f9;
+    border-top-color: var(--primary-color);
     border-radius: 50%;
-    width: 42px;
-    height: 42px;
-    animation: spin 0.9s linear infinite;
+    animation: spin 1s linear infinite;
   }
 
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-  .error-box {
-    background: #fef2f2;
-    color: #dc2626;
-    padding: 24px 32px;
-    border-radius: 12px;
-    text-align: center;
-    font-size: 15px;
-  }
-
-  .retry-btn {
-    margin-top: 16px;
-    padding: 10px 24px;
-    background: #dc2626;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 14px;
-  }
-
-  @media (max-width: 900px) {
-    .form-grid { grid-template-columns: repeat(2, 1fr); }
-    .left-panel { display: none; }
-  }
-
-  @media (max-width: 600px) {
-    .form-grid { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 1400px) { .four-col-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 1100px) { .four-col-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 768px) { .four-col-grid { grid-template-columns: 1fr; } .left-panel { display: none; } }
 `;
+
 
 const parseUTCDate = (dateString) => {
   if (!dateString) return null;
@@ -660,20 +599,7 @@ const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000"
 const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
 
 
-// SVG Icons
-const MenuIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>;
-const ChevronLeft = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>;
-const ChevronRight = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>;
-const PrintIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>;
-const MoreIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></svg>;
-const PlusIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>;
-const UserIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></svg>;
-const AttachIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>;
-const TagIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></svg>;
-const ShareIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>;
-const HeartIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>;
-const CommentIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>;
-const ChevronDown = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>;
+
 
 // Add this component before the main LeadScreen component
 function AdvancedSearchableDropdown({
@@ -1921,6 +1847,15 @@ export default function LeadScreen() {
   const [saving, setSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+  const [form, setForm] = useState(null);
+  const [collapsed, setCollapsed] = useState({
+    main: false,
+    contact: false,
+    organization: false,
+    address: true,
+    qualification: true,
+    additional: false,
+  });
 
   // Dropdown options state
   const [salutationOptions, setSalutationOptions] = useState([]);
@@ -1993,6 +1928,10 @@ export default function LeadScreen() {
 
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [activitiesLoading, setActivitiesLoading] = useState(false);
+
+  const [stateOptions, setStateOptions] = useState([]);
+  const [statesLoading, setStatesLoading] = useState(false);
+  const [showCreateStateModal, setShowCreateStateModal] = useState(false);
 
   const getUserTimezone = () => {
     // Get from localStorage if stored
@@ -2071,7 +2010,39 @@ export default function LeadScreen() {
     }
   };
 
+  useEffect(() => {
+    if (form?.country) {
+      fetchStatesForCountry(form.country);
+    }
+  }, [form?.country]);
 
+  const handleNavigateToState = async () => {
+    if (!form?.stateProvince) {
+      alert("Please select a state first");
+      return;
+    }
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(form.country)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const foundState = data.find(s => (s.state_name || s.name) === form.stateProvince);
+        if (foundState && foundState.id) {
+          sessionStorage.setItem('returnToLeadScreen', 'true');
+          sessionStorage.setItem('activeTab', activeTab);
+          sessionStorage.setItem('leadFormData', JSON.stringify(form));
+          sessionStorage.setItem('leadId', id);
+          navigate(`/states/${foundState.id}`);
+        } else {
+          alert("State details not found in database.");
+        }
+      }
+    } catch (err) {
+      console.error("Navigation error", err);
+    }
+  };
 
   const startEditNote = (note) => {
     setEditingNoteId(note.id);
@@ -2125,6 +2096,10 @@ export default function LeadScreen() {
   const createTask = async (taskData) => {
     try {
       const token = localStorage.getItem('access_token');
+      const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+      // Always use browser timezone directly, same as createEvent
+      const timezoneToSend = browserTimezone;
       const response = await fetch(`${API_BASE_URL}/leads/${id}/tasks`, {
         method: 'POST',
         headers: {
@@ -2136,10 +2111,10 @@ export default function LeadScreen() {
           description: taskData.description,
           due_date: taskData.due || null,
           assigned_to: taskData.assignedTo || null,
-          status: "Pending"
+          status: "Pending",
+          timezone: timezoneToSend   // ← always use browserTimezone directly
         })
       });
-
       if (response.ok) {
         const newTask = await response.json();
         setTasks(prev => [newTask, ...prev]);
@@ -2349,6 +2324,38 @@ export default function LeadScreen() {
     }
   };
 
+  const fetchStatesForCountry = async (countryName) => {
+    if (!countryName) {
+      setStateOptions([]);
+      return;
+    }
+    setStatesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(countryName)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setStateOptions(data.map(s => s.state_name || s.name));
+      } else {
+        setStateOptions([]);
+      }
+    } catch (err) {
+      console.error("State fetch error", err);
+      setStateOptions([]);
+    } finally {
+      setStatesLoading(false);
+    }
+  };
+
+  const session_storage_logic = () => {
+    sessionStorage.setItem('returnToLeadScreen', 'true');
+    sessionStorage.setItem('activeTab', activeTab);
+    sessionStorage.setItem('leadFormData', JSON.stringify(form));
+    sessionStorage.setItem('leadId', id);
+  };
+
   const fetchCountryOptions = async () => {
     setCountriesLoading(true);
     try {
@@ -2365,8 +2372,20 @@ export default function LeadScreen() {
     finally { setCountriesLoading(false); }
   };
 
+  useEffect(() => {
+    if (form?.country && countriesRawData.length > 0) {
+      const selectedCountry = countriesRawData.find(
+        c => c.country_name.toLowerCase() === form.country.toLowerCase()
+      );
+
+      if (selectedCountry?.date_format && form.countryDateFormat !== selectedCountry.date_format) {
+        setForm(prev => ({ ...prev, countryDateFormat: selectedCountry.date_format }));
+      }
+    }
+  }, [form?.country, countriesRawData]);
+
   const handleNavigateToCountry = () => {
-    const selectedCountryName = formData.country;
+    const selectedCountryName = form?.country;
 
     if (!selectedCountryName) {
       alert("Please select a country first");
@@ -2443,18 +2462,6 @@ export default function LeadScreen() {
     finally { setMarketSegmentsLoading(false); }
   };
 
-  // Collapsed sections state
-  const [collapsed, setCollapsed] = useState({
-    main: false,
-    contact: false,
-    organization: false,
-    address: true,
-    qualification: true,
-    additional: false,
-  });
-
-  // Editable form state
-  const [form, setForm] = useState(null);
 
   useEffect(() => {
     const newTerritory = sessionStorage.getItem('newTerritoryCreated');
@@ -2756,6 +2763,15 @@ export default function LeadScreen() {
       if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`);
       const raw = await res.json();
       setLead(raw);
+
+      let parsedCode = "";
+      let parsedNumber = raw.mobile_no || "";
+      if (raw.mobile_no && raw.mobile_no.includes(" ")) {
+        const parts = raw.mobile_no.split(" ");
+        parsedCode = parts[0];
+        parsedNumber = parts.slice(1).join(" ");
+      }
+
       setForm({
         series: raw.series || "CRM-LEAD-.YYYY.-",
         salutation: raw.salutation || "",
@@ -2794,7 +2810,6 @@ export default function LeadScreen() {
         unsubscribed: raw.unsubscribed || false,
         blogSubscriber: raw.blog_subscriber || false,
         custom_fields: {},
-        // ── b13: properly parsed mobile fields ──
         mobileNo: parsedNumber,
         countryCode: raw.country_code || parsedCode || "+91",
         addressLine1: raw.address_line_1 || "",
@@ -2802,6 +2817,8 @@ export default function LeadScreen() {
         landmark: raw.landmark || "",
         postalCode: raw.postal_code || "",
         addressType: raw.address_type || "Office",
+
+        countryDateFormat: "dd-mm-yyyy",
       });
       setIsDirty(false);
     } catch (err) {
@@ -2968,7 +2985,7 @@ export default function LeadScreen() {
         {/* ── Topbar ── */}
         <div className="topbar">
           <div className="topbar-left">
-            <button className="menu-icon" onClick={() => navigate('/leadlist')}><MenuIcon /></button>
+            <button className="menu-icon" onClick={() => navigate('/leadlist')}><Menu /></button>
             <span className="lead-title">{fullName || "Lead"}</span>
             {isDirty && <span className="not-saved-badge">Not Saved</span>}
           </div>
@@ -2987,8 +3004,8 @@ export default function LeadScreen() {
             </div>
             <button className="tb-btn-icon" onClick={() => navigate(-1)}><ChevronLeft /></button>
             <button className="tb-btn-icon" onClick={() => navigate(1)}><ChevronRight /></button>
-            <button className="tb-btn-icon" onClick={() => window.print()}><PrintIcon /></button>
-            <button className="tb-btn-icon"><MoreIcon /></button>
+            <button className="tb-btn-icon" onClick={() => window.print()}><Printer /></button>
+            <button className="tb-btn-icon"><MoreVertical /></button>
             <button className="save-btn" onClick={handleSave} disabled={saving}>
               {saving ? "Saving..." : "Save"}
             </button>
@@ -3005,28 +3022,28 @@ export default function LeadScreen() {
             </div>
             <div className="meta-items">
               <div className="meta-row">
-                <div className="meta-row-left"><UserIcon /> Assigned To</div>
-                <button className="meta-add"><PlusIcon /></button>
+                <div className="meta-row-left"><User /> Assigned To</div>
+                <button className="meta-add"><Plus /></button>
               </div>
               <div className="meta-row">
-                <div className="meta-row-left"><AttachIcon /> Attachments</div>
-                <button className="meta-add"><PlusIcon /></button>
+                <div className="meta-row-left"><Paperclip /> Attachments</div>
+                <button className="meta-add"><Plus /></button>
               </div>
               <div className="meta-row">
-                <div className="meta-row-left"><TagIcon /> Tags</div>
-                <button className="meta-add"><PlusIcon /></button>
+                <div className="meta-row-left"><Tag /> Tags</div>
+                <button className="meta-add"><Plus /></button>
               </div>
               <div className="meta-divider" />
               <div className="meta-row">
-                <div className="meta-row-left"><ShareIcon /> Share</div>
-                <button className="meta-add"><PlusIcon /></button>
+                <div className="meta-row-left"><Share2 /> Share</div>
+                <button className="meta-add"><Plus /></button>
               </div>
             </div>
             <div className="meta-footer">
               <div className="meta-counts">
-                <span className="meta-count-item"><HeartIcon /> 0</span>
+                <span className="meta-count-item"><Heart /> 0</span>
                 <span style={{ color: '#d1d5db' }}>·</span>
-                <span className="meta-count-item"><CommentIcon /> 0</span>
+                <span className="meta-count-item"><MessageSquare /> 0</span>
                 <button className="follow-btn">FOLLOW</button>
               </div>
               <div className="meta-audit">
@@ -3064,15 +3081,15 @@ export default function LeadScreen() {
               <div className="form-content">
 
                 {/* ── Main Information ── */}
-                <div className="form-section">
+                <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('main')}>
                     <span className="section-title">Main Information</span>
                     <span className={`section-chevron ${!collapsed.main ? 'open' : ''}`}><ChevronDown /></span>
                   </div>
                   {!collapsed.main && (
                     <div className="section-body">
-                      <div className="form-grid">
-                        <div className="form-field">
+                      <div className="four-col-grid">
+                        <div className="form-group">
                           <div className="field-label">Salutation</div>
                           <AdvancedSearchableDropdown
                             options={salutationOptions}
@@ -3093,11 +3110,11 @@ export default function LeadScreen() {
                             loading={salutationsLoading}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Full Name</div>
                           <input className="field-input" value={fullName} readOnly />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Lead Owner</div>
                           <AdvancedSearchableDropdown
                             options={users.map(u => u.email)}
@@ -3118,25 +3135,25 @@ export default function LeadScreen() {
                             loading={usersLoading}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">First Name <span className="required-star">*</span></div>
                           <input className="field-input" value={form.firstName} onChange={e => handleChange('firstName', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Job Title</div>
                           <input className="field-input" value={form.jobTitle} onChange={e => handleChange('jobTitle', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Status <span className="required-star">*</span></div>
                           <select className="field-select" value={form.status} onChange={e => handleChange('status', e.target.value)}>
                             {STATUS_OPTIONS.map(o => <option key={o}>{o}</option>)}
                           </select>
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Middle Name</div>
                           <input className="field-input" value={form.middleName} onChange={e => handleChange('middleName', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Gender</div>
                           <AdvancedSearchableDropdown
                             options={genderOptions}
@@ -3157,17 +3174,17 @@ export default function LeadScreen() {
                             loading={gendersLoading}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Lead Type</div>
                           <select className="field-select" value={form.leadType} onChange={e => handleChange('leadType', e.target.value)}>
                             {LEAD_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
                           </select>
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Last Name</div>
                           <input className="field-input" value={form.lastName} onChange={e => handleChange('lastName', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Source</div>
                           <AdvancedSearchableDropdown
                             options={sourceOptions}
@@ -3188,7 +3205,7 @@ export default function LeadScreen() {
                             loading={sourcesLoading}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Request Type</div>
                           <select className="field-select" value={form.requestType} onChange={e => handleChange('requestType', e.target.value)}>
                             {REQUEST_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
@@ -3200,19 +3217,19 @@ export default function LeadScreen() {
                 </div>
 
                 {/* ── Contact Info ── */}
-                <div className="form-section">
+                <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('contact')}>
                     <span className="section-title">Contact Info</span>
                     <span className={`section-chevron ${!collapsed.contact ? 'open' : ''}`}><ChevronDown /></span>
                   </div>
                   {!collapsed.contact && (
                     <div className="section-body">
-                      <div className="form-grid">
-                        <div className="form-field">
+                      <div className="four-col-grid">
+                        <div className="form-group">
                           <div className="field-label">Email</div>
                           <input className="field-input" type="email" value={form.email} onChange={e => handleChange('email', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Mobile No</div>
                           <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
 
@@ -3261,19 +3278,19 @@ export default function LeadScreen() {
                             />
                           </div>
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Phone</div>
                           <input className="field-input" value={form.phone} onChange={e => handleChange('phone', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Website</div>
                           <input className="field-input" value={form.website} onChange={e => handleChange('website', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">WhatsApp</div>
                           <input className="field-input" value={form.whatsapp} onChange={e => handleChange('whatsapp', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Phone Ext.</div>
                           <input className="field-input" value={form.phoneExt} onChange={e => handleChange('phoneExt', e.target.value)} />
                         </div>
@@ -3283,23 +3300,23 @@ export default function LeadScreen() {
                 </div>
 
                 {/* ── Organization ── */}
-                <div className="form-section">
+                <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('organization')}>
                     <span className="section-title">Organization</span>
                     <span className={`section-chevron ${!collapsed.organization ? 'open' : ''}`}><ChevronDown /></span>
                   </div>
                   {!collapsed.organization && (
                     <div className="section-body">
-                      <div className="form-grid">
-                        <div className="form-field">
+                      <div className="four-col-grid">
+                        <div className="form-group">
                           <div className="field-label">Organization Name <span className="required-star">*</span></div>
                           <input className="field-input" value={form.organizationName} onChange={e => handleChange('organizationName', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Annual Revenue</div>
                           <input className="field-input" value={form.annualRevenue} onChange={e => handleChange('annualRevenue', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Territory</div>
                           <AdvancedSearchableDropdown
                             options={territoryOptions}
@@ -3317,13 +3334,13 @@ export default function LeadScreen() {
                             loading={territoriesLoading}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">No of Employees</div>
                           <select className="field-select" value={form.noOfEmployees} onChange={e => handleChange('noOfEmployees', e.target.value)}>
                             {EMPLOYEE_COUNT_OPTIONS.map(o => <option key={o}>{o}</option>)}
                           </select>
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Industry</div>
                           <AdvancedSearchableDropdown
                             options={industryOptions}
@@ -3337,11 +3354,11 @@ export default function LeadScreen() {
                             canNavigate={true}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Fax</div>
                           <input className="field-input" value={form.fax} onChange={e => handleChange('fax', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Market Segment</div>
                           <AdvancedSearchableDropdown
                             options={marketSegmentOptions}
@@ -3362,49 +3379,74 @@ export default function LeadScreen() {
                 </div>
 
                 {/* ── Address & Contacts ── */}
-                <div className="form-section">
+                <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('address')}>
                     <span className="section-title">Address & Contacts</span>
                     <span className={`section-chevron ${!collapsed.address ? 'open' : ''}`}><ChevronDown /></span>
                   </div>
                   {!collapsed.address && (
                     <div className="section-body">
-                      <div className="form-grid">
+                      <div className="four-col-grid">
                         {/* Full width fields using style override if needed, or keeping standard grid */}
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Address Line 1</div>
                           <input className="field-input" value={form.addressLine1} onChange={e => handleChange('addressLine1', e.target.value)} placeholder="House Name/Building" />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Address Line 2</div>
                           <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/Area" />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Landmark</div>
                           <input className="field-input" value={form.landmark} onChange={e => handleChange('landmark', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">City</div>
                           <input className="field-input" value={form.city} onChange={e => handleChange('city', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">State / Province</div>
-                          <input className="field-input" value={form.stateProvince} onChange={e => handleChange('stateProvince', e.target.value)} />
+                          <AdvancedSearchableDropdown
+                            options={stateOptions}
+                            value={form.stateProvince}
+                            onChange={(val) => handleChange('stateProvince', val)}
+                            placeholder={form.country ? "Select state..." : "Select country first"}
+                            entityName="State"
+                            loading={statesLoading}
+                            onCreateNew={() => {
+                              if (!form.country) return alert("Select country first");
+                              setShowCreateStateModal(true);
+                              window.history.pushState({ modal: 'state' }, '');
+                            }}
+                            onAdvancedSearch={() => alert("Advanced search for state")}
+                            canNavigate={true}
+                            onNavigateToDetail={handleNavigateToState}
+                          />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Postal Code</div>
                           <input className="field-input" value={form.postalCode} onChange={e => handleChange('postalCode', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Country</div>
                           <AdvancedSearchableDropdown
                             options={countryOptions}
                             value={form.country}
                             onChange={(val) => {
-                              handleChange('country', val);
+                              setForm(prev => ({
+                                ...prev,
+                                country: val,
+                                stateProvince: ""
+                              }));
+
+                              setIsDirty(true);
+
                               if (countriesRawData) {
                                 const selected = countriesRawData.find(c => c.country_name === val);
                                 if (selected?.phone_code) handleChange("countryCode", selected.phone_code);
+                                if (selected?.date_format) {
+                                  handleChange("countryDateFormat", selected.date_format);
+                                }
                               }
                             }}
                             placeholder="Select country..."
@@ -3415,7 +3457,7 @@ export default function LeadScreen() {
                             onNavigateToDetail={handleNavigateToCountry}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Address Type</div>
                           <select className="field-select" value={form.addressType} onChange={e => handleChange('addressType', e.target.value)}>
                             <option value="Office">Office</option>
@@ -3430,25 +3472,25 @@ export default function LeadScreen() {
                 </div>
 
                 {/* ── Qualification ── */}
-                <div className="form-section">
+                <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('qualification')}>
                     <span className="section-title">Qualification</span>
                     <span className={`section-chevron ${!collapsed.qualification ? 'open' : ''}`}><ChevronDown /></span>
                   </div>
                   {!collapsed.qualification && (
                     <div className="section-body">
-                      <div className="form-grid">
-                        <div className="form-field">
+                      <div className="four-col-grid">
+                        <div className="form-group">
                           <div className="field-label">Qualification Status</div>
                           <select className="field-select" value={form.qualificationStatus} onChange={e => handleChange('qualificationStatus', e.target.value)}>
                             {QUALIFICATION_OPTIONS.map(o => <option key={o}>{o}</option>)}
                           </select>
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Qualified By</div>
                           <input className="field-input" value={form.qualifiedBy} onChange={e => handleChange('qualifiedBy', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Qualified On</div>
                           <input className="field-input" type="date" value={form.qualifiedOn} onChange={e => handleChange('qualifiedOn', e.target.value)} />
                         </div>
@@ -3458,15 +3500,15 @@ export default function LeadScreen() {
                 </div>
 
                 {/* ── Additional Information ── */}
-                <div className="form-section">
+                <div className="form-section-card">
                   <div className="section-header-row" onClick={() => toggleSection('additional')}>
                     <span className="section-title">Additional Information</span>
                     <span className={`section-chevron ${!collapsed.additional ? 'open' : ''}`}><ChevronDown /></span>
                   </div>
                   {!collapsed.additional && (
                     <div className="section-body">
-                      <div className="form-grid">
-                        <div className="form-field">
+                      <div className="four-col-grid">
+                        <div className="form-group">
                           <div className="field-label">Campaign Name</div>
                           <AdvancedSearchableDropdown
                             options={campaignOptions}
@@ -3478,15 +3520,15 @@ export default function LeadScreen() {
                             onCreateNew={() => navigate('/campaigns/new')}
                           />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Print Language</div>
                           <input className="field-input" value={form.printLanguage} onChange={e => handleChange('printLanguage', e.target.value)} />
                         </div>
-                        <div className="form-field">
+                        <div className="form-group">
                           <div className="field-label">Company</div>
                           <input className="field-input" value={form.company} onChange={e => handleChange('company', e.target.value)} />
                         </div>
-                        <div className="form-field" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px', paddingTop: '20px' }}>
+                        <div className="form-group" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px', paddingTop: '20px' }}>
                           <label className="field-checkbox-row">
                             <input type="checkbox" checked={form.disabled} onChange={e => handleChange('disabled', e.target.checked)} />
                             Disabled
@@ -3507,16 +3549,16 @@ export default function LeadScreen() {
                   {Array.from(new Set(customFields.map(f => f.section))).map(sectionName => {
                     const sectionFields = customFields.filter(f => f.section === sectionName);
                     return (
-                      <div className="form-section" key={sectionName}>
+                      <div className="form-section-card" key={sectionName}>
                         <div className="section-header-row" onClick={() => toggleSection(sectionName)}>
                           <span className="section-title">{sectionName}</span>
                           <span className={`section-chevron ${!collapsed[sectionName] ? 'open' : ''}`}><ChevronDown /></span>
                         </div>
                         {!collapsed[sectionName] && (
                           <div className="section-body">
-                            <div className="form-grid">
+                            <div className="four-col-grid">
                               {sectionFields.map(field => (
-                                <div className="form-field" key={field.fieldname}>
+                                <div className="form-group" key={field.fieldname}>
                                   <div className="field-label">{field.label}</div>
                                   {field.fieldtype === 'Data' && (
                                     <input className="field-input" value={form.custom_fields?.[field.fieldname] || ''} onChange={e => handleCustomChange(field.fieldname, e.target.value)} />
@@ -3629,7 +3671,7 @@ export default function LeadScreen() {
                           fontFamily: 'inherit'
                         }}
                       >
-                        <PlusIcon /> New Task
+                        <Plus /> New Task
                       </button>
                     </div>
 
@@ -3843,7 +3885,7 @@ export default function LeadScreen() {
                           fontFamily: 'inherit'
                         }}
                       >
-                        <PlusIcon /> New Event
+                        <Plus /> New Event
                       </button>
                     </div>
 

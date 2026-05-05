@@ -448,13 +448,19 @@ class CampaignResponse(CampaignBase):
 class LeadTaskCreate(BaseModel):
     title: str
     description: Optional[str] = None
-    due_date: Optional[datetime] = None  # Change to datetime
+    due_date: Optional[str] = None    
     assigned_to: Optional[str] = None
     status: Optional[str] = "Pending"
+    timezone: Optional[str] = "Asia/Kolkata"
 
-class LeadTaskResponse(LeadTaskCreate):
+class LeadTaskResponse(BaseModel):
     id: int
     lead_id: str
+    title: str
+    description: Optional[str] = None
+    due_date: Optional[datetime] = None 
+    assigned_to: Optional[str] = None
+    status: Optional[str] = "Pending"
     created_at: datetime
     updated_at: Optional[datetime] = None
     
@@ -497,10 +503,7 @@ class LeadEventResponse(BaseModel):
         from_attributes = True
         
 
-from pydantic import BaseModel
 from uuid import UUID
-from datetime import datetime
-from typing import List, Optional
 
 class NoteCreate(BaseModel):
     content: str
@@ -512,6 +515,20 @@ class NoteResponse(BaseModel):
     parent_id: str
     user_email: str
     created_at: datetime
+
+    class Config:
+        from_attributes = True
+        
+class StateBase(BaseModel):
+    state_name: str
+    country_id: int
+
+class StateCreate(BaseModel):
+    state_name: str
+    country_id: int
+
+class StateResponse(StateBase):
+    id: str
 
     class Config:
         from_attributes = True

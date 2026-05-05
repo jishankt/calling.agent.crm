@@ -20,7 +20,8 @@ from uuid import UUID
 from datetime import datetime, timedelta
 from fastapi import FastAPI, Depends, HTTPException, status
 from datetime import datetime, timezone, timedelta
-from zoneinfo import ZoneInfo  # Python 3.9+ built-in
+from zoneinfo import ZoneInfo 
+from app.permissions import has_permission
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -94,15 +95,46 @@ def verify_password(plain_password, hashed_password):
 @app.get("/dashboard")
 async def dashboard(
     db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    current_user: dict = Depends(get_current_user)  # Change from token to current_user
 ):
-    total_leads = db.query(models.Lead).count()
-    total_opportunities = db.query(models.Opportunity).count()
-
-    total_revenue = db.query(models.Opportunity).with_entities(
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    print(f"Dashboard requested by: {user_email} (Role: {user_role})")
+    
+    # Start with base queries
+    leads_query = db.query(models.Lead)
+    opportunities_query = db.query(models.Opportunity)
+    revenue_query = db.query(models.Opportunity)
+    
+    # Apply role-based filters
+    if user_role in ["super_admin", "admin"]:
+        # Admins see everything - no filter needed
+        print("Admin access - showing all data")
+        
+    elif user_role == "sales_manager":
+        # Managers see all leads (can add territory filter later)
+        print("Manager access - showing all data for now")
+        
+    else:
+        # Regular users (sales_user, support_agent, user) see only their own records
+        print(f"User access - showing only records owned by {user_email}")
+        leads_query = leads_query.filter(models.Lead.lead_owner == user_email)
+        opportunities_query = opportunities_query.filter(
+            models.Opportunity.opportunity_owner == user_email
+        )
+        revenue_query = revenue_query.filter(
+            models.Opportunity.opportunity_owner == user_email
+        )
+    
+    # Execute queries
+    total_leads = leads_query.count()
+    total_opportunities = opportunities_query.count()
+    
+    total_revenue = revenue_query.with_entities(
         func.coalesce(func.sum(models.Opportunity.opportunity_amount), 0)
     ).scalar()
-
+    
     return {
         "leads": total_leads,
         "opportunities": total_opportunities,
@@ -135,15 +167,16 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             db.add(admin_user)
             db.commit()
             db.refresh(admin_user)
-            print("✅ Admin user created in database")
+            print("Admin user created in database")
         
         # Generate token
         expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
         to_encode = {
-            "sub": "admin@example.com",  # Use the database email
-            "role": "super_admin",
-            "user_id": admin_user.id,
-            "exp": expire
+        "sub": "admin@example.com",
+        "email": "admin@example.com",  # ← ADD THIS
+        "role": "super_admin",
+        "user_id": admin_user.id,
+        "exp": expire
         }
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
         return {"access_token": encoded_jwt, "token_type": "bearer"}
@@ -160,11 +193,12 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
-        "sub": user.email,
-        "role": user.role,
-        "user_id": user.id,
-        "exp": expire
-    }
+    "sub": user.email,
+    "email": user.email,         
+    "role": user.role,
+    "user_id": user.id,
+    "exp": expire
+}
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     
     return {"access_token": encoded_jwt, "token_type": "bearer"}
@@ -197,15 +231,17 @@ def log_activity(
 async def create_lead(
     lead_data: schemas.LeadCreate, 
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)  # ← ADD THIS LINE
+    current_user: dict = Depends(get_current_user)
 ):
+    if not has_permission(db, current_user["role"], "Lead", "create"):
+        raise HTTPException(403, "You do not have permission to create leads")
     print("DEBUG - current_user:", current_user)
     current_year = datetime.now().year
     prefix = f"CRM-LEAD-{current_year}-"
 
     last_lead = db.query(models.Lead).filter(
         models.Lead.series.like(f"{prefix}%")
-    ).order_by(models.Lead.id.desc()).first()
+    ).order_by(models.Lead.series.desc()).first()
 
     if last_lead and last_lead.series:
         try:
@@ -247,15 +283,60 @@ async def create_lead(
 
 
 @app.get("/leads", response_model=list[schemas.LeadResponse])
-async def get_leads(db: Session = Depends(get_db)):
-    return db.query(models.Lead).all()
+async def get_leads(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    print(f" GET /leads - User: {user_email}, Role: {user_role}")
+    
+    # Check if user has read permission
+    if not has_permission(db, user_role, "Lead", "read", None, user_email):
+        raise HTTPException(status_code=403, detail="You don't have permission to view leads")
+    
+    # Get permission details to check if owner-restricted
+    perm = db.query(RolePermission).filter(
+        RolePermission.role_name == user_role,
+        RolePermission.doctype == "Lead"
+    ).first()
+    
+    query = db.query(models.Lead)
+    
+    # If user is not admin, only show their own leads
+    if user_role not in ["super_admin", "admin", "System Admin", "Administrator"]:
+        # Check if read_if_owner is True or just filter by owner
+        if perm and perm.read_if_owner:
+            print(f" Showing only leads owned by: {user_email}")
+            query = query.filter(models.Lead.lead_owner == user_email)
+        else:
+            # Even if read_if_owner is False, non-admins should only see their own leads
+            print(f" Filtering leads for: {user_email}")
+            query = query.filter(models.Lead.lead_owner == user_email)
+    
+    leads = query.order_by(models.Lead.created_at.desc()).all()
+    print(f" Returning {len(leads)} leads for {user_email}")
+    return leads
 
 @app.get("/leads/{lead_id}", response_model=schemas.LeadResponse)
-async def get_lead(lead_id: str, db: Session = Depends(get_db)):
+async def get_lead(
+    lead_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
     
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    
+    # Optional permission check
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    if user_role not in ["super_admin", "admin", "sales_manager"]:
+        if db_lead.lead_owner != user_email:
+            raise HTTPException(status_code=403, detail="Permission denied")
     
     return db_lead
 
@@ -268,9 +349,19 @@ async def update_lead(
     current_user: dict = Depends(get_current_user)
 ):
     db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-
     if not db_lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
+        raise HTTPException(404, "Lead not found")
+
+    if not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
+        raise HTTPException(403, "Not authorized to edit this lead")
+
+    # Production-level ownership check
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if user_role not in ["super_admin", "admin", "sales_manager"]:
+        if db_lead.lead_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
 
     update_data = lead_update.dict(exclude_unset=True)
 
@@ -299,20 +390,50 @@ async def update_lead(
 
 
 @app.delete("/leads/{lead_id}")
-async def delete_lead(lead_id: str, db: Session = Depends(get_db)):
+async def delete_lead(
+    lead_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
     db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-
     if not db_lead:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Lead not found"
-        )
+        raise HTTPException(404, "Lead not found")
 
-    deleted_lead_name = db_lead.full_name if db_lead.full_name else "Unknown Lead"
+    if not has_permission(db, current_user["role"], "Lead", "delete", db_lead.lead_owner, current_user["email"]):
+        raise HTTPException(403, "Not authorized to delete this lead")
+
     db.delete(db_lead)
     db.commit()
+    return {"message": "Lead deleted"}
 
-    return {"message": f"Lead '{deleted_lead_name}' has been successfully deleted"}
+@app.get("/api/activities/{entity_type}/{entity_id}")
+def get_activities(
+    entity_type: str, 
+    entity_id: str, 
+    limit: int = 50,
+    db: Session = Depends(get_db)
+):
+    """Get activity log for a specific entity"""
+    activities = db.query(ActivityLog).filter(
+        ActivityLog.entity_type == entity_type,
+        ActivityLog.entity_id == entity_id
+    ).order_by(ActivityLog.created_at.desc()).limit(limit).all()
+    
+    # Convert to list of dicts for JSON serialization
+    result = []
+    for activity in activities:
+        result.append({
+            "id": activity.id,
+            "action": activity.action,
+            "description": activity.description,
+            "user_email": activity.user_email,
+            "created_at": (
+    activity.created_at.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+    if activity.created_at else None
+)
+        })
+    
+    return result
 
 @app.get("/api/activities/{entity_type}/{entity_id}")
 def get_activities(
@@ -1856,38 +1977,31 @@ def create_lead_task(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    # Get user's timezone
-    user_timezone = "Asia/Kolkata"
-    if current_user and current_user.get("email"):
-        user = db.query(User).filter(User.email == current_user.get("email")).first()
-        if user and user.timezone:
-            user_timezone = user.timezone
+    user_timezone = task_data.timezone or "Asia/Kolkata"
     
-    # Convert due_date to UTC if provided
+    # Parse due date ONCE here
     due_date_utc = None
     if task_data.due_date:
         try:
-            # Handle both datetime-local format and ISO format
-            date_str = task_data.due_date
-            if 'T' in date_str:
-                # Parse as local datetime and convert to UTC
-                naive_dt = datetime.fromisoformat(date_str)
-                user_tz = ZoneInfo(user_timezone)
-                aware_dt = naive_dt.replace(tzinfo=user_tz)
-                due_date_utc = aware_dt.astimezone(timezone.utc)
-                print(f"DEBUG: Task received {date_str} -> UTC {due_date_utc}")
+            if isinstance(task_data.due_date, str):
+                date_str = task_data.due_date
             else:
-                due_date_utc = convert_to_utc(date_str, user_timezone)
+                date_str = task_data.due_date.isoformat()
+            
+            naive_dt = datetime.fromisoformat(date_str)
+            user_tz = ZoneInfo(user_timezone)
+            aware_dt = naive_dt.replace(tzinfo=user_tz)
+            due_date_utc = aware_dt.astimezone(timezone.utc)
+            print(f"DEBUG Task date: {date_str} in {user_timezone} -> UTC {due_date_utc}")
         except Exception as e:
             print(f"Task date parsing error: {e}")
             due_date_utc = None
     
-    # Create task - FIXED INDENTATION (moved outside the if block)
     new_task = LeadTask(
         lead_id=lead_id,
         title=task_data.title,
         description=task_data.description,
-        due_date=due_date_utc,  # Will be None if no due date provided
+        due_date=due_date_utc,
         assigned_to=task_data.assigned_to,
         status=task_data.status or "Pending",
         created_at=get_utc_now(),
@@ -1898,7 +2012,6 @@ def create_lead_task(
     db.commit()
     db.refresh(new_task)
     
-    # Log activity
     assigned_to_name = task_data.assigned_to if task_data.assigned_to else "themselves"
     log_activity(
         db=db,
@@ -1909,6 +2022,108 @@ def create_lead_task(
         user_email=current_user.get("email")
     )
     
+    # Send email
+    import threading
+
+# Send email in background thread (non-blocking)
+    if task_data.assigned_to:
+        def send_email_background():
+            try:
+                import re
+                import asyncio
+                
+                lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+                lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
+                
+                due_date_str = "No due date"
+                if due_date_utc:
+                    try:
+                        user_tz = ZoneInfo(user_timezone)
+                        local_due = due_date_utc.astimezone(user_tz)
+                        due_date_str = local_due.strftime("%d %B %Y at %H:%M") + f" ({user_timezone})"
+                    except Exception as e:
+                        due_date_str = due_date_utc.strftime("%d %B %Y at %H:%M UTC")
+                
+                assigner_email = current_user.get("email", "System")
+                assigner_user = db.query(User).filter(User.email == assigner_email).first()
+                assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
+                
+                raw_description = task_data.description or ""
+                clean_description = re.sub(r'<[^>]+>', '', raw_description).strip()
+                
+                task_link = f"http://localhost:5173/leads/{lead_id}"
+                
+                html = f"""
+                <html>
+                    <body style="font-family: Inter, -apple-system, sans-serif; background: #f4f5f7; margin: 0; padding: 0;">
+                        <div style="max-width: 600px; margin: 40px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+                            <div style="background: #111827; padding: 28px 36px;">
+                                <h1 style="color: white; margin: 0; font-size: 20px; font-weight: 600;">KyleCRM</h1>
+                            </div>
+                            <div style="padding: 36px;">
+                                <h2 style="color: #111827; font-size: 22px; margin: 0 0 8px;">You have been assigned a task</h2>
+                                <p style="color: #6b7280; margin: 0 0 28px; font-size: 15px;">
+                                    {assigner_name} assigned you a new task in KyleCRM.
+                                </p>
+                                <div style="background: #f9fafb; border: 1px solid #e2e6ea; border-radius: 10px; padding: 24px; margin-bottom: 28px;">
+                                    <div style="margin-bottom: 16px;">
+                                        <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Task</div>
+                                        <div style="font-size: 18px; font-weight: 700; color: #111827;">{task_data.title}</div>
+                                    </div>
+                                    <div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Lead</div>
+                                            <div style="font-size: 14px; color: #374151;">{lead_name}</div>
+                                        </div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Due Date</div>
+                                            <div style="font-size: 14px; color: #374151;">{due_date_str}</div>
+                                        </div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Assigned By</div>
+                                            <div style="font-size: 14px; color: #374151;">{assigner_name} ({assigner_email})</div>
+                                        </div>
+                                        {"<div><div style='font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;'>Description</div><div style='font-size: 14px; color: #374151;'>" + clean_description + "</div></div>" if clean_description else ""}
+                                    </div>
+                                </div>
+                                <div style="text-align: center; margin-bottom: 28px;">
+                                    <a href="{task_link}" style="display: inline-block; background: #111827; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-size: 15px; font-weight: 600;">
+                                        View Task in CRM
+                                    </a>
+                                </div>
+                                <p style="color: #9ca3af; font-size: 13px; margin: 0;">
+                                    You received this email because you were assigned a task in KyleCRM.
+                                </p>
+                            </div>
+                            <div style="background: #f9fafb; padding: 20px 36px; border-top: 1px solid #e2e6ea;">
+                                <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">© 2026 KyleCRM · Task Notification</p>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+                """
+                
+                message = MessageSchema(
+                    subject=f"[KyleCRM] New Task Assigned: {task_data.title}",
+                    recipients=[task_data.assigned_to],
+                    body=html,
+                    subtype=MessageType.html
+                )
+                
+                fm = FastMail(conf)
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                loop.run_until_complete(fm.send_message(message))
+                loop.close()
+                print(f" Task assignment email sent to {task_data.assigned_to}")
+                
+            except Exception as e:
+                print(f" Failed to send task assignment email: {e}")
+        
+        # Fire and forget - don't wait for email to send
+        email_thread = threading.Thread(target=send_email_background, daemon=True)
+        email_thread.start()
+
     return new_task
 
 # Update task status
@@ -1987,7 +2202,7 @@ def create_lead_event(
     
     if event_data.timezone:
         user_timezone = event_data.timezone
-        print(f"🌍 Using timezone from request (browser): {user_timezone}")
+        print(f" Using timezone from request (browser): {user_timezone}")
     else:
         # Priority 2: Get user's timezone from database
         user_email = current_user.get("email") or current_user.get("sub")
@@ -1995,12 +2210,12 @@ def create_lead_event(
             user = db.query(User).filter(User.email == user_email).first()
             if user and user.timezone:
                 user_timezone = user.timezone
-                print(f"🌍 Using timezone from database: {user_timezone} for user {user_email}")
+                print(f" Using timezone from database: {user_timezone} for user {user_email}")
     
     # Priority 3: Default fallback
     if not user_timezone:
         user_timezone = "Asia/Kolkata"
-        print(f"⚠️ No timezone found, using default: {user_timezone}")
+        print(f" No timezone found, using default: {user_timezone}")
     
     # Convert date to UTC
     event_datetime_utc = None
@@ -2008,17 +2223,17 @@ def create_lead_event(
         try:
             date_str = event_data.date
             naive_dt = datetime.fromisoformat(date_str)
-            print(f"📝 Parsed naive datetime: {naive_dt}")
+            print(f" Parsed naive datetime: {naive_dt}")
             
             # Make timezone-aware using the detected timezone
             from zoneinfo import ZoneInfo
             user_tz = ZoneInfo(user_timezone)
             aware_dt = naive_dt.replace(tzinfo=user_tz)
-            print(f"🕐 Aware datetime in {user_timezone}: {aware_dt}")
+            print(f" Aware datetime in {user_timezone}: {aware_dt}")
             
             # Convert to UTC for storage
             event_datetime_utc = aware_dt.astimezone(timezone.utc)
-            print(f"🌐 Converted to UTC: {event_datetime_utc}")
+            print(f" Converted to UTC: {event_datetime_utc}")
             
         except Exception as e:
             print(f"❌ Date parsing error: {e}")
@@ -2059,6 +2274,115 @@ def create_lead_event(
         description=f"scheduled {assigned_to_name} for an event: {event_data.summary}",
         user_email=current_user.get("email")
     )
+    # Send email notification in background
+    if event_data.assigned_to:
+        def send_event_email_background():
+            try:
+                import re
+                import asyncio
+
+                # Format event date for email in user's timezone
+                event_date_str = "No date set"
+                if event_datetime_utc:
+                    try:
+                        user_tz = ZoneInfo(user_timezone)
+                        local_event = event_datetime_utc.astimezone(user_tz)
+                        event_date_str = local_event.strftime("%d %B %Y at %H:%M") + f" ({user_timezone})"
+                    except Exception as e:
+                        event_date_str = event_datetime_utc.strftime("%d %B %Y at %H:%M UTC")
+
+                lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
+
+                assigner_email = current_user.get("email", "System")
+                assigner_user = db.query(User).filter(User.email == assigner_email).first()
+                assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
+
+                raw_description = event_data.description or ""
+                clean_description = re.sub(r'<[^>]+>', '', raw_description).strip()
+
+                event_link = f"http://localhost:5173/leads/{lead_id}"
+
+                # Category badge color
+                category_colors = {
+                    "Meeting": ("#e8f0fe", "#1a56db"),
+                    "Call": ("#e6f7e6", "#0e9f0e"),
+                    "Sent/Received Email": ("#fef3e2", "#d97706"),
+                    "Event": ("#f3e8ff", "#7e22ce"),
+                }
+                bg_color, text_color = category_colors.get(event_data.category, ("#f1f3f5", "#6b7280"))
+
+                html = f"""
+                <html>
+                    <body style="font-family: Inter, -apple-system, sans-serif; background: #f4f5f7; margin: 0; padding: 0;">
+                        <div style="max-width: 600px; margin: 40px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+                            <div style="background: #111827; padding: 28px 36px;">
+                                <h1 style="color: white; margin: 0; font-size: 20px; font-weight: 600;">KyleCRM</h1>
+                            </div>
+                            <div style="padding: 36px;">
+                                <h2 style="color: #111827; font-size: 22px; margin: 0 0 8px;">You have been scheduled for an event</h2>
+                                <p style="color: #6b7280; margin: 0 0 28px; font-size: 15px;">
+                                    {assigner_name} scheduled you for a new event in KyleCRM.
+                                </p>
+                                <div style="background: #f9fafb; border: 1px solid #e2e6ea; border-radius: 10px; padding: 24px; margin-bottom: 28px;">
+                                    <div style="margin-bottom: 16px;">
+                                        <span style="display: inline-block; padding: 4px 12px; background: {bg_color}; color: {text_color}; font-size: 12px; font-weight: 600; border-radius: 6px; margin-bottom: 12px;">
+                                            {event_data.category or "Event"}
+                                        </span>
+                                        <div style="font-size: 18px; font-weight: 700; color: #111827;">{event_data.summary}</div>
+                                    </div>
+                                    <div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Lead</div>
+                                            <div style="font-size: 14px; color: #374151;">{lead_name}</div>
+                                        </div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Date & Time</div>
+                                            <div style="font-size: 14px; color: #374151;">{event_date_str}</div>
+                                        </div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Scheduled By</div>
+                                            <div style="font-size: 14px; color: #374151;">{assigner_name} ({assigner_email})</div>
+                                        </div>
+                                        {"<div><div style='font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;'>Description</div><div style='font-size: 14px; color: #374151;'>" + clean_description + "</div></div>" if clean_description else ""}
+                                    </div>
+                                </div>
+                                <div style="text-align: center; margin-bottom: 28px;">
+                                    <a href="{event_link}" style="display: inline-block; background: #111827; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-size: 15px; font-weight: 600;">
+                                        View Event in CRM
+                                    </a>
+                                </div>
+                                <p style="color: #9ca3af; font-size: 13px; margin: 0;">
+                                    You received this email because you were scheduled for an event in KyleCRM.
+                                </p>
+                            </div>
+                            <div style="background: #f9fafb; padding: 20px 36px; border-top: 1px solid #e2e6ea;">
+                                <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">© 2026 KyleCRM · Event Notification</p>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+                """
+
+                message = MessageSchema(
+                    subject=f"[KyleCRM] New Event Scheduled: {event_data.summary}",
+                    recipients=[event_data.assigned_to],
+                    body=html,
+                    subtype=MessageType.html
+                )
+
+                fm = FastMail(conf)
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                loop.run_until_complete(fm.send_message(message))
+                loop.close()
+                print(f" Event notification email sent to {event_data.assigned_to}")
+
+            except Exception as e:
+                print(f" Failed to send event notification email: {e}")
+
+        import threading
+        email_thread = threading.Thread(target=send_event_email_background, daemon=True)
+        email_thread.start()
     
     return new_event
 
@@ -2123,6 +2447,11 @@ def delete_event(
     event_summary = event.summary
     lead_id = event.lead_id
     assigned_to = event.assigned_to
+    event_category = event.category
+    
+    # Get lead details for email
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
     
     db.delete(event)
     db.commit()
@@ -2136,6 +2465,95 @@ def delete_event(
         description=f"removed event '{event_summary}' scheduled for {assigned_to}",
         user_email=current_user.get("email")
     )
+    
+    # Send email notification in background
+    if assigned_to:
+        import threading
+        import asyncio
+        
+        def send_event_deletion_email_background():
+            try:
+                assigner_email = current_user.get("email", "System")
+                assigner_user = db.query(User).filter(User.email == assigner_email).first()
+                assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
+                
+                event_link = f"http://localhost:5173/leads/{lead_id}"
+                
+                # Category badge color
+                category_colors = {
+                    "Meeting": ("#e8f0fe", "#1a56db"),
+                    "Call": ("#e6f7e6", "#0e9f0e"),
+                    "Sent/Received Email": ("#fef3e2", "#d97706"),
+                    "Event": ("#f3e8ff", "#7e22ce"),
+                }
+                bg_color, text_color = category_colors.get(event_category, ("#f1f3f5", "#6b7280"))
+                
+                html = f"""
+                <html>
+                    <body style="font-family: Inter, -apple-system, sans-serif; background: #f4f5f7; margin: 0; padding: 0;">
+                        <div style="max-width: 600px; margin: 40px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+                            <div style="background: #dc2626; padding: 28px 36px;">
+                                <h1 style="color: white; margin: 0; font-size: 20px; font-weight: 600;">KyleCRM</h1>
+                            </div>
+                            <div style="padding: 36px;">
+                                <h2 style="color: #111827; font-size: 22px; margin: 0 0 8px;">Event Removed</h2>
+                                <p style="color: #6b7280; margin: 0 0 28px; font-size: 15px;">
+                                    An event you were scheduled for has been removed from KyleCRM.
+                                </p>
+                                <div style="background: #f9fafb; border: 1px solid #e2e6ea; border-radius: 10px; padding: 24px; margin-bottom: 28px;">
+                                    <div style="margin-bottom: 16px;">
+                                        <span style="display: inline-block; padding: 4px 12px; background: {bg_color}; color: {text_color}; font-size: 12px; font-weight: 600; border-radius: 6px; margin-bottom: 12px;">
+                                            {event_category or "Event"}
+                                        </span>
+                                        <div style="font-size: 18px; font-weight: 700; color: #111827;">{event_summary}</div>
+                                    </div>
+                                    <div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Lead</div>
+                                            <div style="font-size: 14px; color: #374151;">{lead_name}</div>
+                                        </div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Removed By</div>
+                                            <div style="font-size: 14px; color: #374151;">{assigner_name} ({assigner_email})</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="text-align: center; margin-bottom: 28px;">
+                                    <a href="{event_link}" style="display: inline-block; background: #111827; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-size: 15px; font-weight: 600;">
+                                        View Lead in CRM
+                                    </a>
+                                </div>
+                                <p style="color: #9ca3af; font-size: 13px; margin: 0;">
+                                    This event has been removed from the system. No action is required.
+                                </p>
+                            </div>
+                            <div style="background: #f9fafb; padding: 20px 36px; border-top: 1px solid #e2e6ea;">
+                                <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">© 2026 KyleCRM · Event Notification</p>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+                """
+                
+                message = MessageSchema(
+                    subject=f"[KyleCRM] Event Removed: {event_summary}",
+                    recipients=[assigned_to],
+                    body=html,
+                    subtype=MessageType.html
+                )
+                
+                fm = FastMail(conf)
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                loop.run_until_complete(fm.send_message(message))
+                loop.close()
+                print(f" Event deletion email sent to {assigned_to}")
+                
+            except Exception as e:
+                print(f" Failed to send event deletion email: {e}")
+        
+        email_thread = threading.Thread(target=send_event_deletion_email_background, daemon=True)
+        email_thread.start()
     
     return {"success": True, "message": f"Event '{event_summary}' deleted successfully"}
 
@@ -2171,6 +2589,10 @@ def delete_task(
     lead_id = task.lead_id
     assigned_to = task.assigned_to
     
+    # Get lead details for email
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    lead_name = lead.full_name if lead and lead.full_name else "Unknown Lead"
+    
     db.delete(task)
     db.commit()
     
@@ -2183,6 +2605,85 @@ def delete_task(
         description=f"removed task '{task_title}' assigned to {assigned_to}",
         user_email=current_user.get("email")
     )
+    
+    # Send email notification in background
+    if assigned_to:
+        import threading
+        import asyncio
+        import re
+        
+        def send_task_deletion_email_background():
+            try:
+                assigner_email = current_user.get("email", "System")
+                assigner_user = db.query(User).filter(User.email == assigner_email).first()
+                assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
+                
+                task_link = f"http://localhost:5173/leads/{lead_id}"
+                
+                html = f"""
+                <html>
+                    <body style="font-family: Inter, -apple-system, sans-serif; background: #f4f5f7; margin: 0; padding: 0;">
+                        <div style="max-width: 600px; margin: 40px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+                            <div style="background: #dc2626; padding: 28px 36px;">
+                                <h1 style="color: white; margin: 0; font-size: 20px; font-weight: 600;">KyleCRM</h1>
+                            </div>
+                            <div style="padding: 36px;">
+                                <h2 style="color: #111827; font-size: 22px; margin: 0 0 8px;">Task Removed</h2>
+                                <p style="color: #6b7280; margin: 0 0 28px; font-size: 15px;">
+                                    A task assigned to you has been removed from KyleCRM.
+                                </p>
+                                <div style="background: #f9fafb; border: 1px solid #e2e6ea; border-radius: 10px; padding: 24px; margin-bottom: 28px;">
+                                    <div style="margin-bottom: 16px;">
+                                        <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Task</div>
+                                        <div style="font-size: 18px; font-weight: 700; color: #111827;">{task_title}</div>
+                                    </div>
+                                    <div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Lead</div>
+                                            <div style="font-size: 14px; color: #374151;">{lead_name}</div>
+                                        </div>
+                                        <div style="margin-bottom: 12px;">
+                                            <div style="font-size: 12px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Removed By</div>
+                                            <div style="font-size: 14px; color: #374151;">{assigner_name} ({assigner_email})</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="text-align: center; margin-bottom: 28px;">
+                                    <a href="{task_link}" style="display: inline-block; background: #111827; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-size: 15px; font-weight: 600;">
+                                        View Lead in CRM
+                                    </a>
+                                </div>
+                                <p style="color: #9ca3af; font-size: 13px; margin: 0;">
+                                    This task has been removed from the system. No action is required.
+                                </p>
+                            </div>
+                            <div style="background: #f9fafb; padding: 20px 36px; border-top: 1px solid #e2e6ea;">
+                                <p style="color: #9ca3af; font-size: 12px; margin: 0; text-align: center;">© 2026 KyleCRM · Task Notification</p>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+                """
+                
+                message = MessageSchema(
+                    subject=f"[KyleCRM] Task Removed: {task_title}",
+                    recipients=[assigned_to],
+                    body=html,
+                    subtype=MessageType.html
+                )
+                
+                fm = FastMail(conf)
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                loop.run_until_complete(fm.send_message(message))
+                loop.close()
+                print(f" Task deletion email sent to {assigned_to}")
+                
+            except Exception as e:
+                print(f" Failed to send task deletion email: {e}")
+        
+        email_thread = threading.Thread(target=send_task_deletion_email_background, daemon=True)
+        email_thread.start()
     
     return {"success": True, "message": f"Task '{task_title}' deleted successfully"}
 
@@ -2297,3 +2798,163 @@ async def delete_note(
 
     db_notes[:] = [n for n in db_notes if n.id != note_id]
     return {"status": "deleted"}
+
+@app.get("/api/states", response_model=List[schemas.StateResponse])
+async def get_states_by_country(country: str, db: Session = Depends(get_db)):
+
+    db_country = db.query(models.CountryMaster).filter(
+        models.CountryMaster.country_name.ilike(country)
+    ).first()
+    
+    if not db_country:
+        return [] 
+    states = db.query(models.State).filter(
+        models.State.country_id == db_country.id
+    ).order_by(models.State.state_name).all()
+    
+    return states
+
+@app.post("/api/states", response_model=schemas.StateResponse)
+async def create_state(state: schemas.StateCreate, db: Session = Depends(get_db)):
+    db_country = db.query(models.CountryMaster).filter(
+        models.CountryMaster.id == state.country_id
+    ).first()
+    
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+        
+    new_state = models.State(
+        state_name=state.state_name,
+        country_id=state.country_id
+    )
+    db.add(new_state)
+    db.commit()
+    db.refresh(new_state)
+    return new_state
+
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+@app.get("/api/states/{state_id}", response_model=schemas.StateResponse)
+async def get_state_by_id(state_id: str, db: Session = Depends(get_db)):
+    state = db.query(models.State).filter(models.State.id == state_id).first()
+    
+    if not state:
+        raise HTTPException(status_code=404, detail="State not found")
+        
+    return state
+
+@app.delete("/api/states/{state_id}")
+async def delete_state(state_id: str, db: Session = Depends(get_db)):
+    state = db.query(models.State).filter(models.State.id == state_id).first()
+    
+    if not state:
+        raise HTTPException(status_code=404, detail="State not found")
+        
+    db.delete(state)
+    db.commit()
+    return {"message": "State deleted successfully"}
+
+
+
+@app.put("/api/states/{state_id}", response_model=schemas.StateResponse)
+async def update_state(
+    state_id: int, 
+    updated_state: schemas.StateCreate, 
+    db: Session = Depends(get_db)
+):
+    db_state = db.query(models.State).filter(models.State.id == state_id).first()
+    
+    if not db_state:
+        raise HTTPException(status_code=404, detail="State not found")
+    
+    db_country = db.query(models.CountryMaster).filter(
+        models.CountryMaster.id == updated_state.country_id
+    ).first()
+    
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+
+    db_state.state_name = updated_state.state_name
+    db_state.country_id = updated_state.country_id
+    
+    db.commit()
+    db.refresh(db_state)
+    
+    return db_state
+
+from app.permissions import has_permission
+from app.models import RolePermission
+from sqlalchemy.orm import Session
+from fastapi import Depends, HTTPException
+
+# Get permissions for a specific role
+@app.get("/api/role-permissions/{role_name}")
+async def get_role_permissions(role_name: str, db: Session = Depends(get_db)):
+    perms = db.query(RolePermission).filter(RolePermission.role_name == role_name).all()
+    return {
+        "role": role_name,
+        "permissions": [
+            {
+                "doctype": p.doctype,
+                # Main permissions
+                "can_create": p.can_create,
+                "can_read": p.can_read,
+                "can_write": p.can_write,
+                "can_delete": p.can_delete,
+                "can_submit": p.can_submit,
+                "can_cancel": p.can_cancel,
+                # "If Owner" permissions
+                "create_if_owner": p.create_if_owner,
+                "read_if_owner": p.read_if_owner,
+                "write_if_owner": p.write_if_owner,
+                "delete_if_owner": p.delete_if_owner,
+                "submit_if_owner": p.submit_if_owner,
+                "cancel_if_owner": p.cancel_if_owner,
+            } for p in perms
+        ]
+    }
+
+
+@app.post("/api/role-permissions/bulk")
+async def save_role_permissions(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if current_user["role"] not in ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Only admins can manage permissions")
+
+    role_name = payload["role_name"]
+    permissions = payload["permissions"]  # list of dicts
+
+    for item in permissions:
+        perm = db.query(RolePermission).filter_by(
+            role_name=role_name,
+            doctype=item["doctype"]
+        ).first()
+
+        if not perm:
+            perm = RolePermission(role_name=role_name, doctype=item["doctype"])
+
+        # Main permissions
+        perm.can_create = item.get("can_create", False)
+        perm.can_read = item.get("can_read", False)
+        perm.can_write = item.get("can_write", False)
+        perm.can_delete = item.get("can_delete", False)
+        perm.can_submit = item.get("can_submit", False)
+        perm.can_cancel = item.get("can_cancel", False)
+        
+        # "If Owner" permissions
+        perm.create_if_owner = item.get("create_if_owner", False)
+        perm.read_if_owner = item.get("read_if_owner", False)
+        perm.write_if_owner = item.get("write_if_owner", False)
+        perm.delete_if_owner = item.get("delete_if_owner", False)
+        perm.submit_if_owner = item.get("submit_if_owner", False)
+        perm.cancel_if_owner = item.get("cancel_if_owner", False)
+
+        db.add(perm)
+
+    db.commit()
+    return {"success": True, "message": f"Permissions updated for role: {role_name}"}

@@ -2,70 +2,328 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
+import Sidebar from "../Sidebar";
 
 const styles = `
-  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@0,300;0,400;0,500&display=swap');
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap');
 
-  .crm-root { min-height: 100vh; display: flex; background: #f0f2f8; font-family: 'DM Sans', sans-serif; color: #1c1b2e; }
+  :root {
+    --primary: #6355dc;
+    --primary-light: #f0eeff;
+    --success: #20c997;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --bg: #f8fafc;
+    --text-main: #0f172a;
+    --text-sub: #64748b;
+    --card-bg: rgba(255, 255, 255, 0.9);
+    --glass-border: rgba(255, 255, 255, 0.2);
+  }
 
-  .main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .app-container {
+    display: flex;
+    height: calc(100vh - 72px);
+    overflow: hidden;
+    background: var(--bg);
+  }
 
-  .topbar { height: 58px; background: #fff; border-bottom: 1px solid #e4e2f0; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; gap: 16px; position: sticky; top: 0; z-index: 50; }
-  .topbar-title { font-family: 'Sora', sans-serif; font-size: 17px; font-weight: 600; color: #1c1b2e; flex: 1; }
-  .topbar-search { display: flex; align-items: center; gap: 8px; background: #f5f4fb; border: 1px solid #e4e2f0; border-radius: 8px; padding: 0 12px; height: 36px; width: 220px; }
-  .topbar-search svg { width: 14px; height: 14px; stroke: #9b98b8; fill: none; stroke-width: 2; stroke-linecap: round; flex-shrink: 0; }
-  .topbar-search input { border: none; background: none; outline: none; font-size: 13.5px; color: #1c1b2e; font-family: 'DM Sans', sans-serif; width: 100%; }
-  .topbar-search input::placeholder { color: #9b98b8; }
+  .crm-dashboard {
+    flex: 1;
+    height: 100%;
+    overflow-y: auto;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--text-main);
+    padding-bottom: 40px;
+  }
 
-  .user-info { display: flex; align-items: center; gap: 12px; background: #f5f4fb; padding: 6px 16px; border-radius: 40px; cursor: pointer; transition: background 0.15s; }
-  .user-info:hover { background: #e8e6f2; }
-  .user-avatar { width: 32px; height: 32px; background: #6355dc; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
-  .user-details { display: flex; flex-direction: column; }
-  .user-name { font-size: 13px; font-weight: 500; color: #1c1b2e; }
-  .user-role { font-size: 10px; color: #7a788e; text-transform: uppercase; letter-spacing: 0.5px; }
+  .dashboard-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+  }
 
-  .content { padding: 24px 28px; flex: 1; }
+  /* Welcome Header */
+  .welcome-header {
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
 
-  .stat-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; }
-  .stat-card { background: #fff; border-radius: 12px; border: 1px solid #e4e2f0; padding: 18px 18px 14px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; position: relative; overflow: hidden; }
-  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
-  .stat-card:hover::before { opacity: 1; }
-  .stat-card:hover { border-color: var(--accent); box-shadow: 0 2px 12px rgba(99,85,220,0.08); }
-  .stat-label { font-size: 11.5px; font-weight: 500; color: #7a788e; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
-  .stat-label svg { width: 13px; height: 13px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .stat-value { font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: #1c1b2e; margin-bottom: 4px; }
-  .stat-sub { font-size: 12px; color: #7a788e; display: flex; align-items: center; gap: 4px; }
-  .stat-sub .up { color: #20c997; }
-  .stat-sub .down { color: #e74c3c; }
+  .welcome-text h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: linear-gradient(to right, #1a1b1f, #6355dc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 
-  .logout-btn { background: none; border: none; color: #e74c3c; cursor: pointer; font-size: 12px; padding: 4px 8px; border-radius: 6px; transition: background 0.15s; }
-  .logout-btn:hover { background: #fce8e6; }
+  .welcome-text p {
+    color: var(--text-sub);
+    font-size: 15px;
+  }
+
+  .date-badge {
+    background: white;
+    padding: 8px 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  }
+
+  /* Stat Cards */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid #ffffff;
+    border-radius: 20px;
+    padding: 24px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 20px 25px -5px rgba(99, 85, 220, 0.1), 0 10px 10px -5px rgba(99, 85, 220, 0.04);
+    border-color: var(--primary);
+  }
+
+  .stat-icon-wrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    background: var(--bg-color);
+    color: var(--icon-color);
+  }
+
+  .stat-icon-wrapper svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2;
+  }
+
+  .stat-content .label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-content .value {
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .stat-trend {
+    margin-top: 12px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-sub);
+  }
+
+  /* Dashboard Layout */
+  .dashboard-layout {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr;
+    gap: 24px;
+  }
+
+  .card-panel {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .panel-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'Sora', sans-serif;
+  }
+
+  .view-all {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary);
+    cursor: pointer;
+  }
+
+  /* Activity Feed */
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .empty-state {
+    padding: 60px 0;
+    text-align: center;
+    color: var(--text-sub);
+  }
+
+  .empty-state svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+
+  /* Quick Actions */
+  .action-grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  .action-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: var(--bg);
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .action-btn:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .action-icon {
+    width: 32px;
+    height: 32px;
+    background: white;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  @media (max-width: 1024px) {
+    .dashboard-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .welcome-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .stat-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 `;
 
-const TAB_COLORS = {
-  Leads: { accent: "#6355dc" },
-  Opportunity: { accent: "#0e8a66" },
-  Quotation: { accent: "#b06f12" },
-  "Sales Order": { accent: "#1565c0" },
-  Invoice: { accent: "#b02020" },
-};
-
-const STAT_ICONS = {
-  Leads: <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>,
-  Opportunity: <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>,
-  Quotation: <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>,
-  "Sales Order": <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>,
-  Invoice: <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>,
-};
-
-const TAB_ROUTES = {
-  Leads: "/leadlist",
-  Opportunity: "/opportunity",
-  Quotation: "/quotations",
-  "Sales Order": "/sales-orders",
-  Invoice: "/invoices",
-};
+const STAT_CONFIG = [
+  {
+    key: "leads",
+    label: "Leads",
+    route: "/leadlist",
+    color: "#6355dc",
+    bgColor: "#f0eeff",
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+      </svg>
+    ),
+  },
+  {
+    key: "opportunities",
+    label: "Opportunities",
+    route: "/opportunity",
+    color: "#0e8a66",
+    bgColor: "#e7f6f2",
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+      </svg>
+    ),
+  },
+  {
+    key: "quotations",
+    label: "Quotations",
+    route: "/quotations",
+    color: "#b06f12",
+    bgColor: "#fef3c7",
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+    ),
+  },
+  {
+    key: "orders",
+    label: "Sales Orders",
+    route: "/sales-orders",
+    color: "#1565c0",
+    bgColor: "#e3f2fd",
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+      </svg>
+    ),
+  },
+  {
+    key: "revenue",
+    label: "Total Revenue",
+    route: "/invoices",
+    color: "#b02020",
+    bgColor: "#fef2f2",
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+  },
+];
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -76,56 +334,33 @@ export default function Dashboard() {
     const fetchData = async () => {
       try {
         const token = localStorage.getItem("token");
-
         if (!token) {
           navigate("/");
           return;
         }
 
-        // Fetch dashboard stats
         const statsRes = await axios.get(`${API_BASE_URL}/dashboard`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         });
         setStats(statsRes.data);
 
-        // Fetch all users and find current user
         const usersRes = await axios.get(`${API_BASE_URL}/api/users/`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
-        const decodedToken = JSON.parse(atob(token.split('.')[1]));
+        const decodedToken = JSON.parse(atob(token.split(".")[1]));
         const currentUserEmail = decodedToken.sub;
 
-        let currentUser;
+        let currentUser =
+          currentUserEmail === "admin"
+            ? { first_name: "Admin", last_name: "User", role: "super_admin" }
+            : usersRes.data.users?.find((u) => u.email === currentUserEmail);
 
-        // Check if it's the hardcoded admin
-        if (currentUserEmail === "admin") {
-          currentUser = {
-            id: 0,
-            email: "admin@example.com",
-            first_name: "Admin",
-            last_name: "User",
-            role: "super_admin",
-            full_name: "Admin User"
-          };
-        } else {
-          // Find user in the list
-          currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
-
-          // If not found, check if admin is in the list (for regular users)
-          if (!currentUser) {
-            const adminFromList = usersRes.data.users?.find(u => u.email === "admin@example.com");
-            if (adminFromList) {
-              // This is the admin user from database
-              currentUser = adminFromList;
-            }
-          }
+        if (!currentUser) {
+          currentUser = usersRes.data.users?.find((u) => u.email === "admin@example.com");
         }
 
         setUser(currentUser);
-
       } catch (err) {
         console.error(err);
         if (err.response?.status === 401) {
@@ -134,104 +369,107 @@ export default function Dashboard() {
         }
       }
     };
-
     fetchData();
   }, [navigate]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/");
-  };
-
-  // Get user initials for avatar
-  const getUserInitials = () => {
-    if (!user) return "U";
-    const firstName = user.first_name || "";
-    const lastName = user.last_name || "";
-    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-  };
+  const currentDate = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
-    <>
+    <div className="app-container">
       <style>{styles}</style>
-      <div className="crm-root">
-        <div className="main">
-          <div className="topbar">
-            <div className="topbar-title">Dashboard</div>
-            <div className="topbar-search">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-              <input placeholder="Search leads, orders..." />
+      <Sidebar currentModule="dashboard" />
+      <div className="crm-dashboard">
+        <div className="dashboard-container">
+          {/* Header Section */}
+          <div className="welcome-header">
+            <div className="welcome-text">
+              <h1>Welcome Back, {user?.first_name || "User"}!</h1>
+              <p>Here's what's happening with your sales today.</p>
             </div>
-
-            {/* User Info Section */}
-            {user && (
-              <div className="user-info" onClick={() => navigate(`/users/${user.id}`)}>
-                <div className="user-avatar">{getUserInitials()}</div>
-                <div className="user-details">
-                  <div className="user-name">{user.first_name} {user.last_name}</div>
-                  <div className="user-role">{user.role || user.user_type || "User"}</div>
-                </div>
-                <button
-                  className="logout-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleLogout();
-                  }}
-                >
-                  Logout
-                </button>
-              </div>
-            )}
+            <div className="date-badge">
+              <span className="calendar-icon">📅</span> {currentDate}
+            </div>
           </div>
 
-          <div className="content">
-            <div className="stat-grid">
-              {stats && [
-                {
-                  tab: "Leads",
-                  value: stats.leads,
-                  sub: "Total Leads",
-                },
-                {
-                  tab: "Opportunity",
-                  value: stats.opportunities,
-                  sub: "Total Opportunities",
-                },
-                {
-                  tab: "Quotation",
-                  value: "0",
-                  sub: "Coming soon",
-                },
-                {
-                  tab: "Sales Order",
-                  value: "0",
-                  sub: "Coming soon",
-                },
-                {
-                  tab: "Invoice",
-                  value: `₹${stats.revenue}`,
-                  sub: "Total Revenue",
-                },
-              ].map(s => (
+          {/* Stats Grid */}
+          <div className="stat-grid">
+            {STAT_CONFIG.map((conf) => {
+              let val = "0";
+              if (stats) {
+                if (conf.key === "leads") val = stats.leads;
+                if (conf.key === "opportunities") val = stats.opportunities;
+                if (conf.key === "revenue") val = `₹${stats.revenue.toLocaleString()}`;
+              }
+
+              return (
                 <div
-                  key={s.tab}
+                  key={conf.key}
                   className="stat-card"
-                  style={{ "--accent": TAB_COLORS[s.tab].accent }}
-                  onClick={() => navigate(TAB_ROUTES[s.tab])}
+                  onClick={() => navigate(conf.route)}
+                  style={{ "--icon-color": conf.color, "--bg-color": conf.bgColor }}
                 >
-                  <div className="stat-label">{STAT_ICONS[s.tab]}{s.tab}</div>
-                  <div className="stat-value">{s.value}</div>
-                  <div className="stat-sub">
-                    {s.up === true && <span className="up">▲</span>}
-                    {s.up === false && <span className="down">▼</span>}
-                    {s.sub}
+                  <div>
+                    <div className="stat-icon-wrapper">{conf.icon}</div>
+                    <div className="stat-content">
+                      <div className="label">{conf.label}</div>
+                      <div className="value">{val}</div>
+                    </div>
+                  </div>
+                  <div className="stat-trend">
+                    {conf.key === "leads" || conf.key === "opportunities" ? (
+                      <span style={{ color: "#20c997" }}>↑ 12% from last week</span>
+                    ) : (
+                      <span>Updated just now</span>
+                    )}
                   </div>
                 </div>
-              ))}
+              );
+            })}
+          </div>
+
+          {/* Main Layout */}
+          <div className="dashboard-layout">
+            {/* Left Panel: Activity */}
+            <div className="card-panel">
+              <div className="panel-header">
+                <h2>Recent Activity</h2>
+                <span className="view-all">View History</span>
+              </div>
+              <div className="empty-state">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p>No recent activity found. Start managing your leads!</p>
+              </div>
+            </div>
+
+            {/* Right Panel: Quick Actions */}
+            <div className="card-panel">
+              <div className="panel-header">
+                <h2>Quick Actions</h2>
+              </div>
+              <div className="action-grid">
+                {[
+                  { label: "Create New Lead", path: "/leadlist", icon: "➕" },
+                  { label: "New Opportunity", path: "/opportunity", icon: "🎯" },
+                  { label: "Manage Users", path: "/users", icon: "👥" },
+                  { label: "View Reports", path: "/invoices", icon: "📊" },
+                ].map((action, idx) => (
+                  <div key={idx} className="action-btn" onClick={() => navigate(action.path)}>
+                    <span className="action-icon">{action.icon}</span>
+                    {action.label}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

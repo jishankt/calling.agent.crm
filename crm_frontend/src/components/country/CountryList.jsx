@@ -102,6 +102,7 @@ export default function CountryList() {
                 <th style={{width: 40}}><input type="checkbox" disabled /></th>
                 <th>Name</th>
                 <th>Code</th>
+                <th>PhoneCode</th>
                 <th>Date Format</th>
                 <th>Time Format</th>
                 <th>Time Zones</th>
@@ -119,6 +120,7 @@ export default function CountryList() {
                     <td onClick={e => e.stopPropagation()} className="checkbox-cell"><input type="checkbox" /></td>
                     <td style={{fontWeight: 500, color: '#111827'}}>{country.country_name}</td>
                     <td style={{color: '#6b7280'}}>{country.code || '-'}</td>
+                    <td>{country.phone_code || '-'}</td>
                     <td>{country.date_format}</td>
                     <td>{country.time_format}</td>
                     <td>

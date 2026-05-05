@@ -7,10 +7,13 @@ import AddSalutation from "../subModals/AddSalutation";
 import NewSourcePage from "../subModals/NewSourcePage";
 import CountryModal from "../country/CountryModal";
 import IndustryModal from "../industry/IndustryModal";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { usePermissions } from "../../hooks/usePermissions";
 
 
 const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
 
   * {
     margin: 0;
@@ -21,86 +24,165 @@ const modalCss = `
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: #f8fafc;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;
+    justify-content: stretch;
     z-index: 1000;
+    animation: fadeIn 0.3s ease-out;
   }
 
   .modal-container {
-    background: #ffffff;
-    width: 100vw;
-    height: 100vh;
+    background: #f8fafc;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     font-family: 'Inter', sans-serif;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   .modal-header {
-    padding: 24px 32px;
-    border-bottom: 1px solid #e9ecef;
+    padding: 24px 40px;
+    border-bottom: 1px solid #e2e8f0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #fff;
+    background: #ffffff;
     flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    z-index: 10;
   }
 
-  .modal-header h2 {
+  .modal-header-left h2 {
+    font-family: 'Outfit', sans-serif;
     font-size: 28px;
     font-weight: 700;
-    color: #1a1f2e;
-    letter-spacing: -0.3px;
+    color: #0f172a;
+    letter-spacing: -0.8px;
+  }
+
+  .modal-header-left p {
+    font-size: 14px;
+    color: #64748b;
+    margin-top: 4px;
   }
 
   .close-btn {
-    background: none;
+    background: #f1f5f9;
     border: none;
-    font-size: 32px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
     cursor: pointer;
-    color: #868e96;
-    padding: 0 12px;
-    transition: color 0.2s;
-    line-height: 1;
+    color: #64748b;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .close-btn:hover {
-    color: #212529;
+    background: #fee2e2;
+    color: #ef4444;
+    transform: scale(1.05);
   }
 
   .modal-body {
     flex: 1;
     overflow-y: auto;
-    padding: 32px 40px;
-    background: #f8f9fa;
+    padding: 40px;
+    background: #f8fafc;
+    scroll-behavior: smooth;
   }
 
-  .three-col-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 28px 32px;
-    margin-bottom: 40px;
-    background: #fff;
+  /* Custom Scrollbar */
+  .modal-body::-webkit-scrollbar {
+    width: 6px;
+  }
+  .modal-body::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .modal-body::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+  }
+  .modal-body::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  .form-sections-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .form-section-card {
+    background: #ffffff;
+    border-radius: 24px;
+    border: 1px solid #e2e8f0;
     padding: 32px;
-    border-radius: 20px;
-    border: 1px solid #e9ecef;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+    transition: all 0.3s ease;
   }
 
-  .section-header {
-    grid-column: span 3;
-    margin-bottom: 8px;
-    padding-bottom: 16px;
-    border-bottom: 2px solid #e9ecef;
+  .form-section-card:hover {
+    box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.05);
+    border-color: #cbd5e1;
   }
 
-  .section-header h3 {
+  .section-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .section-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    color: #0ea5e9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     font-size: 22px;
+    box-shadow: 0 4px 10px rgba(14, 165, 233, 0.1);
+  }
+
+  .section-title-wrapper h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 20px;
     font-weight: 600;
-    color: #1a1f2e;
-    letter-spacing: -0.2px;
+    color: #1e293b;
+    letter-spacing: -0.3px;
+  }
+
+  .four-col-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
   }
 
   .form-group {
@@ -110,282 +192,191 @@ const modalCss = `
   }
 
   .form-group label {
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
-    color: #495057;
-    letter-spacing: -0.2px;
+    color: #475569;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
   }
 
-  .form-group label .required-star {
-    color: #e03131;
+  .required-star {
+    color: #ef4444;
     margin-left: 4px;
+    font-size: 16px;
   }
 
   .form-group input,
   .form-group select,
   .form-group .searchable-input {
-    height: 52px;
-    padding: 0 18px;
-    border: 1.5px solid #dee2e6;
+    height: 48px;
+    padding: 0 16px;
+    border: 1.5px solid #e2e8f0;
     border-radius: 12px;
-    font-size: 16px;
-    font-family: 'Inter', sans-serif;
-    color: #212529;
-    background: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1e293b;
+    background: #fcfdfe;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     outline: none;
-    transition: all 0.2s;
+    width: 100%;
   }
 
   .form-group input:focus,
-  .form-group select:focus {
-    border-color: #4263eb;
-    box-shadow: 0 0 0 4px rgba(66, 99, 235, 0.1);
+  .form-group select:focus,
+  .form-group .searchable-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+    background: #fff;
+  }
+
+  .form-group input::placeholder {
+    color: #94a3b8;
   }
 
   .searchable-wrapper {
     position: relative;
   }
 
-  .searchable-input {
-    width: 100%;
-    cursor: pointer;
-    background: #fff;
-  }
-
   .dropdown-list {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 8px);
     left: 0;
     right: 0;
-    background: #fff;
-    border: 1.5px solid #dee2e6;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 12px;
-    margin-top: 6px;
-    max-height: 320px;
-    overflow-y: auto;
-    z-index: 10;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+    overflow: hidden;
+    animation: dropdownFade 0.2s ease-out;
+  }
+
+  @keyframes dropdownFade {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   .dropdown-item {
-    padding: 14px 18px;
+    padding: 12px 16px;
     cursor: pointer;
-    font-size: 15px;
-    transition: background 0.15s;
-    border-bottom: 1px solid #f1f3f5;
+    font-size: 14px;
+    color: #334155;
+    transition: background 0.1s;
+    border-bottom: 1px solid #f8fafc;
   }
 
   .dropdown-item:hover {
-    background: #f1f3f5;
+    background: #f1f5f9;
+    color: #3b82f6;
   }
 
-  .dropdown-divider {
-    height: 1px;
-    background: #e9ecef;
-    margin: 8px 0;
-  }
-
-  .create-new-link,
-  .advanced-search-link {
-    padding: 14px 18px;
-    cursor: pointer;
-    font-size: 14px;
-    color: #4263eb;
-    font-weight: 600;
-    transition: background 0.15s;
-  }
-
-  .create-new-link:hover,
-  .advanced-search-link:hover {
-    background: #f8f9fa;
-  }
-
-  .sub-modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1100;
-  }
-
-  .sub-modal {
-    background: #fff;
-    border-radius: 20px;
-    width: 500px;
-    max-width: 90%;
-    padding: 28px 32px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  }
-
-  .sub-modal h4 {
-    font-size: 20px;
-    font-weight: 600;
-    margin-bottom: 20px;
-    color: #1a1f2e;
-  }
-
-  .sub-modal .form-group {
-    margin-bottom: 20px;
-  }
-
-  .sub-modal input,
-  .sub-modal select {
-    width: 100%;
-    height: 48px;
-    padding: 0 16px;
-    border: 1.5px solid #dee2e6;
-    border-radius: 10px;
-    font-size: 15px;
-  }
-
-  .sub-modal-actions {
-    display: flex;
-    gap: 12px;
-    justify-content: flex-end;
-    margin-top: 24px;
-  }
-
-  .sub-modal-actions button {
-    padding: 10px 24px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    border: none;
-  }
-
-  .sub-modal-actions button:first-child {
-    background: #f1f3f5;
-    color: #495057;
-  }
-
-  .sub-modal-actions button:last-child {
-    background: #4263eb;
-    color: #fff;
-  }
-
-  .user-list {
-    max-height: 300px;
-    overflow-y: auto;
-    border: 1px solid #e9ecef;
-    border-radius: 10px;
-    margin-top: 16px;
-  }
-
-  .user-list-item {
+  .create-new-link, .advanced-search-link {
     padding: 12px 16px;
-    cursor: pointer;
-    border-bottom: 1px solid #e9ecef;
-    transition: background 0.15s;
-  }
-
-  .user-list-item:hover {
-    background: #f1f3f5;
-  }
-
-  .user-list-item .user-name {
-    font-weight: 600;
-    font-size: 15px;
-    color: #1a1f2e;
-  }
-
-  .user-list-item .user-email {
     font-size: 13px;
-    color: #868e96;
-    margin-top: 4px;
+    color: #3b82f6;
+    font-weight: 600;
+    cursor: pointer;
+    background: #f8fafc;
+    transition: all 0.2s;
+  }
+
+  .create-new-link:hover, .advanced-search-link:hover {
+    background: #eff6ff;
   }
 
   .modal-footer {
-    padding: 20px 40px;
-    border-top: 1px solid #e9ecef;
+    padding: 20px 32px;
+    border-top: 1px solid rgba(226, 232, 240, 0.8);
+    background: rgba(255, 255, 255, 0.5);
     display: flex;
     justify-content: flex-end;
-    gap: 20px;
-    background: #fff;
+    gap: 12px;
     flex-shrink: 0;
   }
 
   .btn {
-    padding: 14px 32px;
-    border-radius: 12px;
-    font-size: 16px;
+    height: 44px;
+    padding: 0 24px;
+    border-radius: 10px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    border: none;
-    font-family: 'Inter', sans-serif;
     transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid transparent;
   }
 
   .btn-secondary {
-    background: #f1f3f5;
-    color: #495057;
+    background: #ffffff;
+    color: #475569;
+    border-color: #e2e8f0;
   }
 
   .btn-secondary:hover {
-    background: #e9ecef;
+    background: #f8fafc;
+    border-color: #cbd5e1;
   }
 
   .btn-primary {
-    background: #4263eb;
-    color: #fff;
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
   }
 
   .btn-primary:hover {
-    background: #364fc7;
+    background: #1d4ed8;
+    box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
+    transform: translateY(-1px);
   }
 
-  .btn-primary:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  .btn-primary:active {
+    transform: translateY(0);
   }
 
   .error-banner {
-    background: #ffe3e3;
-    color: #c92a2a;
-    padding: 16px 20px;
-    border-radius: 14px;
+    background: #fef2f2;
+    color: #991b1b;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border-left: 4px solid #ef4444;
     margin-bottom: 24px;
-    font-size: 15px;
-    font-weight: 500;
+    font-size: 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-left: 4px solid #c92a2a;
+    animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+  }
+
+  @keyframes shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
   }
 
   .error-close {
     background: none;
     border: none;
-    font-size: 22px;
+    color: #991b1b;
     cursor: pointer;
-    color: #c92a2a;
-    padding: 0 8px;
+    font-size: 18px;
   }
 
-  @media (max-width: 1000px) {
-    .three-col-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .section-header {
-      grid-column: span 2;
-    }
+  /* Responsive */
+  @media (max-width: 1200px) {
+    .three-col-grid { grid-template-columns: repeat(2, 1fr); }
   }
-
-  @media (max-width: 700px) {
-    .modal-body {
-      padding: 20px;
-    }
-    .three-col-grid {
-      grid-template-columns: 1fr;
-      padding: 20px;
-    }
-    .section-header {
-      grid-column: span 1;
-    }
+  @media (max-width: 768px) {
+    .three-col-grid { grid-template-columns: 1fr; }
+    .modal-container { width: 100vw; height: 100vh; border-radius: 0; }
   }
 `;
+
 
 const STATUS_OPTIONS = [
   "Lead", "Open", "Replied", "Opportunity", "Quotation",
@@ -783,10 +774,21 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const [campaignsLoading, setCampaignsLoading] = useState(false);
   const [campaignIdMap, setCampaignIdMap] = useState({});
 
+  const [stateOptions, setStateOptions] = useState([]);
+  const [statesLoading, setStatesLoading] = useState(false);
+  const [showCreateStateModal, setShowCreateStateModal] = useState(false);
+
   // ── CUSTOM FIELDS STATE ──────────────────────────────────────────────────
   const [customFields, setCustomFields] = useState([]);
 
+  const permissions = usePermissions();
+
   // ─── Fetch functions ──────────────────────────────────────────────────────
+
+  const getReactDateFormat = (apiFormat) => {
+    if (!apiFormat) return "dd-MM-yyyy"; // Default format
+    return apiFormat.replace('mm', 'MM').replace('YYYY', 'yyyy');
+  };
 
   const fetchCustomFields = async () => {
     try {
@@ -849,6 +851,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     finally { setMarketSegmentsLoading(false); }
   };
 
+
   const fetchCountryOptions = async () => {
     setCountriesLoading(true);
     try {
@@ -856,17 +859,100 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       const res = await fetch(`${API_BASE_URL}/api/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+
       if (res.ok) {
         const data = await res.json();
         setCountriesRawData(data);
         setCountryOptions(data.map(c => c.country_name));
+
+        const indiaObj = data.find(c => c.country_name === "India");
+
+        if (indiaObj) {
+          handleChange("countryCode", indiaObj.phone_code);
+        } else {
+          handleChange("countryCode", "+91");
+        }
       }
     } catch (err) {
       console.error("Country fetch error", err);
+      handleChange("countryCode", "+91");
     } finally {
       setCountriesLoading(false);
     }
   };
+
+  const handleNavigateToState = async () => {
+    const selectedStateName = formData.stateProvince;
+
+    if (!selectedStateName) {
+      alert("Please select a state first");
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(formData.country)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const foundState = data.find(s => s.state_name === selectedStateName || s.name === selectedStateName);
+
+        if (foundState && foundState.id) {
+          sessionStorage.setItem('leadModalOpen', 'true');
+          sessionStorage.setItem('navigatingFromModal', 'true');
+          sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+
+          navigate(`/states/${foundState.id}`);
+        } else {
+          alert("State details not found in the database.");
+        }
+      }
+    } catch (err) {
+      console.error("Error navigating to state details:", err);
+      alert("Something went wrong.");
+    }
+  };
+
+  const fetchStatesForCountry = async (countryName) => {
+    if (!countryName) {
+      setStateOptions([]);
+      return;
+    }
+
+    setStatesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(countryName)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setStateOptions(data.map(s => s.state_name || s.name));
+      } else {
+        setStateOptions([]);
+      }
+    } catch (err) {
+      console.error("State fetch error", err);
+      setStateOptions([]);
+    } finally {
+      setStatesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (formData.country) {
+      fetchStatesForCountry(formData.country);
+    } else {
+      setStateOptions([]);
+    }
+
+    if (!isEditing) {
+      handleChange("stateProvince", "");
+    }
+  }, [formData.country]);
 
   const fetchTerritoryOptions = async () => {
     setTerritoriesLoading(true);
@@ -1011,14 +1097,14 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   };
 
   useEffect(() => {
-  if (!isEditing) {
-    setFormData(prev => ({
-      ...prev,
-      country: "India",
-      countryCode: "+91"
-    }));
-  }
-}, [isEditing]);
+    if (!isEditing) {
+      setFormData(prev => ({
+        ...prev,
+        country: "India",
+        countryCode: "+91"
+      }));
+    }
+  }, [isEditing]);
 
   // ─── useEffects ───────────────────────────────────────────────────────────
 
@@ -1036,6 +1122,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       fetchCustomFields(); // ← loads custom fields on open
     }
   }, [isOpen]);
+
+
 
   useEffect(() => {
     const newTerritory = sessionStorage.getItem('newTerritoryCreated');
@@ -1151,14 +1239,33 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   };
 
   // ─── Submit ───────────────────────────────────────────────────────────────
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Required field validation
     if (!formData.firstName || !formData.status || !formData.organizationName) {
       setError("Please fill all required fields (*)");
       return;
     }
+
+    // 🔥 FRAppe-style owner logic
+    let leadOwner = formData.leadOwner;
+    const currentUserEmail = permissions.email;
+    const currentUserRole = permissions.role;
+
+    // Rule 1: Sales Users can only create leads for themselves
+    if (currentUserRole === 'sales_user') {
+      leadOwner = currentUserEmail;
+    }
+
+    // Rule 2: Support agents cannot create leads
+    if (currentUserRole === 'support_agent') {
+      setError("Support agents cannot create leads");
+      return;
+    }
+
+    // Rule 3: If no owner selected and user is admin/manager, leave unassigned
+    // (they'll assign later)
 
     setLoading(true);
     setError("");
@@ -1167,73 +1274,81 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       const token = localStorage.getItem('access_token');
 
       if (!token) {
-        throw new Error("Session expired. Please login again.");
+        setError("Authentication required. Please log in again.");
+        setLoading(false);
+        return;
       }
 
       const leadData = {
         series: formData.series,
-        salutation: formData.salutation || null,
+        job_title: formData.jobTitle,
+        lead_owner: leadOwner,  // Use the determined owner
+        salutation: formData.salutation,
+        gender: formData.gender,
+        status: formData.status,
         first_name: formData.firstName,
         middle_name: formData.middleName || null,
         last_name: formData.lastName || null,
-        gender: formData.gender || null,
-        status: formData.status,
-        job_title: formData.jobTitle || null,
-        lead_owner: formData.leadOwner || null,
-        lead_type: formData.leadType || null,
-        request_type: formData.requestType || null,
-        source: formData.source || null,
+        source: formData.source,
+        lead_type: formData.leadType,
+        request_type: formData.requestType,
         email: formData.email || null,
-        mobile_no: formData.mobileNo
-          ? (formData.countryCode || "+91") + formData.mobileNo
-          : null,
-        country_code: formData.countryCode || "+91",
+        mobile_no: formData.mobileNo || null,
         phone: formData.phone || null,
         website: formData.website || null,
         whatsapp: formData.whatsapp || null,
         phone_ext: formData.phoneExt || null,
         organization_name: formData.organizationName,
-        company: formData.company || null,
         annual_revenue: formData.annualRevenue || null,
-        territory: formData.territory || null,
-        employee_count: formData.noOfEmployees || null,
-        industry: formData.industry || null,
+        territory: formData.territory,
+        no_of_employees: formData.noOfEmployees,
+        industry: formData.industry,
         fax: formData.fax || null,
-        market_segment: formData.marketSegment || null,
-        city: formData.city || null,
-        state_province: formData.stateProvince || null,
-        country: formData.country || "India",
-        qualification_status: formData.qualificationStatus || "Unqualified",
-        qualified_by: formData.qualifiedBy || null,
-        qualified_on: formData.qualifiedOn || null,
-        campaign_name: formData.campaignName || null,
-        print_language: formData.printLanguage || "English",
-        disabled: formData.disabled || false,
-        unsubscribed: formData.unsubscribed || false,
-        blog_subscriber: formData.blogSubscriber || false,
-
-        address_line_1: formData.addressLine1 || null, // New
-        address_line_2: formData.addressLine2 || null, // New
-        landmark: formData.landmark || null,           // New
-        postal_code: formData.postalCode || null,      // New
-        address_type: formData.addressType || "Office",// New
+        market_segment: formData.marketSegment,
+        address_line_1: formData.addressLine1,
+        address_line_2: formData.addressLine2,
+        landmark: formData.landmark,
+        city: formData.city,
+        state_province: formData.stateProvince,
+        country: formData.country,
+        postal_code: formData.postalCode,
+        address_type: formData.addressType,
+        qualification_status: formData.qualificationStatus,
+        qualified_by: formData.qualifiedBy,
+        qualified_on: formData.qualifiedOn,
+        campaign_name: formData.campaignName,
+        print_language: formData.printLanguage,
+        company: formData.company,
+        disabled: formData.disabled,
+        unsubscribed: formData.unsubscribed,
+        blog_subscriber: formData.blogSubscriber,
+        custom_fields: formData.custom_fields,
       };
 
-      const url = isEditing && initialData?.id
-        ? `${API_BASE_URL}/leads/${initialData.id}`
-        : `${API_BASE_URL}/leads/`;
-
-      const response = await fetch(url, {
-        method: isEditing ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify(leadData),
+      // Remove null/undefined values
+      Object.keys(leadData).forEach(k => {
+        if (leadData[k] === null || leadData[k] === "" || leadData[k] === undefined) delete leadData[k];
       });
 
-      if (response.status === 401) {
-        throw new Error("Unauthorized: Please login again.");
+      let response;
+      if (isEditing && initialData?.id) {
+        response = await fetch(`${API_BASE_URL}/leads/${initialData.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(leadData),
+        });
+      } else {
+        response = await fetch(`${API_BASE_URL}/leads/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(leadData),
+        });
       }
 
       if (!response.ok) {
@@ -1243,11 +1358,12 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
       const saved = await response.json();
       onSubmit(saved);
+      if (!isEditing) setFormData(INITIAL_FORM);
+      sessionStorage.removeItem('leadModalFormData');
+      sessionStorage.removeItem('leadModalOpen');
       onClose();
-
     } catch (err) {
       setError(err.message);
-      console.error("Submit error:", err);
     } finally {
       setLoading(false);
     }
@@ -1262,389 +1378,452 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       <div className="modal-overlay" onClick={onClose}>
         <div className="modal-container" onClick={e => e.stopPropagation()}>
           <div className="modal-header">
-            <h2>{isEditing ? "Edit Lead" : "Create New Lead"}</h2>
-            <button className="close-btn" onClick={onClose}>×</button>
+            <div className="modal-header-left">
+              <h2>{isEditing ? "Edit Lead" : "Create New Lead"}</h2>
+              <p>{isEditing ? "Update lead details and requirements" : "Add a new potential client to your pipeline"}</p>
+            </div>
+            <button className="close-btn" onClick={onClose}>✕</button>
           </div>
 
           <form onSubmit={handleSubmit} className="modal-body">
-            {error && (
-              <div className="error-banner">
-                <span>{error}</span>
-                <button type="button" className="error-close" onClick={() => setError("")}>×</button>
-              </div>
-            )}
-
-            {/* ── Section 1 — Main Information ── */}
-            <div className="three-col-grid">
-              <div className="section-header"><h3>Main Information</h3></div>
-
-              <div className="form-group">
-                <label>Series</label>
-                <input type="text" value={formData.series} onChange={(e) => handleChange("series", e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label>Job Title</label>
-                <input type="text" value={formData.jobTitle} onChange={(e) => handleChange("jobTitle", e.target.value)} placeholder="e.g., Sales Manager, CEO" />
-              </div>
-              <div className="form-group">
-                <label>Lead Owner</label>
-                {usersLoading ? (
-                  <input type="text" value="Loading users..." disabled />
-                ) : (
-                  <LeadOwnerDropdown value={formData.leadOwner} onChange={(val) => handleChange("leadOwner", val)} users={users} onRefreshUsers={fetchUsers} usersLoading={usersLoading} />
-                )}
-              </div>
-              <div className="form-group">
-                <label>Salutation</label>
-                {salutationsLoading ? <input type="text" className="searchable-input" value="Loading salutations..." disabled /> : (
-                  <SearchableDropdown options={salutationOptions} value={formData.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." onAddNew={() => window.location.href = '/salutations/new'} onAdvancedSearch={() => { setShowSalutationAdvSearch(true); setSalutationAdvSearch(""); }} entityName="Salutation" onCreateNew={() => { setShowCreateSalutationModal(true); window.history.pushState({ modal: 'salutation' }, ''); }} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} />
-                )}
-              </div>
-              <div className="form-group">
-                <label>Gender</label>
-                {gendersLoading ? <input type="text" className="searchable-input" value="Loading genders..." disabled /> : (
-                  <SearchableDropdown options={genderOptions} value={formData.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." onAddNew={() => window.location.href = '/genders/new'} onAdvancedSearch={() => { setShowGenderAdvSearch(true); setGenderAdvSearch(""); }} entityName="Gender" onCreateNew={() => { setShowCreateGenderModal(true); window.history.pushState({ modal: 'gender' }, ''); }} canNavigate={true} onNavigateToDetail={handleNavigateToGender} />
-                )}
-              </div>
-              <div className="form-group">
-                <label>Status <span className="required-star">*</span></label>
-                <select value={formData.status} onChange={(e) => handleChange("status", e.target.value)} required>
-                  {STATUS_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>First Name <span className="required-star">*</span></label>
-                <input type="text" value={formData.firstName} onChange={(e) => handleChange("firstName", e.target.value)} required placeholder="Enter first name" />
-              </div>
-              <div className="form-group">
-                <label>Source</label>
-                {sourcesLoading ? <input type="text" className="searchable-input" value="Loading sources..." disabled /> : (
-                  <SearchableDropdown options={sourceOptions} value={formData.source} onChange={(val) => handleChange("source", val)} placeholder="Select lead source..." onAddNew={() => window.location.href = '/sources/new'} onAdvancedSearch={() => { setShowSourceAdvSearch(true); setSourceAdvSearch(""); }} entityName="Lead Source" onCreateNew={() => { setShowCreateSourceModal(true); window.history.pushState({ modal: 'source' }, ''); }} canNavigate={true} onNavigateToDetail={handleNavigateToSource} />
-                )}
-              </div>
-              <div className="form-group">
-                <label>Lead Type</label>
-                <select value={formData.leadType} onChange={(e) => handleChange("leadType", e.target.value)}>
-                  <option value="">Select</option>
-                  {LEAD_TYPE_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Middle Name</label>
-                <input type="text" value={formData.middleName} onChange={(e) => handleChange("middleName", e.target.value)} placeholder="Middle name (optional)" />
-              </div>
-              <div className="form-group">
-                <label>Request Type</label>
-                <select value={formData.requestType} onChange={(e) => handleChange("requestType", e.target.value)}>
-                  <option value="">Select</option>
-                  {REQUEST_TYPE_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Last Name</label>
-                <input type="text" value={formData.lastName} onChange={(e) => handleChange("lastName", e.target.value)} placeholder="Last name (optional)" />
-              </div>
-
-              {/* ▼ Custom fields for "Main Information" section ▼ */}
-              {getCustomFieldsForSection("Main Information").map(renderCustomField)}
-            </div>
-
-            {/* ── Section 2 — Contact Information ── */}
-            <div className="three-col-grid">
-              <div className="section-header"><h3>Contact Information</h3></div>
-              <div className="form-group">
-                <label>Email</label>
-                <input type="email" value={formData.email} onChange={(e) => handleChange("email", e.target.value)} placeholder="name@company.com" />
-              </div>
-              <div className="form-group">
-                <label>Mobile No</label>
-                <div style={{ display: "flex", gap: "0" }}>
-                  <select
-                    value={formData.countryCode}
-                    onChange={(e) => handleChange("countryCode", e.target.value)}
-                    style={{
-                      width: "80px",
-                      height: "52px",
-                      border: "1.5px solid #dee2e6",
-                      borderRight: "none",
-                      borderRadius: "12px 0 0 12px",
-                      background: "#f8f9fa",
-                      fontSize: "14px",
-                      textAlign: "center",
-                      outline: "none"
-                    }}
-                  >
-                    {countriesRawData.length > 0 ? (
-                      countriesRawData.map(c => (
-                        <option key={c.id} value={c.phone_code}>{c.phone_code}</option>
-                      ))
-                    ) : (
-                      <option value="+91">+91</option>
-                    )}
-                  </select>
-                  <input
-                    type="tel"
-                    value={formData.mobileNo}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, "");
-                      if (val.length <= 15) {
-                        handleChange("mobileNo", val);
-                      }
-                    }}
-                    placeholder=""
-                    style={{
-                      flex: 1,
-                      borderRadius: "0 12px 12px 0",
-                      borderLeft: "1.5px solid #dee2e6",
-                      height: "52px"
-                    }}
-                  />
+            <div className="form-sections-container">
+              {error && (
+                <div className="error-banner">
+                  <span>{error}</span>
+                  <button type="button" className="error-close" onClick={() => setError("")}>✕</button>
                 </div>
-              </div>
-              <div className="form-group">
-                <label>Phone</label>
-                <input type="tel" value={formData.phone} onChange={(e) => handleChange("phone", e.target.value)} placeholder="+91 22 1234 5678" />
-              </div>
-              <div className="form-group">
-                <label>Website</label>
-                <input type="text" value={formData.website} onChange={(e) => handleChange("website", e.target.value)} placeholder="www.company.com" />
-              </div>
-              <div className="form-group">
-                <label>WhatsApp</label>
-                <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="+91 98765 43210" />
-              </div>
-              <div className="form-group">
-                <label>Phone Ext.</label>
-                <input type="text" value={formData.phoneExt} onChange={(e) => handleChange("phoneExt", e.target.value)} placeholder="Ext. 123" />
-              </div>
-
-              {/* ▼ Custom fields for "Contact Information" section ▼ */}
-              {getCustomFieldsForSection("Contact Information").map(renderCustomField)}
-            </div>
-
-            {/* ── Section 3 — Organization ── */}
-            <div className="three-col-grid">
-              <div className="section-header"><h3>Organization</h3></div>
-
-              <div className="form-group">
-                <label>Organization Name <span className="required-star">*</span></label>
-                <input type="text" value={formData.organizationName} onChange={(e) => handleChange("organizationName", e.target.value)} required placeholder="Company / Organization name" />
-              </div>
-              <div className="form-group">
-                <label>Annual Revenue</label>
-                <input type="text" value={formData.annualRevenue} onChange={(e) => handleChange("annualRevenue", e.target.value)} placeholder="e.g., 10,00,00,000" />
-              </div>
-              <div className="form-group">
-                <label>Territory</label>
-                {territoriesLoading ? <input type="text" className="searchable-input" value="Loading territories..." disabled /> : (
-                  <SearchableDropdown options={territoryOptions} value={formData.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." onAddNew={() => window.location.href = '/territories/new'} onAdvancedSearch={() => { setShowTerritoryAdvSearch(true); setTerritoryAdvSearch(""); }} entityName="Territory" onCreateNew={() => window.location.href = '/territories/new'} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} />
-                )}
-              </div>
-              <div className="form-group">
-                <label>No of Employees</label>
-                <select value={formData.noOfEmployees} onChange={(e) => handleChange("noOfEmployees", e.target.value)}>
-                  {EMPLOYEE_COUNT_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Industry</label>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <div style={{ flex: 1 }}>
-                    {industriesLoading ? <input type="text" className="searchable-input" value="Loading industries..." disabled /> : (
-                      <SearchableDropdown options={industryOptions || []} value={formData.industry || ""} onChange={(val) => handleChange("industry", val)} placeholder="Select industry..." entityName="Industry Type" onAddNew={(newVal) => { handleChange("industry", newVal); navigate("/industries/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/industries/new"); }} />
+              )}
+              {/* ── Section 1 — Main Information ── */}
+              <div className="form-section-card">
+                <div className="section-title-wrapper">
+                  <div className="section-icon">📋</div>
+                  <h3>Main Information</h3>
+                </div>
+                <div className="four-col-grid">
+                  <div className="form-group">
+                    <label>Series</label>
+                    <input type="text" value={formData.series} onChange={(e) => handleChange("series", e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label>Job Title</label>
+                    <input type="text" value={formData.jobTitle} onChange={(e) => handleChange("jobTitle", e.target.value)} placeholder="e.g., Sales Manager, CEO" />
+                  </div>
+                  <div className="form-group">
+                    <label>Lead Owner</label>
+                    {usersLoading ? (
+                      <input type="text" value="Loading users..." disabled />
+                    ) : (
+                      <LeadOwnerDropdown value={formData.leadOwner} onChange={(val) => handleChange("leadOwner", val)} users={users} onRefreshUsers={fetchUsers} usersLoading={usersLoading} />
                     )}
                   </div>
-                  {formData.industry && (
-                    <button type="button" onClick={() => { const sel = industriesRawData.find(i => i.industry_name === formData.industry); if (sel) { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate(`/industries/${sel.id}`); } }}
-                      style={{ height: "44px", width: "44px", padding: "0", border: "1.5px solid #e5e7eb", borderRadius: "10px", background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s", flexShrink: 0 }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "#f9fafb")} onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")} title="View industry">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}>
-                        <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
-                      </svg>
-                    </button>
-                  )}
+                  <div className="form-group">
+                    <label>Salutation</label>
+                    {salutationsLoading ? <input type="text" className="searchable-input" value="Loading salutations..." disabled /> : (
+                      <SearchableDropdown options={salutationOptions} value={formData.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." onAddNew={() => window.location.href = '/salutations/new'} onAdvancedSearch={() => { setShowSalutationAdvSearch(true); setSalutationAdvSearch(""); }} entityName="Salutation" onCreateNew={() => { setShowCreateSalutationModal(true); window.history.pushState({ modal: 'salutation' }, ''); }} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} />
+                    )}
+                  </div>
+                  <div className="form-group">
+                    <label>Gender</label>
+                    {gendersLoading ? <input type="text" className="searchable-input" value="Loading genders..." disabled /> : (
+                      <SearchableDropdown options={genderOptions} value={formData.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." onAddNew={() => window.location.href = '/genders/new'} onAdvancedSearch={() => { setShowGenderAdvSearch(true); setGenderAdvSearch(""); }} entityName="Gender" onCreateNew={() => { setShowCreateGenderModal(true); window.history.pushState({ modal: 'gender' }, ''); }} canNavigate={true} onNavigateToDetail={handleNavigateToGender} />
+                    )}
+                  </div>
+                  <div className="form-group">
+                    <label>Status <span className="required-star">*</span></label>
+                    <select value={formData.status} onChange={(e) => handleChange("status", e.target.value)} required>
+                      {STATUS_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>First Name <span className="required-star">*</span></label>
+                    <input type="text" value={formData.firstName} onChange={(e) => handleChange("firstName", e.target.value)} required placeholder="Enter first name" />
+                  </div>
+                  <div className="form-group">
+                    <label>Source</label>
+                    {sourcesLoading ? <input type="text" className="searchable-input" value="Loading sources..." disabled /> : (
+                      <SearchableDropdown options={sourceOptions} value={formData.source} onChange={(val) => handleChange("source", val)} placeholder="Select lead source..." onAddNew={() => window.location.href = '/sources/new'} onAdvancedSearch={() => { setShowSourceAdvSearch(true); setSourceAdvSearch(""); }} entityName="Lead Source" onCreateNew={() => { setShowCreateSourceModal(true); window.history.pushState({ modal: 'source' }, ''); }} canNavigate={true} onNavigateToDetail={handleNavigateToSource} />
+                    )}
+                  </div>
+                  <div className="form-group">
+                    <label>Lead Type</label>
+                    <select value={formData.leadType} onChange={(e) => handleChange("leadType", e.target.value)}>
+                      <option value="">Select</option>
+                      {LEAD_TYPE_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Middle Name</label>
+                    <input type="text" value={formData.middleName} onChange={(e) => handleChange("middleName", e.target.value)} placeholder="Middle name (optional)" />
+                  </div>
+                  <div className="form-group">
+                    <label>Request Type</label>
+                    <select value={formData.requestType} onChange={(e) => handleChange("requestType", e.target.value)}>
+                      <option value="">Select</option>
+                      {REQUEST_TYPE_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Last Name</label>
+                    <input type="text" value={formData.lastName} onChange={(e) => handleChange("lastName", e.target.value)} placeholder="Last name (optional)" />
+                  </div>
                 </div>
               </div>
-              <div className="form-group">
-                <label>Fax</label>
-                <input type="text" value={formData.fax} onChange={(e) => handleChange("fax", e.target.value)} placeholder="Fax number" />
-              </div>
-              <div className="form-group">
-                <label>Market Segment</label>
-                <SearchableDropdown options={marketSegmentOptions} value={formData.marketSegment} onChange={(val) => handleChange("marketSegment", val)} placeholder="Select market segment..." onAddNew={() => window.location.href = '/market-segments/new'} onAdvancedSearch={() => { setShowMarketSegmentAdvSearch(true); setMarketSegmentAdvSearch(""); }} entityName="Market Segment" onCreateNew={() => { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate('/market-segments/new'); }} canNavigate={true} onNavigateToDetail={handleNavigateToMarketSegment} />
-              </div>
 
-              {/* ▼ Custom fields for "Organization" section ▼ */}
-              {getCustomFieldsForSection("Organization").map(renderCustomField)}
-            </div>
+              {/* ── Section 2 — Contact Information ── */}
+              <div className="form-section-card">
+                <div className="section-title-wrapper">
+                  <div className="section-icon">📞</div>
+                  <h3>Contact Information</h3>
+                </div>
+                <div className="four-col-grid">
+                  <div className="form-group">
+                    <label>Email</label>
+                    <input type="email" value={formData.email} onChange={(e) => handleChange("email", e.target.value)} placeholder="name@company.com" />
+                  </div>
 
-            {/* Section 4 — Address & Contacts */}
-            <div className="three-col-grid">
-              <div className="section-header"><h3>Address & Contacts</h3></div>
+                  <div className="form-group">
+                    <label>Mobile No</label>
+                    <div style={{ display: "flex", gap: "0" }}>
+                      <select
+                        value={formData.countryCode || "+91"}
+                        onChange={(e) => handleChange("countryCode", e.target.value)}
+                        style={{
+                          width: "80px",
+                          height: "52px",
+                          border: "1.5px solid #dee2e6",
+                          borderRight: "none",
+                          borderRadius: "12px 0 0 12px",
+                          background: "#f8f9fa",
+                          textAlign: "center",
+                          outline: "none"
+                        }}
+                      >
+                        {!countriesRawData.some(c => c.phone_code === "+91") && (
+                          <option value="+91">+91</option>
+                        )}
 
-              {/* Full width fields for Address Lines */}
-              <div className="form-group" style={{ gridColumn: "span 3" }}>
-                <label>Address Line 1 (House/Building)</label>
-                <input
-                  type="text"
-                  value={formData.addressLine1}
-                  onChange={(e) => handleChange("addressLine1", e.target.value)}
-                  placeholder="e.g., Flat No, Building Name"
-                />
-              </div>
-
-              <div className="form-group" style={{ gridColumn: "span 3" }}>
-                <label>Address Line 2 (Street/Area)</label>
-                <input
-                  type="text"
-                  value={formData.addressLine2}
-                  onChange={(e) => handleChange("addressLine2", e.target.value)}
-                  placeholder="e.g., Main Street, Cross Road"
-                />
-              </div>
-
-              {/* Smaller fields in grid */}
-              <div className="form-group">
-                <label>Landmark</label>
-                <input
-                  type="text"
-                  value={formData.landmark}
-                  onChange={(e) => handleChange("landmark", e.target.value)}
-                  placeholder="Nearby famous place"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>City</label>
-                <input type="text" value={formData.city} onChange={(e) => handleChange("city", e.target.value)} />
-              </div>
-
-              <div className="form-group">
-                <label>State/Province</label>
-                <input type="text" value={formData.stateProvince} onChange={(e) => handleChange("stateProvince", e.target.value)} />
-              </div>
-
-              <div className="form-group">
-                <label>Postal Code</label>
-                <input
-                  type="text"
-                  value={formData.postalCode}
-                  onChange={(e) => handleChange("postalCode", e.target.value)}
-                  placeholder="PIN Code"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Country</label>
-                {countriesLoading ? (
-                  <input type="text" className="searchable-input" value="Loading..." disabled />
-                ) : (
-                  <SearchableDropdown
-                    options={countryOptions}
-                    value={formData.country}
-                    onChange={(val) => {
-                      handleChange("country", val);
-                      if (val && countriesRawData?.length > 0) {
-                        const selectedCountry = countriesRawData.find(c => c.country_name === val);
-                        if (selectedCountry?.phone_code) {
-                          handleChange("countryCode", selectedCountry.phone_code);
+                        {countriesRawData.length > 0 &&
+                          [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean).map(code => (
+                            <option key={code} value={code}>{code}</option>
+                          ))
                         }
-                      }
-                    }}
-                    placeholder="Select country..."
-                    entityName="Country"
-                    onCreateNew={handleCreateCountry}
-                    canNavigate={true}
-                    onNavigateToDetail={handleNavigateToCountry}
-                  />
-                )}
-              </div>
+                      </select>
 
-              <div className="form-group">
-                <label>Address Type</label>
-                <select value={formData.addressType} onChange={(e) => handleChange("addressType", e.target.value)}>
-                  <option value="Office">Office</option>
-                  <option value="Home">Home</option>
-                  <option value="Business">Business</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-            </div>
+                      <input
+                        type="tel"
+                        value={formData.mobileNo}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, "");
+                          handleChange("mobileNo", val);
+                        }}
+                        placeholder="Mobile number"
+                        style={{
+                          flex: 1,
+                          borderRadius: "0 12px 12px 0",
+                          borderLeft: "1.5px solid #dee2e6",
+                          height: "52px"
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Phone</label>
+                    <input type="tel" value={formData.phone} onChange={(e) => handleChange("phone", e.target.value)} placeholder="+91 22 1234 5678" />
+                  </div>
+                  <div className="form-group">
+                    <label>Website</label>
+                    <input type="text" value={formData.website} onChange={(e) => handleChange("website", e.target.value)} placeholder="www.company.com" />
+                  </div>
+                  <div className="form-group">
+                    <label>WhatsApp</label>
+                    <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="+91 98765 43210" />
+                  </div>
+                  <div className="form-group">
+                    <label>Phone Ext.</label>
+                    <input type="text" value={formData.phoneExt} onChange={(e) => handleChange("phoneExt", e.target.value)} placeholder="Ext. 123" />
+                  </div>
 
-            {/* ── Section 5 — Qualification ── */}
-            <div className="three-col-grid">
-              <div className="section-header"><h3>Qualification</h3></div>
-
-              <div className="form-group">
-                <label>Qualification Status</label>
-                <select value={formData.qualificationStatus} onChange={(e) => handleChange("qualificationStatus", e.target.value)}>
-                  <option>Unqualified</option><option>In Process</option><option>Qualified</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Qualified By</label>
-                <input type="text" value={formData.qualifiedBy} onChange={(e) => handleChange("qualifiedBy", e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label>Qualified On</label>
-                <input type="date" value={formData.qualifiedOn} onChange={(e) => handleChange("qualifiedOn", e.target.value)} />
-              </div>
-
-              {/* ▼ Custom fields for "Qualification" section ▼ */}
-              {getCustomFieldsForSection("Qualification").map(renderCustomField)}
-            </div>
-
-            {/* ── Section 6 — Additional Information ── */}
-            <div className="three-col-grid">
-              <div className="section-header"><h3>Additional Information</h3></div>
-
-              <div className="form-group">
-                <label>Campaign Name</label>
-                {campaignsLoading ? <input type="text" className="searchable-input" value="Loading campaigns..." disabled /> : (
-                  <SearchableDropdown options={campaignOptions || []} value={formData.campaignName} onChange={(val) => handleChange("campaignName", val)} placeholder="Select campaign..." entityName="Campaign" onAddNew={(newVal) => { handleChange("campaignName", newVal); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} canNavigate={true} onNavigateToDetail={() => { const id = campaignIdMap[formData.campaignName]; if (id) navigate(`/campaigns/${id}`); }} />
-                )}
-              </div>
-              <div className="form-group">
-                <label>Print Language</label>
-                <input type="text" value={formData.printLanguage} onChange={(e) => handleChange("printLanguage", e.target.value)} />
-              </div>
-              <div className="form-group" style={{ justifyContent: "center", gap: "14px" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-                  <input type="checkbox" checked={formData.disabled} onChange={(e) => handleChange("disabled", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Disabled
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-                  <input type="checkbox" checked={formData.unsubscribed} onChange={(e) => handleChange("unsubscribed", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Unsubscribed
-                </label>
-                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-                  <input type="checkbox" checked={formData.blogSubscriber} onChange={(e) => handleChange("blogSubscriber", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Blog Subscriber
-                </label>
-              </div>
-              <div className="form-group">
-                <label>Company</label>
-                <input type="text" value={formData.company} onChange={(e) => handleChange("company", e.target.value)} />
-              </div>
-
-              {/* ▼ Custom fields for "Additional Information" section ▼ */}
-              {getCustomFieldsForSection("Additional Information").map(renderCustomField)}
-            </div>
-
-            {/* ── Extra custom sections (added via Customize Form) ── */}
-            {getExtraSections().map(sectionLabel => (
-              <div className="three-col-grid" key={sectionLabel}>
-                <div className="section-header">
-                  <h3>{sectionLabel}</h3>
                 </div>
-                {getCustomFieldsForSection(sectionLabel).map(renderCustomField)}
               </div>
-            ))}
 
-            <div className="modal-footer">
-              <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-              <button type="submit" className="btn btn-primary" disabled={loading}>
-                {loading ? (isEditing ? "Updating..." : "Creating...") : (isEditing ? "Update Lead" : "Create Lead")}
-              </button>
+              {/* ── Section 3 — Organization ── */}
+              <div className="form-section-card">
+                <div className="section-title-wrapper">
+                  <div className="section-icon">🏢</div>
+                  <h3>Organization</h3>
+                </div>
+                <div className="four-col-grid">
+
+                  <div className="form-group">
+                    <label>Organization Name <span className="required-star">*</span></label>
+                    <input type="text" value={formData.organizationName} onChange={(e) => handleChange("organizationName", e.target.value)} required placeholder="Company / Organization name" />
+                  </div>
+                  <div className="form-group">
+                    <label>Annual Revenue</label>
+                    <input type="text" value={formData.annualRevenue} onChange={(e) => handleChange("annualRevenue", e.target.value)} placeholder="e.g., 10,00,00,000" />
+                  </div>
+                  <div className="form-group">
+                    <label>Territory</label>
+                    {territoriesLoading ? <input type="text" className="searchable-input" value="Loading territories..." disabled /> : (
+                      <SearchableDropdown options={territoryOptions} value={formData.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." onAddNew={() => window.location.href = '/territories/new'} onAdvancedSearch={() => { setShowTerritoryAdvSearch(true); setTerritoryAdvSearch(""); }} entityName="Territory" onCreateNew={() => window.location.href = '/territories/new'} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} />
+                    )}
+                  </div>
+                  <div className="form-group">
+                    <label>No of Employees</label>
+                    <select value={formData.noOfEmployees} onChange={(e) => handleChange("noOfEmployees", e.target.value)}>
+                      {EMPLOYEE_COUNT_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Industry</label>
+                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                      <div style={{ flex: 1 }}>
+                        {industriesLoading ? <input type="text" className="searchable-input" value="Loading industries..." disabled /> : (
+                          <SearchableDropdown options={industryOptions || []} value={formData.industry || ""} onChange={(val) => handleChange("industry", val)} placeholder="Select industry..." entityName="Industry Type" onAddNew={(newVal) => { handleChange("industry", newVal); navigate("/industries/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/industries/new"); }} />
+                        )}
+                      </div>
+                      {formData.industry && (
+                        <button type="button" onClick={() => { const sel = industriesRawData.find(i => i.industry_name === formData.industry); if (sel) { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate(`/industries/${sel.id}`); } }}
+                          style={{ height: "44px", width: "44px", padding: "0", border: "1.5px solid #e5e7eb", borderRadius: "10px", background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s", flexShrink: 0 }}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = "#f9fafb")} onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")} title="View industry">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}>
+                            <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>Fax</label>
+                    <input type="text" value={formData.fax} onChange={(e) => handleChange("fax", e.target.value)} placeholder="Fax number" />
+                  </div>
+                  <div className="form-group">
+                    <label>Market Segment</label>
+                    <SearchableDropdown options={marketSegmentOptions} value={formData.marketSegment} onChange={(val) => handleChange("marketSegment", val)} placeholder="Select market segment..." onAddNew={() => window.location.href = '/market-segments/new'} onAdvancedSearch={() => { setShowMarketSegmentAdvSearch(true); setMarketSegmentAdvSearch(""); }} entityName="Market Segment" onCreateNew={() => { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate('/market-segments/new'); }} canNavigate={true} onNavigateToDetail={handleNavigateToMarketSegment} />
+                  </div>
+
+                  {/* ▼ Custom fields for "Organization" section ▼ */}
+                  {getCustomFieldsForSection("Organization").map(renderCustomField)}
+                </div>
+              </div>
+
+              {/* Section 4 — Address & Contacts */}
+              <div className="form-section-card">
+                <div className="section-title-wrapper">
+                  <div className="section-icon">📍</div>
+                  <h3>Address & Contacts</h3>
+                </div>
+                <div className="four-col-grid">
+
+                  {/* Full width fields for Address Lines */}
+                  <div className="form-group" style={{ gridColumn: "span 4" }}>
+                    <label>Address Line 1 (House/Building)</label>
+                    <input
+                      type="text"
+                      value={formData.addressLine1}
+                      onChange={(e) => handleChange("addressLine1", e.target.value)}
+                      placeholder="e.g., Flat No, Building Name"
+                    />
+                  </div>
+
+                  <div className="form-group" style={{ gridColumn: "span 4" }}>
+                    <label>Address Line 2 (Street/Area)</label>
+                    <input
+                      type="text"
+                      value={formData.addressLine2}
+                      onChange={(e) => handleChange("addressLine2", e.target.value)}
+                      placeholder="e.g., Main Street, Cross Road"
+                    />
+                  </div>
+
+                  {/* Smaller fields in grid */}
+                  <div className="form-group">
+                    <label>Landmark</label>
+                    <input
+                      type="text"
+                      value={formData.landmark}
+                      onChange={(e) => handleChange("landmark", e.target.value)}
+                      placeholder="Nearby famous place"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>City</label>
+                    <input type="text" value={formData.city} onChange={(e) => handleChange("city", e.target.value)} />
+                  </div>
+
+                  <div className="form-group">
+                    <label>State/Province</label>
+                    {statesLoading ? (
+                      <input type="text" className="searchable-input" value="Loading states..." disabled />
+                    ) : (
+                      <SearchableDropdown
+                        options={stateOptions}
+                        value={formData.stateProvince}
+                        onChange={(val) => handleChange("stateProvince", val)}
+                        placeholder={formData.country ? "Select state..." : "Please select a country first"}
+                        entityName="State"
+                        onCreateNew={() => {
+                          if (!formData.country) {
+                            alert("Please select a country first");
+                            return;
+                          }
+                          setShowCreateStateModal(true);
+                        }}
+                        canNavigate={true}
+                        onNavigateToDetail={handleNavigateToState}
+                      />
+                    )}
+                  </div>
+
+                  <div className="form-group">
+                    <label>Postal Code</label>
+                    <input
+                      type="text"
+                      value={formData.postalCode}
+                      onChange={(e) => handleChange("postalCode", e.target.value)}
+                      placeholder="PIN Code"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Country</label>
+                    {countriesLoading ? (
+                      <input type="text" className="searchable-input" value="Loading..." disabled />
+                    ) : (
+                      <SearchableDropdown
+                        options={countryOptions}
+                        value={formData.country}
+                        onChange={(val) => {
+                          handleChange("country", val);
+                          if (val && countriesRawData?.length > 0) {
+                            const selectedCountry = countriesRawData.find(c => c.country_name === val);
+                            if (selectedCountry?.phone_code) {
+                              handleChange("countryCode", selectedCountry.phone_code);
+                            }
+                            if (selectedCountry?.date_format) {
+                              handleChange("countryDateFormat", selectedCountry.date_format);
+                            }
+                          }
+                        }}
+                        placeholder="Select country..."
+                        entityName="Country"
+                        onCreateNew={handleCreateCountry}
+                        canNavigate={true}
+                        onNavigateToDetail={handleNavigateToCountry}
+                      />
+                    )}
+                  </div>
+
+                  <div className="form-group">
+                    <label>Address Type</label>
+                    <select value={formData.addressType} onChange={(e) => handleChange("addressType", e.target.value)}>
+                      <option value="Office">Office</option>
+                      <option value="Home">Home</option>
+                      <option value="Business">Business</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+                {/* ── Section 5 — Qualification ── */}
+                <div className="form-section-card">
+                  <div className="section-title-wrapper">
+                    <div className="section-icon">✅</div>
+                    <h3>Qualification</h3>
+                  </div>
+                  <div className="four-col-grid">
+
+                    <div className="form-group">
+                      <label>Qualification Status</label>
+                      <select value={formData.qualificationStatus} onChange={(e) => handleChange("qualificationStatus", e.target.value)}>
+                        <option>Unqualified</option><option>In Process</option><option>Qualified</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Qualified By</label>
+                      <input type="text" value={formData.qualifiedBy} onChange={(e) => handleChange("qualifiedBy", e.target.value)} />
+                    </div>
+                    <div className="form-group">
+                      <label>Qualified On</label>
+                      <DatePicker
+                        selected={formData.qualifiedOn ? new Date(formData.qualifiedOn) : null}
+                        onChange={(date) => handleChange("qualifiedOn", date)}
+                        dateFormat={getReactDateFormat(formData.countryDateFormat)}
+                        placeholderText={getReactDateFormat(formData.countryDateFormat)}
+                        className="searchable-input"
+                        wrapperClassName="searchable-wrapper"
+                        isClearable
+                      />
+                    </div>
+
+                  </div>
+                </div>
+
+                {/* ── Section 6 — Additional Information ── */}
+                <div className="form-section-card">
+                  <div className="section-title-wrapper">
+                    <div className="section-icon">➕</div>
+                    <h3>Additional Information</h3>
+                  </div>
+                  <div className="four-col-grid">
+
+                    <div className="form-group">
+                      <label>Campaign Name</label>
+                      {campaignsLoading ? <input type="text" className="searchable-input" value="Loading campaigns..." disabled /> : (
+                        <SearchableDropdown options={campaignOptions || []} value={formData.campaignName} onChange={(val) => handleChange("campaignName", val)} placeholder="Select campaign..." entityName="Campaign" onAddNew={(newVal) => { handleChange("campaignName", newVal); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} canNavigate={true} onNavigateToDetail={() => { const id = campaignIdMap[formData.campaignName]; if (id) navigate(`/campaigns/${id}`); }} />
+                      )}
+                    </div>
+                    <div className="form-group">
+                      <label>Print Language</label>
+                      <input type="text" value={formData.printLanguage} onChange={(e) => handleChange("printLanguage", e.target.value)} />
+                    </div>
+                    <div className="form-group" style={{ justifyContent: "center", gap: "14px" }}>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
+                        <input type="checkbox" checked={formData.disabled} onChange={(e) => handleChange("disabled", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Disabled
+                      </label>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
+                        <input type="checkbox" checked={formData.unsubscribed} onChange={(e) => handleChange("unsubscribed", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Unsubscribed
+                      </label>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
+                        <input type="checkbox" checked={formData.blogSubscriber} onChange={(e) => handleChange("blogSubscriber", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Blog Subscriber
+                      </label>
+                    </div>
+                    <div className="form-group">
+                      <label>Company</label>
+                      <input type="text" value={formData.company} onChange={(e) => handleChange("company", e.target.value)} />
+                    </div>
+
+                    {/* ▼ Custom fields for "Additional Information" section ▼ */}
+                    {getCustomFieldsForSection("Additional Information").map(renderCustomField)}
+                  </div>
+                </div>
+
+                {/* ── Extra custom sections ── */}
+                {getExtraSections().map(sectionLabel => (
+                  <div className="form-section-card" key={sectionLabel}>
+                    <div className="section-title-wrapper">
+                      <div className="section-icon">📂</div>
+                      <h3>{sectionLabel}</h3>
+                    </div>
+                    <div className="four-col-grid">
+                      {getCustomFieldsForSection(sectionLabel).map(renderCustomField)}
+                    </div>
+                  </div>
+                ))}
+
             </div>
           </form>
+
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
+              Cancel
+            </button>
+            <button type="submit" onClick={handleSubmit} className="btn btn-primary" disabled={loading}>
+              {loading ? (isEditing ? "Saving..." : "Creating...") : (isEditing ? "Update Lead" : "Create Lead")}
+            </button>
+          </div>
 
           {/* ── Sub-modals ── */}
           {showCreateGenderModal && (
@@ -1677,6 +1856,20 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           )}
           {showIndustryModal && (
             <IndustryModal isOpen={showIndustryModal} onClose={() => setShowIndustryModal(false)} onSubmit={async () => { await fetchIndustryOptions(); setShowIndustryModal(false); }} isEditing={false} />
+          )}
+          {showCreateStateModal && (
+            <div className="sub-modal-overlay" onClick={() => setShowCreateStateModal(false)}>
+              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "500px", maxWidth: "90%", padding: "20px", overflow: "hidden" }}>
+                <NewStatePage
+                  onSuccess={(newStateName) => {
+                    fetchStatesForCountry(formData.country);
+                    handleChange("stateProvince", newStateName);
+                    setShowCreateStateModal(false);
+                  }}
+                  onCancel={() => setShowCreateStateModal(false)}
+                />
+              </div>
+            </div>
           )}
 
           {/* Advanced Search Modals */}

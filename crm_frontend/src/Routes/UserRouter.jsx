@@ -39,6 +39,9 @@ import IndustryDetails from '../components/industry/IndustryDetails'
 import CampaignModal from '../components/campaign/CampaignModal'
 import CampaignList from '../components/campaign/CampaignList'
 import CampaignDetails from '../components/campaign/CampaignDetails'
+import StatesList from '../components/state/StateList'
+import StateCreatePage from '../components/state/StateCreatePage'
+import StateDetailsPage from '../components/state/StateDetailPage'
 
 
 function UserRouter() {
@@ -85,6 +88,9 @@ function UserRouter() {
         <Route path="/campaigns/new" element={<CampaignModal />} />
         <Route path="/campaigns" element={<CampaignList />} />
         <Route path="/campaigns/:id" element={<CampaignDetails />} />
+        <Route path="/states" element={<StatesList />} />
+        <Route path="/states/new" element={<StateCreatePage />} />
+        <Route path="/states/:id" element={<StateDetailsPage />} />
       </Routes>
     </>
   )
