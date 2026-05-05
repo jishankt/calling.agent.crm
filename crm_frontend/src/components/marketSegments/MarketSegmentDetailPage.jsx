@@ -476,7 +476,7 @@ export default function MarketSegmentDetailPage({ currentModule = "marketSegment
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/market-segments/details`, {
+      const res = await fetch(`${API_BASE_URL}/market-segments/details`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -514,7 +514,7 @@ export default function MarketSegmentDetailPage({ currentModule = "marketSegment
     setDeleteLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/market-segments/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/market-segments/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

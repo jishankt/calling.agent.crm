@@ -38,7 +38,7 @@ export default function CountryModal({ isOpen, onClose, onSubmit, initialData, i
     setLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const url = isEditing ? `${API_BASE_URL}/api/countries/${initialData.id}` : `${API_BASE_URL}/api/countries`;
+      const url = isEditing ? `${API_BASE_URL}/countries/${initialData.id}` : `${API_BASE_URL}/countries`;
       const method = isEditing ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
@@ -300,4 +300,4 @@ export default function CountryModal({ isOpen, onClose, onSubmit, initialData, i
       </div>
     </div>
   );
-}
+}

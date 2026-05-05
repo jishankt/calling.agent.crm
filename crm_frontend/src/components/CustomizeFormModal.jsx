@@ -648,7 +648,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
   const loadSections = async () => {
     try {
       const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/api/custom-fields/${doctype}`, {
+      const res = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const customFields = res.ok ? await res.json() : [];
@@ -732,7 +732,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
 
       // Delete all custom fields for this doctype then re-create
       // (simpler than diff; matches existing backend)
-      const existing = await fetch(`${API_BASE_URL}/api/custom-fields/${doctype}`, {
+      const existing = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const existingFields = existing.ok ? await existing.json() : [];
@@ -740,7 +740,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       // Delete existing custom fields
       await Promise.all(
         existingFields.map((f) =>
-          fetch(`${API_BASE_URL}/api/custom-fields/${f.id}`, {
+          fetch(`${API_BASE_URL}/custom-fields/${f.id}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` },
           })
@@ -750,7 +750,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       // Re-create all custom fields
       await Promise.all(
         allCustomFields.map((f) =>
-          fetch(`${API_BASE_URL}/api/custom-fields`, {
+          fetch(`${API_BASE_URL}/custom-fields`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

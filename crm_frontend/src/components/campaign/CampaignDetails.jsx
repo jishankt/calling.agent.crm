@@ -32,7 +32,7 @@ const CampaignDetails = () => {
     const fetchCampaign = async () => {
       try {
         const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/api/campaigns/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/campaigns/${id}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (response.ok) {
@@ -64,7 +64,7 @@ const CampaignDetails = () => {
     setSaving(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/campaigns/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/campaigns/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

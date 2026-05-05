@@ -101,7 +101,7 @@ export default function IndustryModal() {
     setSaving(true);
     try {
       const token = localStorage.getItem("access_token");
-      const response = await fetch(`${API_BASE_URL}/api/industries`, {
+      const response = await fetch(`${API_BASE_URL}/industries`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

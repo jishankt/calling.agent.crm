@@ -59,7 +59,7 @@ const CampaignModal = () => {
         schedules: schedules
       };
 
-      const response = await fetch(`${API_BASE_URL}/api/campaigns`, {
+      const response = await fetch(`${API_BASE_URL}/campaigns`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -476,7 +476,7 @@ export default function NewTerritoryPage() {
     setParentLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/territories`, {
+      const response = await fetch(`${API_BASE_URL}/territories`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -496,7 +496,7 @@ export default function NewTerritoryPage() {
     setUserLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/users/`, {
+      const response = await fetch(`${API_BASE_URL}/users`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -580,7 +580,7 @@ const handleSave = async () => {
       }))
     };
     
-    const response = await fetch(`${API_BASE_URL}/api/territories`, {
+    const response = await fetch(`${API_BASE_URL}/territories`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

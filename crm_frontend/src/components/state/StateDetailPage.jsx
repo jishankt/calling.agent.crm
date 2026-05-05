@@ -239,7 +239,7 @@ export default function StateDetailsPage() {
     try {
       const token = localStorage.getItem("access_token");
 
-      const stateRes = await fetch(`${API_BASE_URL}/api/states/${id}`, {
+      const stateRes = await fetch(`${API_BASE_URL}/states/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -249,7 +249,7 @@ export default function StateDetailsPage() {
       setStateData(data);
 
       if (data.country_id) {
-        const countryRes = await fetch(`${API_BASE_URL}/api/countries`, {
+        const countryRes = await fetch(`${API_BASE_URL}/countries`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (countryRes.ok) {
@@ -270,7 +270,7 @@ export default function StateDetailsPage() {
     if (!window.confirm("Are you sure you want to delete this state?")) return;
     try {
       const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/api/states/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/states/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });

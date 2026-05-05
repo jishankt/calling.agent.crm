@@ -27,7 +27,7 @@ export default function CompanyCreationDetails() {
   const fetchCompanyDetails = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/companies/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/companies/${id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {

@@ -122,7 +122,7 @@ export default function SourceListPage() {
   try {
     setLoading(true);
     const token = localStorage.getItem("access_token");
-    const res = await axios.get(`${API_BASE_URL}/api/sources`, {
+    const res = await axios.get(`${API_BASE_URL}/sources`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     
@@ -144,7 +144,7 @@ export default function SourceListPage() {
     if (!window.confirm("Are you sure you want to delete this source?")) return;
     try {
       const token = localStorage.getItem("access_token");
-      await axios.delete(`${API_BASE_URL}/api/sources/${id}`, {
+      await axios.delete(`${API_BASE_URL}/sources/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setSources(sources.filter(s => s.id !== id));

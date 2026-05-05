@@ -106,7 +106,7 @@ export default function SourceDetailsPage() {
     const fetchDetails = async () => {
       try {
         const token = localStorage.getItem('access_token');
-        const res = await fetch(`${API_BASE_URL}/api/sources/${id}/`, {
+        const res = await fetch(`${API_BASE_URL}/sources/${id}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) setSource(await res.json());

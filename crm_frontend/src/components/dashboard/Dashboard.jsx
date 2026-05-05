@@ -344,7 +344,7 @@ export default function Dashboard() {
         });
         setStats(statsRes.data);
 
-        const usersRes = await axios.get(`${API_BASE_URL}/api/users/`, {
+        const usersRes = await axios.get(`${API_BASE_URL}/users`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 

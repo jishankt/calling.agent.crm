@@ -38,7 +38,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   const fetchParentCompanies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/companies`, {
+      const res = await fetch(`${API_BASE_URL}/companies`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) setCompanies(await res.json());
@@ -48,7 +48,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   const fetchCountries = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+      const res = await fetch(`${API_BASE_URL}/countries`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) setCountriesList(await res.json());
@@ -58,7 +58,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   const fetchCurrencies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/currencies`, {
+      const res = await fetch(`${API_BASE_URL}/currencies`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -80,7 +80,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
     try {
       const token = localStorage.getItem('access_token');
-      const url = isEditing ? `${API_BASE_URL}/api/companies/${initialData.id}` : `${API_BASE_URL}/api/companies`;
+      const url = isEditing ? `${API_BASE_URL}/companies/${initialData.id}` : `${API_BASE_URL}/companies`;
       const method = isEditing ? 'PUT' : 'POST';
 
       const response = await fetch(url, {

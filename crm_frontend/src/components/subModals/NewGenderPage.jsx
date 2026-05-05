@@ -246,7 +246,7 @@ export default function NewGenderPage({ onSuccess, onCancel }) {
     setError("");
     try {
       const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/api/genders`, {
+      const res = await fetch(`${API_BASE_URL}/genders`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ name: gender.trim(), is_active: true }),

@@ -716,7 +716,7 @@ export default function MarketSegmentListPage({ currentModule = "marketSegments"
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/market-segments/details`, {
+      const response = await fetch(`${API_BASE_URL}/market-segments/details`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -748,7 +748,7 @@ const handleDeleteSegment = async (segmentId, event) => {
     setDeleteLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/market-segments/${segmentId}`, {
+      const response = await fetch(`${API_BASE_URL}/market-segments/${segmentId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -780,7 +780,7 @@ const handleDeleteSegment = async (segmentId, event) => {
       try {
         const token = localStorage.getItem('access_token');
         for (const segmentId of selectedSegments) {
-          await fetch(`${API_BASE_URL}/api/market-segments/${segmentId}`, {
+          await fetch(`${API_BASE_URL}/market-segments/${segmentId}`, {
             method: 'DELETE',
             headers: {
               'Authorization': `Bearer ${token}`

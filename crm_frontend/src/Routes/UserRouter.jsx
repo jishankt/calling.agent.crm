@@ -42,7 +42,7 @@ import CampaignDetails from '../components/campaign/CampaignDetails'
 import StatesList from '../components/state/StateList'
 import StateCreatePage from '../components/state/StateCreatePage'
 import StateDetailsPage from '../components/state/StateDetailPage'
-
+import CalendarPage from '../components/calendar/CalendarPage'
 
 function UserRouter() {
   return (
@@ -51,6 +51,7 @@ function UserRouter() {
       <Routes>
         <Route path='/' element={<LoginPage />} />
         <Route path='/dashboard' element={<DashboardPage />} />
+        <Route path='/calendar' element={<CalendarPage />} />
         <Route path='/leadlist' element={<LeadListPage />} />
         <Route path='/lead/:id' element={<LeadScreen />} />
         <Route path='/opportunity' element={<OpportunityPage />} />

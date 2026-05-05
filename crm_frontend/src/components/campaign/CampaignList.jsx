@@ -22,7 +22,7 @@ const CampaignList = () => {
   const fetchCampaigns = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/campaigns`, {
+      const response = await fetch(`${API_BASE_URL}/campaigns`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -45,7 +45,7 @@ const CampaignList = () => {
     if (window.confirm("Are you sure you want to delete this campaign?")) {
       try {
         const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/api/campaigns/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/campaigns/${id}`, {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -318,4 +318,4 @@ const CampaignList = () => {
   );
 };
 
-export default CampaignList;
+export default CampaignList;

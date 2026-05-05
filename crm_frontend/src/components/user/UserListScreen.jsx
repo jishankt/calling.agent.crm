@@ -705,7 +705,7 @@ export default function UserListScreen({ currentModule }) {
         setError(null);
         try {
             const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-            const response = await fetch(`${API_BASE_URL}/api/users/`, {
+            const response = await fetch(`${API_BASE_URL}/users`, {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -887,7 +887,7 @@ export default function UserListScreen({ currentModule }) {
 
         setDeleteLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
+            const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -928,7 +928,7 @@ export default function UserListScreen({ currentModule }) {
             for (const uid of selectedUsers) {
                 // Skip virtual admin in bulk delete
                 if (uid === 0) continue;
-                await fetch(`${API_BASE_URL}/api/users/${uid}`, {
+                await fetch(`${API_BASE_URL}/users/${uid}`, {
                     method: 'DELETE',
                     headers: {
                         'Authorization': `Bearer ${token}`

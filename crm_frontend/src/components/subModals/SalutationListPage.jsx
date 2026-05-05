@@ -729,7 +729,7 @@ export default function SalutationListPage({ currentModule = "salutations" }) {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/salutations/`, {
+      const response = await fetch(`${API_BASE_URL}/salutations`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -762,7 +762,7 @@ export default function SalutationListPage({ currentModule = "salutations" }) {
       setDeleteLoading(true);
       try {
         const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/api/salutations/${salutationId}`, {
+        const response = await fetch(`${API_BASE_URL}/salutations/${salutationId}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`
@@ -790,7 +790,7 @@ export default function SalutationListPage({ currentModule = "salutations" }) {
       try {
         const token = localStorage.getItem('access_token');
         for (const salutationId of selectedSalutations) {
-          await fetch(`${API_BASE_URL}/api/salutations/${salutationId}`, {
+          await fetch(`${API_BASE_URL}/salutations/${salutationId}`, {
             method: 'DELETE',
             headers: {
               'Authorization': `Bearer ${token}`

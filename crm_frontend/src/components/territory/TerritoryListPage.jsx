@@ -737,7 +737,7 @@ export default function TerritoryListPage({ currentModule = "territories" }) {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/territories`, {
+      const response = await fetch(`${API_BASE_URL}/territories`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -768,7 +768,7 @@ export default function TerritoryListPage({ currentModule = "territories" }) {
       setDeleteLoading(true);
       try {
         const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/api/territories/${territoryId}`, {
+        const response = await fetch(`${API_BASE_URL}/territories/${territoryId}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`
@@ -796,7 +796,7 @@ export default function TerritoryListPage({ currentModule = "territories" }) {
       try {
         const token = localStorage.getItem('access_token');
         for (const territoryId of selectedTerritories) {
-          await fetch(`${API_BASE_URL}/api/territories/${territoryId}`, {
+          await fetch(`${API_BASE_URL}/territories/${territoryId}`, {
             method: 'DELETE',
             headers: {
               'Authorization': `Bearer ${token}`

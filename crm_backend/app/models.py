@@ -307,6 +307,7 @@ class LeadTask(Base):
     due_date = Column(DateTime, nullable=True)
     assigned_to = Column(String, nullable=True)
     status = Column(String, default="Pending")
+    attachments = Column(String, nullable=True) # comma-separated filenames or JSON
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -318,6 +319,7 @@ class LeadEvent(Base):
     summary = Column(String, nullable=False)
     description = Column(String, nullable=True)
     date = Column(DateTime(timezone=True), nullable=True) 
+    timezone = Column(String, nullable=True)
     assigned_to = Column(String, nullable=True)
     attachments = Column(String, nullable=True)
     is_public = Column(Boolean, default=False)
@@ -364,4 +366,15 @@ class RolePermission(Base):
     submit_if_owner = Column(Boolean, default=False)
     cancel_if_owner = Column(Boolean, default=False)    
     created_at = Column(DateTime(timezone=True), server_default=func.now()) 
-    __table_args__ = (UniqueConstraint('role_name', 'doctype', name='uix_role_doctype'),)
+    __table_args__ = (UniqueConstraint('role_name', 'doctype', name='uix_role_doctype'),)
+
+class LeadAttachment(Base):
+    __tablename__ = "lead_attachments"
+    id = Column(Integer, primary_key=True, index=True)
+    lead_id = Column(String, ForeignKey("leads.id"), index=True)
+    file_name = Column(String, nullable=False)
+    file_path = Column(String, nullable=False)
+    file_type = Column(String, nullable=True) # mime type
+    file_size = Column(Integer, nullable=True) # in bytes
+    uploaded_by = Column(String, nullable=True) # user email
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

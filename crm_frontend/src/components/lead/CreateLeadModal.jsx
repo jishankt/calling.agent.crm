@@ -793,7 +793,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const fetchCustomFields = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/custom-fields/Lead`, {
+      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -809,7 +809,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setCampaignsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/campaigns`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const response = await fetch(`${API_BASE_URL}/campaigns`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (response.ok) {
         const data = await response.json();
         setCampaignOptions(data.map(item => item.name || item.campaign_name));
@@ -825,7 +825,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setIndustriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/industries`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const response = await fetch(`${API_BASE_URL}/industries`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (response.ok) {
         const data = await response.json();
         setIndustriesRawData(data);
@@ -839,7 +839,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setMarketSegmentsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/market-segments/details`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/market-segments/details`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
       if (response.ok) {
         const data = await response.json();
         setMarketSegmentOptions(data.map(item => item.name));
@@ -856,7 +856,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setCountriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+      const res = await fetch(`${API_BASE_URL}/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -891,7 +891,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(formData.country)}`, {
+      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(formData.country)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -924,7 +924,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setStatesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(countryName)}`, {
+      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -958,7 +958,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setTerritoriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/territories`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/territories`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -976,7 +976,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setGendersLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/genders/details`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/genders/details`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -1000,7 +1000,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setSalutationsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/salutations/`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/salutations`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -1018,7 +1018,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setSourcesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/sources`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const response = await fetch(`${API_BASE_URL}/sources`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (response.ok) { const data = await response.json(); setSourceOptions(data); }
     } catch (err) { console.error(err); }
     finally { setSourcesLoading(false); }
@@ -1028,7 +1028,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setUsersLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/users/`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/users`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
       if (response.ok) {
         const data = await response.json();
         if (data.success && data.users) {
@@ -1341,7 +1341,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           body: JSON.stringify(leadData),
         });
       } else {
-        response = await fetch(`${API_BASE_URL}/leads/`, {
+        response = await fetch(`${API_BASE_URL}/leads`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

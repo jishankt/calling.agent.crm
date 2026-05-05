@@ -251,7 +251,7 @@ useEffect(() => {
     const fetchCountries = async () => {
       try {
         const token = localStorage.getItem("access_token");
-        const response = await fetch(`${API_BASE_URL}/api/countries`, {
+        const response = await fetch(`${API_BASE_URL}/countries`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (response.ok) {
@@ -289,7 +289,7 @@ useEffect(() => {
         state_name: stateName.trim(),
         country_id: parseInt(countryId, 10),
       };
-      const response = await fetch(`${API_BASE_URL}/api/states`, {
+      const response = await fetch(`${API_BASE_URL}/states`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -216,7 +216,7 @@ const [editData, setEditData] = useState(null);
   const fetchCountries = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+      const res = await fetch(`${API_BASE_URL}/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -234,7 +234,7 @@ const [editData, setEditData] = useState(null);
 
       
       const allStates = [];
-      const countriesRes = await fetch(`${API_BASE_URL}/api/countries`, {
+      const countriesRes = await fetch(`${API_BASE_URL}/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
@@ -242,7 +242,7 @@ const [editData, setEditData] = useState(null);
         const countriesList = await countriesRes.json();
         
         for (const country of countriesList) {
-          const statesRes = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(country.country_name)}`, {
+          const statesRes = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(country.country_name)}`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (statesRes.ok) {
@@ -266,7 +266,7 @@ const [editData, setEditData] = useState(null);
     
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/states/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/states/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` }
       });

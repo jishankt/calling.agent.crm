@@ -9,9 +9,10 @@ import DatePicker from "react-datepicker";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Search, Bell, User, MoreVertical, Menu, Plus,
   Phone, Mail, Briefcase, MapPin, Calendar, DollarSign, CheckCircle,
-  Clock, Globe, Filter, X, Printer, Paperclip, Tag, Share2, Heart, MessageSquare
+  Clock, Globe, Filter, X, Printer, Paperclip, Tag, Share2, Heart, MessageSquare, Video, Calendar as CalendarIcon
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
+import { useGoogleLogin } from "@react-oauth/google";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -590,7 +591,7 @@ const formatDateTime = (dateString) => {
   }
 };
 
-const SECTIONS = ['Details', 'Activities', 'Notes', 'Connections'];
+const SECTIONS = ['Details', 'Activities', 'Notes', 'Attachments', 'Connections'];
 
 const STATUS_OPTIONS = ["Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Do Not Contact"];
 const LEAD_TYPE_OPTIONS = ["", "Client", "Channel Partner", "Consultant"];
@@ -723,7 +724,7 @@ function AdvancedSearchableDropdown({
 }
 
 // add this before leadscreen function
-function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoading, timezone = "Asia/Kolkata" }) {
+function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoading, timezone = "Asia/Kolkata", leadId, onUploadSuccess }) {
   const [taskDate, setTaskDate] = useState("");
   const [assignedTo, setAssignedTo] = useState("");
   const [description, setDescription] = useState("");
@@ -751,9 +752,31 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
     document.execCommand(cmd, false, null);
   };
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const files = Array.from(e.target.files);
-    setAttachments(prev => [...prev, ...files.map(f => f.name)]);
+    if (files.length === 0) return;
+
+    for (const file of files) {
+      const formData = new FormData();
+      formData.append('file', file);
+      const token = localStorage.getItem('access_token');
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/leads/${leadId}/attachments`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formData
+        });
+
+        if (response.ok) {
+          const newAtt = await response.json();
+          setAttachments(prev => [...prev, newAtt.file_name]);
+          if (onUploadSuccess) onUploadSuccess();
+        }
+      } catch (err) {
+        console.error("Upload failed", err);
+      }
+    }
   };
 
   // Filter users based on search term
@@ -813,7 +836,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
       due: taskDate, // This is "YYYY-MM-DDThh:mm" format
       assignedTo: assignedTo,
       description: content,
-      attachments: attachments,
+      attachments: attachments.join(','),
       done: false,
     });
   };
@@ -1200,8 +1223,9 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
 
             {/* Attachments */}
             <div style={{ marginTop: "24px" }}>
-              <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px" }}>
-                Select Attachments
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
+                <span>Select Attachments</span>
+                {attachments.length > 0 && <span style={{ color: '#4263eb' }}>{attachments.length} selected</span>}
               </div>
               {attachments.length > 0 && (
                 <div style={{ marginBottom: "12px" }}>
@@ -1301,7 +1325,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
 }
 
 // add this before leadscreen function
-function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoading, timezone = "Asia/Kolkata" }) {
+function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoading, timezone = "Asia/Kolkata", leadId, onUploadSuccess }) {
   const [eventDate, setEventDate] = useState("");
   const [eventCategory, setEventCategory] = useState("Event");
   const [isPublic, setIsPublic] = useState(false);
@@ -1754,8 +1778,9 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
 
             {/* Attachments */}
             <div style={{ marginTop: "24px" }}>
-              <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px" }}>
-                Select Attachments
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
+                <span>Select Attachments</span>
+                {attachments.length > 0 && <span style={{ color: '#4263eb' }}>{attachments.length} selected</span>}
               </div>
               {attachments.length > 0 && (
                 <div style={{ marginBottom: "12px" }}>
@@ -1921,6 +1946,11 @@ export default function LeadScreen() {
   const [events, setEvents] = useState([]);
   const [eventsLoading, setEventsLoading] = useState(false);
 
+  // Google Calendar state
+  const [gcalToken, setGcalToken] = useState(() => localStorage.getItem('gcalToken') || null);
+  const [gcalEvents, setGcalEvents] = useState([]);
+  const [gcalLoading, setGcalLoading] = useState(false);
+
   const [notes, setNotes] = useState([]);
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [noteInput, setNoteInput] = useState("");
@@ -1928,6 +1958,8 @@ export default function LeadScreen() {
 
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const [activitiesLoading, setActivitiesLoading] = useState(false);
+  const [attachments, setAttachments] = useState([]);
+  const [attachmentsLoading, setAttachmentsLoading] = useState(false);
 
   const [stateOptions, setStateOptions] = useState([]);
   const [statesLoading, setStatesLoading] = useState(false);
@@ -1961,10 +1993,81 @@ export default function LeadScreen() {
     }
   };
 
+  const fetchAttachments = async () => {
+    if (!id || id === 'new') return;
+    setAttachmentsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/attachments`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setAttachments(data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch attachments:", error);
+    } finally {
+      setAttachmentsLoading(false);
+    }
+  };
+
+  const handleFileUpload = async (event) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    const token = localStorage.getItem('access_token');
+    const formData = new FormData();
+    formData.append('file', files[0]);
+
+    setAttachmentsLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/attachments`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        fetchAttachments();
+        fetchActivities();
+      } else {
+        const err = await response.json();
+        alert(err.detail || "Upload failed");
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+      alert("Network error during upload");
+    } finally {
+      setAttachmentsLoading(false);
+    }
+  };
+
+  const handleDeleteAttachment = async (attachmentId) => {
+    if (!window.confirm("Are you sure you want to delete this attachment?")) return;
+    
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/leads/attachments/${attachmentId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        setAttachments(attachments.filter(a => a.id !== attachmentId));
+        fetchActivities();
+      }
+    } catch (error) {
+      console.error("Delete error:", error);
+    }
+  };
+
   const fetchNotes = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/notes/Lead/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/notes/Lead/${id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -1982,8 +2085,8 @@ export default function LeadScreen() {
       // If editingNoteId exists, we update; otherwise, we create new.
       const method = editingNoteId ? "PUT" : "POST";
       const url = editingNoteId
-        ? `${API_BASE_URL}/api/notes/${editingNoteId}`
-        : `${API_BASE_URL}/api/notes/Lead/${id}`;
+        ? `${API_BASE_URL}/notes/${editingNoteId}`
+        : `${API_BASE_URL}/notes/Lead/${id}`;
 
       const res = await fetch(url, {
         method,
@@ -2023,7 +2126,7 @@ export default function LeadScreen() {
     }
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(form.country)}`, {
+      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(form.country)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2058,7 +2161,7 @@ export default function LeadScreen() {
 
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/notes/${noteId}`, {
+      const res = await fetch(`${API_BASE_URL}/notes/${noteId}`, {
         method: "DELETE",
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -2136,7 +2239,7 @@ export default function LeadScreen() {
   const updateTaskStatus = async (taskId, newStatus) => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/tasks/${taskId}/status?status=${newStatus}`, {
+      const response = await fetch(`${API_BASE_URL}/tasks/${taskId}status?status=${newStatus}`, {
         method: 'PATCH',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -2174,6 +2277,49 @@ export default function LeadScreen() {
     }
     return false;
   };
+
+  // ── Google Calendar ────────────────────────────────────────
+  const fetchGCalEvents = async (token) => {
+    if (!token) return;
+    setGcalLoading(true);
+    try {
+      const now = new Date().toISOString();
+      const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const res = await fetch(
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${now}&timeMax=${future}&singleEvents=true&orderBy=startTime&maxResults=20`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setGcalEvents(data.items || []);
+      } else {
+        localStorage.removeItem('gcalToken');
+        setGcalToken(null);
+        setGcalEvents([]);
+      }
+    } catch (e) {
+      console.error("GCal fetch error:", e);
+    } finally {
+      setGcalLoading(false);
+    }
+  };
+
+  const googleLogin = useGoogleLogin({
+    scope: "https://www.googleapis.com/auth/calendar.events",
+    onSuccess: (tokenResponse) => {
+      const token = tokenResponse.access_token;
+      localStorage.setItem('gcalToken', token);
+      setGcalToken(token);
+      fetchGCalEvents(token);
+    },
+    onError: () => alert("Google sign-in failed. Please try again."),
+  });
+
+  useEffect(() => {
+    if (gcalToken) fetchGCalEvents(gcalToken);
+  }, [gcalToken]);
+  // ───────────────────────────────────────────────────────────
+
 
   // Fetch events from backend
   const fetchEvents = async () => {
@@ -2255,7 +2401,58 @@ export default function LeadScreen() {
 
       if (response.ok) {
         const newEvent = await response.json();
-        console.log("Created event:", newEvent);
+        console.log("Created event in CRM:", newEvent);
+        
+        // ✅ PUSH TO GOOGLE CALENDAR if token exists
+        const gcalToken = localStorage.getItem('gcalToken');
+        if (gcalToken) {
+          try {
+            console.log("Syncing to Google Calendar with Google Meet...");
+            const gcalResponse = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${gcalToken}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                summary: payload.summary,
+                description: `CRM Lead Event: ${payload.description || ''}\nLead ID: ${id}`,
+                start: {
+                  dateTime: new Date(payload.date).toISOString(),
+                  timeZone: browserTimezone
+                },
+                end: {
+                  dateTime: new Date(new Date(payload.date).getTime() + 3600000).toISOString(),
+                  timeZone: browserTimezone
+                },
+                conferenceData: {
+                  createRequest: {
+                    requestId: `crm-${Date.now()}`,
+                    conferenceSolutionKey: { type: 'hangoutsMeet' }
+                  }
+                }
+              })
+            });
+            
+            if (gcalResponse.ok) {
+              const gcalData = await gcalResponse.json();
+              console.log("Successfully synced to Google Calendar!", gcalData);
+              
+              // If GMeet link was generated, update the CRM event description
+              if (gcalData.hangoutLink) {
+                console.log("GMeet Link generated:", gcalData.hangoutLink);
+                // Optionally update the local event state so it shows immediately
+                newEvent.description = (newEvent.description || '') + `\n\n🎥 Google Meet: ${gcalData.hangoutLink}`;
+              }
+            } else {
+              const gcalError = await gcalResponse.json();
+              console.error("Google Calendar sync failed:", gcalError);
+            }
+          } catch (gcalErr) {
+            console.error("Error during Google sync:", gcalErr);
+          }
+        }
+
         setEvents(prev => [newEvent, ...prev]);
         return true;
       } else {
@@ -2297,6 +2494,7 @@ export default function LeadScreen() {
   useEffect(() => {
     if (id && id !== 'new') {
       fetchTasks();
+      fetchAttachments();
     }
   }, [id]);
 
@@ -2332,7 +2530,7 @@ export default function LeadScreen() {
     setStatesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/states?country=${encodeURIComponent(countryName)}`, {
+      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2360,7 +2558,7 @@ export default function LeadScreen() {
     setCountriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/countries`, {
+      const res = await fetch(`${API_BASE_URL}/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2409,7 +2607,7 @@ export default function LeadScreen() {
     setIndustriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/industries`, {
+      const res = await fetch(`${API_BASE_URL}/industries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2429,7 +2627,7 @@ export default function LeadScreen() {
     setCampaignsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/campaigns`, {
+      const res = await fetch(`${API_BASE_URL}/campaigns`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2449,7 +2647,7 @@ export default function LeadScreen() {
     setMarketSegmentsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/market-segments/details`, {
+      const response = await fetch(`${API_BASE_URL}/market-segments/details`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -2499,7 +2697,7 @@ export default function LeadScreen() {
     setTerritoriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/territories`, {
+      const response = await fetch(`${API_BASE_URL}/territories`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -2548,12 +2746,12 @@ export default function LeadScreen() {
     setUsersLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/users/`, {
+      const response = await fetch(`${API_BASE_URL}/users`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const data = await response.json();
-        if (data.success && data.users) {
+        if (data.users) {
           setUsers(data.users);
         }
       }
@@ -2569,7 +2767,7 @@ export default function LeadScreen() {
     setSalutationsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/salutations/`, {
+      const response = await fetch(`${API_BASE_URL}/salutations`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -2591,7 +2789,7 @@ export default function LeadScreen() {
     setGendersLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/genders/details`, {  // Change to /details endpoint
+      const response = await fetch(`${API_BASE_URL}/genders/details`, {  // Change to /details endpoint
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -2615,7 +2813,7 @@ export default function LeadScreen() {
     setSourcesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/sources`, {
+      const response = await fetch(`${API_BASE_URL}/sources`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -2832,7 +3030,7 @@ export default function LeadScreen() {
   const fetchCustomFields = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/custom-fields/Lead`, {
+      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) setCustomFields(await res.json());
@@ -2844,7 +3042,7 @@ export default function LeadScreen() {
     try {
       const token = localStorage.getItem('access_token');
 
-      const res = await fetch(`${API_BASE_URL}/api/activities/Lead/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/activities/Lead/${id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -3027,8 +3225,19 @@ export default function LeadScreen() {
                 <button className="meta-add"><Plus /></button>
               </div>
               <div className="meta-row">
-                <div className="meta-row-left"><Paperclip /> Attachments</div>
-                <button className="meta-add"><Plus /></button>
+                <div 
+                  className="meta-row-left" 
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setActiveTab('Attachments')}
+                >
+                  <Paperclip /> Attachments ({attachments.length})
+                </div>
+                <button 
+                  className="meta-add" 
+                  onClick={() => document.getElementById('global-attachment-upload').click()}
+                >
+                  <Plus />
+                </button>
               </div>
               <div className="meta-row">
                 <div className="meta-row-left"><Tag /> Tags</div>
@@ -3634,22 +3843,18 @@ export default function LeadScreen() {
                   </button>
                 </div>
 
-                {/* Open Tasks & Open Events - Two Column */}
+                {/* Open Tasks & Open Events - Two Column Grid */}
                 <div style={{
                   display: 'grid', gridTemplateColumns: '1fr 1fr',
                   background: 'white', borderRadius: '12px',
                   border: '1px solid #e2e6ea', marginBottom: '24px', overflow: 'hidden'
                 }}>
-                  {/* Open Tasks */}
+                  {/* Left Column: Open Tasks */}
                   <div style={{ padding: '24px 28px', borderRight: '1px solid #e2e6ea' }}>
                     <div style={{
-                      fontSize: '16px',
-                      fontWeight: 600,
-                      color: '#111827',
-                      marginBottom: '20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between'
+                      fontSize: '16px', fontWeight: 600, color: '#111827',
+                      marginBottom: '20px', display: 'flex',
+                      alignItems: 'center', justifyContent: 'space-between'
                     }}>
                       <span>Open Tasks ({tasks.filter(t => t.status !== 'Completed').length})</span>
                       <button
@@ -3658,18 +3863,10 @@ export default function LeadScreen() {
                           setShowNewTaskModal(true);
                         }}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '6px 14px',
-                          background: '#f3f4f6',
-                          border: 'none',
-                          borderRadius: '6px',
-                          fontSize: '13px',
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                          color: '#374151',
-                          fontFamily: 'inherit'
+                          display: 'flex', alignItems: 'center', gap: '6px',
+                          padding: '6px 14px', background: '#f3f4f6', border: 'none',
+                          borderRadius: '6px', fontSize: '13px', fontWeight: 500,
+                          cursor: 'pointer', color: '#374151', fontFamily: 'inherit'
                         }}
                       >
                         <Plus /> New Task
@@ -3680,13 +3877,9 @@ export default function LeadScreen() {
                       <div style={{ textAlign: 'center', padding: '48px', color: '#9ca3af' }}>Loading tasks...</div>
                     ) : tasks.filter(t => t.status !== 'Completed').length === 0 ? (
                       <div style={{
-                        color: '#9ca3af',
-                        fontSize: '15px',
-                        textAlign: 'center',
-                        padding: '48px 24px',
-                        background: '#fafbfc',
-                        borderRadius: '12px',
-                        border: '1px dashed #e2e6ea'
+                        color: '#9ca3af', fontSize: '15px', textAlign: 'center',
+                        padding: '48px 24px', background: '#fafbfc',
+                        borderRadius: '12px', border: '1px dashed #e2e6ea'
                       }}>
                         No open tasks
                       </div>
@@ -3694,157 +3887,39 @@ export default function LeadScreen() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         {tasks.filter(t => t.status !== 'Completed').map((task) => (
                           <div key={task.id} style={{
-                            padding: '18px 20px',
-                            background: '#ffffff',
-                            borderRadius: '12px',
-                            fontSize: '15px',
-                            color: '#1f2937',
-                            transition: 'all 0.2s',
-                            border: '1px solid #e9ecef',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = '#cbd5e1';
-                              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = '#e9ecef';
-                              e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.02)';
-                            }}
-                          >
-                            {/* Task Header with Title and Delete */}
-                            <div style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'flex-start',
-                              marginBottom: '14px'
-                            }}>
-                              <span style={{
-                                fontWeight: 600,
-                                fontSize: '16px',
-                                color: '#111827',
-                                lineHeight: '1.4',
-                                flex: 1,
-                                paddingRight: '12px'
-                              }}>
+                            padding: '18px 20px', background: '#ffffff',
+                            borderRadius: '12px', fontSize: '15px',
+                            color: '#1f2937', transition: 'all 0.2s',
+                            border: '1px solid #e9ecef', boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
+                              <span style={{ fontWeight: 600, fontSize: '16px', color: '#111827', flex: 1, paddingRight: '12px' }}>
                                 {task.title}
                               </span>
                               <button
-                                onClick={async () => {
-                                  if (window.confirm(`Delete task "${task.title}"?`)) {
-                                    await deleteTask(task.id);
-                                  }
-                                }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  cursor: 'pointer',
-                                  color: '#9ca3af',
-                                  padding: '6px 10px',
-                                  borderRadius: '8px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  transition: 'all 0.2s',
-                                  opacity: 0.5,
-                                  flexShrink: 0
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.background = '#fee2e2';
-                                  e.currentTarget.style.color = '#dc2626';
-                                  e.currentTarget.style.opacity = '1';
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.background = 'none';
-                                  e.currentTarget.style.color = '#9ca3af';
-                                  e.currentTarget.style.opacity = '0.5';
-                                }}
-                                title="Delete task"
+                                onClick={async () => { if (window.confirm(`Delete task "${task.title}"?`)) await deleteTask(task.id); }}
+                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', opacity: 0.5 }}
                               >
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M3 6h18" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                                  <path d="M8 4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />
-                                  <line x1="10" y1="11" x2="10" y2="17" />
-                                  <line x1="14" y1="11" x2="14" y2="17" />
+                                  <path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />
                                 </svg>
                               </button>
                             </div>
-
-                            {/* Task Description (if exists) */}
-                            {task.description && task.description !== '<br>' && (
-                              <div style={{
-                                fontSize: '14px',
-                                color: '#6b7280',
-                                marginBottom: '14px',
-                                lineHeight: '1.5',
-                                paddingLeft: '4px',
-                                borderLeft: '3px solid #e5e7eb'
-                              }}>
-                                <div dangerouslySetInnerHTML={{ __html: task.description }} />
-                              </div>
-                            )}
-
-                            {/* Task Meta Info - Date and Time and Assigned To */}
-                            <div style={{
-                              display: 'flex',
-                              gap: '24px',
-                              alignItems: 'center',
-                              fontSize: '13px',
-                              color: '#6b7280',
-                              flexWrap: 'wrap',
-                              paddingTop: task.description ? '0' : '0'
-                            }}>
-                              {task.due_date && (
-                                <div style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '8px',
-                                  background: '#f8fafc',
-                                  padding: '6px 12px',
-                                  borderRadius: '8px'
-                                }}>
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                                    <line x1="16" y1="2" x2="16" y2="6" />
-                                    <line x1="8" y1="2" x2="8" y2="6" />
-                                    <line x1="3" y1="10" x2="21" y2="10" />
-                                  </svg>
-                                  <span>Due: <strong>{formatDateTime(task.due_date)}</strong></span>
-                                </div>
-                              )}
-
-                              {task.assigned_to && (
-                                <div style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '8px',
-                                  background: '#f8fafc',
-                                  padding: '6px 12px',
-                                  borderRadius: '8px'
-                                }}>
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                    <circle cx="12" cy="7" r="4" />
-                                  </svg>
-                                  <span>Assigned to: <strong>{task.assigned_to}</strong></span>
-                                </div>
-                              )}
-
-                              {/* Created date - optional */}
-                              {task.created_at && (
-                                <div style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  fontSize: '12px',
-                                  color: '#9ca3af'
-                                }}>
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                    <circle cx="12" cy="12" r="10" />
-                                    <polyline points="12 6 12 12 16 14" />
-                                  </svg>
-                                  <span>Created: {formatDate(task.created_at)}</span>
+                            <div style={{ display: 'flex', gap: '16px', fontSize: '13px', color: '#6b7280' }}>
+                              {task.due_date && <span>Due: <strong>{formatDateTime(task.due_date)}</strong></span>}
+                              {task.assigned_to && <span>For: <strong>{task.assigned_to}</strong></span>}
+                              {task.attachments && (
+                                <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                  {task.attachments.split(',').filter(Boolean).map((file, idx) => (
+                                    <div key={idx} style={{ 
+                                      display: 'flex', alignItems: 'center', gap: '6px', 
+                                      fontSize: '12px', color: '#4361ee', background: '#f0f4ff',
+                                      padding: '4px 10px', borderRadius: '6px', width: 'fit-content'
+                                    }}>
+                                      <Paperclip size={12} />
+                                      {file}
+                                    </div>
+                                  ))}
                                 </div>
                               )}
                             </div>
@@ -3854,247 +3929,108 @@ export default function LeadScreen() {
                     )}
                   </div>
 
-                  {/* Open Events */}
-                  <div style={{ padding: '24px 28px' }}>
+                  {/* Right Column: Open Events (Redesigned Schedule) */}
+                  <div style={{ padding: '32px' }}>
                     <div style={{
-                      fontSize: '16px',
-                      fontWeight: 600,
-                      color: '#111827',
-                      marginBottom: '20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between'
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      marginBottom: '24px'
                     }}>
-                      <span>Upcoming Events ({events.length})</span>
+                      <h3 style={{ fontFamily: 'Sora', fontSize: '20px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
+                        Schedule
+                      </h3>
                       <button
-                        onClick={() => {
-                          window.history.pushState({ modal: 'newEvent' }, '');
-                          setShowNewEventModal(true);
-                        }}
+                        onClick={() => { window.history.pushState({ modal: 'newEvent' }, ''); setShowNewEventModal(true); }}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '6px 14px',
-                          background: '#f3f4f6',
-                          border: 'none',
-                          borderRadius: '6px',
-                          fontSize: '13px',
-                          fontWeight: 500,
-                          cursor: 'pointer',
-                          color: '#374151',
-                          fontFamily: 'inherit'
+                          display: 'flex', alignItems: 'center', gap: '8px',
+                          padding: '8px 16px', background: '#f1f5f9', border: 'none',
+                          borderRadius: '12px', fontSize: '13px', fontWeight: 700,
+                          cursor: 'pointer', color: '#475569'
                         }}
                       >
-                        <Plus /> New Event
+                        <Plus size={16} /> New Event
                       </button>
                     </div>
 
-                    {eventsLoading ? (
-                      <div style={{ textAlign: 'center', padding: '48px', color: '#9ca3af' }}>Loading events...</div>
-                    ) : events.length === 0 ? (
-                      <div style={{
-                        color: '#9ca3af',
-                        fontSize: '15px',
-                        textAlign: 'center',
-                        padding: '48px 24px',
-                        background: '#fafbfc',
-                        borderRadius: '12px',
-                        border: '1px dashed #e2e6ea'
-                      }}>
-                        No upcoming events
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        {events.map((event) => (
-                          <div key={event.id} style={{
-                            padding: '18px 20px',
-                            background: '#ffffff',
-                            borderRadius: '12px',
-                            fontSize: '15px',
-                            color: '#1f2937',
-                            transition: 'all 0.2s',
-                            border: '1px solid #e9ecef',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = '#cbd5e1';
-                              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = '#e9ecef';
-                              e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.02)';
-                            }}
-                          >
-                            {/* Event Header */}
-                            <div style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'flex-start',
-                              marginBottom: '12px'
-                            }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
-                                {/* Category Badge */}
-                                <span style={{
-                                  display: 'inline-block',
-                                  padding: '4px 12px',
-                                  background: event.category === 'Meeting' ? '#e8f0fe' :
-                                    event.category === 'Call' ? '#e6f7e6' :
-                                      event.category === 'Sent/Received Email' ? '#fef3e2' :
-                                        event.category === 'Event' ? '#f3e8ff' : '#f1f3f5',
-                                  color: event.category === 'Meeting' ? '#1a56db' :
-                                    event.category === 'Call' ? '#0e9f0e' :
-                                      event.category === 'Sent/Received Email' ? '#d97706' :
-                                        event.category === 'Event' ? '#7e22ce' : '#6b7280',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  borderRadius: '6px'
-                                }}>
-                                  {event.category}
-                                </span>
+                    {(() => {
+                      if (eventsLoading || gcalLoading) return <div style={{textAlign: 'center', padding: '40px', color: '#94a3b8'}}>Loading...</div>;
+                      
+                      const uniqueCrmEvents = [];
+                      events.forEach(cev => {
+                        const isDuplicate = uniqueCrmEvents.find(u => 
+                          u.summary === cev.summary && 
+                          new Date(u.date).getTime() === new Date(cev.date).getTime()
+                        );
+                        if (!isDuplicate) uniqueCrmEvents.push({ ...cev, type: 'crm' });
+                      });
 
-                                {/* Public Badge */}
-                                {event.is_public && (
+                      const allEvents = [];
+                      const crmEventsCopy = [...uniqueCrmEvents];
+                      
+                      gcalEvents.forEach(gev => {
+                        const gStart = gev.start?.dateTime || gev.start?.date;
+                        const gMatch = crmEventsCopy.find(cev => 
+                          (cev.summary === gev.summary) && 
+                          Math.abs(new Date(cev.date).getTime() - new Date(gStart).getTime()) < 60000
+                        );
+                        if (gMatch) {
+                          gMatch.hangoutLink = gev.hangoutLink;
+                        } else {
+                          allEvents.push({ ...gev, type: 'gcal' });
+                        }
+                      });
+                      allEvents.push(...crmEventsCopy);
+
+                      if (allEvents.length === 0) {
+                        return (
+                          <div style={{ textAlign: 'center', padding: '40px 24px', background: '#fdfdfe', borderRadius: '24px', border: '2px dashed #e2e8f0' }}>
+                            <p style={{color: '#64748b', fontSize: '14px', fontWeight: 600}}>No events scheduled</p>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {allEvents.sort((a,b) => new Date(a.date || a.start?.dateTime || a.start?.date) - new Date(b.date || b.start?.dateTime || b.start?.date)).map((event, idx) => {
+                            const isGCal = event.type === 'gcal';
+                            const dateObj = new Date(event.date || event.start?.dateTime || event.start?.date);
+                            const hLink = event.hangoutLink || event.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/)?.[0];
+
+                            return (
+                              <div key={idx} style={{
+                                padding: '16px', background: 'white',
+                                borderRadius: '16px', border: '1px solid #f1f5f9',
+                                boxShadow: '0 2px 4px rgba(0, 0, 0, 0.02)',
+                                position: 'relative'
+                              }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                                   <span style={{
-                                    display: 'inline-block',
-                                    padding: '4px 12px',
-                                    background: '#e8f0fe',
-                                    color: '#1a56db',
-                                    fontSize: '12px',
-                                    fontWeight: 600,
-                                    borderRadius: '6px'
+                                    padding: '3px 8px', fontSize: '9px', fontWeight: 800, borderRadius: '6px',
+                                    background: isGCal ? '#f0f9ff' : '#eef2ff', color: isGCal ? '#0369a1' : '#4338ca',
+                                    textTransform: 'uppercase'
                                   }}>
-                                    Public
+                                    {isGCal ? 'Google' : (event.category || 'CRM')}
                                   </span>
+                                  {!isGCal && (
+                                    <button onClick={(e) => { e.stopPropagation(); deleteEvent(event.id); }} 
+                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
+                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                                    </button>
+                                  )}
+                                </div>
+                                <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', margin: '0 0 4px 0' }}>{event.summary || event.title}</h5>
+                                <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0' }}>{dateObj.toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</p>
+                                {hLink && (
+                                  <a href={hLink} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: '#6366f1', color: 'white', borderRadius: '8px', fontSize: '11px', fontWeight: 700, textDecoration: 'none' }}>
+                                    <Video size={12} /> Join Meet
+                                  </a>
                                 )}
                               </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
 
-                              <button
-                                onClick={() => deleteEvent(event.id)}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  cursor: 'pointer',
-                                  color: '#9ca3af',
-                                  padding: '6px 10px',
-                                  borderRadius: '8px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  transition: 'all 0.2s',
-                                  opacity: 0.5,
-                                  flexShrink: 0
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.background = '#fee2e2';
-                                  e.currentTarget.style.color = '#dc2626';
-                                  e.currentTarget.style.opacity = '1';
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.background = 'none';
-                                  e.currentTarget.style.color = '#9ca3af';
-                                  e.currentTarget.style.opacity = '0.5';
-                                }}
-                              >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M3 6h18" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                                  <path d="M8 4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" />
-                                  <line x1="10" y1="11" x2="10" y2="17" />
-                                  <line x1="14" y1="11" x2="14" y2="17" />
-                                </svg>
-                              </button>
-                            </div>
-
-                            {/* Summary */}
-                            <div style={{
-                              fontWeight: 600,
-                              fontSize: '16px',
-                              color: '#111827',
-                              marginBottom: '12px',
-                              lineHeight: '1.4'
-                            }}>
-                              {event.summary}
-                            </div>
-
-                            {/* Description */}
-                            {event.description && event.description !== '<br>' && (
-                              <div style={{
-                                fontSize: '14px',
-                                color: '#6b7280',
-                                marginBottom: '14px',
-                                lineHeight: '1.5',
-                                paddingLeft: '4px',
-                                borderLeft: '3px solid #e5e7eb'
-                              }}>
-                                <div dangerouslySetInnerHTML={{ __html: event.description }} />
-                              </div>
-                            )}
-
-                            {/* Event Meta Info */}
-                            <div style={{
-                              display: 'flex',
-                              gap: '24px',
-                              alignItems: 'center',
-                              fontSize: '13px',
-                              color: '#6b7280',
-                              flexWrap: 'wrap'
-                            }}>
-                              {/* Date - Use formatDateTime for events with time */}
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                background: '#f8fafc',
-                                padding: '6px 12px',
-                                borderRadius: '8px'
-                              }}>
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                                  <line x1="16" y1="2" x2="16" y2="6" />
-                                  <line x1="8" y1="2" x2="8" y2="6" />
-                                  <line x1="3" y1="10" x2="21" y2="10" />
-                                </svg>
-                                <span>{formatDateTime(event.date)}</span>
-                              </div>
-
-                              {/* Assigned To */}
-                              {event.assigned_to && (
-                                <div style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '8px',
-                                  background: '#f8fafc',
-                                  padding: '6px 12px',
-                                  borderRadius: '8px'
-                                }}>
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                    <circle cx="12" cy="7" r="4" />
-                                  </svg>
-                                  <span>Assigned to: <strong>{event.assigned_to}</strong></span>
-                                </div>
-                              )}
-
-                              {/* Created date - optional */}
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                fontSize: '12px',
-                                color: '#9ca3af'
-                              }}>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                                  <circle cx="12" cy="12" r="10" />
-                                  <polyline points="12 6 12 12 16 14" />
-                                </svg>
-                                <span>Created: {formatDate(event.created_at)}</span>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 </div>
 
@@ -4245,6 +4181,8 @@ export default function LeadScreen() {
                     onRefreshUsers={fetchUsers}
                     usersLoading={usersLoading}
                     timezone="Asia/Kolkata"
+                    leadId={id}
+                    onUploadSuccess={() => { fetchAttachments(); fetchActivities(); }}
                   />
                 )}
 
@@ -4261,6 +4199,8 @@ export default function LeadScreen() {
                     onRefreshUsers={fetchUsers}
                     usersLoading={usersLoading}
                     timezone="Asia/Kolkata"
+                    leadId={id}
+                    onUploadSuccess={() => { fetchAttachments(); fetchActivities(); }}
                   />
                 )}
 
@@ -4389,6 +4329,124 @@ export default function LeadScreen() {
                             title="Delete"
                           >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'Attachments' && (
+              <div style={{ padding: '32px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
+                
+                {/* Upload Section */}
+                <div style={{ 
+                  background: 'white', border: '2px dashed #e2e6ea', borderRadius: '16px', 
+                  padding: '40px', textAlign: 'center', marginBottom: '32px',
+                  transition: 'all 0.2s ease', cursor: 'pointer'
+                }}
+                onMouseEnter={e => e.currentTarget.style.borderColor = '#4361ee'}
+                onMouseLeave={e => e.currentTarget.style.borderColor = '#e2e6ea'}
+                onClick={() => document.getElementById('global-attachment-upload').click()}
+                >
+                  <input 
+                    type="file" 
+                    id="attachment-upload-input" 
+                    style={{ display: 'none' }} 
+                    onChange={handleFileUpload}
+                  />
+                  <div style={{ 
+                    width: '64px', height: '64px', borderRadius: '50%', background: '#f0f4ff', 
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' 
+                  }}>
+                    <Plus size={32} style={{ color: '#4361ee' }} />
+                  </div>
+                  <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
+                    Click to upload attachments
+                  </h3>
+                  <p style={{ color: '#6b7280', fontSize: '14px' }}>
+                    Images, PDF, Excel, Video or any other documents
+                  </p>
+                </div>
+
+                {/* Attachments List */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+                  {attachmentsLoading ? (
+                    <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: '#9ca3af' }}>
+                      Loading attachments...
+                    </div>
+                  ) : attachments.length === 0 ? (
+                    <div style={{ 
+                      gridColumn: '1/-1', textAlign: 'center', padding: '60px 40px', 
+                      background: 'white', borderRadius: '16px', border: '1px solid #f1f5f9',
+                      color: '#9ca3af' 
+                    }}>
+                      <Paperclip size={48} style={{ marginBottom: '16px', opacity: 0.3 }} />
+                      <p>No attachments uploaded for this lead yet.</p>
+                    </div>
+                  ) : (
+                    attachments.map(att => (
+                      <div key={att.id} style={{ 
+                        background: 'white', borderRadius: '12px', border: '1px solid #f1f5f9',
+                        padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)', transition: 'transform 0.2s',
+                        cursor: 'default'
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                      onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ 
+                            width: '40px', height: '40px', borderRadius: '8px', 
+                            background: att.file_type?.includes('image') ? '#fef2f2' : 
+                                       att.file_type?.includes('pdf') ? '#fff1f2' : 
+                                       att.file_type?.includes('sheet') || att.file_type?.includes('excel') ? '#f0fdf4' : '#f8fafc',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                          }}>
+                            {att.file_type?.includes('image') ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg> :
+                             att.file_type?.includes('pdf') ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg> :
+                             <Paperclip size={20} style={{ color: '#64748b' }} />}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ 
+                              fontSize: '14px', fontWeight: 600, color: '#111827', 
+                              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' 
+                            }} title={att.file_name}>
+                              {att.file_name}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                              {(att.file_size / 1024).toFixed(1)} KB • {new Date(att.created_at).toLocaleDateString()}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
+                          <a 
+                            href={`${API_BASE_URL}${att.url}`} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            style={{ 
+                              flex: 1, padding: '6px', textAlign: 'center', borderRadius: '6px',
+                              background: '#f8fafc', color: '#475569', fontSize: '12px', 
+                              fontWeight: 500, textDecoration: 'none', display: 'flex', 
+                              alignItems: 'center', justifyContent: 'center', gap: '4px'
+                            }}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                            View
+                          </a>
+                          <button 
+                            onClick={() => handleDeleteAttachment(att.id)}
+                            style={{ 
+                              padding: '6px 10px', borderRadius: '6px', border: 'none',
+                              background: '#fff1f2', color: '#e11d48', cursor: 'pointer',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            }}
+                            title="Delete"
+                          >
+                            <X size={14} />
                           </button>
                         </div>
                       </div>
@@ -4838,6 +4896,13 @@ export default function LeadScreen() {
         onClose={() => setShowCustomizeModal(false)}
         doctype="Lead"
         onSave={() => fetchCustomFields()}
+      />
+
+      <input 
+        type="file" 
+        id="global-attachment-upload" 
+        style={{ display: 'none' }} 
+        onChange={handleFileUpload}
       />
     </>
   );

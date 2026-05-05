@@ -29,7 +29,7 @@ export default function CurrencyList() {
   const fetchCurrencies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/currencies`, {
+      const response = await fetch(`${API_BASE_URL}/currencies`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -48,7 +48,7 @@ export default function CurrencyList() {
     
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/currencies/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/currencies/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

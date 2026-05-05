@@ -451,6 +451,7 @@ class LeadTaskCreate(BaseModel):
     due_date: Optional[str] = None    
     assigned_to: Optional[str] = None
     status: Optional[str] = "Pending"
+    attachments: Optional[str] = None
     timezone: Optional[str] = "Asia/Kolkata"
 
 class LeadTaskResponse(BaseModel):
@@ -461,6 +462,7 @@ class LeadTaskResponse(BaseModel):
     due_date: Optional[datetime] = None 
     assigned_to: Optional[str] = None
     status: Optional[str] = "Pending"
+    attachments: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     
@@ -473,6 +475,7 @@ class LeadEventCreate(BaseModel):
     summary: str
     description: Optional[str] = None
     date: str  # Change from datetime to str to accept the frontend format
+    timezone: Optional[str] = "Asia/Kolkata"
     assigned_to: Optional[str] = None
     attachments: Optional[str] = None
     is_public: Optional[bool] = False
@@ -482,6 +485,7 @@ class LeadEventUpdate(BaseModel):
     summary: Optional[str] = None
     description: Optional[str] = None
     date: Optional[str] = None  # Change to str
+    timezone: Optional[str] = None
     assigned_to: Optional[str] = None
     attachments: Optional[str] = None
     is_public: Optional[bool] = None
@@ -493,6 +497,7 @@ class LeadEventResponse(BaseModel):
     summary: str
     description: Optional[str] = None
     date: Optional[datetime] = None  # ✅ Change from str to datetime
+    timezone: Optional[str] = None
     assigned_to: Optional[str] = None
     attachments: Optional[str] = None
     is_public: Optional[bool] = False

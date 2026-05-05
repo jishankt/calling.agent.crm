@@ -1,0 +1,14 @@
+aiosmtplib==3.0.2
+asyncpg==0.31.0
+databases==0.9.0
+fastapi==0.128.1
+fastapi-mail==1.4.2
+passlib==1.7.4
+psycopg2-binary==2.9.12
+pydantic==2.12.5
+pydantic-settings==2.11.0
+pydantic_core==2.41.5
+python-dotenv==1.2.1
+python-jose==3.5.0
+python-multipart==0.0.20
+uvicorn==0.39.0

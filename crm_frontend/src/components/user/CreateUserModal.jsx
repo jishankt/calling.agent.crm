@@ -691,8 +691,8 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
       });
 
       const url = isEditing && initialData?.id
-        ? `${API_BASE_URL}/api/users/${initialData.id}`
-        : `${API_BASE_URL}/api/create-user`;
+        ? `${API_BASE_URL}/users/${initialData.id}`
+        : `${API_BASE_URL}/create-user`;
 
       const res = await fetch(url, {
         method: isEditing ? "PUT" : "POST",

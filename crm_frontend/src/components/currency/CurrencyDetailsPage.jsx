@@ -37,7 +37,7 @@ export default function CurrencyDetailsPage() {
   const fetchCurrencyDetails = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/currencies`, {
+      const response = await fetch(`${API_BASE_URL}/currencies`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       
@@ -71,7 +71,7 @@ export default function CurrencyDetailsPage() {
         smallest_fraction_value: formData.smallest_fraction_value ? parseFloat(formData.smallest_fraction_value) : null,
       };
 
-      const response = await fetch(`${API_BASE_URL}/api/currencies/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/currencies/${id}`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',
@@ -99,7 +99,7 @@ export default function CurrencyDetailsPage() {
     
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/currencies/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/currencies/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

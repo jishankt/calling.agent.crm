@@ -476,7 +476,7 @@ export default function GenderDetailPage({ currentModule = "genders" }) {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/genders/details`, {
+      const res = await fetch(`${API_BASE_URL}/genders/details`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -514,7 +514,7 @@ export default function GenderDetailPage({ currentModule = "genders" }) {
     setDeleteLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/genders/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/genders/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

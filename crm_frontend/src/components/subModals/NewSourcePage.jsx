@@ -239,7 +239,7 @@ export default function NewSourcePage({ onSuccess, onCancel }) {
     setError("");
     try {
       const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/api/sources`, {
+      const res = await fetch(`${API_BASE_URL}/sources`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ 

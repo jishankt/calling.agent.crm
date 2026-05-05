@@ -27,7 +27,7 @@ export default function CountryDetailsPage() {
   const fetchCountryDetails = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/countries`, {
+      const response = await fetch(`${API_BASE_URL}/countries`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -55,7 +55,7 @@ export default function CountryDetailsPage() {
     setSaving(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/countries/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/countries/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -82,7 +82,7 @@ export default function CountryDetailsPage() {
     if (!window.confirm("Are you sure you want to delete this country?")) return;
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/countries/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/countries/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

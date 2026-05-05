@@ -248,7 +248,7 @@ export default function NewMarketSegmentPage({ onSuccess, onCancel }) {
     
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/market-segments`, {
+      const response = await fetch(`${API_BASE_URL}/market-segments`, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",

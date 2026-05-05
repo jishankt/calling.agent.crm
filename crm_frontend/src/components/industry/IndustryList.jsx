@@ -30,7 +30,7 @@ export default function IndustryList() {
     const fetchIndustries = async () => {
         try {
             const token = localStorage.getItem("access_token");
-            const response = await fetch(`${API_BASE_URL}/api/industries`, {
+            const response = await fetch(`${API_BASE_URL}/industries`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
             if (response.ok) {
@@ -51,7 +51,7 @@ export default function IndustryList() {
 
         try {
             const token = localStorage.getItem("access_token");
-            const response = await fetch(`${API_BASE_URL}/api/industries/${id}`, {
+            const response = await fetch(`${API_BASE_URL}/industries/${id}`, {
                 method: "DELETE",
                 headers: { Authorization: `Bearer ${token}` },
             });

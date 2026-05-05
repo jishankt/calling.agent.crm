@@ -23,7 +23,7 @@ export default function RolePermissionModal({ roleName, onClose }) {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/api/role-permissions/${roleName}`, {
+            const res = await fetch(`${API_BASE_URL}/role-permissions/${roleName}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             const data = await res.json();
@@ -72,7 +72,7 @@ export default function RolePermissionModal({ roleName, onClose }) {
                 };
             });
 
-            const res = await fetch(`${API_BASE_URL}/api/role-permissions/bulk`, {
+            const res = await fetch(`${API_BASE_URL}/role-permissionsbulk`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

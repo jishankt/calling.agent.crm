@@ -27,7 +27,7 @@ export default function CountryList() {
   const fetchCountries = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/countries`, {
+      const response = await fetch(`${API_BASE_URL}/countries`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -45,7 +45,7 @@ export default function CountryList() {
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/countries/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/countries/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

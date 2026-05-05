@@ -49,7 +49,7 @@ export default function CurrencyCreateForm() {
         smallest_fraction_value: formData.smallest_fraction_value ? parseFloat(formData.smallest_fraction_value) : null,
       };
 
-      const response = await fetch(`${API_BASE_URL}/api/currencies`, {
+      const response = await fetch(`${API_BASE_URL}/currencies`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

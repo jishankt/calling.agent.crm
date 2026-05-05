@@ -735,7 +735,7 @@ export default function UserDetailPage({ currentModule }) {
             }
 
             // Fetch regular user from API
-            const res = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
+            const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
                 headers: { 'Authorization': `Bearer ${token()}` }
             });
             if (!res.ok) throw new Error(`Failed to load user: ${res.status}`);
@@ -807,7 +807,7 @@ export default function UserDetailPage({ currentModule }) {
         setSaving(true);
         setError('');
         try {
-            const res = await fetch(`${API_BASE_URL}/api/users/${userId}`, {
+            const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -883,7 +883,7 @@ export default function UserDetailPage({ currentModule }) {
         setPasswordSuccess('');
 
         try {
-            const res = await fetch(`${API_BASE_URL}/api/users/${userId}/change-password`, {
+            const res = await fetch(`${API_BASE_URL}/users/${userId}change-password`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

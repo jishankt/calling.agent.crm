@@ -36,7 +36,7 @@ export default function CountryCreateForm() {
     setLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/countries`, {
+      const response = await fetch(`${API_BASE_URL}/countries`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -248,7 +248,7 @@ export default function AddSalutation({ onSuccess, onCancel }) {
     
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/salutations/`, {
+      const response = await fetch(`${API_BASE_URL}/salutations`, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",

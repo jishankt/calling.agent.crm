@@ -26,7 +26,7 @@ export default function CompanyCreationList() {
   const fetchCompanies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/companies`, {
+      const response = await fetch(`${API_BASE_URL}/companies`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -48,7 +48,7 @@ export default function CompanyCreationList() {
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/companies/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/companies/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
