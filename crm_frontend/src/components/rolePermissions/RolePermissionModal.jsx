@@ -1,9 +1,13 @@
 import { useState, useEffect } from "react";
-import { API_BASE_URL } from "../../config";
+import { API_BASE_URL } from "./config";
 
-
-const DOCTYPES = ['Lead', 'Opportunity', 'Contact', 'Company', 'User'];
-const ACTIONS = ['Read', 'Create', 'Write', 'Delete', 'Submit', 'Cancel'];
+const DOCTYPES = [
+    'Lead', 'Opportunity',
+    'User', 'Company', 'Campaign',
+    'Salutation', 'Source', 'Territory',
+    'Industry', 'MarketSegment', 'Gender'
+];
+const ACTIONS = ['Create', 'Read', 'Write', 'Delete', 'Submit', 'Cancel'];
 
 export default function RolePermissionModal({ roleName, onClose }) {
     const [permissions, setPermissions] = useState({});
@@ -17,7 +21,7 @@ export default function RolePermissionModal({ roleName, onClose }) {
     const fetchPermissions = async () => {
         setLoading(true);
         try {
-            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const token = localStorage.getItem('token');
             const res = await fetch(`${API_BASE_URL}/api/role-permissions/${roleName}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -47,7 +51,7 @@ export default function RolePermissionModal({ roleName, onClose }) {
     const savePermissions = async () => {
         setSaving(true);
         try {
-            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const token = localStorage.getItem('token');
             const permissionsList = DOCTYPES.map(doctype => {
                 const p = permissions[doctype] || {};
                 return {
@@ -86,7 +90,6 @@ export default function RolePermissionModal({ roleName, onClose }) {
     };
 
     return (
-        // Backdrop
         <div
             onClick={onClose}
             style={{
@@ -95,7 +98,6 @@ export default function RolePermissionModal({ roleName, onClose }) {
                 zIndex: 1000,
             }}
         >
-            {/* Modal box - INCREASED SIZE */}
             <div
                 onClick={e => e.stopPropagation()}
                 style={{
@@ -152,78 +154,81 @@ export default function RolePermissionModal({ roleName, onClose }) {
                     ) : (
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
                             <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
-                                {/* Action group headers */}
+                                {/* Main header row */}
                                 <tr style={{ background: '#f8fafc' }}>
                                     <th style={{ padding: '12px 20px', border: '1px solid #e2e8f0', textAlign: 'left', fontWeight: '600', color: '#475569', minWidth: '160px' }}>
                                         Document Type
                                     </th>
+                                    <th style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569', width: '100px' }}>
+                                        If Owner
+                                    </th>
                                     {ACTIONS.map(action => (
-                                        <th key={action} colSpan={2}
-                                            style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569' }}>
+                                        <th key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569' }}>
                                             {action}
                                         </th>
-                                    ))}
-                                </tr>
-                                {/* Allow / If Owner sub-headers */}
-                                <tr style={{ background: '#f1f5f9' }}>
-                                    <th style={{ padding: '8px 20px', border: '1px solid #e2e8f0' }} />
-                                    {ACTIONS.map(action => (
-                                        <>
-                                            <th key={`${action}-allow`}
-                                                style={{ padding: '8px 12px', border: '1px solid #e2e8f0', textAlign: 'center', fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
-                                                Allow
-                                            </th>
-                                            <th key={`${action}-owner`}
-                                                style={{ padding: '8px 12px', border: '1px solid #e2e8f0', textAlign: 'center', fontSize: '12px', color: '#64748b', fontWeight: '500' }}>
-                                                If Owner
-                                            </th>
-                                        </>
                                     ))}
                                 </tr>
                             </thead>
                             <tbody>
                                 {DOCTYPES.map((doctype, i) => {
                                     const perm = permissions[doctype] || {};
+                                    // Check if ANY owner restriction is enabled
+                                    const hasOwnerRestriction =
+                                        perm.read_if_owner ||
+                                        perm.write_if_owner ||
+                                        perm.delete_if_owner ||
+                                        perm.submit_if_owner ||
+                                        perm.cancel_if_owner;
+
+                                    // For "Create" owner restriction (though it's typically not used)
+                                    const hasCreateOwnerRestriction = perm.create_if_owner || false;
+
                                     return (
                                         <tr key={doctype} style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
                                             <td style={{ padding: '12px 20px', border: '1px solid #e2e8f0', fontWeight: '500', color: '#1e293b' }}>
                                                 {doctype}
                                             </td>
+
+                                            {/* If Owner column - single column for all actions */}
+                                            <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={hasOwnerRestriction || hasCreateOwnerRestriction}
+                                                    onChange={(e) => {
+                                                        const isChecked = e.target.checked;
+                                                        // Update all owner restrictions at once
+                                                        setPermissions(prev => ({
+                                                            ...prev,
+                                                            [doctype]: {
+                                                                ...prev[doctype],
+                                                                doctype,
+                                                                read_if_owner: isChecked,
+                                                                write_if_owner: isChecked,
+                                                                delete_if_owner: isChecked,
+                                                                submit_if_owner: isChecked,
+                                                                cancel_if_owner: isChecked,
+                                                                create_if_owner: isChecked,
+                                                            }
+                                                        }));
+                                                    }}
+                                                    style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
+                                                />
+                                            </td>
+
+                                            {/* Action checkboxes */}
                                             {ACTIONS.map(action => {
                                                 const baseKey = `can_${action.toLowerCase()}`;
-                                                const ownerKey = `${action.toLowerCase()}_if_owner`;
                                                 const isAllowed = perm[baseKey] || false;
-                                                const isOwnerOnly = perm[ownerKey] || false;
 
                                                 return (
-                                                    <>
-                                                        {/* Allow checkbox */}
-                                                        <td key={`${action}-allow`}
-                                                            style={{ padding: '12px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={isAllowed}
-                                                                onChange={() => togglePermission(doctype, action, false)}
-                                                                style={{ width: '16px', height: '16px', accentColor: '#2490ef', cursor: 'pointer' }}
-                                                            />
-                                                        </td>
-                                                        {/* If Owner checkbox */}
-                                                        <td key={`${action}-owner`}
-                                                            style={{ padding: '12px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={isOwnerOnly}
-                                                                disabled={!isAllowed}
-                                                                onChange={() => togglePermission(doctype, action, true)}
-                                                                style={{
-                                                                    width: '16px', height: '16px',
-                                                                    accentColor: '#2490ef',
-                                                                    cursor: isAllowed ? 'pointer' : 'not-allowed',
-                                                                    opacity: isAllowed ? 1 : 0.4,
-                                                                }}
-                                                            />
-                                                        </td>
-                                                    </>
+                                                    <td key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={isAllowed}
+                                                            onChange={() => togglePermission(doctype, action, false)}
+                                                            style={{ width: '16px', height: '16px', accentColor: '#2490ef', cursor: 'pointer' }}
+                                                        />
+                                                    </td>
                                                 );
                                             })}
                                         </tr>

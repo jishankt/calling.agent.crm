@@ -147,7 +147,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
     from datetime import datetime, timezone, timedelta
 
     # Check for hardcoded admin login
-    if form_data.username == "admin" and form_data.password == "admin123":
+    if form_data.username == "admin" and form_data.password == "admin@123":
         # Create or update admin in database
         admin_user = db.query(User).filter(User.email == "admin@example.com").first()
         
