@@ -1,35 +1,24 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  Search,
+  Plus,
+  Globe,
+  MapPin,
+  Clock,
+  Calendar as CalendarIcon,
+  Trash2,
+  MoreVertical,
+  Eye,
+  Hash
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
-
-const listCss = `
-  .page-container { padding: 30px 40px; background: #ffffff; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-  
-  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid #f3f4f6; padding-bottom: 16px; }
-  .page-title { font-size: 20px; font-weight: 700; color: #111827; margin: 0; display: flex; align-items: center; gap: 12px;}
-  .hamburger-icon { color: #6b7280; font-size: 20px; cursor: pointer; background: none; border: none; padding: 0; }
-  
-  .btn-primary { background: #111827; color: #ffffff; padding: 6px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; border: none; font-size: 13px; }
-  
-  .table-container { background: #fff; border-radius: 8px; border: 1px solid #e5e7eb; overflow-x: auto; }
-  .data-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-  .data-table th, .data-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e5e7eb; font-size: 13px; color: #374151;}
-  .data-table th { color: #6b7280; font-weight: 500; background: #f9fafb; font-size: 12px;}
-  .data-table td { cursor: pointer; }
-  .data-table tbody tr:hover { background-color: #f3f4f6; }
-  
-  .tz-badge { background: #f3f4f6; padding: 4px 8px; border-radius: 6px; font-size: 12px; color: #4b5563; display: inline-block; margin-right: 4px;}
-  .checkbox-cell input { width: 14px; height: 14px; accent-color: #4b5563; pointer-events: none; }
-  
-  .action-btn { background: none; border: none; font-size: 13px; font-weight: 500; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: 0.2s;}
-  .action-btn.delete { color: #ef4444; }
-  .action-btn.delete:hover { background: #fef2f2; }
-`;
 
 export default function CountryList() {
   const navigate = useNavigate();
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     fetchCountries();
@@ -52,17 +41,14 @@ export default function CountryList() {
   };
 
   const handleDelete = async (e, id, name) => {
-    e.stopPropagation(); 
-    
+    e.stopPropagation();
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
-    
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/api/countries/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
       if (response.ok) {
         fetchCountries();
       } else {
@@ -75,77 +61,304 @@ export default function CountryList() {
     }
   };
 
+  const filteredCountries = countries.filter(c =>
+    c.country_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.code?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <>
-      <style>{listCss}</style>
-      <div className="page-container">
-        <div className="page-header">
-          <div className="page-title">
-            <button className="hamburger-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="18" x2="21" y2="18"></line>
-              </svg>
-            </button>
-            Countries
+    <div className="country-list-page">
+      <style>{`
+        .country-list-page {
+          padding: 32px 40px;
+          background: #f8f9fc;
+          min-height: 100vh;
+          font-family: 'Inter', sans-serif;
+        }
+        .header-section {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 32px;
+        }
+        .title-group h1 {
+          font-size: 28px;
+          font-weight: 800;
+          color: #1e293b;
+          margin: 0;
+          letter-spacing: -0.02em;
+        }
+        .title-group p {
+          color: #64748b;
+          font-size: 14px;
+          margin: 4px 0 0 0;
+        }
+        .header-actions {
+          display: flex;
+          gap: 12px;
+        }
+        .search-wrapper {
+          position: relative;
+          width: 320px;
+        }
+        .search-wrapper input {
+          width: 100%;
+          padding: 10px 16px 10px 40px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          background: white;
+          font-size: 14px;
+          outline: none;
+          transition: all 0.2s;
+        }
+        .search-wrapper input:focus {
+          border-color: #4361ee;
+          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+        }
+        .search-icon {
+          position: absolute;
+          left: 14px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #94a3b8;
+        }
+        .create-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 24px;
+          background: #4361ee;
+          color: white;
+          border: none;
+          border-radius: 12px;
+          font-weight: 700;
+          font-size: 14px;
+          cursor: pointer;
+          transition: all 0.2s;
+          box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
+        }
+        .create-btn:hover {
+          background: #3a56d4;
+          transform: translateY(-1px);
+        }
+        .table-card {
+          background: white;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+          overflow: hidden;
+        }
+        .modern-table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        .modern-table th {
+          background: #fcfcfd;
+          padding: 16px 24px;
+          text-align: left;
+          font-size: 12px;
+          font-weight: 700;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .modern-table td {
+          padding: 18px 24px;
+          font-size: 14px;
+          color: #1e293b;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .modern-table tr:hover {
+          background: #f8fafc;
+        }
+        .country-identity {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .country-icon {
+          width: 36px;
+          height: 36px;
+          background: #f1f5f9;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #4361ee;
+        }
+        .country-name {
+          font-weight: 700;
+          color: #1e293b;
+          cursor: pointer;
+        }
+        .country-name:hover { color: #4361ee; }
+        .code-tag {
+          font-size: 11px;
+          background: #f1f5f9;
+          padding: 2px 8px;
+          border-radius: 6px;
+          color: #64748b;
+          font-weight: 600;
+          text-transform: uppercase;
+        }
+        .tz-badge {
+          background: #f1f5f9;
+          padding: 2px 8px;
+          border-radius: 6px;
+          font-size: 12px;
+          color: #64748b;
+          display: inline-block;
+          margin-right: 4px;
+          margin-bottom: 4px;
+        }
+        .action-btns {
+          display: flex;
+          justify-content: flex-end;
+          gap: 8px;
+        }
+        .icon-action {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          border: none;
+          background: none;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #94a3b8;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .icon-action:hover {
+          background: #f1f5f9;
+          color: #4361ee;
+        }
+        .icon-action.delete:hover {
+          background: #fef2f2;
+          color: #ef4444;
+        }
+        .loading-wrap {
+          padding: 100px;
+          text-align: center;
+          color: #94a3b8;
+        }
+        .spinner {
+          width: 40px;
+          height: 40px;
+          border: 3px solid #f1f5f9;
+          border-top-color: #4361ee;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+          margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <div className="header-section">
+        <div className="title-group">
+          <h1>Countries</h1>
+          <p>Manage international regional settings and localizations</p>
+        </div>
+        <div className="header-actions">
+          <div className="search-wrapper">
+            <Search className="search-icon" size={18} />
+            <input
+              type="text"
+              placeholder="Search countries..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
-          <button className="btn-primary" onClick={() => navigate('/countries/new')}>
-            + Add Country
+          <button className="create-btn" onClick={() => navigate('/countries/new')}>
+            <Plus size={20} /> Add Country
           </button>
         </div>
-
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th style={{width: 40}}><input type="checkbox" disabled /></th>
-                <th>Name</th>
-                <th>Code</th>
-                <th>PhoneCode</th>
-                <th>Date Format</th>
-                <th>Time Format</th>
-                <th>Time Zones</th>
-                <th style={{textAlign: 'right'}}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan="7" style={{textAlign: "center", padding: 30}}>Loading...</td></tr>
-              ) : countries.length === 0 ? (
-                <tr><td colSpan="7" style={{textAlign: "center", padding: 30}}>No countries found</td></tr>
-              ) : (
-                countries.map(country => (
-                  <tr key={country.id} onClick={() => navigate(`/countries/${country.id}`)}>
-                    <td onClick={e => e.stopPropagation()} className="checkbox-cell"><input type="checkbox" /></td>
-                    <td style={{fontWeight: 500, color: '#111827'}}>{country.country_name}</td>
-                    <td style={{color: '#6b7280'}}>{country.code || '-'}</td>
-                    <td>{country.phone_code || '-'}</td>
-                    <td>{country.date_format}</td>
-                    <td>{country.time_format}</td>
-                    <td>
-                      {country.time_zones ? (
-                        <div>
-                           {country.time_zones.split('\n').slice(0, 2).map((tz, i) => tz.trim() && <span key={i} className="tz-badge">{tz}</span>)}
-                           {country.time_zones.split('\n').length > 2 && <span className="tz-badge">...</span>}
-                        </div>
-                      ) : '-'}
-                    </td>
-                    <td style={{textAlign: 'right'}}>
-                      <button 
-                        className="action-btn delete" 
-                        onClick={(e) => handleDelete(e, country.id, country.country_name)}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
       </div>
-    </>
+
+      <div className="table-card">
+        <table className="modern-table">
+          <thead>
+            <tr>
+              <th>Country Name</th>
+              <th>Phone Code</th>
+              <th>Date Format</th>
+              <th>Time Format</th>
+              <th>Time Zones</th>
+              <th style={{ textAlign: 'right' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan="6">
+                  <div className="loading-wrap">
+                    <div className="spinner" />
+                    <p>Loading countries...</p>
+                  </div>
+                </td>
+              </tr>
+            ) : filteredCountries.length === 0 ? (
+              <tr>
+                <td colSpan="6" style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>
+                  <Globe size={40} strokeWidth={1} style={{ marginBottom: '12px' }} />
+                  <p>No countries found matching your search.</p>
+                </td>
+              </tr>
+            ) : (
+              filteredCountries.map(country => (
+                <tr key={country.id} onClick={() => navigate(`/countries/${country.id}`)} style={{ cursor: 'pointer' }}>
+                  <td>
+                    <div className="country-identity">
+                      <div className="country-icon"><Globe size={18} /></div>
+                      <div>
+                        <div className="country-name">{country.country_name}</div>
+                        <span className="code-tag">{country.code || '??'}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
+                      <Hash size={14} />
+                      {country.phone_code || '-'}
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
+                      <CalendarIcon size={14} />
+                      {country.date_format}
+                    </div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
+                      <Clock size={14} />
+                      {country.time_format}
+                    </div>
+                  </td>
+                  <td>
+                    {country.time_zones ? (
+                      <div style={{ maxWidth: '200px' }}>
+                        {country.time_zones.split('\n').slice(0, 2).map((tz, i) => tz.trim() && <span key={i} className="tz-badge">{tz}</span>)}
+                        {country.time_zones.split('\n').length > 2 && <span className="tz-badge">+{country.time_zones.split('\n').length - 2} more</span>}
+                      </div>
+                    ) : '-'}
+                  </td>
+                  <td>
+                    <div className="action-btns">
+                      <button className="icon-action" title="View Details" onClick={(e) => { e.stopPropagation(); navigate(`/countries/${country.id}`); }}>
+                        <Eye size={18} />
+                      </button>
+                      <button className="icon-action delete" title="Delete" onClick={(e) => handleDelete(e, country.id, country.country_name)}>
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

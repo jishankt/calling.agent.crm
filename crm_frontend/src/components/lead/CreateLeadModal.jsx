@@ -1727,91 +1727,91 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 </div>
               </div>
 
-                {/* ── Section 5 — Qualification ── */}
-                <div className="form-section-card">
+              {/* ── Section 5 — Qualification ── */}
+              <div className="form-section-card">
+                <div className="section-title-wrapper">
+                  <div className="section-icon">✅</div>
+                  <h3>Qualification</h3>
+                </div>
+                <div className="four-col-grid">
+
+                  <div className="form-group">
+                    <label>Qualification Status</label>
+                    <select value={formData.qualificationStatus} onChange={(e) => handleChange("qualificationStatus", e.target.value)}>
+                      <option>Unqualified</option><option>In Process</option><option>Qualified</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Qualified By</label>
+                    <input type="text" value={formData.qualifiedBy} onChange={(e) => handleChange("qualifiedBy", e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label>Qualified On</label>
+                    <DatePicker
+                      selected={formData.qualifiedOn ? new Date(formData.qualifiedOn) : null}
+                      onChange={(date) => handleChange("qualifiedOn", date)}
+                      dateFormat={getReactDateFormat(formData.countryDateFormat)}
+                      placeholderText={getReactDateFormat(formData.countryDateFormat)}
+                      className="searchable-input"
+                      wrapperClassName="searchable-wrapper"
+                      isClearable
+                    />
+                  </div>
+
+                </div>
+              </div>
+
+              {/* ── Section 6 — Additional Information ── */}
+              <div className="form-section-card">
+                <div className="section-title-wrapper">
+                  <div className="section-icon">➕</div>
+                  <h3>Additional Information</h3>
+                </div>
+                <div className="four-col-grid">
+
+                  <div className="form-group">
+                    <label>Campaign Name</label>
+                    {campaignsLoading ? <input type="text" className="searchable-input" value="Loading campaigns..." disabled /> : (
+                      <SearchableDropdown options={campaignOptions || []} value={formData.campaignName} onChange={(val) => handleChange("campaignName", val)} placeholder="Select campaign..." entityName="Campaign" onAddNew={(newVal) => { handleChange("campaignName", newVal); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} canNavigate={true} onNavigateToDetail={() => { const id = campaignIdMap[formData.campaignName]; if (id) navigate(`/campaigns/${id}`); }} />
+                    )}
+                  </div>
+                  <div className="form-group">
+                    <label>Print Language</label>
+                    <input type="text" value={formData.printLanguage} onChange={(e) => handleChange("printLanguage", e.target.value)} />
+                  </div>
+                  <div className="form-group" style={{ justifyContent: "center", gap: "14px" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
+                      <input type="checkbox" checked={formData.disabled} onChange={(e) => handleChange("disabled", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Disabled
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
+                      <input type="checkbox" checked={formData.unsubscribed} onChange={(e) => handleChange("unsubscribed", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Unsubscribed
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
+                      <input type="checkbox" checked={formData.blogSubscriber} onChange={(e) => handleChange("blogSubscriber", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Blog Subscriber
+                    </label>
+                  </div>
+                  <div className="form-group">
+                    <label>Company</label>
+                    <input type="text" value={formData.company} onChange={(e) => handleChange("company", e.target.value)} />
+                  </div>
+
+                  {/* ▼ Custom fields for "Additional Information" section ▼ */}
+                  {getCustomFieldsForSection("Additional Information").map(renderCustomField)}
+                </div>
+              </div>
+
+              {/* ── Extra custom sections ── */}
+              {getExtraSections().map(sectionLabel => (
+                <div className="form-section-card" key={sectionLabel}>
                   <div className="section-title-wrapper">
-                    <div className="section-icon">✅</div>
-                    <h3>Qualification</h3>
+                    <div className="section-icon">📂</div>
+                    <h3>{sectionLabel}</h3>
                   </div>
                   <div className="four-col-grid">
-
-                    <div className="form-group">
-                      <label>Qualification Status</label>
-                      <select value={formData.qualificationStatus} onChange={(e) => handleChange("qualificationStatus", e.target.value)}>
-                        <option>Unqualified</option><option>In Process</option><option>Qualified</option>
-                      </select>
-                    </div>
-                    <div className="form-group">
-                      <label>Qualified By</label>
-                      <input type="text" value={formData.qualifiedBy} onChange={(e) => handleChange("qualifiedBy", e.target.value)} />
-                    </div>
-                    <div className="form-group">
-                      <label>Qualified On</label>
-                      <DatePicker
-                        selected={formData.qualifiedOn ? new Date(formData.qualifiedOn) : null}
-                        onChange={(date) => handleChange("qualifiedOn", date)}
-                        dateFormat={getReactDateFormat(formData.countryDateFormat)}
-                        placeholderText={getReactDateFormat(formData.countryDateFormat)}
-                        className="searchable-input"
-                        wrapperClassName="searchable-wrapper"
-                        isClearable
-                      />
-                    </div>
-
+                    {getCustomFieldsForSection(sectionLabel).map(renderCustomField)}
                   </div>
                 </div>
-
-                {/* ── Section 6 — Additional Information ── */}
-                <div className="form-section-card">
-                  <div className="section-title-wrapper">
-                    <div className="section-icon">➕</div>
-                    <h3>Additional Information</h3>
-                  </div>
-                  <div className="four-col-grid">
-
-                    <div className="form-group">
-                      <label>Campaign Name</label>
-                      {campaignsLoading ? <input type="text" className="searchable-input" value="Loading campaigns..." disabled /> : (
-                        <SearchableDropdown options={campaignOptions || []} value={formData.campaignName} onChange={(val) => handleChange("campaignName", val)} placeholder="Select campaign..." entityName="Campaign" onAddNew={(newVal) => { handleChange("campaignName", newVal); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} canNavigate={true} onNavigateToDetail={() => { const id = campaignIdMap[formData.campaignName]; if (id) navigate(`/campaigns/${id}`); }} />
-                      )}
-                    </div>
-                    <div className="form-group">
-                      <label>Print Language</label>
-                      <input type="text" value={formData.printLanguage} onChange={(e) => handleChange("printLanguage", e.target.value)} />
-                    </div>
-                    <div className="form-group" style={{ justifyContent: "center", gap: "14px" }}>
-                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-                        <input type="checkbox" checked={formData.disabled} onChange={(e) => handleChange("disabled", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Disabled
-                      </label>
-                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-                        <input type="checkbox" checked={formData.unsubscribed} onChange={(e) => handleChange("unsubscribed", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Unsubscribed
-                      </label>
-                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-                        <input type="checkbox" checked={formData.blogSubscriber} onChange={(e) => handleChange("blogSubscriber", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />Blog Subscriber
-                      </label>
-                    </div>
-                    <div className="form-group">
-                      <label>Company</label>
-                      <input type="text" value={formData.company} onChange={(e) => handleChange("company", e.target.value)} />
-                    </div>
-
-                    {/* ▼ Custom fields for "Additional Information" section ▼ */}
-                    {getCustomFieldsForSection("Additional Information").map(renderCustomField)}
-                  </div>
-                </div>
-
-                {/* ── Extra custom sections ── */}
-                {getExtraSections().map(sectionLabel => (
-                  <div className="form-section-card" key={sectionLabel}>
-                    <div className="section-title-wrapper">
-                      <div className="section-icon">📂</div>
-                      <h3>{sectionLabel}</h3>
-                    </div>
-                    <div className="four-col-grid">
-                      {getCustomFieldsForSection(sectionLabel).map(renderCustomField)}
-                    </div>
-                  </div>
-                ))}
+              ))}
 
             </div>
           </form>

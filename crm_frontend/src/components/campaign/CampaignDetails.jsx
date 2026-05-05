@@ -1,219 +1,378 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  UserPlus, 
-  Paperclip, 
-  Tag, 
-  Share2, 
-  ChevronLeft, 
-  ChevronRight, 
-  Printer, 
-  MoreHorizontal,
+import {
+  UserPlus,
+  Paperclip,
+  Tag,
+  Share2,
+  ChevronLeft,
+  ChevronRight,
+  Printer,
+  MoreVertical,
   Plus,
-  FileText
+  FileText,
+  Clock,
+  Layout,
+  Mail,
+  Heart,
+  MessageSquare,
+  MoreHorizontal
 } from 'lucide-react';
 import { API_BASE_URL } from "../../config";
 
 const CampaignDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  
-  // State for dynamic functionality
-  const [campaign, setCampaign] = useState({ campaign_name: 'test', schedules: [], description: '' });
-  const [loading, setLoading] = useState(false);
 
-  // Logic: Add Row to Table
+  const [campaign, setCampaign] = useState({ campaign_name: '', schedules: [], description: '', status: 'Active' });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const fetchCampaign = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/api/campaigns/${id}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setCampaign(data);
+        }
+      } catch (error) {
+        console.error("Error fetching campaign:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCampaign();
+  }, [id]);
+
   const addRow = () => {
-    const newRow = { id: Date.now(), template: '', days: '' };
-    setCampaign(prev => ({ ...prev, schedules: [...prev.schedules, newRow] }));
+    const newRow = { id: Date.now(), email_template: '', send_after_days: '' };
+    setCampaign(prev => ({ ...prev, schedules: [...(prev.schedules || []), newRow] }));
   };
 
-  // Styles based on the image
-  const cardStyle = {
-    backgroundColor: '#fff',
-    border: '1px solid #ebeff2',
-    borderRadius: '4px',
-    marginBottom: '15px',
+  const updateRow = (rowId, field, value) => {
+    setCampaign(prev => ({
+      ...prev,
+      schedules: prev.schedules.map(row => row.id === rowId ? { ...row, [field]: value } : row)
+    }));
   };
 
-  const sectionHeaderStyle = {
-    padding: '10px 15px',
-    fontSize: '14px',
-    fontWeight: '700',
-    color: '#36414c',
-    borderBottom: '1px solid #f0f0f0'
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/campaigns/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(campaign)
+      });
+      if (response.ok) {
+        alert("Campaign updated!");
+      }
+    } catch (error) {
+      console.error("Save Error:", error);
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) return <div className="loading-screen"><div className="spinner"></div></div>;
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#f8f9fa', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      
-      {/* 1. Sidebar - Exactly as per image */}
-      <div style={{ width: '180px', backgroundColor: '#fff', borderRight: '1px solid #d1d8dd', padding: '10px 0' }}>
-        <SidebarItem icon={<UserPlus size={14}/>} title="Assigned To" />
-        <SidebarItem icon={<Paperclip size={14}/>} title="Attachments" />
-        <SidebarItem icon={<Tag size={14}/>} title="Tags" />
-        <SidebarItem icon={<Share2 size={14}/>} title="Share" />
+    <div className="campaign-page">
+      <style>{`
+        .campaign-page {
+          display: flex;
+          height: 100vh;
+          background: #f8f9fc;
+          font-family: 'Inter', sans-serif;
+          overflow: hidden;
+        }
+        .sidebar {
+          width: 280px;
+          background: white;
+          border-right: 1px solid #e2e8f0;
+          display: flex;
+          flex-direction: column;
+          z-index: 10;
+        }
+        .sidebar-header {
+          padding: 40px 24px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 16px;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .campaign-avatar {
+          width: 100px;
+          height: 100px;
+          background: linear-gradient(135deg, #4361ee, #4cc9f0);
+          border-radius: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          box-shadow: 0 10px 25px rgba(67, 97, 238, 0.2);
+        }
+        .sidebar-menu {
+          padding: 24px 0;
+          flex: 1;
+        }
+        .menu-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 24px;
+          color: #1e293b;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .menu-row:hover { background: #f8fafc; color: #4361ee; }
+        .row-left { display: flex; align-items: center; gap: 12px; }
+        .row-left span { color: #94a3b8; }
+        .add-icon { color: #cbd5e1; }
         
-        <div style={{ marginTop: '30px', padding: '0 15px', fontSize: '12px', color: '#8d99a6' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '15px' }}>
-             <span>♡ 0</span> · <span>💬 0</span> 
-             <span style={{ color: '#36414c', fontWeight: '600', marginLeft: 'auto', cursor: 'pointer' }}>FOLLOW</span>
+        .main-content {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        .topbar {
+          height: 72px;
+          background: white;
+          border-bottom: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 32px;
+          flex-shrink: 0;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 16px; }
+        .campaign-title { font-size: 18px; font-weight: 700; color: #1e293b; }
+        .status-badge {
+          background: #ecfdf5;
+          color: #10b981;
+          padding: 4px 12px;
+          border-radius: 20px;
+          font-size: 12px;
+          font-weight: 700;
+        }
+        .topbar-right { display: flex; gap: 8px; }
+        .icon-btn {
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          border: 1px solid #e2e8f0;
+          background: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #64748b;
+          transition: all 0.2s;
+        }
+        .icon-btn:hover { border-color: #4361ee; color: #4361ee; }
+        .save-btn {
+          padding: 0 24px;
+          background: #4361ee;
+          color: white;
+          border: none;
+          border-radius: 10px;
+          font-weight: 700;
+          font-size: 14px;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
+        }
+        .scroll-area {
+          flex: 1;
+          overflow-y: auto;
+          padding: 32px 40px;
+          background: #f8fafc;
+        }
+        .detail-card {
+          background: white;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+          margin-bottom: 24px;
+          overflow: hidden;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .card-header {
+          padding: 20px 24px;
+          background: #fcfcfd;
+          border-bottom: 1px solid #f1f5f9;
+          font-size: 15px;
+          font-weight: 700;
+          color: #1e293b;
+        }
+        .card-body { padding: 24px; }
+        .field-label { font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 8px; text-transform: uppercase; }
+        .field-input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1.5px solid #e2e8f0; outline: none; transition: all 0.2s; }
+        .field-input:focus { border-color: #4361ee; box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1); }
+        .stages-table { width: 100%; border-collapse: collapse; }
+        .stages-table th { text-align: left; padding: 12px; font-size: 11px; color: #94a3b8; text-transform: uppercase; border-bottom: 1px solid #f1f5f9; }
+        .stages-table td { padding: 16px 12px; border-bottom: 1px solid #f1f5f9; }
+        .add-row-btn { margin-top: 16px; background: none; border: 1.5px dashed #cbd5e1; width: 100%; padding: 12px; border-radius: 12px; color: #64748b; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .add-row-btn:hover { border-color: #4361ee; color: #4361ee; background: #f8fafc; }
+      `}</style>
+
+      <div className="sidebar">
+        <div className="sidebar-header">
+          <div className="campaign-avatar">
+            <Layout size={42} strokeWidth={1.5} />
           </div>
-          <p style={{ margin: '4px 0' }}>You last edited this · 3 days ago</p>
-          <p style={{ margin: '4px 0' }}>You created this · 3 days ago</p>
+        </div>
+        <div className="sidebar-menu">
+          <div className="menu-row">
+            <div className="row-left"><span><UserPlus size={18} /></span> Assigned To</div>
+            <Plus size={14} className="add-icon" />
+          </div>
+          <div className="menu-row">
+            <div className="row-left"><span><Paperclip size={18} /></span> Attachments</div>
+            <Plus size={14} className="add-icon" />
+          </div>
+          <div className="menu-row">
+            <div className="row-left"><span><Tag size={18} /></span> Tags</div>
+            <Plus size={14} className="add-icon" />
+          </div>
+          <div className="menu-row">
+            <div className="row-left"><span><Share2 size={18} /></span> Share</div>
+            <Plus size={14} className="add-icon" />
+          </div>
+          <div style={{ marginTop: 'auto', padding: '24px', borderTop: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'flex', gap: '12px', color: '#94a3b8', fontSize: '13px', marginBottom: '12px' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><Heart size={14} /> 0</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><MessageSquare size={14} /> 0</span>
+            </div>
+            <button style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid #e2e8f0', background: 'white', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}>FOLLOW</button>
+          </div>
         </div>
       </div>
 
-      {/* 2. Main Content Container */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-        
-        {/* Top Header Bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 20px', borderBottom: '1px solid #d1d8dd', backgroundColor: '#fff' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#8d99a6' }}>
-             <button style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 0 }}>☰</button>
-             <span style={{ fontWeight: '700', color: '#171717', marginLeft: '5px' }}>{campaign.campaign_name}</span>
-             <span style={{ backgroundColor: '#fff7ed', color: '#c2410c', fontSize: '11px', padding: '1px 8px', borderRadius: '10px', border: '1px solid #fed7aa', marginLeft: '8px' }}>Not Saved</span>
+      <div className="main-content">
+        <div className="topbar">
+          <div className="topbar-left">
+            <button className="icon-btn" onClick={() => navigate('/campaigns')}><ChevronLeft size={18} /></button>
+            <span className="campaign-title">{campaign.campaign_name}</span>
+            <span className="status-badge">{campaign.status || 'Active'}</span>
           </div>
-          <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-<button 
-  style={actionButtonStyle} 
-  onClick={() => navigate('/leads')} // Matches your route name "leads"
->
-  View Leads
-</button>            <button style={actionButtonStyle}><ChevronLeft size={14}/></button>
-            <button style={actionButtonStyle}><ChevronRight size={14}/></button>
-            <button style={actionButtonStyle}><Printer size={14}/></button>
-            <button style={actionButtonStyle}><MoreHorizontal size={14}/></button>
-            <button style={{ ...actionButtonStyle, backgroundColor: '#171717', color: '#fff', border: 'none', padding: '0 15px', fontWeight: '600' }}>Save</button>
+          <div className="topbar-right">
+            <button className="icon-btn" title="View Leads" onClick={() => navigate('/leads')}><UserPlus size={18} /></button>
+            <button className="icon-btn"><Printer size={18} /></button>
+            <button className="icon-btn"><MoreVertical size={18} /></button>
+            <button className="save-btn" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
           </div>
         </div>
 
-        {/* Form Body */}
-        <div style={{ padding: '20px 40px' }}>
-          
-          {/* Campaign Section */}
-          <div style={cardStyle}>
-            <div style={sectionHeaderStyle}>Campaign</div>
-            <div style={{ padding: '15px' }}>
-              <label style={{ fontSize: '12px', color: '#8d99a6', display: 'block', marginBottom: '6px' }}>
-                Campaign Name <span style={{ color: '#e04f4f' }}>*</span>
-              </label>
-              <input 
-                type="text" 
-                value={campaign.campaign_name}
-                style={{ width: '400px', maxWidth: '100%', padding: '8px 12px', border: '1px solid #d1d8dd', borderRadius: '4px', backgroundColor: '#f4f5f6', outline: 'none' }}
-                readOnly
+        <div className="scroll-area">
+          <div className="detail-card">
+            <div className="card-header">General Information</div>
+            <div className="card-body">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                <div className="field-group">
+                  <div className="field-label">Campaign Name</div>
+                  <input
+                    className="field-input"
+                    value={campaign.campaign_name}
+                    onChange={e => setCampaign({ ...campaign, campaign_name: e.target.value })}
+                  />
+                </div>
+                <div className="field-group">
+                  <div className="field-label">Status</div>
+                  <select
+                    className="field-input"
+                    value={campaign.status}
+                    onChange={e => setCampaign({ ...campaign, status: e.target.value })}
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="detail-card">
+            <div className="card-header">Campaign Schedules</div>
+            <div className="card-body" style={{ padding: '0' }}>
+              <table className="stages-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '60px', paddingLeft: '24px' }}>No.</th>
+                    <th>Email Template</th>
+                    <th style={{ width: '180px' }}>Wait (Days)</th>
+                    <th style={{ width: '60px' }}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(!campaign.schedules || campaign.schedules.length === 0) ? (
+                    <tr>
+                      <td colSpan="4" style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>
+                        <Mail size={40} strokeWidth={1} style={{ marginBottom: '12px' }} />
+                        <p>No campaign stages defined yet.</p>
+                      </td>
+                    </tr>
+                  ) : (
+                    campaign.schedules.map((row, index) => (
+                      <tr key={row.id}>
+                        <td style={{ paddingLeft: '24px', fontWeight: '600', color: '#94a3b8' }}>{index + 1}</td>
+                        <td>
+                          <input
+                            className="field-input"
+                            style={{ border: 'none', background: 'transparent', padding: '0' }}
+                            value={row.email_template}
+                            onChange={e => updateRow(row.id, 'email_template', e.target.value)}
+                            placeholder="Template name..."
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            className="field-input"
+                            style={{ border: 'none', background: 'transparent', padding: '0' }}
+                            value={row.send_after_days}
+                            onChange={e => updateRow(row.id, 'send_after_days', e.target.value)}
+                          />
+                        </td>
+                        <td style={{ textAlign: 'center' }}><button className="icon-btn" style={{ border: 'none' }}><MoreHorizontal size={14} /></button></td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+              <div style={{ padding: '24px' }}>
+                <button className="add-row-btn" onClick={addRow}><Plus size={16} /> Add Stage</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="detail-card">
+            <div className="card-header">Campaign Description</div>
+            <div className="card-body">
+              <textarea
+                className="field-input"
+                style={{ minHeight: '150px', resize: 'vertical' }}
+                value={campaign.description}
+                onChange={e => setCampaign({ ...campaign, description: e.target.value })}
+                placeholder="Describe your campaign goals..."
               />
             </div>
           </div>
-
-          {/* Campaign Schedules Section */}
-          <div style={cardStyle}>
-            <div style={sectionHeaderStyle}>Campaign Schedules</div>
-            <div style={{ padding: '0' }}>
-               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                  <thead>
-                    <tr style={{ backgroundColor: '#f9fafb', textAlign: 'left', borderBottom: '1px solid #ebeff2' }}>
-                      <th style={tableHeaderStyle}><input type="checkbox" /></th>
-                      <th style={{...tableHeaderStyle, width: '60px'}}>No.</th>
-                      <th style={tableHeaderStyle}>Email Template <span style={{ color: 'red' }}>*</span></th>
-                      <th style={tableHeaderStyle}>Send After (days) <span style={{ color: 'red' }}>*</span></th>
-                      <th style={{...tableHeaderStyle, textAlign: 'center'}}><MoreHorizontal size={14}/></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {campaign.schedules.length === 0 ? (
-                      <tr>
-                        <td colSpan="5" style={{ padding: '60px', textAlign: 'center', color: '#8d99a6' }}>
-                          <FileText size={40} strokeWidth={1} style={{ marginBottom: '10px', color: '#d1d8dd' }} />
-                          <div style={{ fontSize: '13px' }}>No Data</div>
-                        </td>
-                      </tr>
-                    ) : (
-                      campaign.schedules.map((row, index) => (
-                        <tr key={row.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
-                          <td style={{ padding: '10px' }}><input type="checkbox" /></td>
-                          <td style={{ padding: '10px' }}>{index + 1}</td>
-                          <td style={{ padding: '10px' }}><input style={tableInputStyle} defaultValue={row.template} /></td>
-                          <td style={{ padding: '10px' }}><input style={tableInputStyle} defaultValue={row.days} /></td>
-                          <td style={{ padding: '10px', textAlign: 'center' }}>⚙️</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-               </table>
-               <div style={{ padding: '10px', borderTop: '1px solid #f0f0f0' }}>
-                  <button onClick={addRow} style={addBtnStyle}>Add Row</button>
-               </div>
-            </div>
-          </div>
-
-          {/* Description Section */}
-          <div style={cardStyle}>
-            <div style={sectionHeaderStyle}>Description</div>
-            <textarea 
-              style={{ width: '100%', minHeight: '300px', border: 'none', padding: '15px', outline: 'none', resize: 'vertical', fontSize: '14px', color: '#36414c', backgroundColor: '#f9fafb' }}
-              placeholder="Enter description here..."
-            />
-          </div>
-
         </div>
       </div>
     </div>
   );
-};
-
-// Sub-components
-const SidebarItem = ({ icon, title }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 15px', fontSize: '13px', color: '#36414c', cursor: 'pointer' }} className="sidebar-hover">
-    <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-      <span style={{ color: '#8d99a6' }}>{icon}</span> {title}
-    </div>
-    <Plus size={14} style={{ color: '#d1d8dd' }} />
-  </div>
-);
-
-// Modular Styles
-const actionButtonStyle = {
-  padding: '6px 12px',
-  backgroundColor: '#fff',
-  border: '1px solid #d1d8dd',
-  borderRadius: '4px',
-  fontSize: '12px',
-  cursor: 'pointer',
-  color: '#36414c',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center'
-};
-
-const tableHeaderStyle = {
-  padding: '10px 15px',
-  fontWeight: '500',
-  color: '#8d99a6',
-  borderRight: '1px solid #ebeff2',
-  fontSize: '12px'
-};
-
-const tableInputStyle = {
-  width: '100%',
-  border: 'none',
-  padding: '4px',
-  fontSize: '13px',
-  outline: 'none',
-  backgroundColor: 'transparent'
-};
-
-const addBtnStyle = {
-  padding: '4px 12px',
-  border: '1px solid #d1d8dd',
-  background: '#fff',
-  borderRadius: '4px',
-  cursor: 'pointer',
-  fontSize: '12px',
-  color: '#36414c',
-  fontWeight: '600'
 };
 
 export default CampaignDetails;

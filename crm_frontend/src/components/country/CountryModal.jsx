@@ -1,24 +1,23 @@
 import { useState, useEffect } from "react";
+import { 
+  X, 
+  Globe, 
+  Clock, 
+  Calendar, 
+  Hash, 
+  MapPin, 
+  Info
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-const modalCss = `
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-  .modal-container { background: #ffffff; width: 600px; max-width: 90vw; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; font-family: 'Inter', sans-serif; }
-  .modal-header { padding: 20px 24px; border-bottom: 1px solid #e9ecef; display: flex; justify-content: space-between; align-items: center; background: #fff; }
-  .modal-header h2 { font-size: 20px; font-weight: 700; color: #1a1f2e; margin: 0; }
-  .close-btn { background: none; border: none; font-size: 28px; cursor: pointer; color: #868e96; line-height: 1; }
-  .modal-body { padding: 24px; background: #f8f9fa; display: flex; flex-direction: column; gap: 20px; max-height: 70vh; overflow-y: auto;}
-  .form-group { display: flex; flex-direction: column; gap: 8px; }
-  .form-group label { font-size: 14px; font-weight: 600; color: #495057; }
-  .form-group input, .form-group textarea { padding: 12px 16px; border: 1.5px solid #dee2e6; border-radius: 8px; font-size: 15px; font-family: inherit;}
-  .form-group input:focus, .form-group textarea:focus { border-color: #4263eb; outline: none; box-shadow: 0 0 0 3px rgba(66, 99, 235, 0.1); }
-  .modal-footer { padding: 16px 24px; border-top: 1px solid #e9ecef; display: flex; justify-content: flex-end; gap: 12px; background: #fff; }
-  .btn { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
-  .btn-secondary { background: #f1f3f5; color: #495057; }
-  .btn-primary { background: #4263eb; color: #fff; }
-`;
-
-const INITIAL_FORM = { country_name: "", date_format: "dd-mm-yyyy", time_format: "HH:mm:ss", time_zones: "", code: "" };
+const INITIAL_FORM = { 
+  country_name: "", 
+  date_format: "dd-mm-yyyy", 
+  time_format: "HH:mm:ss", 
+  time_zones: "", 
+  code: "",
+  phone_code: ""
+};
 
 export default function CountryModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
   const [formData, setFormData] = useState(INITIAL_FORM);
@@ -65,53 +64,240 @@ export default function CountryModal({ isOpen, onClose, onSubmit, initialData, i
   if (!isOpen) return null;
 
   return (
-    <>
-      <style>{modalCss}</style>
-      <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-container" onClick={e => e.stopPropagation()}>
-          <div className="modal-header">
+    <div className="country-modal-overlay" onClick={onClose}>
+      <style>{`
+        .country-modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(15, 23, 42, 0.6);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          padding: 40px;
+          font-family: 'Inter', sans-serif;
+        }
+        .modal-container {
+          background: rgba(255, 255, 255, 0.95);
+          width: 100%;
+          max-width: 600px;
+          max-height: 90vh;
+          border-radius: 24px;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .modal-header {
+          padding: 24px 32px;
+          background: white;
+          border-bottom: 1px solid #f1f5f9;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        .header-left h2 {
+          font-size: 20px;
+          font-weight: 800;
+          color: #1e293b;
+          margin: 0;
+          letter-spacing: -0.02em;
+        }
+        .header-left p {
+          font-size: 13px;
+          color: #64748b;
+          margin: 4px 0 0 0;
+        }
+        .close-btn {
+          width: 40px;
+          height: 40px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          background: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #64748b;
+          transition: all 0.2s;
+        }
+        .close-btn:hover { background: #f1f5f9; color: #1e293b; transform: rotate(90deg); }
+        .modal-body {
+          padding: 32px;
+          overflow-y: auto;
+          background: #f8fafc;
+          flex: 1;
+        }
+        .section-card {
+          background: white;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+          padding: 24px;
+          margin-bottom: 24px;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .section-title {
+          font-size: 14px;
+          font-weight: 700;
+          color: #1e293b;
+          margin-bottom: 20px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 20px;
+        }
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .form-group label {
+          font-size: 12px;
+          font-weight: 600;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .field-input {
+          padding: 12px 16px;
+          border-radius: 12px;
+          border: 1.5px solid #e2e8f0;
+          font-size: 14px;
+          outline: none;
+          transition: all 0.2s;
+          background: #fff;
+        }
+        .field-input:focus {
+          border-color: #4361ee;
+          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+        }
+        .modal-footer {
+          padding: 24px 32px;
+          background: white;
+          border-top: 1px solid #f1f5f9;
+          display: flex;
+          justify-content: flex-end;
+          gap: 12px;
+        }
+        .btn-cancel {
+          padding: 12px 24px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          background: white;
+          font-weight: 700;
+          color: #64748b;
+          cursor: pointer;
+        }
+        .btn-save {
+          padding: 12px 32px;
+          border-radius: 12px;
+          background: #4361ee;
+          color: white;
+          border: none;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s;
+          box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
+        }
+        .btn-save:hover { background: #3a56d4; transform: translateY(-1px); }
+        .btn-save:disabled { background: #94a3b8; transform: none; cursor: not-allowed; }
+      `}</style>
+
+      <div className="modal-container" onClick={e => e.stopPropagation()}>
+        <div className="modal-header">
+          <div className="header-left">
             <h2>{isEditing ? "Edit Country" : "New Country"}</h2>
-            <button className="close-btn" onClick={onClose}>&times;</button>
+            <p>{isEditing ? "Modify regional localization settings" : "Add a new country to the regional list"}</p>
           </div>
-          <form onSubmit={handleSubmit} className="modal-body">
-            <div className="form-group">
-              <label>Country Name *</label>
-              <input type="text" required value={formData.country_name} onChange={e => handleChange("country_name", e.target.value)} placeholder="e.g., Afghanistan"/>
-            </div>
-            
-            <div className="form-group">
-              <label>Date Format</label>
-              <input type="text" value={formData.date_format} onChange={e => handleChange("date_format", e.target.value)} placeholder="dd-mm-yyyy" />
-            </div>
-            
-            <div className="form-group">
-              <label>Time format</label>
-              <input type="text" value={formData.time_format} onChange={e => handleChange("time_format", e.target.value)} placeholder="HH:mm:ss" />
-            </div>
+          <button className="close-btn" onClick={onClose}><X size={20} /></button>
+        </div>
 
-            <div className="form-group">
-              <label>Time Zones</label>
-              <textarea 
-                rows="4" 
-                value={formData.time_zones || ""} 
-                onChange={e => handleChange("time_zones", e.target.value)} 
-                placeholder="e.g., Asia/Kabul&#10;Asia/Kolkata"
-              />
+        <form onSubmit={handleSubmit} className="modal-body">
+          <div className="section-card">
+            <div className="section-title"><Globe size={18} color="#4361ee" /> Identity</div>
+            <div className="form-grid">
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <label>Country Name *</label>
+                <input 
+                  type="text" 
+                  className="field-input"
+                  required 
+                  value={formData.country_name} 
+                  onChange={e => handleChange("country_name", e.target.value)} 
+                />
+              </div>
+              <div className="form-group">
+                <label>Code (ISO)</label>
+                <input 
+                  type="text" 
+                  className="field-input"
+                  value={formData.code || ""} 
+                  onChange={e => handleChange("code", e.target.value)} 
+                />
+              </div>
+              <div className="form-group">
+                <label>Phone Code</label>
+                <input 
+                  type="text" 
+                  className="field-input"
+                  value={formData.phone_code || ""} 
+                  onChange={e => handleChange("phone_code", e.target.value)} 
+                />
+              </div>
             </div>
-
-            <div className="form-group">
-              <label>Code</label>
-              <input type="text" value={formData.code || ""} onChange={e => handleChange("code", e.target.value)} placeholder="e.g., af"/>
-            </div>
-          </form>
-          <div className="modal-footer">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="button" className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
-              {loading ? "Saving..." : "Save"}
-            </button>
           </div>
+
+          <div className="section-card">
+            <div className="section-title"><Clock size={18} color="#4361ee" /> Localization</div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Date Format</label>
+                <input 
+                  className="field-input"
+                  type="text" 
+                  value={formData.date_format} 
+                  onChange={e => handleChange("date_format", e.target.value)} 
+                />
+              </div>
+              <div className="form-group">
+                <label>Time Format</label>
+                <input 
+                  className="field-input"
+                  type="text" 
+                  value={formData.time_format} 
+                  onChange={e => handleChange("time_format", e.target.value)} 
+                />
+              </div>
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <label>Time Zones</label>
+                <textarea
+                  className="field-input"
+                  rows="3"
+                  value={formData.time_zones || ""}
+                  onChange={e => handleChange("time_zones", e.target.value)}
+                  placeholder="Asia/Kabul&#10;Asia/Kolkata"
+                />
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div className="modal-footer">
+          <button className="btn-cancel" onClick={onClose}>Cancel</button>
+          <button className="btn-save" onClick={handleSubmit} disabled={loading}>
+            {loading ? "Saving..." : "Save Country"}
+          </button>
         </div>
       </div>
-    </>
+    </div>
   );
-}
+}

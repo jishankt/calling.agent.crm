@@ -1,38 +1,26 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { 
+  Coins, 
+  Search, 
+  Plus, 
+  MoreVertical, 
+  Trash2, 
+  Eye, 
+  ArrowUpDown,
+  Filter,
+  CheckCircle2,
+  XCircle,
+  TrendingUp,
+  Globe
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
-
-const listCss = `
-  .page-container { padding: 30px 40px; background: #ffffff; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-  
-  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid #f3f4f6; padding-bottom: 16px; }
-  .page-title { font-size: 20px; font-weight: 700; color: #111827; margin: 0; display: flex; align-items: center; gap: 12px;}
-  .hamburger-icon { color: #6b7280; font-size: 20px; cursor: pointer; background: none; border: none; padding: 0; }
-  
-  .btn-primary { background: #111827; color: #ffffff; padding: 6px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; border: none; font-size: 13px; }
-  
-  .table-container { background: #fff; border-radius: 8px; border: 1px solid #e5e7eb; overflow-x: auto; }
-  .data-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-  .data-table th, .data-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e5e7eb; font-size: 13px; color: #374151;}
-  .data-table th { color: #6b7280; font-weight: 500; background: #f9fafb; font-size: 12px;}
-  .data-table td { cursor: pointer; }
-  .data-table tbody tr:hover { background-color: #f3f4f6; }
-  
-  .status-text { font-weight: 500; }
-  .status-enabled { color: #0ea5e9; }
-  .status-disabled { color: #9ca3af; }
-  
-  .checkbox-cell input { width: 14px; height: 14px; accent-color: #4b5563; pointer-events: none; }
-  
-  .action-btn { background: none; border: none; font-size: 13px; font-weight: 500; cursor: pointer; padding: 4px 8px; border-radius: 4px; transition: 0.2s;}
-  .action-btn.delete { color: #ef4444; }
-  .action-btn.delete:hover { background: #fef2f2; }
-`;
 
 export default function CurrencyList() {
   const navigate = useNavigate();
   const [currencies, setCurrencies] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     fetchCurrencies();
@@ -55,8 +43,7 @@ export default function CurrencyList() {
   };
 
   const handleDelete = async (e, id, name) => {
-    e.stopPropagation(); // വരിയിൽ ക്ലിക്ക് ചെയ്യുമ്പോൾ ഡീറ്റെയിൽസ് പേജിലേക്ക് പോകാതിരിക്കാൻ
-    
+    e.stopPropagation();
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
     
     try {
@@ -67,7 +54,6 @@ export default function CurrencyList() {
       });
       
       if (response.ok) {
-        // ഡിലീറ്റ് ആയാൽ ലിസ്റ്റ് വീണ്ടും ലോഡ് ചെയ്യുക
         fetchCurrencies();
       } else {
         const error = await response.json();
@@ -79,78 +65,431 @@ export default function CurrencyList() {
     }
   };
 
-  return (
-    <>
-      <style>{listCss}</style>
-      <div className="page-container">
-        <div className="page-header">
-          <div className="page-title">
-            <button className="hamburger-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="18" x2="21" y2="18"></line>
-              </svg>
-            </button>
-            Currency
-          </div>
-          <button className="btn-primary" onClick={() => navigate('/currencies/new')}>
-            + Add Currency
-          </button>
-        </div>
+  const filteredCurrencies = currencies.filter(c => 
+    c.currency_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.symbol?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
-        <div className="table-container">
-          <table className="data-table">
+  return (
+    <div className="currency-list-container">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        .currency-list-container {
+          padding: 40px;
+          background: #f8fafc;
+          min-height: 100vh;
+          font-family: 'Inter', sans-serif;
+        }
+
+        .premium-header {
+          margin-bottom: 40px;
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          gap: 24px;
+        }
+
+        .header-main h1 {
+          font-family: 'Outfit', sans-serif;
+          font-size: 36px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -1px;
+          background: linear-gradient(135deg, #0f172a 0%, #4361ee 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        .header-main p {
+          color: #64748b;
+          font-size: 16px;
+          margin-top: 8px;
+          font-weight: 500;
+        }
+
+        .header-stats {
+          display: flex;
+          gap: 16px;
+        }
+
+        .stat-card {
+          background: white;
+          padding: 8px 16px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 14px;
+          font-weight: 600;
+          color: #475569;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .stat-card .value {
+          color: #4361ee;
+          background: #f0f3ff;
+          padding: 2px 8px;
+          border-radius: 6px;
+        }
+
+        .controls-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 24px;
+          gap: 16px;
+        }
+
+        .search-box {
+          position: relative;
+          flex: 1;
+          max-width: 480px;
+        }
+
+        .search-box input {
+          width: 100%;
+          height: 52px;
+          padding: 0 20px 0 52px;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+          background: white;
+          font-size: 15px;
+          font-weight: 500;
+          color: #1e293b;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .search-box input:focus {
+          border-color: #4361ee;
+          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.1);
+          transform: translateY(-1px);
+        }
+
+        .search-icon-fixed {
+          position: absolute;
+          left: 18px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #94a3b8;
+          transition: color 0.3s;
+        }
+
+        .search-box input:focus + .search-icon-fixed {
+          color: #4361ee;
+        }
+
+        .add-currency-btn {
+          height: 52px;
+          padding: 0 28px;
+          background: #4361ee;
+          color: white;
+          border: none;
+          border-radius: 16px;
+          font-weight: 700;
+          font-size: 15px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
+        }
+
+        .add-currency-btn:hover {
+          background: #3651d1;
+          transform: translateY(-2px);
+          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
+        }
+
+        .glass-table-wrapper {
+          background: rgba(255, 255, 255, 0.8);
+          backdrop-filter: blur(12px);
+          border-radius: 24px;
+          border: 1px solid rgba(255, 255, 255, 0.5);
+          box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.05);
+          overflow: hidden;
+        }
+
+        .premium-table {
+          width: 100%;
+          border-collapse: separate;
+          border-spacing: 0;
+        }
+
+        .premium-table th {
+          background: rgba(248, 250, 252, 0.5);
+          padding: 20px 24px;
+          text-align: left;
+          font-size: 12px;
+          font-weight: 700;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+          border-bottom: 1px solid #f1f5f9;
+        }
+
+        .premium-table td {
+          padding: 20px 24px;
+          font-size: 14px;
+          color: #334155;
+          border-bottom: 1px solid #f1f5f9;
+          transition: all 0.2s;
+        }
+
+        .premium-table tr:last-child td {
+          border-bottom: none;
+        }
+
+        .premium-table tr:hover td {
+          background: rgba(241, 245, 249, 0.4);
+        }
+
+        .currency-main-cell {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .currency-symbol-box {
+          width: 44px;
+          height: 44px;
+          background: linear-gradient(135deg, #f0f4ff 0%, #e0e7ff 100%);
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #4361ee;
+          font-weight: 800;
+          font-size: 18px;
+          box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .currency-meta {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .currency-title {
+          font-family: 'Outfit', sans-serif;
+          font-weight: 700;
+          color: #0f172a;
+          font-size: 15px;
+        }
+
+        .status-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 4px 12px;
+          border-radius: 8px;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .status-pill.enabled {
+          background: #f0fdf4;
+          color: #16a34a;
+        }
+
+        .status-pill.disabled {
+          background: #f8fafc;
+          color: #94a3b8;
+        }
+
+        .format-code {
+          font-family: 'JetBrains Mono', 'Courier New', monospace;
+          background: #f1f5f9;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-size: 12px;
+          color: #475569;
+        }
+
+        .action-cell {
+          display: flex;
+          justify-content: flex-end;
+          gap: 8px;
+        }
+
+        .table-action-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid #e2e8f0;
+          background: white;
+          color: #64748b;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .table-action-btn:hover {
+          border-color: #4361ee;
+          color: #4361ee;
+          background: #f0f3ff;
+          transform: translateY(-1px);
+        }
+
+        .table-action-btn.delete:hover {
+          border-color: #ef4444;
+          color: #ef4444;
+          background: #fef2f2;
+        }
+
+        .loading-screen {
+          padding: 100px 0;
+          text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+        }
+
+        .premium-spinner {
+          width: 48px;
+          height: 48px;
+          border: 4px solid #f1f5f9;
+          border-top: 4px solid #4361ee;
+          border-radius: 50%;
+          animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty-illustration {
+          padding: 80px 40px;
+          text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+        }
+      `}</style>
+
+      <div className="premium-header">
+        <div className="header-main">
+          <h1>Currencies</h1>
+          <p>Manage international monetary standards and exchange localization</p>
+        </div>
+        <div className="header-stats">
+          <div className="stat-card">
+            <Coins size={16} />
+            Total Standards <span className="value">{currencies.length}</span>
+          </div>
+          <div className="stat-card">
+            <CheckCircle2 size={16} color="#16a34a" />
+            Active <span className="value">{currencies.filter(c => c.enabled).length}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="controls-row">
+        <div className="search-box">
+          <input 
+            type="text" 
+            placeholder="Search by currency name or symbol..." 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <div className="search-icon-fixed">
+            <Search size={20} />
+          </div>
+        </div>
+        <button className="add-currency-btn" onClick={() => navigate('/currencies/new')}>
+          <Plus size={22} strokeWidth={2.5} />
+          <span>Add Currency</span>
+        </button>
+      </div>
+
+      <div className="glass-table-wrapper">
+        {loading ? (
+          <div className="loading-screen">
+            <div className="premium-spinner"></div>
+            <p style={{ color: '#64748b', fontWeight: 500 }}>Syncing financial standards...</p>
+          </div>
+        ) : filteredCurrencies.length > 0 ? (
+          <table className="premium-table">
             <thead>
               <tr>
-                <th style={{width: 40}}><input type="checkbox" disabled /></th>
-                <th>ID</th>
+                <th><div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>Currency <ArrowUpDown size={14} /></div></th>
                 <th>Status</th>
-                <th>Enabled</th>
                 <th>Fraction</th>
-                <th>Fraction Units</th>
-                <th>Symbol</th>
+                <th>Units</th>
                 <th>Number Format</th>
-                <th style={{textAlign: 'right'}}>Actions</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr><td colSpan="9" style={{textAlign: "center", padding: 30}}>Loading...</td></tr>
-              ) : currencies.length === 0 ? (
-                <tr><td colSpan="9" style={{textAlign: "center", padding: 30}}>No currencies found</td></tr>
-              ) : (
-                currencies.map((curr, index) => (
-                  <tr key={curr.id} onClick={() => navigate(`/currencies/${curr.id}`)}>
-                    <td onClick={e => e.stopPropagation()}><input type="checkbox" /></td>
-                    <td style={{fontWeight: 500, color: '#111827'}}>{curr.currency_name}</td>
-                    <td>
-                      <span className={`status-text ${curr.enabled ? 'status-enabled' : 'status-disabled'}`}>
-                        {curr.enabled ? 'Enabled' : 'Disabled'}
-                      </span>
-                    </td>
-                    <td className="checkbox-cell">
-                      <input type="checkbox" checked={curr.enabled} readOnly />
-                    </td>
-                    <td>{curr.fraction || ''}</td>
-                    <td style={{textAlign: 'right', paddingRight: '40px'}}>{curr.fraction_units || ''}</td>
-                    <td>{curr.symbol || ''}</td>
-                    <td style={{color: '#6b7280'}}>{curr.number_format || ''}</td>
-                    <td style={{textAlign: 'right'}}>
+              {filteredCurrencies.map(curr => (
+                <tr key={curr.id} onClick={() => navigate(`/currencies/${curr.id}`)} style={{ cursor: 'pointer' }}>
+                  <td>
+                    <div className="currency-main-cell">
+                      <div className="currency-symbol-box">
+                        {curr.symbol || <Coins size={20} />}
+                      </div>
+                      <div className="currency-meta">
+                        <div className="currency-title">{curr.currency_name}</div>
+                        <div style={{ fontSize: '12px', color: '#94a3b8' }}>ID: {curr.id}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span className={`status-pill ${curr.enabled ? 'enabled' : 'disabled'}`}>
+                      {curr.enabled ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                      {curr.enabled ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+                  <td>
+                    <span style={{ fontWeight: 600, color: '#475569' }}>{curr.fraction || '-'}</span>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b' }}>
+                      <TrendingUp size={14} />
+                      {curr.fraction_units || '0'}
+                    </div>
+                  </td>
+                  <td>
+                    <code className="format-code">{curr.number_format || '#,###.##'}</code>
+                  </td>
+                  <td>
+                    <div className="action-cell">
                       <button 
-                        className="action-btn delete" 
-                        onClick={(e) => handleDelete(e, curr.id, curr.currency_name)}
+                        className="table-action-btn"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/currencies/${curr.id}`); }}
+                        title="View Details"
                       >
-                        Delete
+                        <Eye size={18} />
                       </button>
-                    </td>
-                  </tr>
-                ))
-              )}
+                      <button 
+                        className="table-action-btn delete"
+                        onClick={(e) => handleDelete(e, curr.id, curr.currency_name)}
+                        title="Delete Currency"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
-        </div>
+        ) : (
+          <div className="empty-illustration">
+            <Coins size={64} strokeWidth={1} color="#cbd5e1" />
+            <h3 style={{ color: '#1e293b', margin: 0 }}>No currencies found</h3>
+            <p style={{ color: '#64748b', maxWidth: '300px', margin: '0 auto' }}>
+              We couldn't find any currency profiles matching your current search criteria.
+            </p>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }

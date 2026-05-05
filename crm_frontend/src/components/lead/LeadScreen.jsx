@@ -2367,6 +2367,7 @@ export default function LeadScreen() {
         const rawData = await res.json();
         const data = Array.isArray(rawData[0]) ? rawData.flat() : rawData;
         setCountryOptions(data.map(c => c.country_name));
+        setCountriesRawData(data);
       }
     } catch (err) { console.error("Country fetch error", err); }
     finally { setCountriesLoading(false); }
