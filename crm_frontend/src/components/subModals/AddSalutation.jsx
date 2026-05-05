@@ -1,338 +1,311 @@
 import { useState } from "react";
+import { 
+  Type, 
+  X, 
+  CheckCircle2, 
+  ShieldCheck, 
+  Zap,
+  Tag
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-  .fu-page {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 1000;
-    overflow-y: auto;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f4f5f7;
-    color: #1f272e;
-    font-size: 14px;
-  }
-
-  .fu-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 28px;
-    background: white;
-    border-bottom: 1px solid #e2e6ea;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-
-  .fu-topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .fu-menu-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #6c7680;
-    font-size: 20px;
-    padding: 6px;
-    display: flex;
-    align-items: center;
-    border-radius: 6px;
-  }
-
-  .fu-menu-btn:hover { background: #f4f5f7; }
-
-  .fu-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #1f272e;
-    margin: 0;
-  }
-
-  .fu-badge {
-    background: #fff4e5;
-    color: #c07500;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 4px 10px;
-    border-radius: 4px;
-    border: 1px solid #ffd580;
-  }
-
-  .fu-topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .fu-btn-ghost {
-    background: white;
-    border: 1px solid #e2e6ea;
-    color: #4a5568;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 8px 18px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-
-  .fu-btn-ghost:hover { background: #f4f5f7; }
-
-  .fu-btn-save {
-    background: #171717;
-    color: white;
-    border: none;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 8px 24px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-
-  .fu-btn-save:hover { background: #333; }
-  .fu-btn-save:disabled { background: #a0aec0; cursor: not-allowed; }
-
-  .fu-body {
-    padding: 24px 28px;
-  }
-
-  .fu-card {
-    background: white;
-    border: 1px solid #e2e6ea;
-    border-radius: 10px;
-    padding: 28px 32px;
-  }
-
-  .fu-section-title {
-    font-size: 17px;
-    font-weight: 700;
-    color: #1f272e;
-    margin: 0 0 24px 0;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #eef2f4;
-  }
-
-  .fu-form-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 24px;
-    margin-bottom: 24px;
-    max-width: 600px;
-  }
-
-  .fu-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .fu-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #5a6a7a;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-  }
-
-  .fu-label.req::after {
-    content: ' *';
-    color: #e53e3e;
-    font-weight: 700;
-  }
-
-  .fu-input {
-    width: 100%;
-    height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #1f272e;
-    background: white;
-    box-sizing: border-box;
-    transition: all 0.2s;
-  }
-
-  .fu-input:focus {
-    outline: none;
-    border-color: #5b8cff;
-    box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.1);
-  }
-
-  .fu-input.err {
-    border-color: #e53e3e;
-    background: #fff5f5;
-  }
-
-  .fu-input::placeholder {
-    color: #b0bec5;
-    font-size: 14px;
-  }
-
-  .fu-err-msg {
-    font-size: 12px;
-    color: #e53e3e;
-    margin-top: 4px;
-    font-weight: 500;
-  }
-
-  .fu-error {
-    background: #fff5f5;
-    border: 1px solid #fed7d7;
-    color: #c53030;
-    padding: 14px 18px;
-    border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 20px;
-    font-weight: 500;
-  }
-
-  .fu-form-actions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-    margin-top: 32px;
-    padding-top: 24px;
-    border-top: 1px solid #eef2f4;
-  }
-
-  .fu-btn-secondary {
-    background: white;
-    border: 1.5px solid #e2e6ea;
-    color: #4a5568;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 10px 24px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.15s;
-  }
-
-  .fu-btn-secondary:hover {
-    background: #f8f9fa;
-    border-color: #cbd5e1;
-  }
-
-  @media (max-width: 640px) {
-    .fu-body { padding: 16px; }
-    .fu-card { padding: 20px; }
-    .fu-form-actions { flex-direction: column-reverse; }
-    .fu-btn-secondary, .fu-btn-save { width: 100%; text-align: center; }
-  }
-`;
-
 export default function AddSalutation({ onSuccess, onCancel }) {
-  const [name, setName] = useState("");
+  const [salutation, setSalutation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSave = async () => {
-    if (!name.trim()) {
-      setError("Salutation name is required");
+  const handleSave = async (e) => {
+    if (e) e.preventDefault();
+    if (!salutation.trim()) {
+      setError("Salutation label required");
       return;
     }
-    
+
     setLoading(true);
     setError("");
-    
+
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/salutations/`, {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/api/salutations/`, {
         method: "POST",
         headers: { 
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "Content-Type": "application/json", 
+          Authorization: `Bearer ${token}` 
         },
-        body: JSON.stringify({ name: name.trim() }),
+        body: JSON.stringify({ name: salutation.trim(), is_active: true }),
       });
-      
-      if (response.ok) {
-        if (onSuccess) {
-          onSuccess(name.trim());
-        }
-      } else {
-        const errorData = await response.json();
-        setError(errorData.detail || "Failed to add salutation");
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || "Protocol failure");
       }
-    } catch (err) {
-      console.error("Error saving salutation", err);
-      setError("Error saving salutation");
+      
+      if (onSuccess) onSuccess(salutation.trim());
+    } catch (e) {
+      setError(e.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCancel = () => {
-    if (onCancel) {
-      onCancel();
-    }
-  };
-
   return (
-    <>
-      <style>{css}</style>
-      <div className="fu-page">
-        <div className="fu-topbar">
-          <div className="fu-topbar-left">
-            <button className="fu-menu-btn" onClick={handleCancel}>☰</button>
-            <h1 className="fu-title">New Salutation</h1>
-            <span className="fu-badge">Not Saved</span>
-          </div>
-          <div className="fu-topbar-right">
-            <button className="fu-btn-save" onClick={handleSave} disabled={loading}>
-              {loading ? "Saving..." : "Save"}
-            </button>
-          </div>
+    <div className="registration-overlay">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        .registration-overlay {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: #f8fafc;
+          padding: 60px 40px;
+          font-family: 'Inter', sans-serif;
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+          z-index: 2000;
+          overflow-y: auto;
+        }
+
+        .form-max-width {
+          width: 100%;
+          max-width: 580px;
+        }
+
+        .dismiss-action {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #64748b;
+          font-weight: 600;
+          font-size: 14px;
+          cursor: pointer;
+          margin-bottom: 40px;
+          transition: all 0.2s;
+          width: fit-content;
+        }
+
+        .dismiss-action:hover { color: #e11d48; transform: translateX(-4px); }
+
+        .premium-header-group { margin-bottom: 48px; }
+
+        .premium-header-group h1 {
+          font-family: 'Outfit', sans-serif;
+          font-size: 36px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -1.5px;
+        }
+
+        .premium-header-group p {
+          color: #64748b;
+          font-size: 16px;
+          margin-top: 12px;
+          font-weight: 500;
+          line-height: 1.6;
+        }
+
+        .registration-glass-card {
+          background: white;
+          border-radius: 32px;
+          border: 1px solid #e2e8f0;
+          padding: 48px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .input-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          margin-bottom: 40px;
+        }
+
+        .input-stack label {
+          font-size: 14px;
+          font-weight: 700;
+          color: #475569;
+          letter-spacing: 0.02em;
+        }
+
+        .premium-neat-input {
+          height: 64px;
+          padding: 0 24px;
+          border-radius: 20px;
+          border: 2px solid #f1f5f9;
+          font-size: 16px;
+          font-weight: 600;
+          color: #0f172a;
+          outline: none;
+          transition: all 0.2s;
+          background: #f8fafc;
+        }
+
+        .premium-neat-input:focus {
+          border-color: #4361ee;
+          background: white;
+          box-shadow: 0 0 0 5px rgba(67, 97, 238, 0.1);
+        }
+
+        .error-toast-p {
+          background: #fff1f2;
+          color: #e11d48;
+          padding: 18px 24px;
+          border-radius: 20px;
+          font-size: 14px;
+          font-weight: 600;
+          margin-bottom: 32px;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          border: 1.5px solid #fecdd3;
+        }
+
+        .registration-tip {
+          display: flex;
+          gap: 20px;
+          padding: 24px;
+          background: #f0f9ff;
+          border-radius: 24px;
+          border: 1px solid #e0f2fe;
+          margin-bottom: 48px;
+        }
+
+        .tip-content-p h4 {
+          margin: 0 0 6px 0;
+          font-size: 15px;
+          font-weight: 700;
+          color: #0369a1;
+        }
+
+        .tip-content-p p {
+          margin: 0;
+          font-size: 14px;
+          color: #0c4a6e;
+          line-height: 1.6;
+        }
+
+        .action-flex-row {
+          display: flex;
+          gap: 20px;
+        }
+
+        .btn-reg-base {
+          height: 64px;
+          padding: 0 32px;
+          border-radius: 20px;
+          font-size: 16px;
+          font-weight: 700;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          flex: 1;
+          border: none;
+        }
+
+        .btn-reg-secondary {
+          background: white;
+          border: 2px solid #f1f5f9;
+          color: #64748b;
+        }
+
+        .btn-reg-secondary:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
+
+        .btn-reg-primary {
+          background: #4361ee;
+          color: white;
+          box-shadow: 0 12px 20px -5px rgba(67, 97, 238, 0.3);
+        }
+
+        .btn-reg-primary:hover:not(:disabled) {
+          background: #3651d1;
+          transform: translateY(-2px);
+          box-shadow: 0 20px 30px -10px rgba(67, 97, 238, 0.4);
+        }
+
+        .btn-reg-primary:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+
+        .loader-s {
+          width: 24px; height: 24px; border: 3.5px solid rgba(255,255,255,0.3); border-top-color: white;
+          border-radius: 50%; animation: spin-r 0.8s linear infinite;
+        }
+        @keyframes spin-r { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <div className="form-max-width">
+        <div className="dismiss-action" onClick={onCancel}>
+          <X size={22} />
+          <span>Discard Entry</span>
         </div>
 
-        <div className="fu-body">
-          {error && (
-            <div className="fu-error">
-              <strong>Error:</strong> {error}
+        <div className="premium-header-group">
+          <h1>Honorific Titles</h1>
+          <p>Configure official salutations and honorifics to maintain professional communication standards.</p>
+        </div>
+
+        <div className="registration-glass-card">
+          <form onSubmit={handleSave}>
+            {error && (
+              <div className="error-toast-p">
+                <ShieldCheck size={22} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="input-stack">
+              <label>Salutation Label *</label>
+              <input
+                type="text"
+                className="premium-neat-input"
+                value={salutation}
+                onChange={(e) => setSalutation(e.target.value)}
+                placeholder="e.g. Mr., Ms., Dr., Prof."
+                autoFocus
+                required
+              />
             </div>
-          )}
 
-          <div className="fu-card">
-            <div className="fu-section-title">Salutation Information</div>
-
-            <div className="fu-form-row">
-              <div className="fu-field">
-                <label className="fu-label req">Salutation Name</label>
-                <input
-                  className={`fu-input ${error ? "err" : ""}`}
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter') handleSave();
-                  }}
-                  placeholder="Enter salutation name..."
-                  autoFocus
-                />
-               
+            <div className="registration-tip">
+              <Zap size={28} color="#0284c7" style={{ flexShrink: 0 }} />
+              <div className="tip-content-p">
+                <h4>Etiquette Tip</h4>
+                <p>
+                  Proper salutations are critical for high-conversion outreach and maintaining corporate integrity.
+                </p>
               </div>
             </div>
 
-            <div className="fu-form-actions">
-              <button className="fu-btn-secondary" onClick={handleCancel}>
+            <div className="action-flex-row">
+              <button
+                type="button"
+                className="btn-reg-base btn-reg-secondary"
+                onClick={onCancel}
+              >
                 Cancel
               </button>
-             
+              <button 
+                type="submit" 
+                className="btn-reg-base btn-reg-primary" 
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <div className="loader-s"></div>
+                    Syncing...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={22} />
+                    Confirm Title
+                  </>
+                )}
+              </button>
             </div>
-          </div>
+          </form>
         </div>
       </div>
-    </>
+    </div>
   );
 }

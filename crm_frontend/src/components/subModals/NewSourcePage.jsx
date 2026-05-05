@@ -1,261 +1,54 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { 
+  X, 
+  CheckCircle2, 
+  ShieldCheck, 
+  Magnet,
+  Zap,
+  Target,
+  ArrowLeft
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-  .fu-page {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 1000;
-    overflow-y: auto;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f4f5f7;
-    color: #1f272e;
-    font-size: 14px;
-  }
-
-  .fu-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 28px;
-    background: white;
-    border-bottom: 1px solid #e2e6ea;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-
-  .fu-topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .fu-menu-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #6c7680;
-    font-size: 20px;
-    padding: 6px;
-    display: flex;
-    align-items: center;
-    border-radius: 6px;
-  }
-
-  .fu-menu-btn:hover { background: #f4f5f7; }
-
-  .fu-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #1f272e;
-    margin: 0;
-  }
-
-  .fu-badge {
-    background: #fff4e5;
-    color: #c07500;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 4px 10px;
-    border-radius: 4px;
-    border: 1px solid #ffd580;
-  }
-
-  .fu-topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .fu-btn-save {
-    background: #171717;
-    color: white;
-    border: none;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 8px 24px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-
-  .fu-btn-save:hover { background: #333; }
-  .fu-btn-save:disabled { background: #a0aec0; cursor: not-allowed; }
-
-  .fu-body {
-    padding: 24px 28px;
-  }
-
-  .fu-card {
-    background: white;
-    border: 1px solid #e2e6ea;
-    border-radius: 10px;
-    padding: 28px 32px;
-  }
-
-  .fu-section-title {
-    font-size: 17px;
-    font-weight: 700;
-    color: #1f272e;
-    margin: 0 0 24px 0;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #eef2f4;
-  }
-
-  .fu-form-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 24px;
-    margin-bottom: 24px;
-    max-width: 800px;
-  }
-
-  .fu-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .fu-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #5a6a7a;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-  }
-
-  .fu-label.req::after {
-    content: ' *';
-    color: #e53e3e;
-    font-weight: 700;
-  }
-
-  .fu-input {
-    width: 100%;
-    height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #1f272e;
-    background: white;
-    box-sizing: border-box;
-    transition: all 0.2s;
-  }
-
-  .fu-input:focus {
-    outline: none;
-    border-color: #5b8cff;
-    box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.1);
-  }
-
-  .fu-input.err {
-    border-color: #e53e3e;
-    background: #fff5f5;
-  }
-
-  .fu-input::placeholder {
-    color: #b0bec5;
-    font-size: 14px;
-  }
-
-  .fu-textarea {
-    width: 100%;
-    min-height: 120px;
-    padding: 12px 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #1f272e;
-    background: white;
-    box-sizing: border-box;
-    transition: all 0.2s;
-    resize: vertical;
-  }
-
-  .fu-textarea:focus {
-    outline: none;
-    border-color: #5b8cff;
-    box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.1);
-  }
-
-  .fu-textarea.err {
-    border-color: #e53e3e;
-    background: #fff5f5;
-  }
-
-  .fu-textarea::placeholder {
-    color: #b0bec5;
-    font-size: 14px;
-  }
-
-  .fu-error {
-    background: #fff5f5;
-    border: 1px solid #fed7d7;
-    color: #c53030;
-    padding: 14px 18px;
-    border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 20px;
-    font-weight: 500;
-  }
-
-  .fu-char-count {
-    font-size: 12px;
-    color: #8ba0b5;
-    text-align: right;
-    margin-top: 4px;
-  }
-
-  @media (max-width: 640px) {
-    .fu-body { padding: 16px; }
-    .fu-card { padding: 20px; }
-    .fu-form-row { max-width: 100%; }
-  }
-`;
-
 export default function NewSourcePage({ onSuccess, onCancel }) {
-  const [source, setSource] = useState("");
-  const [details, setDetails] = useState("");
+  const navigate = useNavigate();
+  const [sourceName, setSourceName] = useState("");
+  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
 
-  const isModal = typeof onCancel === 'function';
-
-  const handleSave = async () => {
-    if (!source.trim()) {
-      setError("Source name is required");
+  const handleSave = async (e) => {
+    if (e) e.preventDefault();
+    if (!sourceName.trim()) {
+      setError("Origin identification required");
       return;
     }
+
     setLoading(true);
     setError("");
+
     try {
       const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/api/sources`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { 
+          "Content-Type": "application/json", 
+          Authorization: `Bearer ${token}` 
+        },
         body: JSON.stringify({ 
-          name: source.trim(), 
-          description: details.trim() || null,
+          name: sourceName.trim(), 
+          description: description.trim(),
           is_active: true 
         }),
       });
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.detail || "Failed to save");
-      }
-      if (onSuccess) {
-        onSuccess(source.trim());
+
+      if (res.ok) {
+        if (onSuccess) onSuccess(sourceName.trim());
+        else navigate(-1);
       } else {
-        navigate('/leadlist');
+        const errorData = await res.json();
+        throw new Error(errorData.detail || "Source creation failed");
       }
     } catch (e) {
       setError(e.message);
@@ -264,85 +57,321 @@ export default function NewSourcePage({ onSuccess, onCancel }) {
     }
   };
 
-  const handleClose = () => {
-    if (onCancel) {
-      onCancel();
-    } else {
-      navigate('/leadlist');
-    }
+  const handleCancelAction = () => {
+    if (onCancel) onCancel();
+    else navigate(-1);
   };
 
-  useEffect(() => {
-    if (!isModal) {
-      window.history.replaceState(null, '', '/sources/new');
-    }
-  }, [isModal]);
-
   return (
-    <>
-      <style>{css}</style>
-      <div className="fu-page">
-        <div className="fu-topbar">
-          <div className="fu-topbar-left">
-            <button className="fu-menu-btn" onClick={handleClose}>☰</button>
-            <h1 className="fu-title">New Lead Source</h1>
-            <span className="fu-badge">Not Saved</span>
-          </div>
-          <div className="fu-topbar-right">
-            <button className="fu-btn-save" onClick={handleSave} disabled={loading}>
-              {loading ? "Saving..." : "Save"}
-            </button>
-          </div>
+    <div className="source-registration-page">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        .source-registration-page {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: #f8fafc;
+          padding: 60px 40px;
+          font-family: 'Inter', sans-serif;
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+          z-index: 2000;
+          overflow-y: auto;
+        }
+
+        .form-max-width-p {
+          width: 100%;
+          max-width: 620px;
+        }
+
+        .back-nav-p {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #64748b;
+          font-weight: 600;
+          font-size: 14px;
+          cursor: pointer;
+          margin-bottom: 40px;
+          transition: all 0.2s;
+          width: fit-content;
+        }
+
+        .back-nav-p:hover { color: #e11d48; transform: translateX(-4px); }
+
+        .premium-form-header-p { margin-bottom: 48px; }
+
+        .premium-form-header-p h1 {
+          font-family: 'Outfit', sans-serif;
+          font-size: 36px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -1.5px;
+        }
+
+        .premium-form-header-p p {
+          color: #64748b;
+          font-size: 16px;
+          margin-top: 12px;
+          font-weight: 500;
+          line-height: 1.6;
+        }
+
+        .registration-card-p {
+          background: white;
+          border-radius: 32px;
+          border: 1px solid #e2e8f0;
+          padding: 48px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .section-tag-p {
+          font-family: 'Outfit', sans-serif;
+          font-size: 14px;
+          font-weight: 700;
+          color: #10b981;
+          margin-bottom: 32px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+          background: #ecfdf5;
+          padding: 8px 16px;
+          border-radius: 12px;
+          width: fit-content;
+        }
+
+        .input-stack-p {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          margin-bottom: 32px;
+        }
+
+        .input-stack-p label {
+          font-size: 14px;
+          font-weight: 700;
+          color: #475569;
+          letter-spacing: 0.02em;
+        }
+
+        .premium-neat-input-p {
+          height: 60px;
+          padding: 0 24px;
+          border-radius: 18px;
+          border: 2px solid #f1f5f9;
+          font-size: 16px;
+          font-weight: 600;
+          color: #0f172a;
+          outline: none;
+          transition: all 0.2s;
+          background: #f8fafc;
+        }
+
+        .premium-neat-input-p:focus {
+          border-color: #10b981;
+          background: white;
+          box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.1);
+        }
+
+        .premium-textarea-p {
+          height: 120px;
+          padding: 20px 24px;
+          border-radius: 18px;
+          border: 2px solid #f1f5f9;
+          font-size: 16px;
+          font-weight: 600;
+          color: #0f172a;
+          outline: none;
+          transition: all 0.2s;
+          background: #f8fafc;
+          resize: none;
+        }
+
+        .premium-textarea-p:focus {
+          border-color: #10b981;
+          background: white;
+          box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.1);
+        }
+
+        .error-toast-p {
+          background: #fff1f2;
+          color: #e11d48;
+          padding: 18px 24px;
+          border-radius: 20px;
+          font-size: 14px;
+          font-weight: 600;
+          margin-bottom: 32px;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          border: 1.5px solid #fecdd3;
+        }
+
+        .info-card-p {
+          display: flex;
+          gap: 20px;
+          padding: 24px;
+          background: #f0fdfa;
+          border-radius: 24px;
+          border: 1px solid #ccfbf1;
+          margin-bottom: 40px;
+        }
+
+        .info-content-p h4 {
+          margin: 0 0 6px 0;
+          font-size: 15px;
+          font-weight: 700;
+          color: #0f766e;
+        }
+
+        .info-content-p p {
+          margin: 0;
+          font-size: 14px;
+          color: #134e4a;
+          line-height: 1.6;
+        }
+
+        .btn-flex-row-p {
+          display: flex;
+          gap: 20px;
+        }
+
+        .btn-reg-p {
+          height: 60px;
+          padding: 0 32px;
+          border-radius: 20px;
+          font-size: 16px;
+          font-weight: 700;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          flex: 1;
+          border: none;
+        }
+
+        .btn-reg-cancel-p {
+          background: white;
+          border: 2px solid #f1f5f9;
+          color: #64748b;
+        }
+
+        .btn-reg-cancel-p:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
+
+        .btn-reg-save-p {
+          background: #10b981;
+          color: white;
+          box-shadow: 0 12px 20px -5px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-reg-save-p:hover:not(:disabled) {
+          background: #059669;
+          transform: translateY(-2px);
+          box-shadow: 0 20px 30px -10px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-reg-save-p:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
+
+        .loader-spin-p {
+          width: 24px; height: 24px; border: 3.5px solid rgba(255,255,255,0.3); border-top-color: white;
+          border-radius: 50%; animation: spin-r 0.8s linear infinite;
+        }
+        @keyframes spin-r { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <div className="form-max-width-p">
+        <div className="back-nav-p" onClick={handleCancelAction}>
+          <ArrowLeft size={22} />
+          <span>Back to Channels</span>
         </div>
 
-        <div className="fu-body">
-          {error && (
-            <div className="fu-error">
-              <strong>Error:</strong> {error}
-            </div>
-          )}
+        <div className="premium-form-header-p">
+          <h1>Configure Acquisition Channel</h1>
+          <p>Define new lead origins to refine your marketing attribution and sales intelligence.</p>
+        </div>
 
-          <div className="fu-card">
-            <div className="fu-section-title">Source Information</div>
-
-            <div className="fu-form-row">
-              <div className="fu-field">
-                <label className="fu-label req">Source Name</label>
-                <input
-                  className={`fu-input ${error ? "err" : ""}`}
-                  type="text"
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter') handleSave();
-                  }}
-                  placeholder="Enter source name..."
-                  autoFocus
-                />
-                <div className="fu-err-msg">
-                  Example: "Advertisement", "Cold Calling", "Reference"
-                </div>
-              </div>
-            </div>
-
-            <div className="fu-form-row">
-              <div className="fu-field">
-                <label className="fu-label">Description</label>
-                <textarea
-                  className="fu-textarea"
-                  value={details}
-                  onChange={(e) => setDetails(e.target.value)}
-                  placeholder="Enter description about this source (optional)..."
-                  rows={5}
-                />
-                <div className="fu-char-count">
-                  {details.length} characters
-                </div>
-              </div>
-            </div>
+        <div className="registration-card-p">
+          <div className="section-tag-p">
+            <Target size={18} />
+            <span>Channel Identity</span>
           </div>
+
+          <form onSubmit={handleSave}>
+            {error && (
+              <div className="error-toast-p">
+                <ShieldCheck size={22} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="input-stack-p">
+              <label>Channel Name (Origin) *</label>
+              <input
+                type="text"
+                className="premium-neat-input-p"
+                value={sourceName}
+                onChange={(e) => setSourceName(e.target.value)}
+                placeholder="e.g. Google Search, LinkedIn Ads, Direct Mail"
+                autoFocus
+                required
+              />
+            </div>
+
+            <div className="input-stack-p">
+              <label>Internal Description (Optional)</label>
+              <textarea
+                className="premium-textarea-p"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Briefly describe how this channel is managed..."
+              />
+            </div>
+
+            <div className="info-card-p">
+              <Magnet size={28} color="#10b981" style={{ flexShrink: 0 }} />
+              <div className="info-content-p">
+                <h4>Attribution Logic</h4>
+                <p>
+                  Precise channel naming ensures that lead conversion rates and ROI can be tracked accurately across your entire pipeline.
+                </p>
+              </div>
+            </div>
+
+            <div className="btn-flex-row-p">
+              <button
+                type="button"
+                className="btn-reg-p btn-reg-cancel-p"
+                onClick={handleCancelAction}
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                className="btn-reg-p btn-reg-save-p" 
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <div className="loader-spin-p"></div>
+                    Establishing...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={22} />
+                    Create Channel
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
-    </>
+    </div>
   );
 }

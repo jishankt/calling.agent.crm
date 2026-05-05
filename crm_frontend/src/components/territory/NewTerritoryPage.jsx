@@ -1,799 +1,341 @@
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { 
+  Plus, 
+  Trash2, 
+  X, 
+  MapPin, 
+  CheckCircle2, 
+  ShieldCheck,
+  Globe,
+  Layers,
+  BarChart3,
+  ChevronLeft,
+  Zap
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
-
-const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  .page-container {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    overflow: hidden;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f8f9fa;
-    color: #1a1a1a;
-    font-size: 15px;
-  }
-
-  /* ── Top bar ── */
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 32px;
-    height: 70px;
-    background: white;
-    border-bottom: 1px solid #e5e7eb;
-    flex-shrink: 0;
-  }
-
-  .top-bar-left {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .back-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #6b7280;
-    padding: 8px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    transition: all 0.2s;
-  }
-  .back-btn:hover { background: #f3f4f6; color: #374151; }
-
-  .page-title {
-    font-size: 24px;
-    font-weight: 600;
-    color: #111827;
-  }
-
-  .save-btn {
-    background: #111827;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 28px;
-    height: 42px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.2s;
-  }
-  .save-btn:hover { background: #1f2937; }
-  .save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-  /* ── Body layout ── */
-  .body-wrap {
-    flex: 1;
-    overflow-y: auto;
-    padding: 32px 40px;
-  }
-
-  .two-col-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 40px;
-    margin-bottom: 48px;
-    background: white;
-    padding: 32px;
-    border-radius: 16px;
-    border: 1px solid #e5e7eb;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 24px;
-  }
-
-  .form-group label {
-    font-size: 14px;
-    font-weight: 600;
-    color: #374151;
-  }
-
-  .required-star {
-    color: #dc2626;
-    margin-left: 4px;
-  }
-
-  .form-hint {
-    font-size: 12px;
-    color: #9ca3af;
-    margin-top: 4px;
-  }
-
-  .form-input {
-    width: 100%;
-    height: 44px;
-    padding: 0 16px;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 10px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #111827;
-    background: white;
-    outline: none;
-    transition: all 0.2s;
-  }
-  .form-input:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
-  }
-  .form-input:read-only {
-    background: #f9fafb;
-    color: #6b7280;
-  }
-
-  .form-select {
-    width: 100%;
-    height: 44px;
-    padding: 0 16px;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 10px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #111827;
-    background: white;
-    outline: none;
-    cursor: pointer;
-  }
-  .form-select:focus {
-    border-color: #6366f1;
-  }
-
-  .checkbox-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-  }
-  .checkbox-group input {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-    accent-color: #6366f1;
-  }
-  .checkbox-group label {
-    margin: 0;
-    cursor: pointer;
-  }
-
-  /* Searchable Dropdown */
-  .searchable-wrapper {
-    position: relative;
-    width: 100%;
-  }
-
-  .searchable-input {
-    width: 100%;
-    height: 44px;
-    padding: 0 16px;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 10px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #111827;
-    background: white;
-    outline: none;
-    cursor: pointer;
-  }
-  .searchable-input:focus {
-    border-color: #6366f1;
-  }
-
-  .dropdown-list {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: white;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 10px;
-    margin-top: 6px;
-    max-height: 280px;
-    overflow-y: auto;
-    z-index: 100;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-  }
-
-  .dropdown-item {
-    padding: 12px 16px;
-    cursor: pointer;
-    font-size: 14px;
-    transition: background 0.15s;
-    border-bottom: 1px solid #f1f3f5;
-  }
-  .dropdown-item:hover { background: #f8f9fa; }
-
-  /* ── Targets Table ── */
-  .targets-section {
-    background: white;
-    border-radius: 16px;
-    border: 1px solid #e5e7eb;
-    overflow: hidden;
-  }
-
-  .section-header {
-    padding: 20px 24px;
-    border-bottom: 1px solid #e5e7eb;
-  }
-
-  .section-header h3 {
-    font-size: 18px;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 4px;
-  }
-
-  .section-header p {
-    font-size: 13px;
-    color: #6b7280;
-  }
-
-  .targets-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-
-  .targets-table th {
-    text-align: left;
-    padding: 14px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #6b7280;
-    background: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
-  }
-
-  .targets-table td {
-    padding: 12px 16px;
-    border-bottom: 1px solid #f1f3f5;
-  }
-
-  .target-input {
-    width: 100%;
-    height: 38px;
-    padding: 0 12px;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: inherit;
-  }
-  .target-input:focus {
-    outline: none;
-    border-color: #6366f1;
-  }
-
-  .delete-row-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 6px;
-    border-radius: 6px;
-    color: #dc2626;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-  }
-  .delete-row-btn:hover { background: #fef2f2; }
-
-  .add-row-btn {
-    margin: 20px 24px;
-    padding: 10px 20px;
-    background: white;
-    border: 1.5px dashed #cbd5e1;
-    border-radius: 10px;
-    color: #6366f1;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s;
-  }
-  .add-row-btn:hover {
-    background: #f8f9fa;
-    border-color: #6366f1;
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 60px 24px;
-    color: #9ca3af;
-    font-size: 14px;
-  }
-
-  .error-banner {
-    background: #fef2f2;
-    color: #dc2626;
-    padding: 14px 20px;
-    border-radius: 10px;
-    margin-bottom: 24px;
-    font-size: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-left: 3px solid #dc2626;
-  }
-
-  .error-close {
-    background: none;
-    border: none;
-    font-size: 20px;
-    cursor: pointer;
-    color: #dc2626;
-  }
-
-  .loading-spinner {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-  }
-  .spinner {
-    border: 3px solid #e5e7eb;
-    border-top: 3px solid #6366f1;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-`;
-
-const PlusIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-  </svg>
-);
-
-const TrashIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    <path d="M10 11v5M14 11v5" />
-  </svg>
-);
-
-const ArrowLeftIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M19 12H5M12 19l-7-7 7-7" />
-  </svg>
-);
-
-// Searchable Dropdown Component
-function SearchableDropdown({ options, value, onChange, placeholder, loading = false }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const dropdownRef = useRef(null);
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-          inputRef.current && !inputRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const filteredOptions = options.filter(opt =>
-    opt?.toLowerCase().includes((searchTerm || "").toLowerCase())
-  );
-
-  const handleSelect = (opt) => {
-    onChange(opt);
-    setSearchTerm("");
-    setIsOpen(false);
-  };
-
-  return (
-    <div style={{ position: "relative", width: "100%" }}>
-      <input
-        ref={inputRef}
-        type="text"
-        className="searchable-input"
-        value={searchTerm || value || ""}
-        onClick={() => !loading && setIsOpen(true)}
-        onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
-        placeholder={loading ? "Loading..." : placeholder}
-        disabled={loading}
-      />
-      {isOpen && !loading && (
-        <div className="dropdown-list" ref={dropdownRef}>
-          <input
-            type="text"
-            className="searchable-input"
-            style={{ margin: "8px", width: "calc(100% - 16px)", height: "38px" }}
-            placeholder="Search..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-          />
-          {filteredOptions.length > 0 ? (
-            filteredOptions.map(opt => (
-              <div key={opt} className="dropdown-item" onClick={() => handleSelect(opt)}>
-                {opt}
-              </div>
-            ))
-          ) : (
-            <div className="dropdown-item" style={{ color: "#9ca3af" }}>No options found</div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function NewTerritoryPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   
-  // Form state
   const [territoryName, setTerritoryName] = useState("");
   const [parentTerritory, setParentTerritory] = useState("");
   const [isGroup, setIsGroup] = useState(false);
-  const [territoryManager, setTerritoryManager] = useState("");
-  
-  // Targets state
+  const [manager, setManager] = useState("");
   const [targets, setTargets] = useState([]);
-  
-  // Dropdown options
-  const [parentOptions, setParentOptions] = useState([]);
-  const [parentLoading, setParentLoading] = useState(false);
-  const [userOptions, setUserOptions] = useState([]);
-  const [userLoading, setUserLoading] = useState(false);
-  
-  // Fiscal year options
-  const fiscalYearOptions = ["2024-25", "2025-26", "2026-27", "2027-28", "2028-29"];
-  const targetDistributionOptions = ["Monthly", "Quarterly", "Yearly", "Seasonal"];
+  const [allTerritories, setAllTerritories] = useState([]);
 
   useEffect(() => {
-    fetchParentTerritories();
-    fetchUsers();
+    fetchTerritories();
   }, []);
 
-  const fetchParentTerritories = async () => {
-    setParentLoading(true);
+  const fetchTerritories = async () => {
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/api/territories`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      if (response.ok) {
-        const data = await response.json();
-        // Only show territories where is_group = true
-        const groupTerritories = data.filter(t => t.is_group === true).map(t => t.territory_name);
-        setParentOptions(groupTerritories);
-      }
-    } catch (err) {
-      console.error("Failed to fetch parent territories:", err);
-    } finally {
-      setParentLoading(false);
-    }
+      if (response.ok) setAllTerritories(await response.json());
+    } catch (err) { console.error(err); }
   };
 
-  const fetchUsers = async () => {
-    setUserLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/users/`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.users) {
-          const userNames = data.users.map(u => u.email);
-          setUserOptions(userNames);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch users:", err);
-    } finally {
-      setUserLoading(false);
-    }
+  const addTarget = () => {
+    setTargets([...targets, { item_group: "", fiscal_year: new Date().getFullYear().toString(), target_qty: 0, target_amount: 0 }]);
   };
 
-  const addTargetRow = () => {
-    setTargets([
-      ...targets,
-      {
-        id: Date.now(),
-        item_group: "",
-        fiscal_year: "",
-        target_qty: 0,
-        target_amount: 0,
-        target_distribution: ""
-      }
-    ]);
-  };
-
-  const updateTarget = (index, field, value) => {
-    const updated = [...targets];
-    updated[index][field] = value;
-    setTargets(updated);
-  };
-
-  const deleteTargetRow = (index) => {
+  const removeTarget = (index) => {
     setTargets(targets.filter((_, i) => i !== index));
   };
 
-  const validateForm = () => {
-    if (!territoryName.trim()) {
-      setError("Territory Name is required");
-      return false;
-    }
-    
-    for (let i = 0; i < targets.length; i++) {
-      if (!targets[i].fiscal_year) {
-        setError(`Row ${i + 1}: Fiscal Year is required`);
-        return false;
-      }
-      if (!targets[i].target_distribution) {
-        setError(`Row ${i + 1}: Target Distribution is required`);
-        return false;
-      }
-    }
-    
-    return true;
+  const handleTargetChange = (index, field, value) => {
+    const newTargets = [...targets];
+    newTargets[index][field] = value;
+    setTargets(newTargets);
   };
 
-const handleSave = async () => {
-  if (!validateForm()) return;
-  
-  setSaving(true);
-  setError("");
-  
-  try {
-    const token = localStorage.getItem('access_token');
-    
-    const payload = {
-      territory_name: territoryName,
-      parent_territory: parentTerritory || null,
-      is_group: isGroup,
-      territory_manager: territoryManager || null,
-      targets: targets.map(t => ({
-        item_group: t.item_group || null,
-        fiscal_year: t.fiscal_year,
-        target_qty: t.target_qty || 0,
-        target_amount: t.target_amount || 0,
-        target_distribution: t.target_distribution
-      }))
-    };
-    
-    const response = await fetch(`${API_BASE_URL}/api/territories`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify(payload)
-    });
-    
-    if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.detail || "Failed to create territory");
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!territoryName.trim()) {
+      setError("Territory identifier is required");
+      return;
     }
-    
-    const newTerritory = await response.json();
-    
-    // Check if we came from lead modal (same as gender/salutation)
-    const fromLeadModal = sessionStorage.getItem('leadModalOpen') === 'true';
-    
-    if (fromLeadModal) {
-      // Store the created territory name to auto-select it in the modal
-      sessionStorage.setItem('newTerritoryCreated', newTerritory.territory_name);
-      // Go back to the lead modal
-      window.history.back();
-    } else {
-      navigate("/territories");
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/api/territories`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          territory_name: territoryName,
+          parent_territory: parentTerritory || null,
+          is_group: isGroup,
+          territory_manager: manager || null,
+          targets: targets
+        }),
+      });
+
+      if (response.ok) navigate("/territories");
+      else {
+        const errData = await response.json();
+        throw new Error(errData.detail || "Database collision");
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setSaving(false);
-  }
-};
+  };
 
   return (
-    <>
-      <style>{css}</style>
-      <div className="page-container">
-        {/* Top Bar */}
-        <div className="top-bar">
-          <div className="top-bar-left">
-            <button className="back-btn" onClick={() => navigate("/territories")}>
-              <ArrowLeftIcon />
-            </button>
-            <h1 className="page-title">New Territory</h1>
-          </div>
-          <button className="save-btn" onClick={handleSave} disabled={saving}>
-            {saving ? "Saving..." : "Save"}
-          </button>
+    <div className="registration-overlay-p">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        .registration-overlay-p {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: #f8fafc;
+          padding: 60px 40px;
+          font-family: 'Inter', sans-serif;
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+          z-index: 2000;
+          overflow-y: auto;
+        }
+
+        .form-max-container-p { width: 100%; max-width: 800px; }
+
+        .back-nav-p {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #64748b;
+          font-weight: 700;
+          font-size: 14px;
+          cursor: pointer;
+          margin-bottom: 32px;
+          transition: 0.2s;
+          width: fit-content;
+        }
+
+        .back-nav-p:hover { color: #e11d48; transform: translateX(-4px); }
+
+        .form-header-p { margin-bottom: 40px; }
+        .form-header-p h1 { font-family: 'Outfit', sans-serif; font-size: 32px; font-weight: 800; color: #0f172a; margin: 0; }
+        .form-header-p p { color: #64748b; font-size: 16px; margin-top: 8px; font-weight: 500; }
+
+        .glass-card-p {
+          background: white;
+          border-radius: 32px;
+          border: 1px solid #e2e8f0;
+          padding: 48px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+          margin-bottom: 32px;
+        }
+
+        .section-header-p {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 32px;
+          font-family: 'Outfit', sans-serif;
+          font-size: 15px;
+          font-weight: 700;
+          color: #1e293b;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+
+        .input-grid-p {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 32px;
+          margin-bottom: 32px;
+        }
+
+        .input-group-p { display: flex; flex-direction: column; gap: 10px; }
+        .input-group-p label { font-size: 13px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+
+        .premium-input-p {
+          height: 56px;
+          padding: 0 20px;
+          border-radius: 16px;
+          border: 2px solid #f1f5f9;
+          font-size: 15px;
+          font-weight: 600;
+          color: #1e293b;
+          outline: none;
+          transition: 0.2s;
+          background: #f8fafc;
+        }
+
+        .premium-input-p:focus { border-color: #4361ee; background: white; box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1); }
+
+        .toggle-box-p {
+          padding: 24px;
+          border-radius: 20px;
+          background: #f1f5f9;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .toggle-box-p.active { background: #eef2ff; border: 1.5px solid #4361ee; }
+
+        .target-row-p {
+          display: grid;
+          grid-template-columns: 2fr 1fr 1fr 1fr auto;
+          gap: 16px;
+          margin-bottom: 16px;
+          align-items: center;
+          padding: 20px;
+          background: #f8fafc;
+          border-radius: 20px;
+          border: 1px solid #f1f5f9;
+        }
+
+        .btn-action-p {
+          height: 56px; padding: 0 32px; border-radius: 18px; font-size: 15px; font-weight: 700;
+          display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.3s;
+          border: none;
+        }
+
+        .btn-confirm-p { background: #4361ee; color: white; flex: 1; box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3); }
+        .btn-confirm-p:hover:not(:disabled) { background: #3651d1; transform: translateY(-2px); }
+        .btn-cancel-p { background: white; color: #64748b; border: 1.5px solid #e2e8f0; flex: 1; }
+        .btn-cancel-p:hover { background: #f8fafc; color: #1e293b; }
+
+        .error-banner-p {
+          background: #fff1f2; color: #e11d48; padding: 16px; border-radius: 16px;
+          font-size: 14px; font-weight: 700; margin-bottom: 24px; display: flex; align-items: center; gap: 12px;
+          border: 1px solid #fecdd3;
+        }
+
+        .spinner-s { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <div className="form-max-container-p">
+        <div className="back-nav-p" onClick={() => navigate('/territories')}>
+          <X size={20} />
+          <span>Discard Creation</span>
         </div>
 
-        {/* Body */}
-        <div className="body-wrap">
-          {error && (
-            <div className="error-banner">
-              <span>{error}</span>
-              <button className="error-close" onClick={() => setError("")}>×</button>
-            </div>
-          )}
+        <div className="form-header-p">
+          <h1>Establish New Territory</h1>
+          <p>Define geographic segments and operational sales boundaries</p>
+        </div>
 
-          {/* Two Column Form */}
-          <div className="two-col-grid">
-            {/* Left Column */}
-            <div>
-              <div className="form-group">
-                <label>Territory Name <span className="required-star">*</span></label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={territoryName}
+        <form onSubmit={handleSave}>
+          {error && <div className="error-banner-p"><ShieldCheck size={20} />{error}</div>}
+
+          <div className="glass-card-p">
+            <div className="section-header-p"><MapPin size={18} color="#4361ee" />Primary Specifications</div>
+            
+            <div className="input-grid-p">
+              <div className="input-group-p">
+                <label>Territory Identifier *</label>
+                <input 
+                  className="premium-input-p" 
+                  value={territoryName} 
                   onChange={(e) => setTerritoryName(e.target.value)}
-                  placeholder="Enter territory name"
+                  placeholder="e.g. North America, Western Europe"
+                  autoFocus
+                  required
                 />
               </div>
-              
-              <div className="form-group">
-                <label>Parent Territory</label>
-                <SearchableDropdown
-                  options={parentOptions}
-                  value={parentTerritory}
-                  onChange={setParentTerritory}
-                  placeholder="Select parent territory..."
-                  loading={parentLoading}
-                />
-                <div className="form-hint">Only group territories can be parents</div>
-              </div>
-              
-              <div className="checkbox-group">
-                <input
-                  type="checkbox"
-                  id="isGroup"
-                  checked={isGroup}
-                  onChange={(e) => setIsGroup(e.target.checked)}
-                />
-                <label htmlFor="isGroup">Is Group</label>
+              <div className="input-group-p">
+                <label>Parent Hierarchy</label>
+                <select className="premium-input-p" value={parentTerritory} onChange={(e) => setParentTerritory(e.target.value)}>
+                  <option value="">Top Level (Global)</option>
+                  {allTerritories.map(t => <option key={t.id} value={t.territory_name}>{t.territory_name}</option>)}
+                </select>
               </div>
             </div>
 
-            {/* Right Column */}
-            <div>
-              <div className="form-group">
+            <div className="input-grid-p">
+              <div className="input-group-p">
                 <label>Territory Manager</label>
-                <SearchableDropdown
-                  options={userOptions}
-                  value={territoryManager}
-                  onChange={setTerritoryManager}
-                  placeholder="Select territory manager..."
-                  loading={userLoading}
+                <input 
+                  className="premium-input-p" 
+                  value={manager} 
+                  onChange={(e) => setManager(e.target.value)}
+                  placeholder="Employee Name / Email"
                 />
-                <div className="form-hint">For reference only</div>
+              </div>
+              <div className="input-group-p">
+                <label>Classification</label>
+                <div className={`toggle-box-p ${isGroup ? 'active' : ''}`} onClick={() => setIsGroup(!isGroup)}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Layers size={20} color={isGroup ? "#4361ee" : "#64748b"} />
+                    <span style={{ fontWeight: 700, fontSize: '14px' }}>{isGroup ? "Sector Group (Internal)" : "Operational Unit"}</span>
+                  </div>
+                  {isGroup && <CheckCircle2 size={18} color="#4361ee" />}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Territory Targets Section */}
-          <div className="targets-section">
-            <div className="section-header">
-              <h3>Territory Targets</h3>
-              <p>Set Item Group-wise budgets on this Territory. You can also include seasonality by setting the Distribution.</p>
+          <div className="glass-card-p">
+            <div className="section-header-p" style={{ justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <BarChart3 size={18} color="#4361ee" />
+                Performance Targets
+              </div>
+              <button type="button" className="btn-action-p" style={{ height: '36px', padding: '0 16px', borderRadius: '10px' }} onClick={addTarget}>
+                <Plus size={16} />Add Target Row
+              </button>
             </div>
 
             {targets.length > 0 ? (
-              <table className="targets-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: "60px" }}>No.</th>
-                    <th>Item Group</th>
-                    <th>Fiscal Year</th>
-                    <th>Target Qty</th>
-                    <th>Target Amount</th>
-                    <th>Target Distribution</th>
-                    <th style={{ width: "60px" }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {targets.map((target, index) => (
-                    <tr key={target.id}>
-                      <td>{index + 1}</td>
-                      <td>
-                        <input
-                          type="text"
-                          className="target-input"
-                          value={target.item_group}
-                          onChange={(e) => updateTarget(index, "item_group", e.target.value)}
-                          placeholder="e.g., Electronics"
-                        />
-                      </td>
-                      <td>
-                        <select
-                          className="target-input"
-                          value={target.fiscal_year}
-                          onChange={(e) => updateTarget(index, "fiscal_year", e.target.value)}
-                        >
-                          <option value="">Select</option>
-                          {fiscalYearOptions.map(yr => (
-                            <option key={yr} value={yr}>{yr}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          className="target-input"
-                          value={target.target_qty}
-                          onChange={(e) => updateTarget(index, "target_qty", parseFloat(e.target.value) || 0)}
-                          placeholder="0"
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          className="target-input"
-                          value={target.target_amount}
-                          onChange={(e) => updateTarget(index, "target_amount", parseFloat(e.target.value) || 0)}
-                          placeholder="0.00"
-                        />
-                      </td>
-                      <td>
-                        <select
-                          className="target-input"
-                          value={target.target_distribution}
-                          onChange={(e) => updateTarget(index, "target_distribution", e.target.value)}
-                        >
-                          <option value="">Select</option>
-                          {targetDistributionOptions.map(opt => (
-                            <option key={opt} value={opt}>{opt}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="delete-row-btn"
-                          onClick={() => deleteTargetRow(index)}
-                        >
-                          <TrashIcon />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              targets.map((target, idx) => (
+                <div key={idx} className="target-row-p">
+                  <div className="input-group-p">
+                    <label>Item Group</label>
+                    <input className="premium-input-p" value={target.item_group} onChange={(e) => handleTargetChange(idx, 'item_group', e.target.value)} placeholder="e.g. Software" />
+                  </div>
+                  <div className="input-group-p">
+                    <label>Fiscal Year</label>
+                    <input className="premium-input-p" value={target.fiscal_year} onChange={(e) => handleTargetChange(idx, 'fiscal_year', e.target.value)} />
+                  </div>
+                  <div className="input-group-p">
+                    <label>Qty Target</label>
+                    <input className="premium-input-p" type="number" value={target.target_qty} onChange={(e) => handleTargetChange(idx, 'target_qty', e.target.value)} />
+                  </div>
+                  <div className="input-group-p">
+                    <label>Amount (Val)</label>
+                    <input className="premium-input-p" type="number" value={target.target_amount} onChange={(e) => handleTargetChange(idx, 'target_amount', e.target.value)} />
+                  </div>
+                  <button type="button" className="icon-btn-p" style={{ marginTop: '22px', color: '#e11d48' }} onClick={() => removeTarget(idx)}><Trash2 size={20} /></button>
+                </div>
+              ))
             ) : (
-              <div className="empty-state">
-                No Data
+              <div style={{ textAlign: 'center', padding: '40px', background: '#f8fafc', borderRadius: '24px', border: '1.5px dashed #e2e8f0' }}>
+                <Zap size={32} color="#94a3b8" style={{ marginBottom: '12px' }} />
+                <p style={{ color: '#64748b', fontWeight: 600 }}>No performance targets established for this territory.</p>
               </div>
             )}
+          </div>
 
-            <button className="add-row-btn" onClick={addTargetRow}>
-              <PlusIcon /> Add Row
+          <div style={{ display: 'flex', gap: '20px' }}>
+            <button type="button" className="btn-action-p btn-cancel-p" onClick={() => navigate('/territories')}>Cancel</button>
+            <button type="submit" className="btn-action-p btn-confirm-p" disabled={loading}>
+              {loading ? <><div className="spinner-s"></div>Establishing...</> : <><CheckCircle2 size={18} />Confirm & Establish</>}
             </button>
           </div>
-        </div>
+        </form>
       </div>
-    </>
+    </div>
   );
 }

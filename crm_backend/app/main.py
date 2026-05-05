@@ -875,18 +875,16 @@ conf = ConnectionConfig(
 )
 
 @app.post("/api/forgot-password")
-async def forgot_password(request: ForgotPasswordRequest):
+async def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(get_db)):
     from .models import User
-    from .database import database
     
-    query = User.__table__.select().where(User.__table__.c.email == request.email)
-    user = await database.fetch_one(query)
+    user = db.query(User).filter(User.email == request.email).first()
     
     if not user:
         return {"detail": "If this email is registered, a reset link will be sent."}
     
     reset_token = jwt.encode(
-        {"sub": user["email"], "exp": datetime.utcnow() + timedelta(minutes=15)}, 
+        {"sub": user.email, "exp": datetime.utcnow() + timedelta(minutes=15)}, 
         SECRET_KEY, 
         algorithm=ALGORITHM
     )
@@ -931,9 +929,8 @@ async def forgot_password(request: ForgotPasswordRequest):
 
 
 @app.post("/api/reset-password")
-async def reset_password(data: ResetPassword):
+async def reset_password(data: ResetPassword, db: Session = Depends(get_db)):
     from .models import User
-    from .database import database
     
     try:
         payload = jwt.decode(data.token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -941,12 +938,12 @@ async def reset_password(data: ResetPassword):
     except:
         raise HTTPException(status_code=400, detail="Invalid or expired token")
 
-    hashed_pwd = get_password_hash(data.new_password)
-    
-    query = User.__table__.update().where(User.__table__.c.email == email).values(
-        hashed_password=hashed_pwd
-    )
-    await database.execute(query)
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    user.hashed_password = get_password_hash(data.new_password)
+    db.commit()
     
     return {"success": True, "detail": "Password has been reset successfully."}
 
@@ -982,6 +979,17 @@ def get_genders_details(
         query = query.filter(GenderMaster.is_active == is_active)
 
     return query.order_by(GenderMaster.sort_order, GenderMaster.id).all()
+
+@app.get("/api/genders/{gender_id}", response_model=GenderResponse)
+def get_gender(
+    gender_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
+    if not gender:
+        raise HTTPException(status_code=404, detail="Gender not found")
+    return gender
 
 @app.post("/api/genders", response_model=GenderResponse)
 def create_gender(
@@ -1228,6 +1236,51 @@ async def get_sources_details(
         return query.order_by(SourceMaster.sort_order).all()
     finally:
         db.close()
+
+@app.get("/api/sources/{source_name}", response_model=SourceResponse)
+def get_source(
+    source_name: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Source not found")
+    return source
+
+@app.put("/api/sources/{source_name}", response_model=SourceResponse)
+def update_source(
+    source_name: str,
+    source_data: SourceCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Source not found")
+    
+    source.name = source_data.name
+    source.is_active = source_data.is_active
+    db.commit()
+    db.refresh(source)
+    return source
+
+@app.delete("/api/sources/{source_name}")
+def delete_source(
+    source_name: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Source not found")
+    
+    db.delete(source)
+    db.commit()
+    return {"status": "deleted"}
 
 # Create new source
 @app.post("/api/sources", response_model=SourceResponse)

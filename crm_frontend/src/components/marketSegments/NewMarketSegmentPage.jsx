@@ -1,249 +1,33 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { 
+  Target, 
+  X, 
+  Save, 
+  Layers, 
+  Plus, 
+  Info,
+  CheckCircle2,
+  AlertCircle,
+  ShieldCheck,
+  Zap
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-  .fu-page {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    z-index: 1000;
-    overflow-y: auto;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #f4f5f7;
-    color: #1f272e;
-    font-size: 14px;
-  }
-
-  .fu-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 28px;
-    background: white;
-    border-bottom: 1px solid #e2e6ea;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-
-  .fu-topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .fu-menu-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #6c7680;
-    font-size: 20px;
-    padding: 6px;
-    display: flex;
-    align-items: center;
-    border-radius: 6px;
-  }
-
-  .fu-menu-btn:hover { background: #f4f5f7; }
-
-  .fu-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #1f272e;
-    margin: 0;
-  }
-
-  .fu-badge {
-    background: #fff4e5;
-    color: #c07500;
-    font-size: 12px;
-    font-weight: 500;
-    padding: 4px 10px;
-    border-radius: 4px;
-    border: 1px solid #ffd580;
-  }
-
-  .fu-topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .fu-btn-ghost {
-    background: white;
-    border: 1px solid #e2e6ea;
-    color: #4a5568;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 8px 18px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-
-  .fu-btn-ghost:hover { background: #f4f5f7; }
-
-  .fu-btn-save {
-    background: #171717;
-    color: white;
-    border: none;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 8px 24px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-
-  .fu-btn-save:hover { background: #333; }
-  .fu-btn-save:disabled { background: #a0aec0; cursor: not-allowed; }
-
-  .fu-body {
-    padding: 24px 28px;
-  }
-
-  .fu-card {
-    background: white;
-    border: 1px solid #e2e6ea;
-    border-radius: 10px;
-    padding: 28px 32px;
-  }
-
-  .fu-section-title {
-    font-size: 17px;
-    font-weight: 700;
-    color: #1f272e;
-    margin: 0 0 24px 0;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #eef2f4;
-  }
-
-  .fu-form-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 24px;
-    margin-bottom: 24px;
-    max-width: 600px;
-  }
-
-  .fu-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .fu-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #5a6a7a;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
-  }
-
-  .fu-label.req::after {
-    content: ' *';
-    color: #e53e3e;
-    font-weight: 700;
-  }
-
-  .fu-input {
-    width: 100%;
-    height: 44px;
-    padding: 0 14px;
-    border: 1.5px solid #e2e6ea;
-    border-radius: 8px;
-    font-size: 15px;
-    font-family: inherit;
-    color: #1f272e;
-    background: white;
-    box-sizing: border-box;
-    transition: all 0.2s;
-  }
-
-  .fu-input:focus {
-    outline: none;
-    border-color: #5b8cff;
-    box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.1);
-  }
-
-  .fu-input.err {
-    border-color: #e53e3e;
-    background: #fff5f5;
-  }
-
-  .fu-input::placeholder {
-    color: #b0bec5;
-    font-size: 14px;
-  }
-
-  .fu-err-msg {
-    font-size: 12px;
-    color: #e53e3e;
-    margin-top: 4px;
-    font-weight: 500;
-  }
-
-  .fu-error {
-    background: #fff5f5;
-    border: 1px solid #fed7d7;
-    color: #c53030;
-    padding: 14px 18px;
-    border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 20px;
-    font-weight: 500;
-  }
-
-  .fu-form-actions {
-    display: flex;
-    gap: 16px;
-    justify-content: flex-end;
-    margin-top: 32px;
-    padding-top: 24px;
-    border-top: 1px solid #eef2f4;
-  }
-
-  .fu-btn-secondary {
-    background: white;
-    border: 1.5px solid #e2e6ea;
-    color: #4a5568;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 10px 24px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.15s;
-  }
-
-  .fu-btn-secondary:hover {
-    background: #f8f9fa;
-    border-color: #cbd5e1;
-  }
-
-  @media (max-width: 640px) {
-    .fu-body { padding: 16px; }
-    .fu-card { padding: 20px; }
-    .fu-form-actions { flex-direction: column-reverse; }
-    .fu-btn-secondary, .fu-btn-save { width: 100%; text-align: center; }
-  }
-`;
-
-export default function NewMarketSegmentPage({ onSuccess, onCancel }) {
+export default function NewMarketSegmentPage() {
+  const navigate = useNavigate();
   const [name, setName] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    if (e) e.preventDefault();
     if (!name.trim()) {
-      setError("Market segment name is required");
+      setError("Market segment designation is required");
       return;
     }
     
-    setLoading(true);
+    setSaving(true);
     setError("");
     
     try {
@@ -258,80 +42,309 @@ export default function NewMarketSegmentPage({ onSuccess, onCancel }) {
       });
       
       if (response.ok) {
-        const newSegment = await response.json();
-        if (onSuccess) {
-          onSuccess(newSegment.name);
-        }
+        navigate(-1);
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || "Failed to add market segment");
+        setError(errorData.detail || "Failed to establish market segment");
       }
     } catch (err) {
-      console.error("Error saving market segment", err);
-      setError("Error saving market segment");
+      setError("System connectivity interrupted");
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCancel = () => {
-    if (onCancel) {
-      onCancel();
+      setSaving(false);
     }
   };
 
   return (
-    <>
-      <style>{css}</style>
-      <div className="fu-page">
-        <div className="fu-topbar">
-          <div className="fu-topbar-left">
-            <button className="fu-menu-btn" onClick={handleCancel}>☰</button>
-            <h1 className="fu-title">New Market Segment</h1>
-            <span className="fu-badge">Not Saved</span>
-          </div>
-          <div className="fu-topbar-right">
-            <button className="fu-btn-save" onClick={handleSave} disabled={loading}>
-              {loading ? "Saving..." : "Save"}
-            </button>
-          </div>
+    <div className="market-segment-registration-page">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        .market-segment-registration-page {
+          min-height: 100vh;
+          background: #f8fafc;
+          padding: 48px 40px;
+          font-family: 'Inter', sans-serif;
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+        }
+
+        .form-container-max {
+          width: 100%;
+          max-width: 600px;
+        }
+
+        .header-dismiss-link {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: #64748b;
+          font-weight: 600;
+          font-size: 14px;
+          cursor: pointer;
+          margin-bottom: 32px;
+          transition: all 0.2s;
+          width: fit-content;
+        }
+
+        .header-dismiss-link:hover {
+          color: #e11d48;
+          transform: translateX(-4px);
+        }
+
+        .premium-form-header {
+          margin-bottom: 40px;
+        }
+
+        .premium-form-header h1 {
+          font-family: 'Outfit', sans-serif;
+          font-size: 32px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -1px;
+        }
+
+        .premium-form-header p {
+          color: #64748b;
+          font-size: 16px;
+          margin-top: 8px;
+          font-weight: 500;
+        }
+
+        .registration-glass-card {
+          background: white;
+          border-radius: 28px;
+          border: 1px solid #e2e8f0;
+          padding: 40px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+          transition: all 0.3s;
+        }
+
+        .registration-section-title {
+          font-family: 'Outfit', sans-serif;
+          font-size: 16px;
+          font-weight: 700;
+          color: #1e293b;
+          margin-bottom: 32px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+        }
+
+        .input-form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          margin-bottom: 32px;
+        }
+
+        .input-form-group label {
+          font-size: 13px;
+          font-weight: 700;
+          color: #475569;
+          letter-spacing: 0.02em;
+        }
+
+        .premium-form-input {
+          height: 56px;
+          padding: 0 20px;
+          border-radius: 16px;
+          border: 1.5px solid #e2e8f0;
+          font-size: 15px;
+          font-weight: 500;
+          color: #1e293b;
+          outline: none;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          background: #fcfcfd;
+        }
+
+        .premium-form-input:focus {
+          border-color: #4361ee;
+          background: white;
+          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+        }
+
+        .error-banner-p {
+          background: #fff1f2;
+          color: #e11d48;
+          padding: 16px;
+          border-radius: 16px;
+          font-size: 14px;
+          font-weight: 600;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          border: 1px solid #fecdd3;
+        }
+
+        .form-info-tip {
+          display: flex;
+          gap: 16px;
+          padding: 20px;
+          background: #f0f9ff;
+          border-radius: 18px;
+          border: 1px solid #e0f2fe;
+          margin-bottom: 32px;
+        }
+
+        .tip-content h4 {
+          margin: 0 0 4px 0;
+          font-size: 14px;
+          font-weight: 700;
+          color: #0369a1;
+        }
+
+        .tip-content p {
+          margin: 0;
+          font-size: 13px;
+          color: #0c4a6e;
+          line-height: 1.5;
+        }
+
+        .form-footer-buttons {
+          display: flex;
+          gap: 16px;
+        }
+
+        .registration-btn-base {
+          height: 56px;
+          padding: 0 32px;
+          border-radius: 18px;
+          font-size: 16px;
+          font-weight: 700;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          flex: 1;
+        }
+
+        .registration-cancel-btn {
+          background: white;
+          border: 1.5px solid #e2e8f0;
+          color: #64748b;
+        }
+
+        .registration-cancel-btn:hover {
+          background: #f1f5f9;
+          color: #1e293b;
+          border-color: #cbd5e1;
+        }
+
+        .registration-save-btn {
+          background: #4361ee;
+          color: white;
+          border: none;
+          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
+        }
+
+        .registration-save-btn:hover:not(:disabled) {
+          background: #3651d1;
+          transform: translateY(-2px);
+          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
+        }
+
+        .registration-save-btn:disabled {
+          background: #94a3b8;
+          box-shadow: none;
+          cursor: not-allowed;
+        }
+
+        .spinner-icon-small {
+          width: 20px;
+          height: 20px;
+          border: 3px solid rgba(255,255,255,0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin-reg 0.8s linear infinite;
+        }
+
+        @keyframes spin-reg { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <div className="form-container-max">
+        <div className="header-dismiss-link" onClick={() => navigate(-1)}>
+          <X size={20} />
+          <span>Discard & Close</span>
         </div>
 
-        <div className="fu-body">
-          {error && (
-            <div className="fu-error">
-              <strong>Error:</strong> {error}
+        <div className="premium-form-header">
+          <h1>Add Market Segment</h1>
+          <p>Establish a target audience classification for sales intelligence</p>
+        </div>
+
+        <div className="registration-glass-card">
+          <div className="registration-section-title">
+            <Target size={20} color="#4361ee" />
+            <span>Segment Specifications</span>
+          </div>
+
+          <form onSubmit={handleSave}>
+            {error && (
+              <div className="error-banner-p">
+                <ShieldCheck size={20} />
+                {error}
+              </div>
+            )}
+
+            <div className="input-form-group">
+              <label>Official Segment Name *</label>
+              <input
+                type="text"
+                className="premium-form-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. High-Yield Enterprise, SMB Growth"
+                autoFocus
+                required
+              />
             </div>
-          )}
 
-          <div className="fu-card">
-            <div className="fu-section-title">Market Segment Information</div>
-
-            <div className="fu-form-row">
-              <div className="fu-field">
-                <label className="fu-label req">Market Segment Name</label>
-                <input
-                  className={`fu-input ${error ? "err" : ""}`}
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter') handleSave();
-                  }}
-                  placeholder="Enter market segment name..."
-                  autoFocus
-                />
+            <div className="form-info-tip">
+              <Zap size={24} color="#0ea5e9" style={{ flexShrink: 0 }} />
+              <div className="tip-content">
+                <h4>Strategic Insight</h4>
+                <p>
+                  Precise market segmentation allows for higher conversion rates by tailoring outreach strategies to specific audience needs.
+                </p>
               </div>
             </div>
 
-            <div className="fu-form-actions">
-              <button className="fu-btn-secondary" onClick={handleCancel}>
-                Cancel
+            <div className="form-footer-buttons">
+              <button
+                type="button"
+                className="registration-btn-base registration-cancel-btn"
+                onClick={() => navigate(-1)}
+              >
+                Discard
+              </button>
+              <button 
+                type="submit" 
+                className="registration-btn-base registration-save-btn" 
+                disabled={saving}
+              >
+                {saving ? (
+                  <>
+                    <div className="spinner-icon-small"></div>
+                    Establishing...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={20} />
+                    Confirm & Save
+                  </>
+                )}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       </div>
-    </>
+    </div>
   );
 }

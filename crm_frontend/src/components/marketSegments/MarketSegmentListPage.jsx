@@ -1,711 +1,34 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { 
+  Plus, 
+  Search, 
+  Layers, 
+  Trash2, 
+  MoreVertical, 
+  Filter, 
+  Download,
+  LayoutGrid,
+  List as ListIcon,
+  ChevronRight,
+  Target,
+  ArrowUpDown,
+  RefreshCw,
+  MoreHorizontal,
+  CheckCircle2,
+  FileSpreadsheet,
+  SlidersHorizontal
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 
-const css = `
-  /* Modern Design System - Frappe Inspired */
-  :root {
-    --primary: #2490ef;
-    --primary-dark: #1a6db8;
-    --primary-light: #e8f4ff;
-    --secondary: #6c757d;
-    --success: #34a853;
-    --warning: #fbbc04;
-    --danger: #ea4335;
-    --info: #00acc1;
-    
-    --gray-50: #f8f9fa;
-    --gray-100: #f1f3f5;
-    --gray-200: #e9ecef;
-    --gray-300: #dee2e6;
-    --gray-400: #ced4da;
-    --gray-500: #adb5bd;
-    --gray-600: #6c757d;
-    --gray-700: #495057;
-    --gray-800: #343a40;
-    --gray-900: #212529;
-    
-    --border-radius: 8px;
-    --border-radius-sm: 4px;
-    --spacing-xs: 4px;
-    --spacing-sm: 8px;
-    --spacing-md: 16px;
-    --spacing-lg: 24px;
-    --spacing-xl: 32px;
-    
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-    --shadow-md: 0 4px 6px rgba(0,0,0,0.07);
-    --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
-    
-    --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
-    
-    --font-size-xs: 13px;
-    --font-size-sm: 15px;
-    --font-size-base: 16px;
-    --font-size-md: 18px;
-    --font-size-lg: 20px;
-    --font-size-xl: 24px;
-    --font-size-2xl: 28px;
-  }
-
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
-
-  body {
-    font-family: var(--font-sans);
-    font-size: var(--font-size-base);
-    line-height: 1.5;
-    color: var(--gray-800);
-    background: var(--gray-50);
-  }
-
-  .app-container {
-    display: flex;
-    height: calc(100vh - 72px);
-    overflow: hidden;
-  }
-
-  .main-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .top-bar {
-    background: white;
-    border-bottom: 1px solid var(--gray-200);
-    padding: 20px var(--spacing-xl);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-  }
-
-  .page-title {
-    font-size: var(--font-size-2xl);
-    font-weight: 600;
-    color: var(--gray-900);
-  }
-
-  .top-bar-actions {
-    display: flex;
-    gap: var(--spacing-md);
-    align-items: center;
-  }
-
-  .btn {
-    padding: 10px 20px;
-    border-radius: var(--border-radius-sm);
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: none;
-    font-family: var(--font-sans);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .btn-primary {
-    background: var(--primary);
-    color: white;
-  }
-
-  .btn-primary:hover {
-    background: var(--primary-dark);
-  }
-
-  .btn-secondary {
-    background: white;
-    border: 1px solid var(--gray-300);
-    color: var(--gray-700);
-  }
-
-  .btn-secondary:hover {
-    background: var(--gray-50);
-    border-color: var(--gray-400);
-  }
-
-  .filter-bar {
-    background: white;
-    border-bottom: 1px solid var(--gray-200);
-    padding: 20px var(--spacing-xl);
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-md);
-    flex-shrink: 0;
-  }
-  
-  .filter-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--spacing-md);
-  }
-  
-  .filter-inputs {
-    display: flex;
-    gap: var(--spacing-md);
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  
-  .filter-input-field {
-    padding: 10px 16px;
-    border: 1px solid var(--gray-300);
-    border-radius: 24px;
-    font-size: var(--font-size-sm);
-    width: 250px;
-    background: white;
-  }
-  
-  .filter-input-field:focus {
-    outline: none;
-    border-color: var(--primary);
-  }
-  
-  .active-filter {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    background: var(--primary-light);
-    border-radius: 24px;
-    font-size: var(--font-size-sm);
-    color: var(--primary);
-    cursor: pointer;
-  }
-  
-  .active-filter:hover {
-    background: var(--primary);
-    color: white;
-  }
-  
-  .sort-button {
-    padding: 10px 18px;
-    border: 1px solid var(--gray-300);
-    border-radius: 24px;
-    background: white;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  
-  .view-dropdown {
-    padding: 10px 18px;
-    border: 1px solid var(--gray-300);
-    border-radius: var(--border-radius-sm);
-    background: white;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-  
-  .action-icons {
-    display: flex;
-    gap: var(--spacing-sm);
-    align-items: center;
-  }
-  
-  .icon-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: var(--border-radius-sm);
-    display: inline-flex;
-    align-items: center;
-    color: var(--gray-600);
-  }
-  
-  .icon-btn:hover {
-    background: var(--gray-100);
-    color: var(--primary);
-  }
-  
-  .bulk-actions-bar {
-    background: var(--primary-light);
-    padding: 12px var(--spacing-xl);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--gray-200);
-  }
-  
-  .selected-count {
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--primary);
-  }
-  
-  .bulk-action-buttons {
-    display: flex;
-    gap: var(--spacing-md);
-  }
-  
-  .table-container {
-    flex: 1;
-    overflow: auto;
-    padding: var(--spacing-lg) var(--spacing-xl);
-  }
-  
-  .data-table {
-    width: 100%;
-    background: white;
-    border-radius: var(--border-radius);
-    border: 1px solid var(--gray-200);
-    border-collapse: collapse;
-  }
-  
-  .data-table th {
-    text-align: left;
-    padding: 18px 20px;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    color: var(--gray-600);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 1px solid var(--gray-200);
-    background: var(--gray-50);
-    cursor: pointer;
-    user-select: none;
-  }
-  
-  .data-table td {
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--gray-200);
-    font-size: var(--font-size-base);
-  }
-  
-  .data-table tr:hover {
-    background: var(--gray-50);
-    cursor: pointer;
-  }
-  
-  .checkbox-cell {
-    width: 50px;
-    text-align: center;
-  }
-  
-  .checkbox-cell input {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-  }
-  
-  .table-meta {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  
-  .time-elapsed {
-    font-size: var(--font-size-sm);
-    color: var(--gray-500);
-  }
-  
-  .comment-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--font-size-sm);
-    color: var(--gray-600);
-  }
-  
-  .delete-btn-small {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 6px;
-    border-radius: 6px;
-    color: #dc3545;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  .delete-btn-small:hover {
-    background: #fce8e6;
-    color: #c5221f;
-  }
-  
-  .card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-    gap: var(--spacing-lg);
-    padding: var(--spacing-lg) var(--spacing-xl);
-    overflow-y: auto;
-  }
-  
-  .salutation-card {
-    background: white;
-    border: 1px solid var(--gray-200);
-    border-radius: var(--border-radius);
-    padding: var(--spacing-lg);
-    transition: all 0.2s;
-    cursor: pointer;
-  }
-  
-  .salutation-card:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
-  }
-  
-  .card-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: var(--spacing-md);
-  }
-  
-  .card-avatar {
-    width: 56px;
-    height: 56px;
-    background: var(--primary-light);
-    color: var(--primary);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 600;
-    font-size: var(--font-size-xl);
-  }
-  
-  .card-title h3 {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
-    margin-bottom: 6px;
-    color: var(--gray-900);
-  }
-  
-  .card-title p {
-    font-size: var(--font-size-sm);
-    color: var(--gray-600);
-  }
-  
-  .card-details {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--spacing-md);
-    margin-bottom: var(--spacing-md);
-  }
-  
-  .detail-item {
-    font-size: var(--font-size-sm);
-  }
-  
-  .detail-label {
-    color: var(--gray-500);
-    margin-bottom: 6px;
-    font-size: var(--font-size-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-  }
-  
-  .detail-value {
-    font-weight: 500;
-    color: var(--gray-800);
-    font-size: var(--font-size-base);
-  }
-  
-  .card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: var(--spacing-md);
-    border-top: 1px solid var(--gray-200);
-  }
-  
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  
-  .tag {
-    padding: 4px 12px;
-    background: var(--gray-100);
-    border-radius: 6px;
-    font-size: var(--font-size-xs);
-    color: var(--gray-600);
-  }
-  
-  .kanban-board {
-    display: flex;
-    gap: var(--spacing-lg);
-    padding: var(--spacing-lg) var(--spacing-xl);
-    overflow-x: auto;
-    flex: 1;
-    align-items: flex-start;
-  }
-  
-  .kanban-column {
-    min-width: 350px;
-    background: var(--gray-100);
-    border-radius: var(--border-radius);
-    display: flex;
-    flex-direction: column;
-    max-height: 100%;
-  }
-  
-  .column-header {
-    padding: var(--spacing-md);
-    background: white;
-    border-radius: var(--border-radius) var(--border-radius) 0 0;
-    border-bottom: 1px solid var(--gray-200);
-    font-weight: 600;
-    font-size: var(--font-size-md);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  
-  .column-count {
-    background: var(--gray-200);
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-  }
-  
-  .column-cards {
-    flex: 1;
-    padding: var(--spacing-md);
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-sm);
-    overflow-y: auto;
-    min-height: 200px;
-  }
-  
-  .kanban-card {
-    background: white;
-    border-radius: var(--border-radius-sm);
-    padding: var(--spacing-md);
-    border: 1px solid var(--gray-200);
-    transition: all 0.2s;
-  }
-  
-  .kanban-card:hover {
-    box-shadow: var(--shadow-sm);
-    border-color: var(--gray-300);
-  }
-  
-  .kanban-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-  }
-  
-  .kanban-card-content {
-    flex: 1;
-    cursor: pointer;
-  }
-  
-  .kanban-card-title {
-    font-weight: 600;
-    font-size: var(--font-size-md);
-    margin-bottom: 6px;
-  }
-  
-  .kanban-card-id {
-    font-size: var(--font-size-sm);
-    color: var(--gray-600);
-    margin-bottom: 8px;
-  }
-  
-  .kanban-card-date {
-    font-size: var(--font-size-sm);
-    font-weight: 500;
-    color: var(--gray-800);
-  }
-  
-  .pagination {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-md) var(--spacing-xl);
-    background: white;
-    border-top: 1px solid var(--gray-200);
-    flex-shrink: 0;
-  }
-  
-  .page-btn {
-    padding: 8px 16px;
-    border: 1px solid var(--gray-300);
-    background: white;
-    border-radius: var(--border-radius-sm);
-    cursor: pointer;
-    font-size: var(--font-size-sm);
-    transition: all 0.2s;
-  }
-  
-  .page-btn:hover {
-    background: var(--gray-50);
-  }
-  
-  .page-btn.active {
-    background: var(--primary);
-    color: white;
-    border-color: var(--primary);
-  }
-  
-  .page-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  
-  .loading-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-  }
-  
-  .spinner {
-    border: 3px solid var(--gray-200);
-    border-top: 3px solid var(--primary);
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    animation: spin 1s linear infinite;
-  }
-  
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-  
-  .error-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-  }
-  
-  .error-message {
-    background: #fce8e6;
-    color: #c5221f;
-    padding: var(--spacing-lg);
-    border-radius: var(--border-radius);
-    text-align: center;
-  }
-  
-  .retry-btn {
-    margin-top: var(--spacing-md);
-    padding: 10px 20px;
-    background: var(--primary);
-    color: white;
-    border: none;
-    border-radius: var(--border-radius-sm);
-    cursor: pointer;
-  }
-  
-  @media (max-width: 768px) {
-    .filter-bar {
-      padding: var(--spacing-md);
-    }
-    
-    .filter-inputs {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    
-    .filter-input-field {
-      width: 100%;
-    }
-    
-    .card-grid {
-      grid-template-columns: 1fr;
-      padding: var(--spacing-md);
-    }
-    
-    .table-container {
-      padding: var(--spacing-md);
-    }
-    
-    .sidebar {
-      display: none;
-    }
-  }
-`;
-
-const DeleteIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    <path d="M10 11v5M14 11v5" />
-  </svg>
-);
-const RefreshIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M23 4v6h-6M1 20v-6h6" />
-    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-  </svg>
-);
-const MoreIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="12" r="1" />
-    <circle cx="19" cy="12" r="1" />
-    <circle cx="5" cy="12" r="1" />
-  </svg>
-);
-const CommentIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-  </svg>
-);
-const calculateTimeElapsed = (createdAt) => {
-  if (!createdAt) return '—';
-  const created = new Date(createdAt + 'Z');
-  const now = new Date();
-  const diffMins = Math.floor((now - created) / (1000 * 60));
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays}d ago`;
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return '—';
-  const date = new Date(dateString + 'Z');
-  if (isNaN(date)) return '—';
-  return date.toLocaleDateString('en-IN', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'Asia/Kolkata'
-  });
-};
-
-export default function MarketSegmentListPage({ currentModule = "marketSegments" }) {
+export default function MarketSegmentListPage() {
   const navigate = useNavigate();
   const [segments, setSegments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [viewMode, setViewMode] = useState('table');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortField, setSortField] = useState('name');
-  const [sortDirection, setSortDirection] = useState('asc');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedSegments, setSelectedSegments] = useState([]);
-  const [showBulkActions, setShowBulkActions] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [filterId, setFilterId] = useState('');
-  const [isFilterActive, setIsFilterActive] = useState(false);
-
-  const itemsPerPage = 10;
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   useEffect(() => {
     fetchSegments();
@@ -713,468 +36,437 @@ export default function MarketSegmentListPage({ currentModule = "marketSegments"
 
   const fetchSegments = async () => {
     setLoading(true);
-    setError(null);
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/api/market-segments/details`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (response.ok) {
         const data = await response.json();
-        const formattedSegments = data.map(segment => ({
-          ...segment,
-          timeElapsed: calculateTimeElapsed(segment.created_at),
-          commentCount: 0,
-          initials: segment.name.charAt(0).toUpperCase(),
-        }));
-        setSegments(formattedSegments);
+        setSegments(data);
       } else {
         throw new Error('Failed to fetch market segments');
       }
     } catch (err) {
-      console.error("Error fetching market segments:", err);
       setError(err.message);
     } finally {
       setLoading(false);
     }
   };
 
-const handleDeleteSegment = async (segmentId, event) => {
-  if (event) event.stopPropagation();
-  if (window.confirm('Are you sure you want to delete this market segment?')) {
-    setDeleteLoading(true);
+  const handleDelete = async (id, e) => {
+    e.stopPropagation();
+    if (!window.confirm("Are you sure you want to delete this segment?")) return;
+    
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/api/market-segments/${segmentId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/market-segments/${id}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || `Failed to delete: ${response.status}`);
+
+      if (response.ok) {
+        setSegments(prev => prev.filter(s => s.id !== id));
       }
-      
-      // Remove from local state immediately
-      setSegments(prevSegments => prevSegments.filter(s => s.id !== segmentId));
-      setSuccessMessage('Market segment deleted successfully');
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
-      console.error('Error deleting market segment:', err);
-      setError(err.message);
-    } finally {
-      setDeleteLoading(false);
-    }
-  }
-};
-
-  const handleBulkDelete = async () => {
-    if (window.confirm(`Delete ${selectedSegments.length} market segments?`)) {
-      setDeleteLoading(true);
-      try {
-        const token = localStorage.getItem('access_token');
-        for (const segmentId of selectedSegments) {
-          await fetch(`${API_BASE_URL}/api/market-segments/${segmentId}`, {
-            method: 'DELETE',
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
-          });
-        }
-        setSegments(prev => prev.filter(s => !selectedSegments.includes(s.id)));
-        setSelectedSegments([]);
-        setShowBulkActions(false);
-        setSuccessMessage(`${selectedSegments.length} market segments deleted successfully`);
-        setShowSuccess(true);
-        setTimeout(() => setShowSuccess(false), 3000);
-      } catch (err) {
-        console.error('Error bulk deleting:', err);
-        setError(err.message);
-      } finally {
-        setDeleteLoading(false);
-      }
+      console.error(err);
     }
   };
 
-  const handleSegmentClick = (segment) => {
-    navigate(`/market-segments/${segment.id}`);
-  };
-
-  const handleAddClick = () => {
-    navigate('/market-segments/new');
-  };
-
-  const handleSelectAll = (e) => {
-    if (e.target.checked) {
-      setSelectedSegments(paginatedSegments.map(s => s.id));
-      setShowBulkActions(true);
-    } else {
-      setSelectedSegments([]);
-      setShowBulkActions(false);
-    }
-  };
-
-  const handleSelectSegment = (segmentId, e) => {
-    e.stopPropagation();
-    setSelectedSegments(prev => {
-      const newSelection = prev.includes(segmentId)
-        ? prev.filter(id => id !== segmentId)
-        : [...prev, segmentId];
-      setShowBulkActions(newSelection.length > 0);
-      return newSelection;
-    });
-  };
-
-  const handleFilterChange = (e) => {
-    const value = e.target.value;
-    setFilterId(value);
-    setIsFilterActive(value !== '');
-  };
-
-  const clearFilters = () => {
-    setFilterId('');
-    setSearchTerm('');
-    setIsFilterActive(false);
-  };
-
-  const filteredSegments = segments.filter(segment => {
-    const matchesSearch = searchTerm === '' ||
-      segment.name.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesId = filterId === '' ||
-      segment.name.toLowerCase().includes(filterId.toLowerCase());
-
-    return matchesSearch && matchesId;
-  });
-
-  const sortedSegments = [...filteredSegments].sort((a, b) => {
-    let aVal = a[sortField];
-    let bVal = b[sortField];
-
-    if (sortField === 'name') {
-      aVal = aVal?.toLowerCase() || '';
-      bVal = bVal?.toLowerCase() || '';
-    } else if (sortField === 'created_at') {
-      aVal = new Date(a.created_at || 0);
-      bVal = new Date(b.created_at || 0);
-    }
-
-    if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-    if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
-    return 0;
-  });
-
-  const totalPages = Math.ceil(sortedSegments.length / itemsPerPage);
-  const paginatedSegments = sortedSegments.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+  const filteredSegments = segments.filter(s => 
+    s.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-  };
-
-  // Kanban columns by first letter
-  const kanbanColumns = {};
-  filteredSegments.forEach(segment => {
-    const firstLetter = segment.name.charAt(0).toUpperCase();
-    if (!kanbanColumns[firstLetter]) {
-      kanbanColumns[firstLetter] = [];
-    }
-    kanbanColumns[firstLetter].push(segment);
-  });
-
-  if (loading) {
-    return (
-      <>
-        <style>{css}</style>
-        <div className="app-container">
-          <Sidebar currentModule={currentModule} navigate={navigate} />
-          <div className="main-content">
-            <div className="loading-container"><div className="spinner" /></div>
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  if (error && segments.length === 0) {
-    return (
-      <>
-        <style>{css}</style>
-        <div className="app-container">
-          <Sidebar currentModule={currentModule} navigate={navigate} />
-          <div className="main-content">
-            <div className="error-container">
-              <div className="error-message">
-                <p>Error loading market segments: {error}</p>
-                <button className="retry-btn" onClick={fetchSegments}>Retry</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  }
-
   return (
-    <>
-      <style>{css}</style>
-      <div className="app-container">
-        <Sidebar currentModule={currentModule} navigate={navigate} />
+    <div className="segments-page-root">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
-        <div className="main-content">
-          <div className="top-bar">
-            <h2 className="page-title">Market Segments</h2>
-            <div className="top-bar-actions">
-              <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
-                <option value="table">List View</option>
-                <option value="card">Card View</option>
-                <option value="kanban">Kanban View</option>
-              </select>
+        .segments-page-root {
+          padding: 32px 40px;
+          background: #f8fafc;
+          min-height: calc(100vh - 72px);
+          font-family: 'Inter', sans-serif;
+        }
 
-              <div className="action-icons">
-                <button className="icon-btn" onClick={fetchSegments} title="Refresh">
-                  <RefreshIcon />
-                </button>
-                <button className="icon-btn" title="More Actions">
-                  <MoreIcon />
-                </button>
-              </div>
+        .segments-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 32px;
+        }
 
-              <button className="btn btn-primary" onClick={handleAddClick}>
-                + Add Market Segment
-              </button>
-            </div>
-          </div>
+        .header-left h1 {
+          font-family: 'Outfit', sans-serif;
+          font-size: 32px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -1px;
+        }
 
-          {showBulkActions && viewMode === 'table' && (
-            <div className="bulk-actions-bar">
-              <span className="selected-count">{selectedSegments.length} segments selected</span>
-              <div className="bulk-action-buttons">
-                <button className="btn btn-danger" onClick={handleBulkDelete} disabled={deleteLoading}>
-                  Delete Selected
-                </button>
-                <button className="btn btn-secondary" onClick={() => setSelectedSegments([])}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+        .header-left p {
+          color: #64748b;
+          font-size: 16px;
+          margin-top: 4px;
+          font-weight: 500;
+        }
 
-          <div className="filter-bar">
-            <div className="filter-row">
-              <div className="filter-inputs">
-                <input
-                  type="text"
-                  className="filter-input-field"
-                  placeholder="Filter by name..."
-                  value={filterId}
-                  onChange={handleFilterChange}
-                />
+        .segments-actions {
+          display: flex;
+          gap: 12px;
+        }
 
-                {isFilterActive && (
-                  <span className="active-filter" onClick={clearFilters}>
-                    Clear Filters ✕
-                  </span>
-                )}
+        .btn-premium {
+          height: 48px;
+          padding: 0 24px;
+          border-radius: 14px;
+          font-size: 15px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          cursor: pointer;
+          border: none;
+        }
 
-                <button className="sort-button" onClick={() => handleSort('created_at')}>
-                  Created Date
-                  {sortField === 'created_at' && (sortDirection === 'asc' ? ' ↑' : ' ↓')}
-                </button>
+        .btn-primary {
+          background: #4361ee;
+          color: white;
+          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
+        }
 
-                <button className="sort-button" onClick={() => handleSort('name')}>
-                  Name
-                  {sortField === 'name' && (sortDirection === 'asc' ? ' ↑' : ' ↓')}
-                </button>
-              </div>
-            </div>
-          </div>
+        .btn-primary:hover {
+          background: #3651d1;
+          transform: translateY(-2px);
+          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
+        }
 
-          {/* Table View */}
-          {viewMode === 'table' && (
-            <div className="table-container">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th className="checkbox-cell">
-                      <input
-                        type="checkbox"
-                        onChange={handleSelectAll}
-                        checked={paginatedSegments.length > 0 && selectedSegments.length === paginatedSegments.length}
-                      />
-                    </th>
-                    <th onClick={() => handleSort('name')}>Market Segment</th>
-                    <th onClick={() => handleSort('created_at')}>Created Date</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedSegments.map((segment) => (
-                    <tr key={segment.id} onClick={() => handleSegmentClick(segment)}>
-                      <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selectedSegments.includes(segment.id)}
-                          onChange={(e) => handleSelectSegment(segment.id, e)}
-                        />
-                      </td>
-                      <td style={{ fontWeight: 500 }}>{segment.name}</td>
-                      <td>{formatDate(segment.created_at)}</td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <div className="table-meta">
-                          <span className="time-elapsed">{segment.timeElapsed}</span>
-                          <button
-                            className="delete-btn-small"
-                            onClick={(e) => handleDeleteSegment(segment.id, e)}
-                            disabled={deleteLoading}
-                          >
-                            <DeleteIcon />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        .btn-outline {
+          background: white;
+          color: #64748b;
+          border: 1.5px solid #e2e8f0;
+        }
 
-              {totalPages > 1 && (
-                <div className="pagination">
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
-                    Previous
-                  </button>
-                  {[...Array(totalPages)].map((_, i) => (
-                    <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>
-                      {i + 1}
-                    </button>
-                  ))}
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
-                    Next
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+        .btn-outline:hover {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          color: #1e293b;
+        }
 
-          {/* Card View */}
-          {viewMode === 'card' && (
-            <div className="card-grid">
-              {paginatedSegments.map((segment) => (
-                <div key={segment.id} className="salutation-card" onClick={() => handleSegmentClick(segment)}>
-                  <div className="card-header">
-                    <div className="card-avatar">{segment.initials}</div>
-                    <div className="card-title">
-                      <h3>{segment.name}</h3>
-                      <p>ID: {segment.id}</p>
-                    </div>
-                  </div>
-                  <div className="card-details">
-                    <div className="detail-item">
-                      <div className="detail-label">Created Date</div>
-                      <div className="detail-value">{formatDate(segment.created_at)}</div>
-                    </div>
-                    <div className="detail-item">
-                      <div className="detail-label">Time Elapsed</div>
-                      <div className="detail-value">{segment.timeElapsed}</div>
-                    </div>
-                  </div>
-                  <div className="card-footer">
-                    <div className="tags">
-                      <span className="tag">Market Segment</span>
-                    </div>
-                    <button
-                      className="delete-btn-small"
-                      onClick={(e) => handleDeleteSegment(segment.id, e)}
-                      disabled={deleteLoading}
-                    >
-                      <DeleteIcon />
-                    </button>
-                  </div>
-                </div>
-              ))}
+        .segments-filter-bar {
+          background: white;
+          padding: 12px;
+          border-radius: 20px;
+          border: 1px solid #e2e8f0;
+          margin-bottom: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
 
-              {totalPages > 1 && (
-                <div className="pagination" style={{ gridColumn: '1 / -1' }}>
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
-                    Previous
-                  </button>
-                  {[...Array(totalPages)].map((_, i) => (
-                    <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>
-                      {i + 1}
-                    </button>
-                  ))}
-                  <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
-                    Next
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+        .search-area-premium {
+          flex: 1;
+          max-width: 500px;
+          position: relative;
+          padding: 4px; /* Space for focus ring */
+        }
 
-          {/* Kanban View */}
-          {viewMode === 'kanban' && (
-            <div className="kanban-board">
-              {Object.entries(kanbanColumns).sort().map(([letter, letterSegments]) => (
-                <div key={letter} className="kanban-column">
-                  <div className="column-header">
-                    <span>Starts with "{letter}"</span>
-                    <span className="column-count">{letterSegments.length}</span>
-                  </div>
-                  <div className="column-cards">
-                    {letterSegments.map(segment => (
-                      <div key={segment.id} className="kanban-card">
-                        <div className="kanban-card-header">
-                          <div className="kanban-card-content" onClick={() => handleSegmentClick(segment)}>
-                            <div className="kanban-card-title">{segment.name}</div>
-                            <div className="kanban-card-id">ID: {segment.id}</div>
-                            <div className="kanban-card-date">{formatDate(segment.created_at)}</div>
-                          </div>
-                          <button
-                            className="delete-btn-small"
-                            onClick={(e) => handleDeleteSegment(segment.id, e)}
-                            disabled={deleteLoading}
-                          >
-                            <DeleteIcon />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+        .search-icon-p {
+          position: absolute;
+          left: 20px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #94a3b8;
+          z-index: 10;
+        }
+
+        .search-input-p {
+          width: 100%;
+          height: 48px;
+          padding: 0 20px 0 52px;
+          background: #f8fafc;
+          border: 1.5px solid #e2e8f0;
+          border-radius: 14px;
+          font-size: 15px;
+          font-weight: 600;
+          color: #0f172a;
+          outline: none;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .search-input-p:focus {
+          background: white;
+          border-color: #4361ee;
+          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.08);
+        }
+
+        .filter-actions-p {
+          display: flex;
+          gap: 12px;
+          padding-right: 8px;
+        }
+
+        .btn-filter-icon {
+          width: 44px;
+          height: 44px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: white;
+          border: 1.5px solid #e2e8f0;
+          color: #64748b;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .btn-filter-icon:hover {
+          background: #f1f5f9;
+          color: #1e293b;
+          border-color: #cbd5e1;
+        }
+
+        .glass-table-container {
+          background: white;
+          border-radius: 28px;
+          border: 1px solid #e2e8f0;
+          overflow: hidden;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .premium-table {
+          width: 100%;
+          border-collapse: collapse;
+          text-align: left;
+        }
+
+        .premium-table th {
+          padding: 20px 24px;
+          background: #f8fafc;
+          font-family: 'Outfit', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .premium-table td {
+          padding: 20px 24px;
+          font-size: 15px;
+          color: #1e293b;
+          border-bottom: 1px solid #f1f5f9;
+          font-weight: 500;
+        }
+
+        .premium-table tr {
+          transition: all 0.2s;
+        }
+
+        .premium-table tr:hover {
+          background: #f8fafc;
+          cursor: pointer;
+        }
+
+        .segment-identity {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .segment-icon-box {
+          width: 44px;
+          height: 44px;
+          background: #eef2ff;
+          color: #4361ee;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid #e0e7ff;
+        }
+
+        .segment-name {
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .status-badge-p {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 12px;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 700;
+          background: #f0fdf4;
+          color: #16a34a;
+          border: 1px solid #dcfce7;
+        }
+
+        .id-badge-p {
+          font-family: 'Outfit', sans-serif;
+          font-weight: 700;
+          color: #94a3b8;
+          background: #f1f5f9;
+          padding: 4px 10px;
+          border-radius: 8px;
+          font-size: 13px;
+        }
+
+        .action-cell-p {
+          display: flex;
+          gap: 8px;
+          justify-content: flex-end;
+        }
+
+        .btn-icon-p {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #64748b;
+          transition: all 0.2s;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+        }
+
+        .btn-icon-p:hover {
+          background: #f1f5f9;
+          color: #1e293b;
+        }
+
+        .btn-icon-delete-p:hover {
+          background: #fff1f2;
+          color: #e11d48;
+        }
+
+        .loading-state-p {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 80px;
+          gap: 20px;
+        }
+
+        .spinner-p {
+          width: 42px;
+          height: 42px;
+          border: 4px solid #f1f5f9;
+          border-top-color: #4361ee;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <div className="segments-header">
+        <div className="header-left">
+          <h1>Market Segments</h1>
+          <p>Define and manage audience classifications for targeted outreach</p>
+        </div>
+        <div className="segments-actions">
+          <button className="btn-premium btn-outline" onClick={fetchSegments}>
+            <RefreshCw size={18} />
+            Sync
+          </button>
+          <button className="btn-premium btn-primary" onClick={() => navigate('/market-segments/new')}>
+            <Plus size={18} />
+            New Segment
+          </button>
         </div>
       </div>
 
-      {/* Success Toast */}
-      {showSuccess && (
-        <div style={{
-          position: 'fixed', bottom: 24, right: 24, background: '#f8f9fa', color: '#495057',
-          padding: '12px 24px', borderRadius: '8px', fontSize: 'var(--font-size-sm)', fontWeight: '500',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.08)', border: '1px solid #e9ecef',
-          animation: 'fadeIn 0.3s ease', zIndex: 1000,
-        }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34a853" strokeWidth="2">
-              <path d="M20 6L9 17l-5-5" />
-            </svg>
-            {successMessage}
-          </span>
+      <div className="segments-filter-bar">
+        <div className="search-area-premium">
+          <Search className="search-icon-p" size={20} />
+          <input 
+            type="text" 
+            className="search-input-p" 
+            placeholder="Search segments by name..." 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
-      )}
-    </>
+        
+        <div className="filter-actions-p">
+          <button className="btn-filter-icon" title="Filter View">
+            <SlidersHorizontal size={20} />
+          </button>
+          <button className="btn-filter-icon" title="Export Spreadsheet">
+            <FileSpreadsheet size={20} />
+          </button>
+        </div>
+      </div>
+
+      <div className="glass-table-container">
+        {loading ? (
+          <div className="loading-state-p">
+            <div className="spinner-p"></div>
+            <p style={{ color: '#64748b', fontWeight: 600 }}>Syncing audience data...</p>
+          </div>
+        ) : (
+          <table className="premium-table">
+            <thead>
+              <tr>
+                <th width="80">ID</th>
+                <th>Segment Identity</th>
+                <th>Status</th>
+                <th width="120" style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredSegments.map((segment) => (
+                <tr key={segment.id} onClick={() => navigate(`/market-segments/${segment.id}`)}>
+                  <td><span className="id-badge-p">#{segment.id}</span></td>
+                  <td>
+                    <div className="segment-identity">
+                      <div className="segment-icon-box">
+                        <Target size={20} />
+                      </div>
+                      <div className="segment-name">{segment.name}</div>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="status-badge-p">
+                      <CheckCircle2 size={14} />
+                      ACTIVE
+                    </div>
+                  </td>
+                  <td>
+                    <div className="action-cell-p">
+                      <button className="btn-icon-p" onClick={(e) => { e.stopPropagation(); navigate(`/market-segments/${segment.id}`); }}>
+                        <ChevronRight size={18} />
+                      </button>
+                      <button className="btn-icon-p btn-icon-delete-p" onClick={(e) => handleDelete(segment.id, e)}>
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filteredSegments.length === 0 && (
+                <tr>
+                  <td colSpan="4" style={{ textAlign: 'center', padding: '60px', color: '#94a3b8', fontWeight: 500 }}>
+                    No segments found matching your search.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,186 +1,319 @@
-SourceDetailsPage.jsx
-
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from "react-router-dom";
+import { 
+  Magnet, 
+  ChevronLeft, 
+  Trash2, 
+  Clock, 
+  CheckCircle2, 
+  Activity, 
+  Share2, 
+  Paperclip, 
+  Tag, 
+  Edit3,
+  X,
+  Check,
+  Zap,
+  Target,
+  BarChart3
+} from "lucide-react";
+import axios from "axios";
 import { API_BASE_URL } from "../../config";
-
-const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  .app-container {
-    display: flex;
-    height: 100vh;
-    overflow: hidden;
-    font-family: 'Inter', sans-serif;
-    background: #fff;
-  }
-
-  .main-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  /* Top Bar */
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 24px;
-    height: 60px;
-    border-bottom: 1px solid #e5e7eb;
-    background: #fff;
-  }
-
-  .top-bar-left { display: flex; align-items: center; gap: 12px; }
-  .doc-title { font-size: 18px; font-weight: 600; color: #111827; }
-  
-  .icon-btn {
-    background: none; border: 1px solid #e5e7eb; border-radius: 6px;
-    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; color: #374151;
-  }
-
-  .save-btn {
-    background: #111827; color: white; border: none; border-radius: 6px;
-    padding: 0 20px; height: 34px; font-size: 14px; font-weight: 600; cursor: pointer;
-  }
-
-  /* Layout */
-  .body-layout { display: flex; flex: 1; overflow: hidden; }
-
-  /* Sidebar */
-  .meta-panel {
-    width: 240px; border-right: 1px solid #e5e7eb; padding: 20px 0;
-    display: flex; flex-direction: column;
-  }
-
-  .meta-item {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 20px; color: #374151; font-size: 14px; cursor: pointer;
-  }
-  .meta-item:hover { background: #f9fafb; }
-
-  .meta-divider { height: 1px; background: #e5e7eb; margin: 12px 20px; }
-
-  /* Content Area */
-  .doc-area { flex: 1; overflow-y: auto; padding: 40px 60px; }
-  .section-title { font-size: 17px; font-weight: 600; margin-bottom: 20px; }
-
-  /* Comments */
-  .comment-input-row { display: flex; gap: 15px; margin-bottom: 40px; }
-  .avatar {
-    width: 36px; height: 36px; background: #dcfce7; color: #166534;
-    border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-weight: 600; font-size: 14px;
-  }
-
-  .comment-input {
-    flex: 1; border: 1px solid #e5e7eb; border-radius: 8px;
-    padding: 10px 15px; background: #f9fafb; outline: none;
-  }
-
-  /* Activity */
-  .activity-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .activity-list { list-style: disc; padding-left: 20px; color: #374151; font-size: 14px; }
-  .activity-item span { color: #9ca3af; margin-left: 8px; }
-
-  .meta-footer { margin-top: auto; padding: 20px; border-top: 1px solid #e5e7eb; }
-  .follow-btn { border: 1px solid #e5e7eb; background: #fff; padding: 5px 15px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
-`;
-
-// Icons
-const MenuIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>;
-const PlusIcon = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
 
 export default function SourceDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [source, setSource] = useState(null);
+
+  const [sourceName, setSourceName] = useState(decodeURIComponent(id || ""));
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState(decodeURIComponent(id || ""));
 
   useEffect(() => {
-    const fetchDetails = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-        const res = await fetch(`${API_BASE_URL}/api/sources/${id}/`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) setSource(await res.json());
-      } catch (err) { console.error(err); }
-      finally { setLoading(false); }
-    };
-    fetchDetails();
+    fetchSourceDetails();
   }, [id]);
 
-  if (loading) return <div style={{padding: '20px'}}>Loading...</div>;
+  const fetchSourceDetails = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("access_token");
+      // For sources, id in the URL is actually the name
+      const res = await fetch(`${API_BASE_URL}/api/sources/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Acquisition channel record not found");
+      const data = await res.json();
+      setSourceName(data.name);
+      setEditName(data.name);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdate = async () => {
+    if (!editName.trim()) return;
+    setSaving(true);
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/api/sources/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: editName.trim(),
+          is_active: true
+        }),
+      });
+      if (res.ok) {
+        setSourceName(editName.trim());
+        setIsEditing(false);
+        navigate(`/sources/${encodeURIComponent(editName.trim())}`, { replace: true });
+      }
+    } catch (err) { console.error(err); }
+    finally { setSaving(false); }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm("Permanently decommission this acquisition channel?")) return;
+    try {
+      const token = localStorage.getItem("access_token");
+      await axios.delete(`${API_BASE_URL}/api/sources/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      navigate("/sources");
+    } catch (err) { console.error(err); }
+  };
+
+  if (loading) return (
+    <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
+      <div className="premium-loader-s"></div>
+    </div>
+  );
+
+  if (error) return (
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', padding: '40px', textAlign: 'center' }}>
+      <div style={{ width: '80px', height: '80px', background: '#f0fdf4', color: '#10b981', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px' }}>
+        <Magnet size={40} />
+      </div>
+      <h2 style={{ fontFamily: 'Outfit', fontSize: '28px', fontWeight: 800, color: '#0f172a', margin: '0 0 12px 0' }}>Acquisition Data Unavailable</h2>
+      <p style={{ color: '#64748b', fontSize: '16px', maxWidth: '400px', margin: '0 0 32px 0', lineHeight: 1.6 }}>{error}</p>
+      <button className="btn-action-p btn-confirm-p" style={{ background: '#10b981' }} onClick={() => navigate('/sources')}>Return to Channels</button>
+    </div>
+  );
 
   return (
-    <>
-      <style>{css}</style>
-      <div className="app-container">
-        <div className="main-content">
-          {/* Top Bar */}
-          <div className="top-bar">
-            <div className="top-bar-left">
-              <button className="icon-btn" onClick={() => navigate('/sources')}><MenuIcon /></button>
-              <span className="doc-title">{source?.name || decodeURIComponent(id)}</span>
-            </div>
-            <div className="top-bar-right" style={{display: 'flex', gap: '8px'}}>
-              <button className="icon-btn">‹</button>
-              <button className="icon-btn">›</button>
-              <button className="icon-btn">⎙</button>
-              <button className="save-btn">Save</button>
-            </div>
-          </div>
+    <div className="source-detail-root">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
-          <div className="body-layout">
-            {/* Sidebar */}
-            <aside className="meta-panel">
-              {['Assigned To', 'Attachments', 'Tags'].map(item => (
-                <div className="meta-item" key={item}>
-                  {item} <PlusIcon />
-                </div>
-              ))}
-              <div className="meta-divider" />
-              <div className="meta-item">Share <PlusIcon /></div>
-              
-              <div className="meta-footer">
-                <div style={{display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '10px'}}>
-                  <span style={{fontSize: '12px', color: '#666'}}>0 ♡ 0 💬</span>
-                  <button className="follow-btn">FOLLOW</button>
-                </div>
-                <div style={{fontSize: '11px', color: '#9ca3af'}}>
-                  Created · {source?.created_at ? new Date(source.created_at).toLocaleDateString() : 'Just now'}
-                </div>
-              </div>
-            </aside>
+        .source-detail-root {
+          background: #f8fafc;
+          min-height: calc(100vh - 72px);
+          font-family: 'Inter', sans-serif;
+          display: flex;
+        }
 
-            {/* Main Area */}
-            <main className="doc-area">
-              <h3 className="section-title">Comments</h3>
-              <div className="comment-input-row">
-                <div className="avatar">U</div>
-                <input className="comment-input" placeholder="Type a reply / comment" />
-              </div>
+        .side-panel-p {
+          width: 320px;
+          background: white;
+          border-right: 1px solid #e2e8f0;
+          padding: 48px 28px;
+          display: flex;
+          flex-direction: column;
+          flex-shrink: 0;
+        }
 
-              <div className="activity-header">
-                <h3 className="section-title">Activity</h3>
-                <button className="follow-btn" style={{padding: '8px 15px'}}>+ New Email</button>
-              </div>
-              
-              <ul className="activity-list">
-                <li className="activity-item">
-                  System created this source <span>· {source?.created_at ? 'recently' : 'Just now'}</span>
-                </li>
-              </ul>
-            </main>
-          </div>
+        .channel-profile-p {
+          text-align: center;
+          margin-bottom: 48px;
+        }
+
+        .avatar-frame-p {
+          width: 72px; height: 72px; background: #ecfdf5; color: #10b981;
+          border-radius: 24px; display: flex; align-items: center; justify-content: center;
+          margin: 0 auto 20px; border: 1.5px solid #d1fae5;
+          box-shadow: 0 12px 20px -5px rgba(16, 185, 129, 0.15);
+        }
+
+        .channel-profile-p h2 {
+          font-family: 'Outfit', sans-serif; font-size: 24px; font-weight: 800; color: #0f172a; margin: 0;
+        }
+
+        .channel-profile-p p {
+          color: #10b981; font-size: 13px; margin-top: 8px; font-weight: 700;
+          background: #f0fdf4; display: inline-block; padding: 6px 14px; border-radius: 10px;
+        }
+
+        .panel-nav-p { display: flex; flex-direction: column; gap: 6px; }
+
+        .nav-item-p {
+          height: 48px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center;
+          gap: 14px; color: #64748b; font-size: 14px; font-weight: 600; cursor: pointer;
+          border: none; background: transparent; transition: 0.2s;
+        }
+
+        .nav-item-p:hover { background: #f8fafc; color: #1e293b; }
+        .nav-item-p.active { background: #f0fdf4; color: #10b981; }
+
+        .main-stage-p { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        .stage-header-p {
+          height: 80px; padding: 0 40px; background: white; border-bottom: 1px solid #e2e8f0;
+          display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+        }
+
+        .btn-action-p {
+          height: 44px; padding: 0 20px; border-radius: 14px; font-size: 14px; font-weight: 700;
+          display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s;
+          border: 2px solid #f1f5f9; background: white; color: #64748b;
+        }
+
+        .btn-action-p:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
+        .btn-confirm-p { background: #10b981; color: white; border: none; }
+        .btn-confirm-p:hover { background: #059669; transform: translateY(-2px); }
+        .btn-danger-p:hover { background: #fff1f2; color: #e11d48; border-color: #fecdd3; }
+
+        .stage-content-p { padding: 40px; overflow-y: auto; flex: 1; }
+
+        .premium-card-p {
+          background: white; border-radius: 32px; border: 1px solid #e2e8f0;
+          padding: 32px; margin-bottom: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+        }
+
+        .card-label-p { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+        .card-label-p h3 { font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .input-group-p { margin-bottom: 32px; }
+        .input-group-p label {
+          display: block; font-size: 12px; font-weight: 800; color: #94a3b8;
+          text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px;
+        }
+
+        .data-box-p {
+          height: 60px; padding: 0 20px; background: #f8fafc; border: 2px solid #f1f5f9;
+          border-radius: 16px; font-size: 16px; font-weight: 600; color: #1e293b;
+          display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .edit-input-p {
+          width: 100%; height: 60px; padding: 0 20px; background: white;
+          border: 2px solid #10b981; border-radius: 16px; font-size: 16px;
+          font-weight: 600; outline: none; box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.1);
+        }
+
+        .timeline-p { position: relative; padding-left: 32px; border-left: 3px solid #f1f5f9; }
+        .timeline-event-p { position: relative; padding-bottom: 32px; }
+        .timeline-marker-p {
+          position: absolute; left: -43px; top: 4px; width: 20px; height: 20px;
+          background: white; border: 3px solid #e2e8f0; border-radius: 50%;
+        }
+        .timeline-marker-p.active { border-color: #10b981; background: #ecfdf5; }
+      `}</style>
+
+      <aside className="side-panel-p">
+        <div className="channel-profile-p">
+          <div className="avatar-frame-p"><Magnet size={32} /></div>
+          <h2>{sourceName}</h2>
+          <p>Channel Active</p>
         </div>
-      </div>
-    </>
+
+        <nav className="panel-nav-p">
+          <button className="nav-item-p active"><Target size={18} />Attribution</button>
+          <button className="nav-item-p"><BarChart3 size={18} />Analytics</button>
+          <button className="nav-item-p"><Activity size={18} />Usage</button>
+          <button className="nav-item-p"><Paperclip size={18} />Materials</button>
+          <button className="nav-item-p"><Share2 size={18} />Connectivity</button>
+        </nav>
+      </aside>
+
+      <main className="main-stage-p">
+        <header className="stage-header-p">
+          <button className="btn-action-p" onClick={() => navigate('/sources')}>
+            <ChevronLeft size={20} />Back to Repository
+          </button>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            {!isEditing ? (
+              <>
+                <button className="btn-action-p btn-danger-p" onClick={handleDelete}><Trash2 size={18} />Decommission</button>
+                <button className="btn-action-p" onClick={() => setIsEditing(true)}><Edit3 size={18} />Edit Name</button>
+              </>
+            ) : (
+              <>
+                <button className="btn-action-p" onClick={() => { setIsEditing(false); setEditName(sourceName); }}><X size={18} />Abort</button>
+                <button className="btn-action-p btn-confirm-p" onClick={handleUpdate} disabled={saving}>
+                  {saving ? "Updating..." : <><Check size={18} />Apply Sync</>}
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        <section className="stage-content-p">
+          <div className="premium-card-p">
+            <div className="card-label-p">
+              <Zap size={22} color="#10b981" />
+              <h3>Channel Identity</h3>
+            </div>
+
+            <div className="input-group-p">
+              <label>Official Origin Name</label>
+              {isEditing ? (
+                <input className="edit-input-p" value={editName} onChange={(e) => setEditName(e.target.value)} autoFocus />
+              ) : (
+                <div className="data-box-p" onClick={() => setIsEditing(true)} style={{ cursor: 'pointer' }}>
+                  {sourceName}
+                  <Edit3 size={16} color="#94a3b8" />
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
+              <div className="input-group-p">
+                <label>Operational Mode</label>
+                <div className="data-box-p">
+                  <CheckCircle2 size={18} color="#15803d" />
+                  <span style={{ color: '#15803d', fontWeight: 800 }}>FUNCTIONAL</span>
+                </div>
+              </div>
+              <div className="input-group-p">
+                <label>Integration Level</label>
+                <div className="data-box-p">
+                  <Activity size={18} color="#10b981" />
+                  FULL-STACK
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="premium-card-p">
+            <div className="card-label-p">
+              <Clock size={22} color="#10b981" />
+              <h3>Decommissioning Log</h3>
+            </div>
+
+            <div className="timeline-p">
+              <div className="timeline-event-p">
+                <div className="timeline-marker-p active" />
+                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '24px', border: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                    <span style={{ fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>Channel Established</span>
+                    <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 600 }}>Active Mode</span>
+                  </div>
+                  <p style={{ fontSize: '14px', color: '#64748b', margin: 0, lineHeight: 1.6 }}>
+                    Origin point initialized for tracking lead flow and marketing attribution.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }

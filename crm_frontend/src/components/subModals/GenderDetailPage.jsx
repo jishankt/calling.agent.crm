@@ -1,495 +1,50 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from "react-router-dom";
+import { 
+  Users, 
+  ChevronLeft, 
+  Trash2, 
+  Clock, 
+  CheckCircle2, 
+  Activity, 
+  Share2, 
+  Paperclip, 
+  Tag, 
+  Edit3,
+  X,
+  Check,
+  Zap,
+  ShieldCheck,
+  UserCircle2
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  .app-container {
-    display: flex;
-    height: 100vh;
-    overflow: hidden;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #fff;
-    color: #1a1a1a;
-    font-size: 15px;
-  }
-
-  .main-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    min-width: 0;
-  }
-
-  /* ── Top bar ── */
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 24px;
-    height: 60px;
-    border-bottom: 1px solid #e5e7eb;
-    flex-shrink: 0;
-    background: #fff;
-  }
-
-  .top-bar-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .menu-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #374151;
-    padding: 8px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-  }
-  .menu-btn:hover { background: #f3f4f6; }
-
-  .doc-title {
-    font-size: 20px;
-    font-weight: 600;
-    color: #111827;
-  }
-
-  .top-bar-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .icon-btn {
-    background: none;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    cursor: pointer;
-    color: #374151;
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.15s;
-  }
-  .icon-btn:hover { background: #f3f4f6; }
-
-  .icon-btn.more {
-    border: none;
-  }
-
-  .save-btn {
-    background: #111827;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 0 24px;
-    height: 36px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-  .save-btn:hover { background: #1f2937; }
-
-  /* ── Body layout ── */
-  .body-layout {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-  }
-
-  /* ── Left metadata panel ── */
-  .meta-panel {
-    width: 240px;
-    flex-shrink: 0;
-    border-right: 1px solid #e5e7eb;
-    overflow-y: auto;
-    padding: 24px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .meta-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 20px;
-    cursor: pointer;
-    border-radius: 0;
-    transition: background 0.12s;
-    color: #374151;
-    font-size: 14px;
-  }
-  .meta-item:hover { background: #f9fafb; }
-
-  .meta-item-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 14px;
-    color: #374151;
-  }
-
-  .meta-item-icon {
-    color: #9ca3af;
-    display: flex;
-    align-items: center;
-  }
-
-  .meta-add-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #9ca3af;
-    padding: 4px;
-    display: flex;
-    align-items: center;
-    border-radius: 4px;
-    transition: color 0.12s;
-  }
-  .meta-add-btn:hover { color: #374151; }
-
-  .meta-divider {
-    height: 1px;
-    background: #e5e7eb;
-    margin: 12px 20px;
-  }
-
-  /* Follow / likes row */
-  .meta-footer {
-    padding: 20px;
-    border-top: 1px solid #e5e7eb;
-    margin-top: auto;
-  }
-
-  .meta-footer-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    font-size: 13.5px;
-    color: #6b7280;
-    margin-bottom: 16px;
-  }
-
-  .meta-counter {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-  }
-  .meta-counter:hover { color: #374151; }
-
-  .follow-btn {
-    background: none;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    padding: 6px 16px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    color: #374151;
-    font-family: inherit;
-    transition: background 0.12s;
-  }
-  .follow-btn:hover { background: #f3f4f6; }
-
-  .meta-audit {
-    font-size: 12px;
-    color: #9ca3af;
-    line-height: 1.6;
-  }
-
-  /* ── Main doc area ── */
-  .doc-area {
-    flex: 1;
-    overflow-y: auto;
-    padding: 40px 56px;
-    min-width: 0;
-  }
-
-  /* Comments */
-  .section-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 20px;
-  }
-
-  .comment-input-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 40px;
-  }
-
-  .comment-avatar {
-    width: 40px;
-    height: 40px;
-    background: #d1fae5;
-    color: #065f46;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 600;
-    font-size: 15px;
-    flex-shrink: 0;
-  }
-
-  .comment-input {
-    flex: 1;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 12px 18px;
-    font-size: 14px;
-    font-family: inherit;
-    color: #111827;
-    background: #f9fafb;
-    outline: none;
-    transition: all 0.2s;
-  }
-  .comment-input:focus {
-    border-color: #6366f1;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
-  }
-  .comment-input::placeholder { color: #9ca3af; }
-
-  /* Activity */
-  .activity-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-  }
-
-  .new-email-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: none;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    padding: 8px 16px;
-    font-size: 13.5px;
-    font-weight: 500;
-    cursor: pointer;
-    color: #374151;
-    font-family: inherit;
-    transition: background 0.12s;
-  }
-  .new-email-btn:hover { background: #f3f4f6; }
-
-  .activity-list {
-    list-style: disc;
-    padding-left: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .activity-item {
-    font-size: 14px;
-    color: #374151;
-    line-height: 1.6;
-  }
-
-  .activity-item span {
-    color: #6b7280;
-  }
-
-  /* Scroll to top btn */
-  .scroll-top-btn {
-    position: fixed;
-    bottom: 32px;
-    right: 32px;
-    width: 42px;
-    height: 42px;
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    transition: background 0.15s;
-    color: #374151;
-  }
-  .scroll-top-btn:hover { background: #f3f4f6; }
-
-  /* Loading / Error */
-  .center-screen {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex: 1;
-  }
-
-  .spinner {
-    border: 3px solid #e5e7eb;
-    border-top: 3px solid #4263eb;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    animation: spin 0.9s linear infinite;
-  }
-
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-
-  .error-box {
-    background: #fef2f2;
-    color: #dc2626;
-    padding: 20px 28px;
-    border-radius: 10px;
-    text-align: center;
-    font-size: 14px;
-  }
-
-  .retry-btn {
-    margin-top: 16px;
-    padding: 10px 24px;
-    background: #dc2626;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 14px;
-  }
-`;
-
-const timeAgo = (dateString) => {
-  if (!dateString) return '';
-  const diff = Date.now() - new Date(dateString).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(mins / 60);
-  const days = Math.floor(hours / 24);
-  const months = Math.floor(days / 30);
-  if (months > 0) return `${months} month${months > 1 ? 's' : ''} ago`;
-  if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-  if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  return `${mins} min ago`;
-};
-
-// SVG icons
-const MenuIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-  </svg>
-);
-const ChevronLeftIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M15 18l-6-6 6-6"/>
-  </svg>
-);
-const ChevronRightIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M9 18l6-6-6-6"/>
-  </svg>
-);
-const PrintIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
-  </svg>
-);
-const MoreIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
-  </svg>
-);
-const PlusIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-  </svg>
-);
-const HeartIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-  </svg>
-);
-const CommentIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-  </svg>
-);
-const AssignIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-  </svg>
-);
-const AttachIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-  </svg>
-);
-const TagIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
-  </svg>
-);
-const ShareIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-  </svg>
-);
-const ChevronUpIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <path d="M18 15l-6-6-6 6"/>
-  </svg>
-);
-const EmailIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-  </svg>
-);
-
-export default function GenderDetailPage({ currentModule = "genders" }) {
+export default function GenderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [gender, setGender] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [comment, setComment] = useState("");
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => { fetchGenderDetails(); }, [id]);
+  const [genderData, setGenderData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+
+  useEffect(() => {
+    fetchGenderDetails();
+  }, [id]);
 
   const fetchGenderDetails = async () => {
     setLoading(true);
-    setError(null);
     try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/api/genders/details`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/api/genders/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        const genders = await res.json();
-        const foundGender = genders.find(g => g.id === parseInt(id));
-        if (foundGender) {
-          setGender(foundGender);
-        } else {
-          setError("Gender not found");
-        }
-      } else {
-        throw new Error('Failed to fetch gender details');
-      }
+      if (!res.ok) throw new Error("Classification record not found");
+      const data = await res.json();
+      setGenderData(data);
+      setEditName(data.name);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -497,216 +52,272 @@ export default function GenderDetailPage({ currentModule = "genders" }) {
     }
   };
 
-  const handleSave = async () => {
+  const handleUpdate = async () => {
+    if (!editName.trim()) return;
     setSaving(true);
     try {
-      // Just navigate back to list
-      navigate('/genders');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/api/genders/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: editName.trim(),
+          is_active: true
+        }),
+      });
+      if (res.ok) {
+        setGenderData({ ...genderData, name: editName.trim() });
+        setIsEditing(false);
+      }
+    } catch (err) { console.error(err); }
+    finally { setSaving(false); }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete "${gender?.name}"?`)) return;
-    setDeleteLoading(true);
+    if (!window.confirm("Permanently delete this identity classification?")) return;
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/api/genders/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        navigate('/genders');
-      } else {
-        throw new Error('Failed to delete');
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setDeleteLoading(false);
-    }
+      if (res.ok) navigate("/genders");
+    } catch (err) { console.error(err); }
   };
 
-  const scrollToTop = () => {
-    document.querySelector('.doc-area')?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Loading
   if (loading) return (
-    <>
-      <style>{css}</style>
-      <div className="app-container">
-        <div className="main-content">
-          <div className="center-screen"><div className="spinner" /></div>
-        </div>
-      </div>
-    </>
+    <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
+      <div className="premium-loader-s"></div>
+    </div>
   );
 
-  // Error
   if (error) return (
-    <>
-      <style>{css}</style>
-      <div className="app-container">
-        <div className="main-content">
-          <div className="center-screen">
-            <div className="error-box">
-              <p>{error}</p>
-              <button className="retry-btn" onClick={fetchGenderDetails}>Retry</button>
-            </div>
-          </div>
-        </div>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', padding: '40px', textAlign: 'center' }}>
+      <div style={{ width: '80px', height: '80px', background: '#fff1f2', color: '#e11d48', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px' }}>
+        <ShieldCheck size={40} />
       </div>
-    </>
+      <h2 style={{ fontFamily: 'Outfit', fontSize: '28px', fontWeight: 800, color: '#0f172a', margin: '0 0 12px 0' }}>Data Retrieval Failed</h2>
+      <p style={{ color: '#64748b', fontSize: '16px', maxWidth: '400px', margin: '0 0 32px 0', lineHeight: 1.6 }}>{error}</p>
+      <button className="btn-action-p btn-confirm-p" onClick={() => navigate('/genders')}>Return to Repository</button>
+    </div>
   );
-
-  const createdTime = gender?.created_at ? timeAgo(gender.created_at) : '';
-  const updatedTime = gender?.updated_at ? timeAgo(gender.updated_at) : '';
-  const userEmail = localStorage.getItem("user_email") || "user@company.com";
-  const userInitial = userEmail[0]?.toUpperCase() || "U";
 
   return (
-    <>
-      <style>{css}</style>
-      <div className="app-container">
-        <div className="main-content">
-          {/* ── Top bar ── */}
-          <div className="top-bar">
-            <div className="top-bar-left">
-              <button className="menu-btn" onClick={() => navigate('/genders')}>
-                <MenuIcon />
-              </button>
-              <span className="doc-title">{gender?.name || "Gender"}</span>
-            </div>
-            <div className="top-bar-right">
-              <button className="icon-btn" title="Previous" onClick={() => navigate(-1)}>
-                <ChevronLeftIcon />
-              </button>
-              <button className="icon-btn" title="Next" onClick={() => navigate(1)}>
-                <ChevronRightIcon />
-              </button>
-              <button className="icon-btn" title="Print" onClick={() => window.print()}>
-                <PrintIcon />
-              </button>
-              <button className="icon-btn more" title="More options">
-                <MoreIcon />
-              </button>
-              <button
-                className="save-btn"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                {saving ? "Saving..." : "Save"}
-              </button>
-            </div>
-          </div>
+    <div className="gender-detail-root">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
-          {/* ── Body ── */}
-          <div className="body-layout">
-            {/* Left metadata panel */}
-            <div className="meta-panel">
-              <div className="meta-item">
-                <div className="meta-item-left">
-                  <span className="meta-item-icon"><AssignIcon /></span>
-                  Assigned To
-                </div>
-                <button className="meta-add-btn"><PlusIcon /></button>
-              </div>
+        .gender-detail-root {
+          background: #f8fafc;
+          min-height: calc(100vh - 72px);
+          font-family: 'Inter', sans-serif;
+          display: flex;
+        }
 
-              <div className="meta-item">
-                <div className="meta-item-left">
-                  <span className="meta-item-icon"><AttachIcon /></span>
-                  Attachments
-                </div>
-                <button className="meta-add-btn"><PlusIcon /></button>
-              </div>
+        .side-panel-p {
+          width: 320px;
+          background: white;
+          border-right: 1px solid #e2e8f0;
+          padding: 48px 28px;
+          display: flex;
+          flex-direction: column;
+          flex-shrink: 0;
+        }
 
-              <div className="meta-item">
-                <div className="meta-item-left">
-                  <span className="meta-item-icon"><TagIcon /></span>
-                  Tags
-                </div>
-                <button className="meta-add-btn"><PlusIcon /></button>
-              </div>
+        .identity-profile-p {
+          text-align: center;
+          margin-bottom: 48px;
+        }
 
-              <div className="meta-divider" />
+        .avatar-frame-p {
+          width: 72px; height: 72px; background: #eef2ff; color: #4361ee;
+          border-radius: 24px; display: flex; align-items: center; justify-content: center;
+          margin: 0 auto 20px; border: 1.5px solid #e0e7ff;
+          box-shadow: 0 12px 20px -5px rgba(67, 97, 238, 0.15);
+        }
 
-              <div className="meta-item">
-                <div className="meta-item-left">
-                  <span className="meta-item-icon"><ShareIcon /></span>
-                  Share
-                </div>
-                <button className="meta-add-btn"><PlusIcon /></button>
-              </div>
+        .identity-profile-p h2 {
+          font-family: 'Outfit', sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0;
+        }
 
-              {/* Footer */}
-              <div className="meta-footer">
-                <div className="meta-footer-row">
-                  <span className="meta-counter">
-                    <HeartIcon /> 0
-                  </span>
-                  <span style={{color:'#d1d5db'}}>·</span>
-                  <span className="meta-counter">
-                    <CommentIcon /> 0
-                  </span>
-                  <button className="follow-btn">FOLLOW</button>
-                </div>
-                <div className="meta-audit">
-                  {updatedTime && <div>{userEmail} last edited this · {updatedTime}</div>}
-                  {createdTime && <div>{userEmail} created this · {createdTime}</div>}
-                </div>
-              </div>
-            </div>
+        .identity-profile-p p {
+          color: #64748b; font-size: 13px; margin-top: 8px; font-weight: 700;
+          background: #f1f5f9; display: inline-block; padding: 6px 14px; border-radius: 10px;
+        }
 
-            {/* Main doc area */}
-            <div className="doc-area">
-              {/* Comments */}
-              <div className="section-title">Comments</div>
-              <div className="comment-input-row">
-                <div className="comment-avatar">{userInitial}</div>
-                <input
-                  className="comment-input"
-                  placeholder="Type a reply / comment"
-                  value={comment}
-                  onChange={e => setComment(e.target.value)}
-                />
-              </div>
+        .panel-nav-p { display: flex; flex-direction: column; gap: 6px; }
 
-              {/* Activity */}
-              <div className="activity-header">
-                <div className="section-title" style={{marginBottom: 0}}>Activity</div>
-                <button className="new-email-btn">
-                  <EmailIcon /> + New Email
-                </button>
-              </div>
+        .nav-item-p {
+          height: 48px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center;
+          gap: 14px; color: #64748b; font-size: 14px; font-weight: 600; cursor: pointer;
+          border: none; background: transparent; transition: 0.2s;
+        }
 
-              <ul className="activity-list">
-                {createdTime && (
-                  <li className="activity-item">
-                    {userEmail} created this <span>· {createdTime}</span>
-                  </li>
-                )}
-                {updatedTime && updatedTime !== createdTime && (
-                  <li className="activity-item">
-                    {userEmail} last edited this <span>· {updatedTime}</span>
-                  </li>
-                )}
-                {!createdTime && !updatedTime && (
-                  <li className="activity-item" style={{color:'#9ca3af'}}>No activity yet</li>
-                )}
-              </ul>
-            </div>
-          </div>
+        .nav-item-p:hover { background: #f8fafc; color: #1e293b; }
+        .nav-item-p.active { background: #f0f3ff; color: #4361ee; }
+
+        .main-stage-p { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        .stage-header-p {
+          height: 80px; padding: 0 40px; background: white; border-bottom: 1px solid #e2e8f0;
+          display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+        }
+
+        .btn-action-p {
+          height: 44px; padding: 0 20px; border-radius: 14px; font-size: 14px; font-weight: 700;
+          display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s;
+          border: 2px solid #f1f5f9; background: white; color: #64748b;
+        }
+
+        .btn-action-p:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
+        .btn-confirm-p { background: #4361ee; color: white; border: none; }
+        .btn-confirm-p:hover { background: #3651d1; transform: translateY(-2px); }
+        .btn-danger-p:hover { background: #fff1f2; color: #e11d48; border-color: #fecdd3; }
+
+        .stage-content-p { padding: 40px; overflow-y: auto; flex: 1; }
+
+        .premium-card-p {
+          background: white; border-radius: 32px; border: 1px solid #e2e8f0;
+          padding: 32px; margin-bottom: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+        }
+
+        .card-label-p { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+        .card-label-p h3 { font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .input-group-p { margin-bottom: 32px; }
+        .input-group-p label {
+          display: block; font-size: 12px; font-weight: 800; color: #94a3b8;
+          text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px;
+        }
+
+        .data-box-p {
+          height: 60px; padding: 0 20px; background: #f8fafc; border: 2px solid #f1f5f9;
+          border-radius: 16px; font-size: 16px; font-weight: 600; color: #1e293b;
+          display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .edit-input-p {
+          width: 100%; height: 60px; padding: 0 20px; background: white;
+          border: 2px solid #4361ee; border-radius: 16px; font-size: 16px;
+          font-weight: 600; outline: none; box-shadow: 0 0 0 5px rgba(67, 97, 238, 0.1);
+        }
+
+        .timeline-p { position: relative; padding-left: 32px; border-left: 3px solid #f1f5f9; }
+        .timeline-event-p { position: relative; padding-bottom: 32px; }
+        .timeline-marker-p {
+          position: absolute; left: -43px; top: 4px; width: 20px; height: 20px;
+          background: white; border: 3px solid #e2e8f0; border-radius: 50%;
+        }
+        .timeline-marker-p.active { border-color: #4361ee; background: #eef2ff; }
+
+        .premium-loader-s {
+          width: 56px; height: 56px; border: 5px solid #f1f5f9; border-top-color: #4361ee;
+          border-radius: 50%; animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <aside className="side-panel-p">
+        <div className="identity-profile-p">
+          <div className="avatar-frame-p"><Users size={32} /></div>
+          <h2>{genderData?.name}</h2>
+          <p>Entity ID: #{genderData?.id}</p>
         </div>
 
-        {/* Scroll to top */}
-        <button className="scroll-top-btn" onClick={scrollToTop} title="Scroll to top">
-          <ChevronUpIcon />
-        </button>
-      </div>
-    </>
+        <nav className="panel-nav-p">
+          <button className="nav-item-p active"><ShieldCheck size={18} />Classification</button>
+          <button className="nav-item-p"><Activity size={18} />Usage Data</button>
+          <button className="nav-item-p"><Tag size={18} />Metadata</button>
+          <button className="nav-item-p"><Paperclip size={18} />Documentation</button>
+          <button className="nav-item-p"><Share2 size={18} />Integrations</button>
+        </nav>
+      </aside>
+
+      <main className="main-stage-p">
+        <header className="stage-header-p">
+          <button className="btn-action-p" onClick={() => navigate('/genders')}>
+            <ChevronLeft size={20} />Back to Repository
+          </button>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            {!isEditing ? (
+              <>
+                <button className="btn-action-p btn-danger-p" onClick={handleDelete}><Trash2 size={18} />Delete</button>
+                <button className="btn-action-p" onClick={() => setIsEditing(true)}><Edit3 size={18} />Modify Label</button>
+              </>
+            ) : (
+              <>
+                <button className="btn-action-p" onClick={() => { setIsEditing(false); setEditName(genderData.name); }}><X size={18} />Abort</button>
+                <button className="btn-action-p btn-confirm-p" onClick={handleUpdate} disabled={saving}>
+                  {saving ? "Syncing..." : <><Check size={18} />Confirm Update</>}
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        <section className="stage-content-p">
+          <div className="premium-card-p">
+            <div className="card-label-p">
+              <UserCircle2 size={22} color="#4361ee" />
+              <h3>Identity Specification</h3>
+            </div>
+
+            <div className="input-group-p">
+              <label>Classification Label</label>
+              {isEditing ? (
+                <input className="edit-input-p" value={editName} onChange={(e) => setEditName(e.target.value)} autoFocus />
+              ) : (
+                <div className="data-box-p" onClick={() => setIsEditing(true)} style={{ cursor: 'pointer' }}>
+                  {genderData?.name}
+                  <Edit3 size={16} color="#94a3b8" />
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
+              <div className="input-group-p">
+                <label>Operational Status</label>
+                <div className="data-box-p">
+                  <CheckCircle2 size={18} color="#16a34a" />
+                  <span style={{ color: '#16a34a', fontWeight: 800 }}>ACTIVE</span>
+                </div>
+              </div>
+              <div className="input-group-p">
+                <label>System Visibility</label>
+                <div className="data-box-p">
+                  <Zap size={18} color="#4361ee" />
+                  GLOBAL
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="premium-card-p">
+            <div className="card-label-p">
+              <Clock size={22} color="#4361ee" />
+              <h3>Audit Trail</h3>
+            </div>
+
+            <div className="timeline-p">
+              <div className="timeline-event-p">
+                <div className="timeline-marker-p active" />
+                <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '24px', border: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                    <span style={{ fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>System Initialization</span>
+                    <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 600 }}>Active Log</span>
+                  </div>
+                  <p style={{ fontSize: '14px', color: '#64748b', margin: 0, lineHeight: 1.6 }}>
+                    Classification record created and synchronized with the master identity database.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }

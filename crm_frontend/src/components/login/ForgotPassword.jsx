@@ -287,7 +287,7 @@ export default function ForgotPassword() {
       });
 
       const data = await response.json();
-      
+
       if (response.ok) {
         setSuccess('Password reset link has been sent to your email address.');
         setTimeout(() => {
@@ -314,12 +314,12 @@ export default function ForgotPassword() {
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
           </div>
-          
+
           <h1 className="forgot-title">Forgot password?</h1>
           <p className="forgot-subtitle">
             Enter your email address and we'll send you a link to reset your password.
           </p>
-          
+
           {error && (
             <div className="error-message">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -330,7 +330,7 @@ export default function ForgotPassword() {
               {error}
             </div>
           )}
-          
+
           {success && (
             <div className="success-message">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -340,7 +340,7 @@ export default function ForgotPassword() {
               {success}
             </div>
           )}
-          
+
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label className="form-label">Email address</label>
@@ -360,12 +360,12 @@ export default function ForgotPassword() {
                 />
               </div>
             </div>
-            
+
             <button type="submit" className="btn" disabled={loading}>
               {loading ? 'Sending...' : 'Send reset link'}
             </button>
           </form>
-          
+
           <div className="back-link" onClick={() => navigate('/')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M19 12H5M12 19l-7-7 7-7" />
