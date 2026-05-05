@@ -2719,18 +2719,6 @@ def delete_event(
 from app.models import LeadTask
 from app.schemas import LeadTaskCreate, LeadTaskResponse
 
-# Get all tasks for a lead
-@app.get("/leads/{lead_id}/tasks", response_model=list[LeadTaskResponse])
-def get_lead_tasks(
-    lead_id: str, 
-    db: Session = Depends(get_db)
-):
-    # Simple query - no relationship needed
-    tasks = db.query(LeadTask).filter(
-        LeadTask.lead_id == lead_id
-    ).order_by(LeadTask.created_at.desc()).all()
-    
-    return tasks
 
 # Delete task
 @app.delete("/tasks/{task_id}")

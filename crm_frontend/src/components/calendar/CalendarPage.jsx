@@ -341,7 +341,7 @@ const CalendarPage = () => {
       const token = localStorage.getItem('access_token');
       const gcalToken = localStorage.getItem('gcalToken');
 
-      const crmRes = await axios.get(`${API_BASE_URL}/eventsall`, {
+      const crmRes = await axios.get(`${API_BASE_URL}/events/all`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       

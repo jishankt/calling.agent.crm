@@ -72,7 +72,7 @@ export default function RolePermissionModal({ roleName, onClose }) {
                 };
             });
 
-            const res = await fetch(`${API_BASE_URL}/role-permissionsbulk`, {
+            const res = await fetch(`${API_BASE_URL}/role-permissions/bulk`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
