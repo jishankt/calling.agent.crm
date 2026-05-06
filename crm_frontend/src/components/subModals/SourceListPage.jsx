@@ -1,225 +1,454 @@
-
-
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { 
+  Plus, 
+  Search, 
+  Trash2, 
+  ChevronRight, 
+  Magnet, 
+  RefreshCw, 
+  ShieldCheck,
+  MoreHorizontal,
+  SlidersHorizontal,
+  CheckCircle2,
+  Zap,
+  BarChart3,
+  Target
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
-
-const listCss = `
-  .sl-page {
-    padding: 24px 32px;
-    font-family: 'Inter', sans-serif;
-    background: #f8f9fa;
-    min-height: 100vh;
-  }
-
-  .sl-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-  }
-
-  .sl-title-section h1 {
-    font-size: 24px;
-    font-weight: 700;
-    color: #1a1830;
-    margin: 0;
-  }
-
-  .sl-title-section p {
-    color: #64748b;
-    margin: 4px 0 0 0;
-    font-size: 14px;
-  }
-
-  .sl-btn-add {
-    background: #6355dc;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: background 0.2s;
-  }
-
-  .sl-btn-add:hover { background: #4f3fc0; }
-
-  .sl-card {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  }
-
-  .sl-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-  }
-
-  .sl-table th {
-    background: #f8fafc;
-    padding: 14px 20px;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    color: #64748b;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
-  .sl-table td {
-    padding: 16px 20px;
-    border-bottom: 1px solid #f1f5f9;
-    vertical-align: middle;
-    color: #334155;
-    font-size: 14px;
-  }
-
-  .sl-table tr:hover { background: #fdfdfd; }
-
-  .status-pill {
-    padding: 4px 10px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 500;
-  }
-
-  .status-active { background: #ecfdf5; color: #059669; }
-  .status-inactive { background: #fef2f2; color: #dc2626; }
-
-  .action-btn {
-    background: none;
-    border: none;
-    padding: 6px;
-    cursor: pointer;
-    color: #94a3b8;
-    border-radius: 4px;
-  }
-
-  .action-btn:hover { color: #6355dc; background: #f1f5f9; }
-  .delete-btn:hover { color: #dc2626; background: #fef2f2; }
-
-  .empty-state {
-    padding: 60px;
-    text-align: center;
-    color: #94a3b8;
-  }
-`;
+import NewSourcePage from "./NewSourcePage";
 
 export default function SourceListPage() {
+  const navigate = useNavigate();
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const navigate = useNavigate();
-
-  const fetchSources = async () => {
-  try {
-    setLoading(true);
-    const token = localStorage.getItem("access_token");
-    const res = await axios.get(`${API_BASE_URL}/sources`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    
-    console.log("Full API Response:", res.data);
-    // നേരിട്ട് അറേ സെറ്റ് ചെയ്യുന്നു
-    setSources(res.data); 
-  } catch (err) {
-    setError("Failed to load sources.");
-  } finally {
-    setLoading(false);
-  }
-};
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   useEffect(() => {
     fetchSources();
   }, []);
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this source?")) return;
+  const fetchSources = async () => {
+    setLoading(true);
     try {
-      const token = localStorage.getItem("access_token");
-      await axios.delete(`${API_BASE_URL}/sources/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/sources`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       });
-      setSources(sources.filter(s => s.id !== id));
-    } catch (err) {
-      alert("Error deleting source");
-    }
+      
+      if (response.ok) {
+        const data = await response.json();
+        setSources(data);
+      }
+    } catch (err) { console.error(err); }
+    finally { setLoading(false); }
   };
 
+  const handleDelete = async (id, e) => {
+    e.stopPropagation();
+    if (!window.confirm("Permanently decommission this acquisition channel?")) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/sources/${id}`, {
+        method: "DELETE",
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) fetchSources();
+    } catch (err) { console.error(err); }
+  };
+
+  const filteredSources = sources.filter(s => 
+    s?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredSources.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentItems = filteredSources.slice(startIndex, startIndex + itemsPerPage);
+
   return (
-    <>
-      <style>{listCss}</style>
-      <div className="sl-page">
-        <div className="sl-header">
-          <div className="sl-title-section">
-            <h1>Lead Sources</h1>
-            <p>Manage where your leads are coming from</p>
-          </div>
-          <button className="sl-btn-add" onClick={() => navigate('/sources/new')}>
-            <span>+</span> Add Source
+    <div className="source-list-root">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        .source-list-root {
+          padding: 40px;
+          background: #f8fafc;
+          min-height: calc(100vh - 72px);
+          font-family: 'Inter', sans-serif;
+        }
+
+        .premium-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 40px;
+        }
+
+        .header-title-box h1 {
+          font-family: 'Outfit', sans-serif;
+          font-size: 36px;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+          letter-spacing: -1.5px;
+        }
+
+        .header-title-box p {
+          color: #64748b;
+          font-size: 16px;
+          margin-top: 6px;
+          font-weight: 500;
+        }
+
+        .header-actions-p {
+          display: flex;
+          gap: 14px;
+        }
+
+        .btn-p {
+          height: 52px;
+          padding: 0 24px;
+          border-radius: 16px;
+          font-size: 15px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          cursor: pointer;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          border: none;
+        }
+
+        .btn-p-primary {
+          background: #10b981;
+          color: white;
+          box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-p-primary:hover {
+          background: #059669;
+          transform: translateY(-2px);
+          box-shadow: 0 20px 25px -5px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-p-outline {
+          background: white;
+          color: #64748b;
+          border: 1.5px solid #e2e8f0;
+        }
+
+        .btn-p-outline:hover {
+          background: #f8fafc;
+          border-color: #cbd5e1;
+          color: #1e293b;
+        }
+
+        .filter-ribbon-p {
+          background: white;
+          padding: 14px;
+          border-radius: 24px;
+          border: 1px solid #e2e8f0;
+          margin-bottom: 40px;
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .search-container-p {
+          width: 400px;
+          position: relative;
+          flex-shrink: 0;
+        }
+
+        .search-icon-p {
+          position: absolute;
+          left: 18px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #94a3b8;
+        }
+
+        .search-input-p {
+          width: 100%;
+          height: 48px;
+          padding: 0 20px 0 52px;
+          background: #f8fafc;
+          border: 1.5px solid #e2e8f0;
+          border-radius: 16px;
+          font-size: 15px;
+          font-weight: 600;
+          color: #0f172a;
+          outline: none;
+          transition: all 0.2s;
+        }
+
+        .search-input-p:focus {
+          background: white;
+          border-color: #10b981;
+          box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.08);
+        }
+
+        .glass-table-box {
+          background: white;
+          border-radius: 32px;
+          border: 1px solid #e2e8f0;
+          overflow: hidden;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .premium-table {
+          width: 100%;
+          border-collapse: collapse;
+          text-align: left;
+        }
+
+        .premium-table th {
+          padding: 22px 32px;
+          background: #f8fafc;
+          font-family: 'Outfit', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .premium-table td {
+          padding: 22px 32px;
+          font-size: 15px;
+          color: #1e293b;
+          border-bottom: 1px solid #f1f5f9;
+          font-weight: 500;
+        }
+
+        .premium-table tr:hover { background: #f8fafc; cursor: pointer; }
+
+        .origin-cell {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .origin-icon-box {
+          width: 44px;
+          height: 44px;
+          background: #ecfdf5;
+          color: #10b981;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid #d1fae5;
+        }
+
+        .origin-name { font-weight: 700; color: #0f172a; font-size: 16px; }
+
+        .metric-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 14px;
+          background: #f1f5f9;
+          border-radius: 10px;
+          font-size: 13px;
+          font-weight: 700;
+          color: #64748b;
+        }
+
+        .status-badge-p {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 4px 12px;
+          background: #dcfce7;
+          color: #15803d;
+          border-radius: 20px;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .action-flex-p {
+          display: flex;
+          gap: 10px;
+          justify-content: flex-end;
+        }
+
+        .icon-btn-p {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #94a3b8;
+          transition: 0.2s;
+          border: none;
+          background: transparent;
+        }
+
+        .icon-btn-p:hover { background: #f1f5f9; color: #1e293b; }
+        .icon-btn-delete-p:hover { background: #fff1f2; color: #e11d48; }
+
+        .pagination-container-p {
+          padding: 20px 32px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          background: white;
+          border-top: 1px solid #e2e8f0;
+        }
+
+        .pagination-btn-p {
+          padding: 8px 18px;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 700;
+          background: white;
+          border: 1.5px solid #e2e8f0;
+          cursor: pointer;
+          transition: 0.2s;
+          color: #64748b;
+        }
+
+        .pagination-btn-p:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; color: #1e293b; }
+        .pagination-btn-p:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .spinner-container-p {
+          padding: 100px;
+          text-align: center;
+        }
+
+        .loader-premium-p {
+          width: 48px; height: 48px; border: 5px solid #f1f5f9; border-top-color: #10b981;
+          border-radius: 50%; animation: spin 0.8s linear infinite;
+          margin: 0 auto 24px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <div className="premium-header">
+        <div className="header-title-box">
+          <h1>Lead Origins</h1>
+          <p>Analytical repository for lead acquisition channels and marketing attribution</p>
+        </div>
+        <div className="header-actions-p">
+          <button className="btn-p btn-p-outline" onClick={fetchSources}>
+            <RefreshCw size={18} />
+            Refresh
+          </button>
+          <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
+            <Plus size={18} />
+            Add Origin
           </button>
         </div>
+      </div>
 
-        {error && <div style={{ color: 'red', marginBottom: '10px' }}>{error}</div>}
+      <div className="filter-ribbon-p">
+        <div className="search-container-p">
+          <Search className="search-icon-p" size={20} />
+          <input 
+            className="search-input-p" 
+            placeholder="Search acquisition channels..." 
+            value={searchTerm}
+            onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+          />
+        </div>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px' }}>
+          <button className="icon-btn-p"><SlidersHorizontal size={20} /></button>
+          <button className="icon-btn-p" title="Origin Analytics"><BarChart3 size={20} /></button>
+        </div>
+      </div>
 
-        <div className="sl-card">
-          {loading ? (
-            <div className="empty-state">Loading sources...</div>
-          ) : sources.length === 0 ? (
-            <div className="empty-state">No sources found. Click "Add Source" to create one.</div>
-          ) : (
-            <table className="sl-table">
+      <div className="glass-table-box">
+        {loading ? (
+          <div className="spinner-container-p">
+            <div className="loader-premium-p"></div>
+            <p style={{ color: '#64748b', fontWeight: 700, fontSize: '15px' }}>Syncing attribution data...</p>
+          </div>
+        ) : (
+          <>
+            <table className="premium-table">
               <thead>
                 <tr>
-                  <th>Source Name</th>
-                  <th>Description</th>
-                  <th>Status</th>
+                  <th>Origin Name</th>
+                  <th>Channel Status</th>
+                  <th>ROI Attribution</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
- {sources.map((item, index) => (
-  <tr key={index}>
-    <td 
-      style={{ 
-        fontWeight: '600', 
-        color: '#6355dc', 
-        cursor: 'pointer' 
-      }}
-      onClick={() => navigate(`/sources/${encodeURIComponent(item)}`)}
-    >
-      {item}
-    </td>
-    
-    <td style={{ color: '#64748b' }}>—</td> 
-    <td>
-      <span className="status-pill status-active">Active</span>
-    </td>
-    <td style={{ textAlign: 'right' }}>
-      <button 
-        className="action-btn delete-btn" 
-        onClick={(e) => {
-          e.stopPropagation(); 
-          handleDelete(item);
-        }}
-      >
-        🗑️
-      </button>
-    </td>
-  </tr>
-))}
-</tbody>
+                {currentItems.map((s, index) => (
+                  <tr key={index} onClick={() => navigate(`/sources/${encodeURIComponent(s)}`)}>
+                    <td>
+                      <div className="origin-cell">
+                        <div className="origin-icon-box"><Magnet size={20} /></div>
+                        <div className="origin-name">{s}</div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="status-badge-p">
+                        <CheckCircle2 size={12} />
+                        Active Channel
+                      </span>
+                    </td>
+                    <td>
+                      <div className="metric-chip">
+                        <Target size={14} />
+                        Primary Source
+                      </div>
+                    </td>
+                    <td>
+                      <div className="action-flex-p">
+                        <button className="icon-btn-p" onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/sources/${encodeURIComponent(s)}`);
+                        }}><MoreHorizontal size={20} /></button>
+                        <button className="icon-btn-p" onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/sources/${encodeURIComponent(s)}`);
+                        }}><ChevronRight size={20} /></button>
+                        <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(s, e)}><Trash2 size={20} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {currentItems.length === 0 && (
+                  <tr>
+                    <td colSpan="4" style={{ textAlign: 'center', padding: '100px', color: '#94a3b8' }}>
+                      <Magnet size={48} style={{ marginBottom: '16px', opacity: 0.3 }} />
+                      <p style={{ fontSize: '16px', fontWeight: 600 }}>No acquisition channels found.</p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
             </table>
-          )}
-        </div>
+
+            {filteredSources.length > itemsPerPage && (
+              <div className="pagination-container-p">
+                <span style={{ fontSize: '14px', color: '#64748b', fontWeight: 700 }}>
+                  Showing {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredSources.length)} of {filteredSources.length} records
+                </span>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button className="pagination-btn-p" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>Prev</button>
+                  <button className="pagination-btn-p" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>Next</button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
-    </>
+
+      {showCreateModal && (
+        <NewSourcePage 
+          onSuccess={() => { setShowCreateModal(false); fetchSources(); }}
+          onCancel={() => setShowCreateModal(false)}
+        />
+      )}
+    </div>
   );
 }

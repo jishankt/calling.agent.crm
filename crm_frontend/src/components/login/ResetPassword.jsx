@@ -374,7 +374,7 @@ export default function ResetPassword() {
       });
 
       const data = await response.json();
-      
+
       if (response.ok) {
         setSuccess('Password reset successfully! Redirecting to login...');
         setTimeout(() => {
@@ -428,12 +428,12 @@ export default function ResetPassword() {
               <path d="M12 15v2" />
             </svg>
           </div>
-          
+
           <h1 className="reset-title">Reset password</h1>
           <p className="reset-subtitle">
             Create a strong new password for your account
           </p>
-          
+
           {error && (
             <div className="error-message">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -444,7 +444,7 @@ export default function ResetPassword() {
               {error}
             </div>
           )}
-          
+
           {success && (
             <div className="success-message">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -454,7 +454,7 @@ export default function ResetPassword() {
               {success}
             </div>
           )}
-          
+
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label className="form-label required">New password</label>
@@ -487,7 +487,7 @@ export default function ResetPassword() {
                 Minimum 6 characters
               </div>
             </div>
-            
+
             <div className="form-group">
               <label className="form-label required">Confirm password</label>
               <div className="input-wrapper">
@@ -512,12 +512,12 @@ export default function ResetPassword() {
                 </button>
               </div>
             </div>
-            
+
             <button type="submit" className="btn" disabled={loading}>
               {loading ? 'Resetting...' : 'Reset password'}
             </button>
           </form>
-          
+
           <div className="back-link" onClick={() => navigate('/')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M19 12H5M12 19l-7-7 7-7" />

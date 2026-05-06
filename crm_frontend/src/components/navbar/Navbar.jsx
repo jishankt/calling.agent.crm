@@ -541,6 +541,9 @@ export default function Navbar() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
+        const publicPaths = ["/", "/forgot-password", "/reset-password"];
+        if (publicPaths.includes(location.pathname)) return;
+
         const token = localStorage.getItem("token");
         if (!token) {
           navigate("/");
@@ -603,7 +606,8 @@ export default function Navbar() {
     return () => document.removeEventListener("keydown", handleKey);
   }, []);
 
-  if (location.pathname === "/") return null;
+  const isAuthPage = ["/", "/forgot-password", "/reset-password"].includes(location.pathname);
+  if (isAuthPage) return null;
 
   const filteredPages = PAGES.filter(page => {
     const term = searchTerm.toLowerCase();
