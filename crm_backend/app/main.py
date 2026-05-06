@@ -1,26 +1,23 @@
-from pdb import main
-from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException, status
+from typing import Optional, List, Annotated
+from fastapi import FastAPI, Depends, HTTPException, status, File, UploadFile
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from datetime import datetime, timedelta
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from jose import jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-from app.database import engine, get_db
-from app import models
-from .schemas import CompanyUpdate, LeadCreate, LeadResponse, NoteResponse, SourceCreate, SourceResponse, UserCreate, OpportunityCreate, OpportunityResponse, UserUpdate,ForgotPasswordRequest,ResetPassword,SalutationCreate,SalutationResponse,CompanyCreate, CompanyUpdate, CompanyResponse,CountryCreate, CountryUpdate, CountryResponse, NoteCreate
-from typing import Annotated
-from fastapi.middleware.cors import CORSMiddleware
-from .auth import get_current_user 
-from .models import NoteModel, User, Company, CountryMaster, CustomField, ActivityLog
-from typing import Optional, Annotated
-import json
 from sqlalchemy import func
 from uuid import UUID
-from datetime import datetime, timedelta
-from fastapi import FastAPI, Depends, HTTPException, status
-from datetime import datetime, timezone, timedelta
-from zoneinfo import ZoneInfo 
+import json
+import os
+import shutil
+
+from app.database import engine, get_db
+from app import models, schemas
+from .auth import get_current_user 
+from .models import NoteModel, User, Company, CountryMaster, CustomField, ActivityLog, RolePermission
 from app.permissions import has_permission
 
 def get_utc_now():
@@ -71,12 +68,27 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
-app = FastAPI()
 
+# Uploads directory setup
+UPLOAD_DIR = "uploads"
+LEADS_UPLOAD_DIR = os.path.join(UPLOAD_DIR, "leads")
+if not os.path.exists(LEADS_UPLOAD_DIR):
+    os.makedirs(LEADS_UPLOAD_DIR)
+
+# Serve uploaded files
+app = FastAPI()
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # frontend URL
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "https://crm.kylesolutions.com",
+        "http://crm.kylesolutions.com"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -204,6 +216,67 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
     return {"access_token": encoded_jwt, "token_type": "bearer"}
 
 # --- LEADS ---
+# --- Lead Attachments ---
+
+@app.post("/api/leads/{lead_id}/attachments")
+async def upload_lead_attachment(
+    lead_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    lead_folder = os.path.join(LEADS_UPLOAD_DIR, lead_id)
+    if not os.path.exists(lead_folder):
+        os.makedirs(lead_folder)
+    file_path = os.path.join(lead_folder, file.filename)
+    if os.path.exists(file_path):
+        filename_parts = os.path.splitext(file.filename)
+        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        file_path = os.path.join(lead_folder, f"{filename_parts[0]}_{timestamp}{filename_parts[1]}")
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    file_size = os.path.getsize(file_path)
+    new_attachment = models.LeadAttachment(
+        lead_id=lead_id,
+        file_name=os.path.basename(file_path),
+        file_path=file_path,
+        file_type=file.content_type,
+        file_size=file_size,
+        uploaded_by=current_user.get("email"),
+        created_at=get_utc_now()
+    )
+    db.add(new_attachment)
+    db.commit()
+    db.refresh(new_attachment)
+    return new_attachment
+
+@app.get("/api/leads/{lead_id}/attachments")
+def get_lead_attachments(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    attachments = db.query(models.LeadAttachment).filter(
+        models.LeadAttachment.lead_id == lead_id
+    ).order_by(models.LeadAttachment.created_at.desc()).all()
+    result = []
+    for att in attachments:
+        relative_path = att.file_path.replace("\\", "/") 
+        result.append({
+            "id": att.id,
+            "lead_id": att.lead_id,
+            "file_name": att.file_name,
+            "file_type": att.file_type,
+            "file_size": att.file_size,
+            "uploaded_by": att.uploaded_by,
+            "created_at": att.created_at,
+            "url": f"/{relative_path}"
+        })
+    return result
+
 
 from app import schemas 
 
@@ -577,7 +650,7 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
 
 @app.post("/api/create-user")
 async def create_user(
-    user_data: UserCreate,
+    user_data: schemas.UserCreate,
     current_user: Annotated[dict, Depends(get_current_user)],
     db: Session = Depends(get_db)  # Add this
 ):
@@ -597,7 +670,7 @@ async def create_user(
 
     hashed = get_password_hash(user_data.password)
 
-    base_fields = set(UserCreate.model_fields.keys())
+    base_fields = set(schemas.UserCreate.model_fields.keys())
     all_data = user_data.model_dump()
     custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
 
@@ -706,7 +779,7 @@ def get_all_users(
 @app.put("/api/users/{user_id}")
 async def update_user_details(
     user_id: int, 
-    data: UserUpdate, 
+    data: schemas.UserUpdate, 
     current_user: Annotated[dict, Depends(get_current_user)],
     db: Session = Depends(get_db)  # Add this
 ):
@@ -756,7 +829,7 @@ async def update_user_details(
             pass
 
     # Extra fields collection
-    base_fields = set(UserUpdate.model_fields.keys())
+    base_fields = set(schemas.UserUpdate.model_fields.keys())
     all_data = data.model_dump()
     custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
     if custom_fields_data:
@@ -875,7 +948,7 @@ conf = ConnectionConfig(
 )
 
 @app.post("/api/forgot-password")
-async def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(get_db)):
+async def forgot_password(request: schemas.ForgotPasswordRequest, db: Session = Depends(get_db)):
     from .models import User
     
     user = db.query(User).filter(User.email == request.email).first()
@@ -929,7 +1002,7 @@ async def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(
 
 
 @app.post("/api/reset-password")
-async def reset_password(data: ResetPassword, db: Session = Depends(get_db)):
+async def reset_password(data: schemas.ResetPassword, db: Session = Depends(get_db)):
     from .models import User
     
     try:
@@ -967,7 +1040,7 @@ def get_genders(
 
     return [g.name for g in genders]
 
-@app.get("/api/genders/details", response_model=list[GenderResponse])
+@app.get("/api/genders/details", response_model=list[schemas.GenderResponse])
 def get_genders_details(
     is_active: Optional[bool] = None,
     db: Session = Depends(get_db),
@@ -980,7 +1053,7 @@ def get_genders_details(
 
     return query.order_by(GenderMaster.sort_order, GenderMaster.id).all()
 
-@app.get("/api/genders/{gender_id}", response_model=GenderResponse)
+@app.get("/api/genders/{gender_id}", response_model=schemas.GenderResponse)
 def get_gender(
     gender_id: int,
     db: Session = Depends(get_db),
@@ -991,9 +1064,9 @@ def get_gender(
         raise HTTPException(status_code=404, detail="Gender not found")
     return gender
 
-@app.post("/api/genders", response_model=GenderResponse)
+@app.post("/api/genders", response_model=schemas.GenderResponse)
 def create_gender(
-    gender_data: GenderCreate,
+    gender_data: schemas.GenderCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1021,7 +1094,7 @@ def create_gender(
 @app.put("/api/genders/{gender_id}")
 def update_gender(
     gender_id: int,
-    gender_data: GenderUpdate,
+    gender_data: schemas.GenderUpdate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1081,17 +1154,17 @@ from app.schemas import SalutationCreate, SalutationResponse
 router = APIRouter()
 
 # Get all salutations
-@router.get("/salutations/", response_model=list[SalutationResponse])
+@router.get("/salutations/", response_model=list[schemas.SalutationResponse])
 def get_salutations(db: Session = Depends(get_db)):
     salutations = db.query(SalutationMaster).all()
     return [{"id": s.id, "name": s.name} for s in salutations]
 
-@router.get("/salutations/", response_model=list[SalutationResponse])
+@router.get("/salutations/", response_model=list[schemas.SalutationResponse])
 def get_salutations(db: Session = Depends(get_db)):
     return db.query(SalutationMaster).all()  # return full objects, not dicts
 
 # Get single salutation by ID (MISSING - ADD THIS)
-@router.get("/salutations/{salutation_id}", response_model=SalutationResponse)
+@router.get("/salutations/{salutation_id}", response_model=schemas.SalutationResponse)
 def get_salutation(
     salutation_id: int, 
     db: Session = Depends(get_db)
@@ -1104,9 +1177,9 @@ def get_salutation(
     return {"id": salutation.id, "name": salutation.name}
 
 # Create new salutation
-@router.post("/salutations/", response_model=SalutationResponse)
+@router.post("/salutations/", response_model=schemas.SalutationResponse)
 def create_salutation(
-    salutation: SalutationCreate, 
+    salutation: schemas.SalutationCreate, 
     db: Session = Depends(get_db)
 ):
     # Check if salutation already exists
@@ -1125,10 +1198,10 @@ def create_salutation(
     return new_salutation
 
 # Update salutation (MISSING - ADD THIS)
-@router.put("/salutations/{salutation_id}", response_model=SalutationResponse)
+@router.put("/salutations/{salutation_id}", response_model=schemas.SalutationResponse)
 def update_salutation(
     salutation_id: int,
-    salutation: SalutationCreate,
+    salutation: schemas.SalutationCreate,
     db: Session = Depends(get_db)
 ):
     db_salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
@@ -1220,7 +1293,7 @@ async def get_sources(
         db.close()
 
 # Get sources with details
-@app.get("/api/sources/details", response_model=list[SourceResponse])
+@app.get("/api/sources/details", response_model=list[schemas.SourceResponse])
 async def get_sources_details(
     is_active: Optional[bool] = None,
     current_user: dict = Depends(get_current_user)
@@ -1237,7 +1310,7 @@ async def get_sources_details(
     finally:
         db.close()
 
-@app.get("/api/sources/{source_name}", response_model=SourceResponse)
+@app.get("/api/sources/{source_name}", response_model=schemas.SourceResponse)
 def get_source(
     source_name: str,
     db: Session = Depends(get_db),
@@ -1249,10 +1322,10 @@ def get_source(
         raise HTTPException(status_code=404, detail="Source not found")
     return source
 
-@app.put("/api/sources/{source_name}", response_model=SourceResponse)
+@app.put("/api/sources/{source_name}", response_model=schemas.SourceResponse)
 def update_source(
     source_name: str,
-    source_data: SourceCreate,
+    source_data: schemas.SourceCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1283,9 +1356,9 @@ def delete_source(
     return {"status": "deleted"}
 
 # Create new source
-@app.post("/api/sources", response_model=SourceResponse)
+@app.post("/api/sources", response_model=schemas.SourceResponse)
 async def create_source(
-    source_data: SourceCreate,
+    source_data: schemas.SourceCreate,
     current_user: dict = Depends(get_current_user)
 ):
     from app.models import SourceMaster
@@ -1347,9 +1420,9 @@ async def init_source_data_event():
 # ==================== COMPANY ENDPOINTS ====================
 
 # Create a new Company
-@app.post("/api/companies", response_model=CompanyResponse)
+@app.post("/api/companies", response_model=schemas.CompanyResponse)
 def create_company(
-    company_data: CompanyCreate, 
+    company_data: schemas.CompanyCreate, 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1369,7 +1442,7 @@ def create_company(
 
 
 # Get all Companies
-@app.get("/api/companies", response_model=list[CompanyResponse])
+@app.get("/api/companies", response_model=list[schemas.CompanyResponse])
 def get_all_companies(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
@@ -1379,7 +1452,7 @@ def get_all_companies(
 
 
 # Get a single Company by ID
-@app.get("/api/companies/{company_id}", response_model=CompanyResponse)
+@app.get("/api/companies/{company_id}", response_model=schemas.CompanyResponse)
 def get_company(
     company_id: str, 
     db: Session = Depends(get_db),
@@ -1394,10 +1467,10 @@ def get_company(
 
 
 # Update a Company
-@app.put("/api/companies/{company_id}", response_model=CompanyResponse)
+@app.put("/api/companies/{company_id}", response_model=schemas.CompanyResponse)
 def update_company(
     company_id: str, 
-    company_update: CompanyUpdate, 
+    company_update: schemas.CompanyUpdate, 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1452,12 +1525,12 @@ def delete_company(
 
 # ==================== COUNTRY ENDPOINTS ====================
 
-@app.get("/api/countries", response_model=list[CountryResponse])
+@app.get("/api/countries", response_model=list[schemas.CountryResponse])
 def get_countries(db: Session = Depends(get_db)):
     return db.query(CountryMaster).order_by(CountryMaster.country_name).all()
 
-@app.post("/api/countries", response_model=CountryResponse)
-def create_country(country_data: CountryCreate, db: Session = Depends(get_db)):
+@app.post("/api/countries", response_model=schemas.CountryResponse)
+def create_country(country_data: schemas.CountryCreate, db: Session = Depends(get_db)):
     existing = db.query(CountryMaster).filter(CountryMaster.country_name == country_data.country_name).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Country '{country_data.country_name}' already exists")
@@ -1468,8 +1541,8 @@ def create_country(country_data: CountryCreate, db: Session = Depends(get_db)):
     db.refresh(new_country)
     return new_country
 
-@app.put("/api/countries/{country_id}", response_model=CountryResponse)
-def update_country(country_id: int, country_data: CountryUpdate, db: Session = Depends(get_db)):
+@app.put("/api/countries/{country_id}", response_model=schemas.CountryResponse)
+def update_country(country_id: int, country_data: schemas.CountryUpdate, db: Session = Depends(get_db)):
     db_country = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
     if not db_country:
         raise HTTPException(status_code=404, detail="Country not found")
@@ -1509,12 +1582,12 @@ from app.models import CurrencyMaster
 
 # ==================== CURRENCY ENDPOINTS ====================
 
-@app.get("/api/currencies", response_model=list[CurrencyResponse])
+@app.get("/api/currencies", response_model=list[schemas.CurrencyResponse])
 def get_currencies(db: Session = Depends(get_db)):
     return db.query(CurrencyMaster).order_by(CurrencyMaster.currency_name).all()
 
-@app.post("/api/currencies", response_model=CurrencyResponse)
-def create_currency(currency_data: CurrencyCreate, db: Session = Depends(get_db)):
+@app.post("/api/currencies", response_model=schemas.CurrencyResponse)
+def create_currency(currency_data: schemas.CurrencyCreate, db: Session = Depends(get_db)):
     existing = db.query(CurrencyMaster).filter(CurrencyMaster.currency_name == currency_data.currency_name).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Currency '{currency_data.currency_name}' already exists")
@@ -1525,8 +1598,8 @@ def create_currency(currency_data: CurrencyCreate, db: Session = Depends(get_db)
     db.refresh(new_currency)
     return new_currency
 
-@app.put("/api/currencies/{currency_id}", response_model=CurrencyResponse)
-def update_currency(currency_id: int, currency_data: CurrencyUpdate, db: Session = Depends(get_db)):
+@app.put("/api/currencies/{currency_id}", response_model=schemas.CurrencyResponse)
+def update_currency(currency_id: int, currency_data: schemas.CurrencyUpdate, db: Session = Depends(get_db)):
     db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
     if not db_currency:
         raise HTTPException(status_code=404, detail="Currency not found")
@@ -1563,7 +1636,7 @@ def delete_currency(currency_id: int, db: Session = Depends(get_db)):
 from app.models import Territory, TerritoryTarget
 from app.schemas import TerritoryCreate, TerritoryUpdate, TerritoryResponse
 
-@app.get("/api/territories", response_model=list[TerritoryResponse])
+@app.get("/api/territories", response_model=list[schemas.TerritoryResponse])
 def get_territories(db: Session = Depends(get_db)):
     territories = db.query(Territory).order_by(Territory.territory_name).all()
     result = []
@@ -1582,7 +1655,7 @@ def get_territories(db: Session = Depends(get_db)):
         result.append(t_dict)
     return result
 
-@app.get("/api/territories/{territory_id}", response_model=TerritoryResponse)
+@app.get("/api/territories/{territory_id}", response_model=schemas.TerritoryResponse)
 def get_territory(territory_id: int, db: Session = Depends(get_db)):
     t = db.query(Territory).filter(Territory.id == territory_id).first()
     if not t:
@@ -1590,9 +1663,9 @@ def get_territory(territory_id: int, db: Session = Depends(get_db)):
     targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
     return {**t.__dict__, "targets": targets}
 
-@app.post("/api/territories", response_model=TerritoryResponse)
+@app.post("/api/territories", response_model=schemas.TerritoryResponse)
 def create_territory(
-    data: TerritoryCreate,
+    data: schemas.TerritoryCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1641,7 +1714,7 @@ def create_territory(
             "target_distribution": t.target_distribution
         })
     
-    # Return a dictionary that matches TerritoryResponse schema
+    # Return a dictionary that matches schemas.TerritoryResponse schema
     return {
         "id": new_territory.id,
         "territory_name": new_territory.territory_name,
@@ -1653,10 +1726,10 @@ def create_territory(
         "targets": targets_response
     }
 
-@app.put("/api/territories/{territory_id}", response_model=TerritoryResponse)
+@app.put("/api/territories/{territory_id}", response_model=schemas.TerritoryResponse)
 def update_territory(
     territory_id: int,
-    data: TerritoryUpdate,
+    data: schemas.TerritoryUpdate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1739,7 +1812,7 @@ async def get_market_segments(
     return [s.name for s in segments]
 
 # Get market segments with full details (for admin management)
-@app.get("/api/market-segments/details", response_model=list[MarketSegmentResponse])
+@app.get("/api/market-segments/details", response_model=list[schemas.MarketSegmentResponse])
 async def get_market_segments_details(
     is_active: Optional[bool] = None,
     db: Session = Depends(get_db),
@@ -1751,9 +1824,9 @@ async def get_market_segments_details(
     return query.order_by(MarketSegment.sort_order).all()
 
 # Create new market segment
-@app.post("/api/market-segments", response_model=MarketSegmentResponse)
+@app.post("/api/market-segments", response_model=schemas.MarketSegmentResponse)
 async def create_market_segment(
-    segment_data: MarketSegmentCreate,
+    segment_data: schemas.MarketSegmentCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -1775,10 +1848,10 @@ async def create_market_segment(
     return new_segment  # Make sure your response model includes created_at
 
 # Update market segment
-@app.put("/api/market-segments/{segment_id}", response_model=MarketSegmentResponse)
+@app.put("/api/market-segments/{segment_id}", response_model=schemas.MarketSegmentResponse)
 async def update_market_segment(
     segment_id: int,
-    segment_data: MarketSegmentUpdate,
+    segment_data: schemas.MarketSegmentUpdate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -2011,7 +2084,7 @@ from app.models import LeadTask
 from app.schemas import LeadTaskCreate, LeadTaskResponse
 
 # Get all tasks for a lead
-@app.get("/api/leads/{lead_id}/tasks", response_model=list[LeadTaskResponse])
+@app.get("/api/leads/{lead_id}/tasks", response_model=list[schemas.LeadTaskResponse])
 def get_lead_tasks(
     lead_id: str, 
     db: Session = Depends(get_db)
@@ -2023,10 +2096,10 @@ def get_lead_tasks(
     
     return tasks
 
-@app.post("/api/leads/{lead_id}/tasks", response_model=LeadTaskResponse)
+@app.post("/api/leads/{lead_id}/tasks", response_model=schemas.LeadTaskResponse)
 def create_lead_task(
     lead_id: str,
-    task_data: LeadTaskCreate,
+    task_data: schemas.LeadTaskCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -2238,10 +2311,10 @@ def get_lead_events(lead_id: str, db: Session = Depends(get_db)):
 from datetime import datetime
 from pydantic import ValidationError
 
-@app.post("/api/leads/{lead_id}/events", response_model=LeadEventResponse)
+@app.post("/api/leads/{lead_id}/events", response_model=schemas.LeadEventResponse)
 def create_lead_event(
     lead_id: str,
-    event_data: LeadEventCreate,
+    event_data: schemas.LeadEventCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -2440,10 +2513,10 @@ def create_lead_event(
     return new_event
 
 # Update an event
-@app.put("/api/events/{event_id}", response_model=LeadEventResponse)
+@app.put("/api/events/{event_id}", response_model=schemas.LeadEventResponse)
 def update_event(
     event_id: int,
-    event_data: LeadEventUpdate,
+    event_data: schemas.LeadEventUpdate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -2615,7 +2688,7 @@ from app.models import LeadTask
 from app.schemas import LeadTaskCreate, LeadTaskResponse
 
 # Get all tasks for a lead
-@app.get("/api/leads/{lead_id}/tasks", response_model=list[LeadTaskResponse])
+@app.get("/api/leads/{lead_id}/tasks", response_model=list[schemas.LeadTaskResponse])
 def get_lead_tasks(
     lead_id: str, 
     db: Session = Depends(get_db)
@@ -2746,10 +2819,10 @@ from datetime import datetime
 from pydantic import ValidationError
 
 # Update an event
-@app.put("/api/events/{event_id}", response_model=LeadEventResponse)
+@app.put("/api/events/{event_id}", response_model=schemas.LeadEventResponse)
 def update_event(
     event_id: int,
-    event_data: LeadEventUpdate,
+    event_data: schemas.LeadEventUpdate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -2784,15 +2857,15 @@ def update_event(
     return event
 
 
-@app.get("/api/notes/{parent_type}/{parent_id}", response_model=List[NoteResponse])
+@app.get("/api/notes/{parent_type}/{parent_id}", response_model=List[schemas.NoteResponse])
 async def get_notes(parent_type: str, parent_id: str):
     return [n for n in db_notes if n.parent_type == parent_type and n.parent_id == parent_id]
 
-@app.post("/api/notes/{parent_type}/{parent_id}", response_model=NoteResponse)
+@app.post("/api/notes/{parent_type}/{parent_id}", response_model=schemas.NoteResponse)
 async def create_note(
     parent_type: str,
     parent_id: str,
-    note_in: NoteCreate,
+    note_in: schemas.NoteCreate,
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -2817,8 +2890,8 @@ async def create_note(
 
     return new_note
 
-@app.put("/api/notes/{note_id}", response_model=NoteResponse)
-async def update_note(note_id: UUID, note_in: NoteCreate):
+@app.put("/api/notes/{note_id}", response_model=schemas.NoteResponse)
+async def update_note(note_id: UUID, note_in: schemas.NoteCreate):
     for n in db_notes:
         if n.id == note_id:
             n.content = note_in.content
@@ -3011,3 +3084,27 @@ async def save_role_permissions(
 
     db.commit()
     return {"success": True, "message": f"Permissions updated for role: {role_name}"}
+
+# --- Tasks & Events ---
+from app.models import LeadEvent, LeadTask
+from app.schemas import LeadEventCreate, LeadEventUpdate, LeadEventResponse, LeadTaskResponse
+
+@app.get("/api/events/all", response_model=List[schemas.LeadEventResponse])
+async def get_all_events(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    events = db.query(LeadEvent).all()
+    return events
+
+@app.get("/api/leads/{lead_id}/events", response_model=List[schemas.LeadEventResponse])
+async def get_lead_events(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    events = db.query(LeadEvent).filter(
+        LeadEvent.lead_id == lead_id
+    ).order_by(LeadEvent.date.desc()).all()
+    return events
+
