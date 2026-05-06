@@ -9,7 +9,7 @@ import DatePicker from "react-datepicker";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Search, Bell, User, MoreVertical, Menu, Plus,
   Phone, Mail, Briefcase, MapPin, Calendar, DollarSign, CheckCircle,
-  Clock, Globe, Filter, X, Printer, Paperclip, Tag, Share2, Heart, MessageSquare, Video, Calendar as CalendarIcon
+  Clock, Globe, Filter, X, Printer, Paperclip, Tag, Share2, Heart, MessageSquare, Video, Calendar as CalendarIcon, RefreshCw
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -3935,9 +3935,57 @@ export default function LeadScreen() {
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                       marginBottom: '24px'
                     }}>
-                      <h3 style={{ fontFamily: 'Sora', fontSize: '20px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
-                        Schedule
-                      </h3>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <h3 style={{ fontFamily: 'Sora', fontSize: '20px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
+                          Schedule
+                        </h3>
+                        {!gcalToken ? (
+                          <button
+                            onClick={() => googleLogin()}
+                            style={{
+                              display: 'flex', alignItems: 'center', gap: '8px',
+                              padding: '6px 14px', background: 'white', border: '1px solid #e2e8f0',
+                              borderRadius: '10px', fontSize: '12px', fontWeight: 700,
+                              cursor: 'pointer', color: '#374151', transition: 'all 0.2s',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                            }}
+                          >
+                            <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="14" />
+                            Sync Google
+                          </button>
+                        ) : (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <button
+                              onClick={() => fetchGCalEvents(gcalToken)}
+                              style={{
+                                display: 'flex', alignItems: 'center', gap: '8px',
+                                padding: '6px 14px', background: '#f0fdf4', border: '1px solid #dcfce7',
+                                borderRadius: '10px', fontSize: '12px', fontWeight: 700,
+                                cursor: 'pointer', color: '#166534', transition: 'all 0.2s'
+                              }}
+                            >
+                              <RefreshCw size={14} className={gcalLoading ? 'animate-spin' : ''} />
+                              Connected
+                            </button>
+                            <button 
+                              onClick={() => {
+                                if (window.confirm("Disconnect Google Calendar?")) {
+                                  localStorage.removeItem('gcalToken');
+                                  setGcalToken(null);
+                                  setGcalEvents([]);
+                                }
+                              }}
+                              style={{
+                                background: 'none', border: 'none', color: '#94a3b8', 
+                                fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+                                textDecoration: 'underline'
+                              }}
+                            >
+                              Disconnect
+                            </button>
+                          </div>
+                        )}
+                      </div>
                       <button
                         onClick={() => { window.history.pushState({ modal: 'newEvent' }, ''); setShowNewEventModal(true); }}
                         style={{
