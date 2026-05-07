@@ -9,14 +9,14 @@ import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 const css = `
   /* Modern Design System - Frappe Inspired */
 :root {
-    --primary: #2490ef;
-    --primary-dark: #1a6db8;
-    --primary-light: #e8f4ff;
+    --primary: #099268;
+    --primary-dark: #087f5b;
+    --primary-light: #ebfbee;
     --secondary: #6c757d;
     --success: #34a853;
     --warning: #fbbc04;
     --danger: #ea4335;
-    --info: #00acc1;
+    --info: #099268;
     
     --gray-50: #f8f9fa;
     --gray-100: #f1f3f5;
@@ -1772,7 +1772,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                   <button
                     onClick={fetchLeads}
                     style={{
-                      padding: '10px 24px', background: '#2490ef', color: 'white',
+                      padding: '10px 24px', background: '#099268', color: 'white',
                       border: 'none', borderRadius: '6px', cursor: 'pointer',
                       fontSize: '14px', fontWeight: '500',
                     }}

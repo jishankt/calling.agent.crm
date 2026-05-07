@@ -1,245 +1,306 @@
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
 
-
 const DOCTYPES = [
-    'Lead', 'Opportunity',
-    'User', 'Company', 'Campaign',
-    'Salutation', 'Source', 'Territory',
-    'Industry', 'MarketSegment', 'Gender'
+  'Lead', 'Opportunity',
+  'User', 'Company', 'Campaign',
+  'Salutation', 'Source', 'Territory',
+  'Industry', 'MarketSegment', 'Gender'
 ];
 const ACTIONS = ['Create', 'Read', 'Write', 'Delete', 'Submit', 'Cancel'];
 
-export default function RolePermissionModal({ roleName, onClose }) {
-    const [permissions, setPermissions] = useState({});
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+export default function RolePermissionModal({ roleName, onClose, readOnly = false }) {
+  const [permissions, setPermissions] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-    useEffect(() => {
-        fetchPermissions();
-    }, [roleName]);
+  useEffect(() => {
+    fetchPermissions();
+  }, [roleName]);
 
-    const fetchPermissions = async () => {
-        setLoading(true);
-        try {
-            const token = localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/role-permissions/${roleName}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            const data = await res.json();
-            const permsObj = {};
-            data.permissions.forEach(p => { permsObj[p.doctype] = p; });
-            setPermissions(permsObj);
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
-    };
+  const fetchPermissions = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/role-permissions/${roleName}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      const permsObj = {};
+      data.permissions.forEach(p => { permsObj[p.doctype] = p; });
+      setPermissions(permsObj);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const togglePermission = (doctype, action, isOwner = false) => {
-        const key = isOwner ? `${action.toLowerCase()}_if_owner` : `can_${action.toLowerCase()}`;
-        setPermissions(prev => ({
-            ...prev,
-            [doctype]: {
-                ...prev[doctype],
-                doctype,
-                [key]: !prev[doctype]?.[key]
-            }
-        }));
-    };
+  const togglePermission = (doctype, action, isOwner = false) => {
+    const key = isOwner ? `${action.toLowerCase()}_if_owner` : `can_${action.toLowerCase()}`;
+    setPermissions(prev => ({
+      ...prev,
+      [doctype]: {
+        ...prev[doctype],
+        doctype,
+        [key]: !prev[doctype]?.[key]
+      }
+    }));
+  };
 
-    const savePermissions = async () => {
-        setSaving(true);
-        try {
-            const token = localStorage.getItem('token');
-            const permissionsList = DOCTYPES.map(doctype => {
-                const p = permissions[doctype] || {};
-                return {
-                    doctype,
-                    can_create: p.can_create || false,
-                    can_read: p.can_read || false,
-                    can_write: p.can_write || false,
-                    can_delete: p.can_delete || false,
-                    can_submit: p.can_submit || false,
-                    can_cancel: p.can_cancel || false,
-                    create_if_owner: p.create_if_owner || false,
-                    read_if_owner: p.read_if_owner || false,
-                    write_if_owner: p.write_if_owner || false,
-                    delete_if_owner: p.delete_if_owner || false,
-                    submit_if_owner: p.submit_if_owner || false,
-                    cancel_if_owner: p.cancel_if_owner || false,
-                };
-            });
+  const selectAllForRow = (doctype, isChecked) => {
+    setPermissions(prev => {
+      const currentPerm = prev[doctype] || {};
+      const updatedPerm = { ...currentPerm, doctype };
 
-            const res = await fetch(`${API_BASE_URL}/role-permissions/bulk`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify({ role_name: roleName, permissions: permissionsList })
-            });
+      // Set all action permissions
+      ACTIONS.forEach(action => {
+        updatedPerm[`can_${action.toLowerCase()}`] = isChecked;
+      });
 
-            if (res.ok) {
-                alert('Permissions saved!');
-                onClose();
-            }
-        } finally {
-            setSaving(false);
-        }
-    };
+      // Set all owner restrictions
+      updatedPerm.read_if_owner = isChecked;
+      updatedPerm.write_if_owner = isChecked;
+      updatedPerm.delete_if_owner = isChecked;
+      updatedPerm.submit_if_owner = isChecked;
+      updatedPerm.cancel_if_owner = isChecked;
+      updatedPerm.create_if_owner = isChecked;
 
-    return (
-        <div
-            onClick={onClose}
-            style={{
-                position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                zIndex: 1000,
-            }}
-        >
-            <div
-                onClick={e => e.stopPropagation()}
+      return {
+        ...prev,
+        [doctype]: updatedPerm
+      };
+    });
+  };
+
+  const savePermissions = async () => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('token');
+      const permissionsList = DOCTYPES.map(doctype => {
+        const p = permissions[doctype] || {};
+        return {
+          doctype,
+          can_create: p.can_create || false,
+          can_read: p.can_read || false,
+          can_write: p.can_write || false,
+          can_delete: p.can_delete || false,
+          can_submit: p.can_submit || false,
+          can_cancel: p.can_cancel || false,
+          create_if_owner: p.create_if_owner || false,
+          read_if_owner: p.read_if_owner || false,
+          write_if_owner: p.write_if_owner || false,
+          delete_if_owner: p.delete_if_owner || false,
+          submit_if_owner: p.submit_if_owner || false,
+          cancel_if_owner: p.cancel_if_owner || false,
+        };
+      });
+
+      const res = await fetch(`${API_BASE_URL}/role-permissions/bulk`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ role_name: roleName, permissions: permissionsList })
+      });
+
+      if (res.ok) {
+        alert('Permissions saved!');
+        onClose();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        zIndex: 1000,
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: 'white', borderRadius: '12px', width: '95%',
+          maxWidth: '1400px', maxHeight: '90vh', display: 'flex',
+          flexDirection: 'column', overflow: 'hidden',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+        }}
+      >
+        {/* Modal header */}
+        <div style={{
+          padding: '20px 28px', borderBottom: '1px solid #e2e8f0',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        }}>
+          <div>
+            <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#0f172a', margin: 0 }}>
+              {roleName}
+            </h2>
+            <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0' }}>
+              Role Permissions Manager
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            {readOnly ? (
+              <span style={{
+                fontSize: '13px',
+                color: '#64748b',
+                background: '#f1f5f9',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                border: '1px solid #e2e8f0',
+              }}>
+                View Only
+              </span>
+            ) : (
+              <button
+                onClick={savePermissions}
+                disabled={saving}
                 style={{
-                    background: 'white', borderRadius: '12px', width: '95%',
-                    maxWidth: '1400px', maxHeight: '90vh', display: 'flex',
-                    flexDirection: 'column', overflow: 'hidden',
-                    boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+                  padding: '8px 20px', background: '#1e293b', color: 'white',
+                  border: 'none', borderRadius: '6px', cursor: 'pointer',
+                  fontSize: '14px', fontWeight: '500',
                 }}
+              >
+                {saving ? 'Saving...' : 'Save'}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              style={{
+                padding: '8px 16px', background: 'white',
+                border: '1px solid #e2e8f0', borderRadius: '6px',
+                cursor: 'pointer', fontSize: '14px', color: '#64748b',
+              }}
             >
-                {/* Modal header */}
-                <div style={{
-                    padding: '20px 28px', borderBottom: '1px solid #e2e8f0',
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                }}>
-                    <div>
-                        <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#0f172a', margin: 0 }}>
-                            {roleName}
-                        </h2>
-                        <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0' }}>
-                            Role Permissions Manager
-                        </p>
-                    </div>
-                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                        <button
-                            onClick={savePermissions}
-                            disabled={saving}
-                            style={{
-                                padding: '8px 20px', background: '#1e293b', color: 'white',
-                                border: 'none', borderRadius: '6px', cursor: 'pointer',
-                                fontSize: '14px', fontWeight: '500',
-                            }}
-                        >
-                            {saving ? 'Saving...' : 'Save'}
-                        </button>
-                        <button
-                            onClick={onClose}
-                            style={{
-                                padding: '8px 16px', background: 'white',
-                                border: '1px solid #e2e8f0', borderRadius: '6px',
-                                cursor: 'pointer', fontSize: '14px', color: '#64748b',
-                            }}
-                        >
-                            ✕
-                        </button>
-                    </div>
-                </div>
-
-                {/* Table */}
-                <div style={{ overflowY: 'auto', flex: 1 }}>
-                    {loading ? (
-                        <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
-                            Loading permissions...
-                        </div>
-                    ) : (
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-                            <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
-                                {/* Main header row */}
-                                <tr style={{ background: '#f8fafc' }}>
-                                    <th style={{ padding: '12px 20px', border: '1px solid #e2e8f0', textAlign: 'left', fontWeight: '600', color: '#475569', minWidth: '160px' }}>
-                                        Document Type
-                                    </th>
-                                    <th style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569', width: '100px' }}>
-                                        If Owner
-                                    </th>
-                                    {ACTIONS.map(action => (
-                                        <th key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569' }}>
-                                            {action}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {DOCTYPES.map((doctype, i) => {
-                                    const perm = permissions[doctype] || {};
-                                    // Check if ANY owner restriction is enabled
-                                    const hasOwnerRestriction =
-                                        perm.read_if_owner ||
-                                        perm.write_if_owner ||
-                                        perm.delete_if_owner ||
-                                        perm.submit_if_owner ||
-                                        perm.cancel_if_owner;
-
-                                    // For "Create" owner restriction (though it's typically not used)
-                                    const hasCreateOwnerRestriction = perm.create_if_owner || false;
-
-                                    return (
-                                        <tr key={doctype} style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
-                                            <td style={{ padding: '12px 20px', border: '1px solid #e2e8f0', fontWeight: '500', color: '#1e293b' }}>
-                                                {doctype}
-                                            </td>
-
-                                            {/* If Owner column - single column for all actions */}
-                                            <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={hasOwnerRestriction || hasCreateOwnerRestriction}
-                                                    onChange={(e) => {
-                                                        const isChecked = e.target.checked;
-                                                        // Update all owner restrictions at once
-                                                        setPermissions(prev => ({
-                                                            ...prev,
-                                                            [doctype]: {
-                                                                ...prev[doctype],
-                                                                doctype,
-                                                                read_if_owner: isChecked,
-                                                                write_if_owner: isChecked,
-                                                                delete_if_owner: isChecked,
-                                                                submit_if_owner: isChecked,
-                                                                cancel_if_owner: isChecked,
-                                                                create_if_owner: isChecked,
-                                                            }
-                                                        }));
-                                                    }}
-                                                    style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
-                                                />
-                                            </td>
-
-                                            {/* Action checkboxes */}
-                                            {ACTIONS.map(action => {
-                                                const baseKey = `can_${action.toLowerCase()}`;
-                                                const isAllowed = perm[baseKey] || false;
-
-                                                return (
-                                                    <td key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={isAllowed}
-                                                            onChange={() => togglePermission(doctype, action, false)}
-                                                            style={{ width: '16px', height: '16px', accentColor: '#2490ef', cursor: 'pointer' }}
-                                                        />
-                                                    </td>
-                                                );
-                                            })}
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    )}
-                </div>
-            </div>
+              ✕
+            </button>
+          </div>
         </div>
-    );
+
+        {/* Table */}
+        <div style={{ overflowY: 'auto', flex: 1 }}>
+          {loading ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+              Loading permissions...
+            </div>
+          ) : (
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+              <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                {/* Main header row */}
+                <tr style={{ background: '#f8fafc' }}>
+                  <th style={{ padding: '12px 20px', border: '1px solid #e2e8f0', textAlign: 'left', fontWeight: '600', color: '#475569', minWidth: '160px' }}>
+                    Document Type
+                  </th>
+                  <th style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569', width: '80px' }}>
+                    Select All
+                  </th>
+                  <th style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569', width: '100px' }}>
+                    If Owner
+                  </th>
+                  {ACTIONS.map(action => (
+                    <th key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center', fontWeight: '600', color: '#475569' }}>
+                      {action}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {DOCTYPES.map((doctype, i) => {
+                  const perm = permissions[doctype] || {};
+
+                  // Check if all actions are selected
+                  const allActionsSelected = ACTIONS.every(action =>
+                    perm[`can_${action.toLowerCase()}`] === true
+                  );
+
+                  // Check if owner restriction is enabled
+                  const isOwnerSelected =
+                    perm.read_if_owner ||
+                    perm.write_if_owner ||
+                    perm.delete_if_owner ||
+                    perm.submit_if_owner ||
+                    perm.cancel_if_owner ||
+                    perm.create_if_owner;
+
+                  // Select All is checked only if both actions and owner are selected
+                  const isSelectAllChecked = allActionsSelected && isOwnerSelected;
+
+                  return (
+                    <tr key={doctype} style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
+                      <td style={{ padding: '12px 20px', border: '1px solid #e2e8f0', fontWeight: '500', color: '#1e293b' }}>
+                        {doctype}
+                      </td>
+
+                      {/* Select All column - selects both actions AND owner */}
+                      <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={isSelectAllChecked}
+                          onChange={(e) => selectAllForRow(doctype, e.target.checked)}
+                          disabled={readOnly}
+                          style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
+                          title="Select all actions and owner restrictions"
+                        />
+                      </td>
+
+                      {/* If Owner column - single column for all actions */}
+                      <td style={{ padding: '12px 16px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={isOwnerSelected}
+                          onChange={(e) => {
+                            const isChecked = e.target.checked;
+                            // Update all owner restrictions at once
+                            setPermissions(prev => ({
+                              ...prev,
+                              [doctype]: {
+                                ...prev[doctype],
+                                doctype,
+                                read_if_owner: isChecked,
+                                write_if_owner: isChecked,
+                                delete_if_owner: isChecked,
+                                submit_if_owner: isChecked,
+                                cancel_if_owner: isChecked,
+                                create_if_owner: isChecked,
+                              }
+                            }));
+                          }}
+                          disabled={readOnly}
+                          style={{ width: '18px', height: '18px', accentColor: '#2490ef', cursor: 'pointer' }}
+                        />
+                      </td>
+
+                      {/* Action checkboxes */}
+                      {ACTIONS.map(action => {
+                        const baseKey = `can_${action.toLowerCase()}`;
+                        const isAllowed = perm[baseKey] || false;
+
+                        return (
+                          <td key={action} style={{ padding: '12px 8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+                            <input
+                              type="checkbox"
+                              checked={isAllowed}
+                              onChange={() => togglePermission(doctype, action, false)}
+                              disabled={readOnly}
+                              style={{ width: '16px', height: '16px', accentColor: '#2490ef', cursor: 'pointer' }}
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -615,6 +615,48 @@ function LanguageSelector({ value, onChange }) {
   );
 }
 
+const EyeIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const EyeOffIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+    <line x1="1" y1="1" x2="23" y2="23" />
+  </svg>
+);
+
+const COUNTRIES = [
+  { name: "India", code: "IN", dial_code: "+91" },
+  { name: "United States", code: "US", dial_code: "+1" },
+  { name: "United Kingdom", code: "GB", dial_code: "+44" },
+  { name: "United Arab Emirates", code: "AE", dial_code: "+971" },
+  { name: "Saudi Arabia", code: "SA", dial_code: "+966" },
+  { name: "Qatar", code: "QA", dial_code: "+974" },
+  { name: "Oman", code: "OM", dial_code: "+968" },
+  { name: "Kuwait", code: "KW", dial_code: "+965" },
+  { name: "Bahrain", code: "BH", dial_code: "+973" },
+  { name: "Canada", code: "CA", dial_code: "+1" },
+  { name: "Australia", code: "AU", dial_code: "+61" },
+  { name: "Singapore", code: "SG", dial_code: "+65" },
+  { name: "Malaysia", code: "MY", dial_code: "+60" },
+  { name: "Germany", code: "DE", dial_code: "+49" },
+  { name: "France", code: "FR", dial_code: "+33" },
+  { name: "Italy", code: "IT", dial_code: "+39" },
+  { name: "Spain", code: "ES", dial_code: "+34" },
+  { name: "Netherlands", code: "NL", dial_code: "+31" },
+  { name: "New Zealand", code: "NZ", dial_code: "+64" },
+  { name: "South Africa", code: "ZA", dial_code: "+27" },
+  { name: "Sri Lanka", code: "LK", dial_code: "+94" },
+  { name: "Pakistan", code: "PK", dial_code: "+92" },
+  { name: "Bangladesh", code: "BD", dial_code: "+880" },
+  { name: "Nepal", code: "NP", dial_code: "+977" },
+  { name: "Maldives", code: "MV", dial_code: "+960" },
+];
+
 export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, initialData }) {
   const tabs = ["User Details", "Roles & Permissions", "More Information", "Settings"];
   const [activeTab, setActiveTab] = useState("User Details");
@@ -633,17 +675,61 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
     designation: "",
     password: "",
     confirmPassword: "",
+    country: "",
+    location: "",
     sendWelcomeEmail: true,
   });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
     if (fieldErrors[name]) setFieldErrors(prev => ({ ...prev, [name]: "" }));
+  };
+
+  const handleCountryChange = (e) => {
+    const selectedCountryName = e.target.value;
+    const selectedCountryObj = COUNTRIES.find(c => c.name === selectedCountryName);
+    
+    setFormData(prev => {
+      let updatedMobile = prev.mobile || "";
+      if (selectedCountryObj) {
+        const newDialCode = selectedCountryObj.dial_code;
+        
+        // Find if old country has a dial code
+        const oldCountryObj = COUNTRIES.find(c => c.name === prev.country);
+        if (oldCountryObj) {
+          const oldDialCode = oldCountryObj.dial_code;
+          if (updatedMobile.startsWith(oldDialCode)) {
+            // Replace old dial code with new dial code
+            updatedMobile = newDialCode + updatedMobile.slice(oldDialCode.length);
+          } else {
+            if (!updatedMobile || updatedMobile.trim() === "" || updatedMobile === oldDialCode) {
+              updatedMobile = newDialCode;
+            } else {
+              updatedMobile = newDialCode + " " + updatedMobile.replace(/^\+?\d+\s*/, "");
+            }
+          }
+        } else {
+          if (!updatedMobile || updatedMobile.trim() === "") {
+            updatedMobile = newDialCode;
+          } else if (!updatedMobile.startsWith("+")) {
+            updatedMobile = newDialCode + " " + updatedMobile;
+          }
+        }
+      }
+      
+      return {
+        ...prev,
+        country: selectedCountryName,
+        mobile: updatedMobile
+      };
+    });
   };
 
   const validate = () => {
@@ -684,6 +770,8 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
         role: formData.role || "user",
         designation: formData.designation || null,
         employee_type: formData.employee_type,
+        country: formData.country || null,
+        location: formData.location || null,
       };
 
       Object.keys(payload).forEach(k => {
@@ -837,27 +925,100 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                 </div>
               </div>
 
-              {/* Row 4: Designation (only on create) */}
-              {!isEditing && (
-                <div className="fu-form-row">
-                  <div className="fu-field">
-                    <label className="fu-label">Designation</label>
-                    <input className="fu-input" type="text" name="designation" value={formData.designation} onChange={handleChange} placeholder="e.g., Sales Manager, Software Engineer" />
-                  </div>
+              {/* Row 4: Country, Location, Designation */}
+              <div className="fu-form-row">
+                <div className="fu-field">
+                  <label className="fu-label">Country</label>
+                  <select className="fu-select" name="country" value={formData.country || ""} onChange={handleCountryChange}>
+                    <option value="">Select Country</option>
+                    {COUNTRIES.map(c => (
+                      <option key={c.name} value={c.name}>
+                        {c.name} ({c.dial_code})
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
+                <div className="fu-field">
+                  <label className="fu-label">Location</label>
+                  <input className="fu-input" type="text" name="location" value={formData.location || ""} onChange={handleChange} placeholder="e.g., Dubai, Kerala" />
+                </div>
+                <div className="fu-field">
+                  <label className="fu-label">Designation</label>
+                  <input className="fu-input" type="text" name="designation" value={formData.designation || ""} onChange={handleChange} placeholder="e.g., Sales Manager, Software Engineer" />
+                </div>
+              </div>
 
               {/* Row 5: Password fields (only on create) */}
               {!isEditing && (
                 <div className="fu-form-row">
                   <div className="fu-field">
                     <label className="fu-label req">Password</label>
-                    <input className={`fu-input ${fieldErrors.password ? "err" : ""}`} type="password" name="password" value={formData.password} onChange={handleChange} placeholder="Minimum 6 characters" />
+                    <div style={{ position: "relative", width: "100%" }}>
+                      <input
+                        className={`fu-input ${fieldErrors.password ? "err" : ""}`}
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        placeholder="Minimum 6 characters"
+                        style={{ paddingRight: "44px" }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        style={{
+                          position: "absolute",
+                          right: "12px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          color: "#94a3b8",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "4px"
+                        }}
+                      >
+                        {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                      </button>
+                    </div>
                     {fieldErrors.password && <div className="fu-err-msg">{fieldErrors.password}</div>}
                   </div>
                   <div className="fu-field">
                     <label className="fu-label req">Confirm Password</label>
-                    <input className={`fu-input ${fieldErrors.confirmPassword ? "err" : ""}`} type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="Re-enter password" />
+                    <div style={{ position: "relative", width: "100%" }}>
+                      <input
+                        className={`fu-input ${fieldErrors.confirmPassword ? "err" : ""}`}
+                        type={showConfirmPassword ? "text" : "password"}
+                        name="confirmPassword"
+                        value={formData.confirmPassword}
+                        onChange={handleChange}
+                        placeholder="Re-enter password"
+                        style={{ paddingRight: "44px" }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        style={{
+                          position: "absolute",
+                          right: "12px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          color: "#94a3b8",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "4px"
+                        }}
+                      >
+                        {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
+                      </button>
+                    </div>
                     {fieldErrors.confirmPassword && <div className="fu-err-msg">{fieldErrors.confirmPassword}</div>}
                   </div>
                 </div>

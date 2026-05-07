@@ -18,8 +18,8 @@ const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
   :root {
-    --primary-color: #4361ee;
-    --primary-hover: #3a56d4;
+    --primary-color: #099268;
+    --primary-hover: #087f5b;
     --bg-main: #f8f9fc;
     --card-bg: rgba(255, 255, 255, 0.9);
     --border-color: #e2e8f0;
@@ -294,7 +294,7 @@ const css = `
   .tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
 
   .form-content {
-    padding: 32px 24px;
+    padding: 32px 40px 24px;
     display: flex;
     flex-direction: column;
     gap: 24px;
@@ -302,12 +302,16 @@ const css = `
 
   /* ── Section ── */
   .form-section-card {
-    background: white;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-sm);
-    /* removed overflow: hidden to allow dropdowns to be visible */
+    background: #ffffff;
+    border: 1px solid #e9ecf2;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
     position: relative;
+  }
+  .form-section-card:hover {
+    box-shadow: 0 12px 30px rgba(15, 14, 30, 0.04);
   }
 
   .section-header-row {
@@ -333,8 +337,8 @@ const css = `
 
   .four-col-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 24px;
     align-items: end;
   }
 
@@ -346,27 +350,34 @@ const css = `
   }
 
   .field-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    letter-spacing: 0.01em;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
   }
 
   .field-input, .field-select {
     height: 44px;
-    padding: 0 12px;
-    border: 1.5px solid var(--border-color);
-    border-radius: 10px;
+    padding: 0 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
     font-size: 14px;
-    font-weight: 500;
-    color: var(--text-main);
-    background: #fff;
-    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    color: #1e293b;
+    background: #ffffff;
+    transition: all 0.2s ease;
+    outline: none;
     width: 100%;
   }
   .field-input:focus, .field-select:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+    border-color: #099268;
+    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
+    background: #ffffff;
     outline: none;
   }
 
@@ -383,7 +394,7 @@ const css = `
   .field-checkbox-row input[type="checkbox"] {
     width: 16px;
     height: 16px;
-    accent-color: #4263eb;
+    accent-color: #099268;
     cursor: pointer;
   }
 
@@ -432,7 +443,7 @@ const css = `
   padding: 12px 16px;
   cursor: pointer;
   font-size: 14px;
-  color: #4263eb;
+  color: #099268;
   font-weight: 600;
   transition: background 0.15s;
 }
@@ -447,7 +458,7 @@ const css = `
   transition: background 0.15s;
   border-top: 1px solid #e9ecef;
 }
-.advanced-search-link:hover { background: #f8f9fa; color: #4263eb; }
+.advanced-search-link:hover { background: #f8f9fa; color: #099268; }
 
   .center {
     display: flex;
@@ -592,7 +603,6 @@ const formatDateTime = (dateString) => {
 };
 
 const SECTIONS = ['Details', 'Activities', 'Notes', 'Attachments', 'Connections'];
-
 const STATUS_OPTIONS = ["Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Do Not Contact"];
 const LEAD_TYPE_OPTIONS = ["", "Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", "Suggestions", "Other"];
@@ -704,7 +714,7 @@ function AdvancedSearchableDropdown({
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.background = "#f8f9fa";
-            e.currentTarget.style.borderColor = "#4263eb";
+            e.currentTarget.style.borderColor = "#099268";
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.background = "#fff";
@@ -911,7 +921,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                   fontSize: "14px", fontFamily: "inherit", outline: "none",
                   color: "#111827", background: "white",
                 }}
-                onFocus={e => e.target.style.borderColor = "#4263eb"}
+                onFocus={e => e.target.style.borderColor = "#099268"}
                 onBlur={e => e.target.style.borderColor = "#e2e6ea"}
                 autoFocus
               />
@@ -938,7 +948,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                     fontSize: "14px", fontFamily: "inherit", outline: "none",
                     color: "#111827", background: "white",
                   }}
-                  onFocus={e => e.target.style.borderColor = "#4263eb"}
+                  onFocus={e => e.target.style.borderColor = "#099268"}
                   onBlur={e => e.target.style.borderColor = "#e2e6ea"}
                 />
                 <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "5px" }}>{timezone}</div>
@@ -1012,7 +1022,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                           onClick={handleOpenCreateUser}
                           style={{
                             padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                            color: "#4263eb", fontWeight: 600, transition: "background 0.15s"
+                            color: "#099268", fontWeight: 600, transition: "background 0.15s"
                           }}
                           onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
                           onMouseLeave={e => e.currentTarget.style.background = "white"}
@@ -1225,7 +1235,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
             <div style={{ marginTop: "24px" }}>
               <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
                 <span>Select Attachments</span>
-                {attachments.length > 0 && <span style={{ color: '#4263eb' }}>{attachments.length} selected</span>}
+                {attachments.length > 0 && <span style={{ color: '#099268' }}>{attachments.length} selected</span>}
               </div>
               {attachments.length > 0 && (
                 <div style={{ marginBottom: "12px" }}>
@@ -1260,7 +1270,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                 style={{
                   display: "flex", alignItems: "center", gap: "8px",
                   background: "none", border: "none", cursor: "pointer",
-                  color: "#4263eb", fontSize: "14px", fontFamily: "inherit",
+                  color: "#099268", fontSize: "14px", fontFamily: "inherit",
                   fontWeight: 500, padding: 0,
                 }}
               >
@@ -1550,7 +1560,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                   style={{
                     width: "16px",
                     height: "16px",
-                    accentColor: "#4263eb",
+                    accentColor: "#099268",
                     cursor: "pointer"
                   }}
                 />
@@ -1669,7 +1679,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                         onClick={handleOpenCreateUser}
                         style={{
                           padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                          color: "#4263eb", fontWeight: 600
+                          color: "#099268", fontWeight: 600
                         }}
                         onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
                         onMouseLeave={e => e.currentTarget.style.background = "white"}
@@ -1780,7 +1790,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
             <div style={{ marginTop: "24px" }}>
               <div style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", marginBottom: "10px", display: 'flex', justifyContent: 'space-between' }}>
                 <span>Select Attachments</span>
-                {attachments.length > 0 && <span style={{ color: '#4263eb' }}>{attachments.length} selected</span>}
+                {attachments.length > 0 && <span style={{ color: '#099268' }}>{attachments.length} selected</span>}
               </div>
               {attachments.length > 0 && (
                 <div style={{ marginBottom: "12px" }}>
@@ -1803,7 +1813,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
               <button onClick={() => fileInputRef.current?.click()} style={{
                 display: "flex", alignItems: "center", gap: "8px",
                 background: "none", border: "none", cursor: "pointer",
-                color: "#4263eb", fontSize: "14px", fontWeight: 500
+                color: "#099268", fontSize: "14px", fontWeight: 500
               }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -1861,6 +1871,91 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
   );
 }
 
+
+const INITIAL_LAYOUT = [
+  {
+    key: "main_info",
+    label: "Main Information",
+    fields: [
+      { fieldname: "salutation", label: "Salutation" },
+      { fieldname: "firstName", label: "First Name" },
+      { fieldname: "middleName", label: "Middle Name" },
+      { fieldname: "lastName", label: "Last Name" },
+      { fieldname: "leadOwner", label: "Lead Owner" },
+      { fieldname: "jobTitle", label: "Job Title" },
+      { fieldname: "status", label: "Status" },
+      { fieldname: "gender", label: "Gender" },
+      { fieldname: "leadType", label: "Lead Type" },
+      { fieldname: "source", label: "Source" },
+      { fieldname: "requestType", label: "Request Type" }
+    ]
+  }, {
+    key: "organization",
+    label: "Organization",
+    fields: [
+      { fieldname: "organizationName", label: "Organization Name" },
+      { fieldname: "annualRevenue", label: "Annual Revenue" },
+      { fieldname: "territory", label: "Territory" },
+      { fieldname: "noOfEmployees", label: "No of Employees" },
+      { fieldname: "industry", label: "Industry" },
+      { fieldname: "fax", label: "Fax" },
+      { fieldname: "marketSegment", label: "Market Segment" }
+    ]
+  }, {
+    key: "address_contacts",
+    label: "Address & Contacts",
+    fields: [
+      { fieldname: "addressLine1", label: "Address Line 1" },
+      { fieldname: "addressLine2", label: "Address Line 2" },
+      { fieldname: "landmark", label: "Landmark" },
+      { fieldname: "city", label: "City" },
+      { fieldname: "stateProvince", label: "State/Province" },
+      { fieldname: "postalCode", label: "Postal Code" },
+      { fieldname: "country", label: "Country" },
+      { fieldname: "addressType", label: "Address Type" }
+    ]
+  },
+  {
+    key: "contact_info",
+    label: "Contact Information",
+    fields: [
+      { fieldname: "email", label: "Email" },
+      { fieldname: "mobileNo", label: "Mobile No" },
+      { fieldname: "phone", label: "Phone" },
+      { fieldname: "website", label: "Website" },
+      { fieldname: "whatsapp", label: "WhatsApp" },
+      { fieldname: "phoneExt", label: "Phone Ext." }
+    ]
+  },
+  {
+    key: "qualification",
+    label: "Qualification",
+    fields: [
+      { fieldname: "qualificationStatus", label: "Qualification Status" },
+      { fieldname: "qualifiedBy", label: "Qualified By" },
+      { fieldname: "qualifiedOn", label: "Qualified On" }
+    ]
+  },
+  {
+    key: "additional_info",
+    label: "Additional Information",
+    fields: [
+      { fieldname: "campaignName", label: "Campaign Name" },
+      { fieldname: "printLanguage", label: "Print Language" },
+      { fieldname: "disabled", label: "Disabled" },
+      { fieldname: "unsubscribed", label: "Unsubscribed" },
+      { fieldname: "blogSubscriber", label: "Blog Subscriber" },
+      { fieldname: "company", label: "Company" }
+    ]
+  }
+];
+
+const DEFAULT_FIELDS_SET = new Set(
+  INITIAL_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
+);
+
+const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
+
 export default function LeadScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -1873,6 +1968,19 @@ export default function LeadScreen() {
   const [isDirty, setIsDirty] = useState(false);
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
   const [form, setForm] = useState(null);
+  // Interactive Customization Mode States
+  const [isCustomizeMode, setIsCustomizeMode] = useState(false);
+  const [customLayout, setCustomLayout] = useState(null);
+  const [draggedField, setDraggedField] = useState(null); // { sectionIdx, fieldIdx }
+  const [editingLabelField, setEditingLabelField] = useState(null); // { sectionIdx, fieldIdx }
+  const [tempLabelValue, setTempLabelValue] = useState("");
+
+  // Inline Custom Field Addition States
+  const [addingFieldToSection, setAddingFieldToSection] = useState(null); // section key
+  const [newFieldName, setNewFieldName] = useState("");
+  const [newFieldType, setNewFieldType] = useState("Data");
+  const [newFieldOptions, setNewFieldOptions] = useState("");
+
   const [collapsed, setCollapsed] = useState({
     main: false,
     contact: false,
@@ -2047,7 +2155,7 @@ export default function LeadScreen() {
 
   const handleDeleteAttachment = async (attachmentId) => {
     if (!window.confirm("Are you sure you want to delete this attachment?")) return;
-    
+
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/leads/attachments/${attachmentId}`, {
@@ -2402,7 +2510,7 @@ export default function LeadScreen() {
       if (response.ok) {
         const newEvent = await response.json();
         console.log("Created event in CRM:", newEvent);
-        
+
         // ✅ PUSH TO GOOGLE CALENDAR if token exists
         const gcalToken = localStorage.getItem('gcalToken');
         if (gcalToken) {
@@ -2433,11 +2541,11 @@ export default function LeadScreen() {
                 }
               })
             });
-            
+
             if (gcalResponse.ok) {
               const gcalData = await gcalResponse.json();
               console.log("Successfully synced to Google Calendar!", gcalData);
-              
+
               // If GMeet link was generated, update the CRM event description
               if (gcalData.hangoutLink) {
                 console.log("GMeet Link generated:", gcalData.hangoutLink);
@@ -2942,6 +3050,7 @@ export default function LeadScreen() {
     fetchTerritoryOptions();
     fetchMarketSegmentOptions();
     fetchCustomFields();
+    fetchCustomLayout();
     fetchCountryOptions();
     fetchIndustryOptions();
     fetchCampaignOptions();
@@ -3064,7 +3173,18 @@ export default function LeadScreen() {
   };
 
   const handleChange = (field, value) => {
-    setForm(prev => ({ ...prev, [field]: value }));
+    setForm(prev => {
+      let updated = { ...prev, [field]: value };
+      if (field === "gender" && value) {
+        const valLower = value.toLowerCase();
+        if (valLower === "female") {
+          updated.salutation = "Miss";
+        } else if (valLower === "male") {
+          updated.salutation = "Mr.";
+        }
+      }
+      return updated;
+    });
     setIsDirty(true);
   };
 
@@ -3161,6 +3281,1069 @@ export default function LeadScreen() {
   const fullName = form ? [form.salutation, form.firstName, form.middleName, form.lastName].filter(Boolean).join(' ') : '';
   const initials = form ? ((form.firstName?.[0] || '') + (form.lastName?.[0] || '')).toUpperCase() : '?';
 
+
+  const fetchCustomLayout = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const layoutRecord = data.find(f => f.fieldname === "lead_form_layout");
+        if (layoutRecord && layoutRecord.options) {
+          try {
+            const parsed = JSON.parse(layoutRecord.options);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setCustomLayout(parsed);
+              return;
+            }
+          } catch (e) {
+            console.error("Failed to parse saved layout options JSON", e);
+          }
+        }
+      }
+      setCustomLayout(null);
+    } catch (e) {
+      console.error("Failed to fetch custom layout", e);
+    }
+  };
+
+  const saveCustomLayout = async (layoutToSave) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      let existingRecord = null;
+      if (checkRes.ok) {
+        const data = await checkRes.json();
+        existingRecord = data.find(f => f.fieldname === "lead_form_layout");
+      }
+
+      const payload = {
+        doctype: "Lead_form_layout",
+        section: "Layout",
+        label: "Lead Form Layout",
+        fieldname: "lead_form_layout",
+        fieldtype: "Text",
+        options: JSON.stringify(layoutToSave)
+      };
+
+      let res;
+      if (existingRecord && existingRecord.id) {
+        res = await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        res = await fetch(`${API_BASE_URL}/custom-fields`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      if (res.ok) {
+        setCustomLayout(layoutToSave);
+      } else {
+        console.error("Failed to persist custom layout to database");
+      }
+    } catch (e) {
+      console.error("Error saving custom layout", e);
+    }
+  };
+
+  const getActiveLayout = () => {
+    const layout = customLayout || INITIAL_LAYOUT;
+    const dbCustomFields = customFields.filter(f => f.doctype === "Lead");
+
+    const represented = new Set();
+    const updatedLayout = layout.map(sec => {
+      const secFields = sec.fields.map(f => {
+        represented.add(f.fieldname);
+        const foundDb = dbCustomFields.find(db => db.fieldname === f.fieldname);
+        if (foundDb) {
+          return {
+            fieldname: f.fieldname,
+            label: f.label || foundDb.label,
+            is_custom: true,
+            fieldtype: foundDb.fieldtype,
+            options: foundDb.options
+          };
+        }
+        return { ...f, is_custom: isDefaultField(f.fieldname) ? false : true };
+      });
+      return { ...sec, fields: secFields };
+    });
+
+    const gapFields = dbCustomFields
+      .filter(f => !represented.has(f.fieldname))
+      .map(f => ({
+        fieldname: f.fieldname,
+        label: f.label,
+        is_custom: true,
+        fieldtype: f.fieldtype,
+        options: f.options
+      }));
+
+    if (gapFields.length > 0) {
+      updatedLayout[0].fields = [...updatedLayout[0].fields, ...gapFields];
+    }
+
+    return updatedLayout;
+  };
+
+  const handleDragStart = (e, sectionIdx, fieldIdx) => {
+    setDraggedField({ sectionIdx, fieldIdx });
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleDragOver = (e, sectionIdx, fieldIdx) => {
+    e.preventDefault();
+  };
+
+  const handleDropOnSection = async (e, targetSectionIdx) => {
+    e.preventDefault();
+    if (!draggedField) return;
+
+    const sourceSecIdx = draggedField.sectionIdx;
+    const sourceFldIdx = draggedField.fieldIdx;
+
+    if (sourceSecIdx === targetSectionIdx) return;
+
+    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+    const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
+    layout[targetSectionIdx].fields.push(movedField);
+
+    setDraggedField(null);
+    await saveCustomLayout(layout);
+  };
+
+  const handleDrop = async (e, targetSectionIdx, targetFieldIdx) => {
+    e.preventDefault();
+    if (!draggedField) return;
+
+    const sourceSecIdx = draggedField.sectionIdx;
+    const sourceFldIdx = draggedField.fieldIdx;
+
+    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+
+    if (sourceSecIdx === targetSectionIdx) {
+      const fields = [...layout[sourceSecIdx].fields];
+      const [movedField] = fields.splice(sourceFldIdx, 1);
+      fields.splice(targetFieldIdx, 0, movedField);
+      layout[sourceSecIdx].fields = fields;
+    } else {
+      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
+      layout[targetSectionIdx].fields.splice(targetFieldIdx, 0, movedField);
+    }
+
+    setDraggedField(null);
+    await saveCustomLayout(layout);
+  };
+
+  const startEditingLabel = (sectionIdx, fieldIdx, currentLabel) => {
+    setEditingLabelField({ sectionIdx, fieldIdx });
+    setTempLabelValue(currentLabel);
+  };
+
+  const saveLabelEdit = async () => {
+    if (!editingLabelField || !tempLabelValue.trim()) {
+      setEditingLabelField(null);
+      return;
+    }
+
+    const { sectionIdx, fieldIdx } = editingLabelField;
+    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+    layout[sectionIdx].fields[fieldIdx].label = tempLabelValue.trim();
+
+    setEditingLabelField(null);
+    await saveCustomLayout(layout);
+  };
+
+  const renderCustomField = (cf) => {
+    const value = form.custom_fields?.[cf.fieldname] || "";
+    const setValue = (v) => handleCustomChange(cf.fieldname, v);
+
+    if (cf.fieldtype === "Select") {
+      return (
+        <div className="form-group" key={cf.fieldname}>
+          <div className="field-label">{cf.label}</div>
+          <select className="field-select" value={value} onChange={e => setValue(e.target.value)}>
+            <option value="">Select...</option>
+            {(cf.options || "").split("\n").filter(Boolean).map(opt => (
+              <option key={opt.trim()}>{opt.trim()}</option>
+            ))}
+          </select>
+        </div>
+      );
+    }
+    if (cf.fieldtype === "Check") {
+      return (
+        <div className="form-group" key={cf.fieldname} style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
+          <label className="field-checkbox-row" style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
+            <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#099268" }} />
+            {cf.label}
+          </label>
+        </div>
+      );
+    }
+    if (cf.fieldtype === "Date") {
+      return (
+        <div className="form-group" key={cf.fieldname}>
+          <div className="field-label">{cf.label}</div>
+          <input type="date" className="field-input" value={value} onChange={e => setValue(e.target.value)} />
+        </div>
+      );
+    }
+    if (cf.fieldtype === "Text") {
+      return (
+        <div className="form-group" key={cf.fieldname}>
+          <div className="field-label">{cf.label}</div>
+          <textarea className="field-input" value={value} onChange={e => setValue(e.target.value)} rows={3}
+            style={{ padding: "10px 18px", border: "1.5px solid #dee2e6", borderRadius: 12, fontSize: 16, fontFamily: "Inter, sans-serif", outline: "none", resize: "vertical" }} />
+        </div>
+      );
+    }
+    return (
+      <div className="form-group" key={cf.fieldname}>
+        <div className="field-label">{cf.label}</div>
+        <input
+          className="field-input"
+          type={cf.fieldtype === "Int" || cf.fieldtype === "Float" ? "number" : "text"}
+          value={value}
+          onChange={e => setValue(e.target.value)}
+          placeholder={cf.label}
+        />
+      </div>
+    );
+  };
+
+  const renderDefaultField = (fieldname, label) => {
+    switch (fieldname) {
+      case 'salutation':
+        return (
+          <div className="form-group" key="salutation">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={salutationOptions}
+              value={form.salutation}
+              onChange={(val) => handleChange('salutation', val)}
+              placeholder="Select salutation..."
+              entityName="Salutation"
+              onCreateNew={() => {
+                setShowCreateSalutationModal(true);
+                window.history.pushState({ modal: 'salutation' }, '');
+              }}
+              onAdvancedSearch={() => {
+                setShowSalutationAdvSearch(true);
+                window.history.pushState({ advSearch: 'salutation' }, '');
+              }}
+              onNavigateToDetail={handleNavigateToSalutation}
+              canNavigate={true}
+              loading={salutationsLoading}
+            />
+          </div>
+        );
+      case 'firstName':
+        return (
+          <div className="form-group" key="firstName">
+            <div className="field-label">{label} <span className="required-star">*</span></div>
+            <input className="field-input" value={form.firstName} onChange={e => handleChange('firstName', e.target.value)} />
+          </div>
+        );
+      case 'middleName':
+        return (
+          <div className="form-group" key="middleName">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.middleName} onChange={e => handleChange('middleName', e.target.value)} />
+          </div>
+        );
+      case 'lastName':
+        return (
+          <div className="form-group" key="lastName">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.lastName} onChange={e => handleChange('lastName', e.target.value)} />
+          </div>
+        );
+      case 'leadOwner':
+        return (
+          <div className="form-group" key="leadOwner">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={users.map(u => u.email)}
+              value={form.leadOwner}
+              onChange={(val) => handleChange('leadOwner', val)}
+              placeholder="Select lead owner..."
+              entityName="User"
+              onCreateNew={() => {
+                setShowCreateUserModal(true);
+                window.history.pushState({ modal: 'user' }, '');
+              }}
+              onAdvancedSearch={() => {
+                setShowUserAdvSearch(true);
+                window.history.pushState({ advSearch: 'user' }, '');
+              }}
+              onNavigateToDetail={handleNavigateToUser}
+              canNavigate={true}
+              loading={usersLoading}
+            />
+          </div>
+        );
+      case 'jobTitle':
+        return (
+          <div className="form-group" key="jobTitle">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.jobTitle} onChange={e => handleChange('jobTitle', e.target.value)} />
+          </div>
+        );
+      case 'status':
+        return (
+          <div className="form-group" key="status">
+            <div className="field-label">{label} <span className="required-star">*</span></div>
+            <select className="field-select" value={form.status} onChange={e => handleChange('status', e.target.value)}>
+              {STATUS_OPTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </div>
+        );
+      case 'gender':
+        return (
+          <div className="form-group" key="gender">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={genderOptions}
+              value={form.gender}
+              onChange={(val) => handleChange('gender', val)}
+              placeholder="Select gender..."
+              entityName="Gender"
+              onCreateNew={() => {
+                setShowCreateGenderModal(true);
+                window.history.pushState({ modal: 'gender' }, '');
+              }}
+              onAdvancedSearch={() => {
+                setShowGenderAdvSearch(true);
+                window.history.pushState({ advSearch: 'gender' }, '');
+              }}
+              onNavigateToDetail={handleNavigateToGender}
+              canNavigate={true}
+              loading={gendersLoading}
+            />
+          </div>
+        );
+      case 'leadType':
+        return (
+          <div className="form-group" key="leadType">
+            <div className="field-label">{label}</div>
+            <select className="field-select" value={form.leadType} onChange={e => handleChange('leadType', e.target.value)}>
+              {LEAD_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </div>
+        );
+      case 'source':
+        return (
+          <div className="form-group" key="source">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={sourceOptions}
+              value={form.source}
+              onChange={(val) => handleChange('source', val)}
+              placeholder="Select source..."
+              entityName="Source"
+              onCreateNew={() => {
+                setShowCreateSourceModal(true);
+                window.history.pushState({ modal: 'source' }, '');
+              }}
+              onAdvancedSearch={() => {
+                setShowSourceAdvSearch(true);
+                window.history.pushState({ advSearch: 'source' }, '');
+              }}
+              onNavigateToDetail={handleNavigateToSource}
+              canNavigate={true}
+              loading={sourcesLoading}
+            />
+          </div>
+        );
+      case 'requestType':
+        return (
+          <div className="form-group" key="requestType">
+            <div className="field-label">{label}</div>
+            <select className="field-select" value={form.requestType} onChange={e => handleChange('requestType', e.target.value)}>
+              {REQUEST_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </div>
+        );
+      case 'email':
+        return (
+          <div className="form-group" key="email">
+            <div className="field-label">{label}</div>
+            <input className="field-input" type="email" value={form.email} onChange={e => handleChange('email', e.target.value)} />
+          </div>
+        );
+      case 'mobileNo':
+        return (
+          <div className="form-group" key="mobileNo">
+            <div className="field-label">{label}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
+              <select
+                className="field-select"
+                value={form.countryCode || "+91"}
+                onChange={(e) => handleChange("countryCode", e.target.value)}
+                style={{
+                  width: "85px",
+                  height: "40px",
+                  borderRight: "none",
+                  borderRadius: "8px 0 0 8px",
+                  background: "#f9fafb",
+                  fontSize: "14px",
+                  textAlign: "center",
+                  outline: "none",
+                  padding: "0 5px"
+                }}
+              >
+                {countriesRawData && countriesRawData.length > 0 ? (
+                  [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))].map(code => (
+                    <option key={code} value={code}>{code}</option>
+                  ))
+                ) : (
+                  <option value="+91">+91</option>
+                )}
+              </select>
+              <input
+                className="field-input"
+                type="tel"
+                value={form.mobileNo || ""}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, "");
+                  if (val.length <= 15) {
+                    handleChange("mobileNo", val);
+                  }
+                }}
+                placeholder=""
+                style={{
+                  flex: 1,
+                  height: "40px",
+                  borderRadius: "0 8px 8px 0",
+                  borderLeft: "1px solid #e2e6ea"
+                }}
+              />
+            </div>
+          </div>
+        );
+      case 'phone':
+        return (
+          <div className="form-group" key="phone">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.phone} onChange={e => handleChange('phone', e.target.value)} />
+          </div>
+        );
+      case 'website':
+        return (
+          <div className="form-group" key="website">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.website} onChange={e => handleChange('website', e.target.value)} />
+          </div>
+        );
+      case 'whatsapp':
+        return (
+          <div className="form-group" key="whatsapp">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.whatsapp} onChange={e => handleChange('whatsapp', e.target.value)} />
+          </div>
+        );
+      case 'phoneExt':
+        return (
+          <div className="form-group" key="phoneExt">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.phoneExt} onChange={e => handleChange('phoneExt', e.target.value)} />
+          </div>
+        );
+      case 'organizationName':
+        return (
+          <div className="form-group" key="organizationName">
+            <div className="field-label">{label} <span className="required-star">*</span></div>
+            <input className="field-input" value={form.organizationName} onChange={e => handleChange('organizationName', e.target.value)} />
+          </div>
+        );
+      case 'annualRevenue':
+        return (
+          <div className="form-group" key="annualRevenue">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.annualRevenue} onChange={e => handleChange('annualRevenue', e.target.value)} />
+          </div>
+        );
+      case 'territory':
+        return (
+          <div className="form-group" key="territory">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={territoryOptions}
+              value={form.territory}
+              onChange={(val) => handleChange('territory', val)}
+              placeholder="Select territory..."
+              entityName="Territory"
+              onCreateNew={() => handleOpenTerritoryModal()}
+              onAdvancedSearch={() => {
+                setShowTerritoryAdvSearch(true);
+                window.history.pushState({ advSearch: 'territory' }, '');
+              }}
+              onNavigateToDetail={handleNavigateToTerritory}
+              canNavigate={true}
+              loading={territoriesLoading}
+            />
+          </div>
+        );
+      case 'noOfEmployees':
+        return (
+          <div className="form-group" key="noOfEmployees">
+            <div className="field-label">{label}</div>
+            <select className="field-select" value={form.noOfEmployees} onChange={e => handleChange('noOfEmployees', e.target.value)}>
+              {EMPLOYEE_COUNT_OPTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </div>
+        );
+      case 'industry':
+        return (
+          <div className="form-group" key="industry">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={industryOptions}
+              value={form.industry}
+              onChange={(val) => handleChange('industry', val)}
+              placeholder="Select industry..."
+              entityName="Industry"
+              loading={industriesLoading}
+              onCreateNew={() => navigate('/industries/new')}
+              onNavigateToDetail={handleNavigateToIndustry}
+              canNavigate={true}
+            />
+          </div>
+        );
+      case 'fax':
+        return (
+          <div className="form-group" key="fax">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.fax} onChange={e => handleChange('fax', e.target.value)} />
+          </div>
+        );
+      case 'marketSegment':
+        return (
+          <div className="form-group" key="marketSegment">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={marketSegmentOptions}
+              value={form.marketSegment}
+              onChange={(val) => handleChange('marketSegment', val)}
+              placeholder="Select market segment..."
+              entityName="Market Segment"
+              onCreateNew={() => navigate('/market-segments/new')}
+              onNavigateToDetail={() => navigate(`/market-segments/${marketSegmentIdMap[form.marketSegment]}`)}
+              canNavigate={true}
+              loading={marketSegmentsLoading}
+            />
+          </div>
+        );
+      case 'addressLine1':
+        return (
+          <div className="form-group" key="addressLine1">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.addressLine1} onChange={e => handleChange('addressLine1', e.target.value)} placeholder="House Name/Building" />
+          </div>
+        );
+      case 'addressLine2':
+        return (
+          <div className="form-group" key="addressLine2">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/Area" />
+          </div>
+        );
+      case 'landmark':
+        return (
+          <div className="form-group" key="landmark">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.landmark} onChange={e => handleChange('landmark', e.target.value)} />
+          </div>
+        );
+      case 'city':
+        return (
+          <div className="form-group" key="city">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.city} onChange={e => handleChange('city', e.target.value)} />
+          </div>
+        );
+      case 'stateProvince':
+        return (
+          <div className="form-group" key="stateProvince">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={stateOptions}
+              value={form.stateProvince}
+              onChange={(val) => handleChange('stateProvince', val)}
+              placeholder={form.country ? "Select state..." : "Select country first"}
+              entityName="State"
+              loading={statesLoading}
+              onCreateNew={() => {
+                if (!form.country) return alert("Select country first");
+                setShowCreateStateModal(true);
+                window.history.pushState({ modal: 'state' }, '');
+              }}
+              onAdvancedSearch={() => alert("Advanced search for state")}
+              canNavigate={true}
+              onNavigateToDetail={handleNavigateToState}
+            />
+          </div>
+        );
+      case 'postalCode':
+        return (
+          <div className="form-group" key="postalCode">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.postalCode} onChange={e => handleChange('postalCode', e.target.value)} />
+          </div>
+        );
+      case 'country':
+        return (
+          <div className="form-group" key="country">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={countryOptions}
+              value={form.country}
+              onChange={(val) => {
+                setForm(prev => ({
+                  ...prev,
+                  country: val,
+                  stateProvince: ""
+                }));
+                setIsDirty(true);
+                if (countriesRawData) {
+                  const selected = countriesRawData.find(c => c.country_name === val);
+                  if (selected?.phone_code) handleChange("countryCode", selected.phone_code);
+                  if (selected?.date_format) {
+                    handleChange("countryDateFormat", selected.date_format);
+                  }
+                }
+              }}
+              placeholder="Select country..."
+              entityName="Country"
+              loading={countriesLoading}
+              onCreateNew={() => navigate('/countries/new')}
+              canNavigate={true}
+              onNavigateToDetail={handleNavigateToCountry}
+            />
+          </div>
+        );
+      case 'addressType':
+        return (
+          <div className="form-group" key="addressType">
+            <div className="field-label">{label}</div>
+            <select className="field-select" value={form.addressType} onChange={e => handleChange('addressType', e.target.value)}>
+              <option value="Office">Office</option>
+              <option value="Home">Home</option>
+              <option value="Business">Business</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        );
+      case 'qualificationStatus':
+        return (
+          <div className="form-group" key="qualificationStatus">
+            <div className="field-label">{label}</div>
+            <select className="field-select" value={form.qualificationStatus} onChange={e => handleChange('qualificationStatus', e.target.value)}>
+              {QUALIFICATION_OPTIONS.map(o => <option key={o}>{o}</option>)}
+            </select>
+          </div>
+        );
+      case 'qualifiedBy':
+        return (
+          <div className="form-group" key="qualifiedBy">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.qualifiedBy} onChange={e => handleChange('qualifiedBy', e.target.value)} />
+          </div>
+        );
+      case 'qualifiedOn':
+        return (
+          <div className="form-group" key="qualifiedOn">
+            <div className="field-label">{label}</div>
+            <input className="field-input" type="date" value={form.qualifiedOn} onChange={e => handleChange('qualifiedOn', e.target.value)} />
+          </div>
+        );
+      case 'campaignName':
+        return (
+          <div className="form-group" key="campaignName">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={campaignOptions}
+              value={form.campaignName}
+              onChange={(val) => handleChange('campaignName', val)}
+              placeholder="Select campaign..."
+              entityName="Campaign"
+              loading={campaignsLoading}
+              onCreateNew={() => navigate('/campaigns/new')}
+            />
+          </div>
+        );
+      case 'printLanguage':
+        return (
+          <div className="form-group" key="printLanguage">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.printLanguage} onChange={e => handleChange('printLanguage', e.target.value)} />
+          </div>
+        );
+      case 'company':
+        return (
+          <div className="form-group" key="company">
+            <div className="field-label">{label}</div>
+            <input className="field-input" value={form.company} onChange={e => handleChange('company', e.target.value)} />
+          </div>
+        );
+      case 'disabled':
+        return (
+          <div className="form-group" key="disabled" style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
+            <label className="field-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <input type="checkbox" checked={form.disabled} onChange={e => handleChange('disabled', e.target.checked)} />
+              {label}
+            </label>
+          </div>
+        );
+      case 'unsubscribed':
+        return (
+          <div className="form-group" key="unsubscribed" style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
+            <label className="field-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <input type="checkbox" checked={form.unsubscribed} onChange={e => handleChange('unsubscribed', e.target.checked)} />
+              {label}
+            </label>
+          </div>
+        );
+      case 'blogSubscriber':
+        return (
+          <div className="form-group" key="blogSubscriber" style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
+            <label className="field-checkbox-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <input type="checkbox" checked={form.blogSubscriber} onChange={e => handleChange('blogSubscriber', e.target.checked)} />
+              {label}
+            </label>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const renderSectionCard = (section, sectionIdx) => {
+    const collapseKey = section.label.toLowerCase().includes("main") ? "main" :
+      section.label.toLowerCase().includes("contact") ? "contact" :
+        section.label.toLowerCase().includes("organization") ? "organization" :
+          section.label.toLowerCase().includes("address") ? "address" :
+            section.label.toLowerCase().includes("qualification") ? "qualification" :
+              section.label.toLowerCase().includes("additional") ? "additional" : section.label;
+    const isCollapsed = !isCustomizeMode && collapsed[collapseKey];
+
+    return (
+      <div
+        className="form-section-card"
+        key={section.key || section.label}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          if (section.fields.length === 0) {
+            handleDropOnSection(e, sectionIdx);
+          }
+        }}
+        style={isCustomizeMode ? {
+          border: "1.5px dashed #099268",
+          padding: "20px",
+          background: "#ebfbee",
+          marginBottom: "24px"
+        } : {}}
+      >
+        {isCustomizeMode ? (
+          <div className="section-title-wrapper" style={{ marginBottom: "20px" }}>
+            <div className="section-title-left" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="step-number" style={{ background: "#adb5bd", width: '24px', height: '24px', borderRadius: '50%', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                {sectionIdx + 1}
+              </div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#343a40' }}>{section.label}</h3>
+            </div>
+          </div>
+        ) : (
+          <div className="section-header-row" onClick={() => toggleSection(collapseKey)} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+            <div className="section-step-number" style={{
+              background: "#099268",
+              color: "#ffffff",
+              width: "28px",
+              height: "28px",
+              borderRadius: "50%",
+              fontSize: "13px",
+              fontWeight: "bold",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0
+            }}>
+              {sectionIdx + 1}
+            </div>
+            <span className="section-title" style={{ fontSize: "15px", fontWeight: "600", color: "#1e293b", flex: 1 }}>{section.label}</span>
+            <span className={`section-chevron ${!isCollapsed ? 'open' : ''}`}><ChevronDown /></span>
+          </div>
+        )}
+
+        {!isCollapsed && (
+          <div className="section-body" style={{ marginTop: isCustomizeMode ? "0" : "24px" }}>
+            <div className="four-col-grid" style={{ minHeight: isCustomizeMode ? "50px" : "auto" }}>
+              {section.fields.map((field, fieldIdx) => renderFieldContainer(field, sectionIdx, fieldIdx))}
+            </div>
+
+            {/* Inline adding custom field in customise form mode */}
+            {isCustomizeMode && (
+              <div style={{ marginTop: "20px", borderTop: "1px dashed #dee2e6", paddingTop: "15px" }}>
+                {addingFieldToSection === section.key ? (
+                  <div style={{ background: "#fff", padding: "15px", borderRadius: "8px", border: "1px solid #dee2e6" }}>
+                    <h4 style={{ fontSize: "14px", fontWeight: 600, color: "#212529", marginBottom: "12px" }}>
+                      Add Custom Field to {section.label}
+                    </h4>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px" }}>
+                      <div>
+                        <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Label</label>
+                        <input
+                          type="text"
+                          value={newFieldName}
+                          onChange={(e) => setNewFieldName(e.target.value)}
+                          placeholder="e.g. Spouse Name, Alternate Phone"
+                          style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Type</label>
+                        <select
+                          value={newFieldType}
+                          onChange={(e) => setNewFieldType(e.target.value)}
+                          style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
+                        >
+                          <option value="Data">Data (Text)</option>
+                          <option value="Select">Select (Dropdown)</option>
+                          <option value="Check">Check (Checkbox)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {newFieldType === "Select" && (
+                      <div style={{ marginBottom: "12px" }}>
+                        <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Options (comma separated)</label>
+                        <input
+                          type="text"
+                          value={newFieldOptions}
+                          onChange={(e) => setNewFieldOptions(e.target.value)}
+                          placeholder="Option 1, Option 2, Option 3"
+                          style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
+                        />
+                      </div>
+                    )}
+
+                    <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                      <button
+                        type="button"
+                        onClick={() => setAddingFieldToSection(null)}
+                        style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#f1f3f5", border: "1px solid #dee2e6" }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!newFieldName.trim()) return;
+                          const token = localStorage.getItem('access_token');
+                          const slug = newFieldName.toLowerCase().replace(/[^a-z0-9]/g, "_");
+
+                          const payload = {
+                            doctype: "Lead",
+                            section: section.label,
+                            label: newFieldName.trim(),
+                            fieldname: slug,
+                            fieldtype: newFieldType,
+                            options: newFieldType === "Select" ? newFieldOptions : ""
+                          };
+
+                          const res = await fetch(`${API_BASE_URL}/custom-fields`, {
+                            method: "POST",
+                            headers: {
+                              "Content-Type": "application/json",
+                              "Authorization": `Bearer ${token}`
+                            },
+                            body: JSON.stringify(payload)
+                          });
+
+                          if (res.ok) {
+                            const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+                            layout[sectionIdx].fields.push({
+                              fieldname: slug,
+                              label: newFieldName.trim(),
+                              is_custom: true,
+                              fieldtype: newFieldType,
+                              options: newFieldType === "Select" ? newFieldOptions : ""
+                            });
+                            await saveCustomLayout(layout);
+
+                            setNewFieldName("");
+                            setNewFieldOptions("");
+                            setNewFieldType("Data");
+                            setAddingFieldToSection(null);
+                            await fetchCustomFields();
+                          }
+                        }}
+                        style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}
+                      >
+                        Save Field
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    <button
+                      type="button"
+                      onClick={() => setAddingFieldToSection(section.key)}
+                      style={{
+                        border: "1.5px dashed #099268",
+                        background: "#ebfbee",
+                        color: "#099268",
+                        padding: "8px 16px",
+                        borderRadius: "8px",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        transition: "all 0.2s"
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "#d0ebff"; e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.color = "#099268"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.color = "#099268"; e.currentTarget.style.background = "#ebfbee"; }}
+                    >
+                      ➕ Add Custom Field to {section.label}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderFieldContainer = (field, sectionIdx, fieldIdx) => {
+    const isEditingThisLabel = editingLabelField && editingLabelField.sectionIdx === sectionIdx && editingLabelField.fieldIdx === fieldIdx;
+
+    return (
+      <div
+        key={field.fieldname}
+        draggable={isCustomizeMode}
+        onDragStart={(e) => handleDragStart(e, sectionIdx, fieldIdx)}
+        onDragOver={(e) => handleDragOver(e, sectionIdx, fieldIdx)}
+        onDrop={(e) => handleDrop(e, sectionIdx, fieldIdx)}
+        style={{
+          border: isCustomizeMode ? "1.5px dashed #099268" : "none",
+          padding: isCustomizeMode ? "8px" : "0",
+          borderRadius: "8px",
+          position: "relative",
+          background: isCustomizeMode ? "#f8f9fa" : "transparent",
+          gridColumn: (field.fieldname === "addressLine1" || field.fieldname === "addressLine2") ? "span 4" : "span 1",
+          cursor: isCustomizeMode ? "grab" : "default"
+        }}
+      >
+        {isCustomizeMode && (
+          <div style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "6px",
+            borderBottom: "1px solid #dee2e6",
+            paddingBottom: "4px"
+          }}>
+            <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
+              {field.is_custom ? "Custom Field" : "Core Field"}
+            </span>
+            <div style={{ display: "flex", gap: "6px" }}>
+              {isEditingThisLabel ? (
+                <button
+                  type="button"
+                  onClick={saveLabelEdit}
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
+                >
+                  ✅
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startEditingLabel(sectionIdx, fieldIdx, field.label)}
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
+                  title="Rename field label"
+                >
+                  ✏️
+                </button>
+              )}
+              {field.is_custom && (
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    if (window.confirm(`Are you sure you want to delete custom field "${field.label}"? This will delete all saved data for this field.`)) {
+                      const token = localStorage.getItem('access_token');
+                      const cfRecord = customFields.find(cf => cf.fieldname === field.fieldname);
+                      if (cfRecord && cfRecord.id) {
+                        const res = await fetch(`${API_BASE_URL}/custom-fields/${cfRecord.id}`, {
+                          method: "DELETE",
+                          headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        if (res.ok) {
+                          const updatedLayout = getActiveLayout().map(sec => {
+                            return {
+                              ...sec,
+                              fields: sec.fields.filter(f => f.fieldname !== field.fieldname)
+                            };
+                          });
+                          await saveCustomLayout(updatedLayout);
+                          await fetchCustomFields();
+                        }
+                      }
+                    }
+                  }}
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
+                  title="Delete custom field"
+                >
+                  🗑️
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {isEditingThisLabel ? (
+          <div className="form-group" style={{ margin: 0 }}>
+            <label style={{ fontSize: "11px", fontWeight: 600, color: "#495057", marginBottom: "4px" }}>Edit Label</label>
+            <input
+              type="text"
+              value={tempLabelValue}
+              onChange={(e) => setTempLabelValue(e.target.value)}
+              onBlur={saveLabelEdit}
+              onKeyDown={(e) => { if (e.key === 'Enter') saveLabelEdit(); }}
+              autoFocus
+              style={{
+                height: "36px",
+                fontSize: "13px",
+                padding: "0 10px",
+                border: "1.5px solid #099268",
+                borderRadius: "8px",
+                outline: "none"
+              }}
+            />
+          </div>
+        ) : (
+          isDefaultField(field.fieldname) ? renderDefaultField(field.fieldname, field.label) : renderCustomField({ fieldname: field.fieldname, label: field.label, fieldtype: field.fieldtype, options: field.options })
+        )}
+      </div>
+    );
+  };
   if (loading) return (
     <><style>{css}</style>
       <div className="center"><div className="spinner" /></div></>
@@ -3214,590 +4397,73 @@ export default function LeadScreen() {
         {/* ── Body ── */}
         <div className="body-wrap">
 
-          {/* ── Left Panel ── */}
-          <div className="left-panel">
-            <div className="avatar-box">
-              <div className="avatar-circle">{initials}</div>
-            </div>
-            <div className="meta-items">
-              <div className="meta-row">
-                <div className="meta-row-left"><User /> Assigned To</div>
-                <button className="meta-add"><Plus /></button>
-              </div>
-              <div className="meta-row">
-                <div 
-                  className="meta-row-left" 
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setActiveTab('Attachments')}
-                >
-                  <Paperclip /> Attachments ({attachments.length})
-                </div>
-                <button 
-                  className="meta-add" 
-                  onClick={() => document.getElementById('global-attachment-upload').click()}
-                >
-                  <Plus />
-                </button>
-              </div>
-              <div className="meta-row">
-                <div className="meta-row-left"><Tag /> Tags</div>
-                <button className="meta-add"><Plus /></button>
-              </div>
-              <div className="meta-divider" />
-              <div className="meta-row">
-                <div className="meta-row-left"><Share2 /> Share</div>
-                <button className="meta-add"><Plus /></button>
-              </div>
-            </div>
-            <div className="meta-footer">
-              <div className="meta-counts">
-                <span className="meta-count-item"><Heart /> 0</span>
-                <span style={{ color: '#d1d5db' }}>·</span>
-                <span className="meta-count-item"><MessageSquare /> 0</span>
-                <button className="follow-btn">FOLLOW</button>
-              </div>
-              <div className="meta-audit">
-                {activities.length > 0 && activities.find(a => a.action === 'CREATE') && (
-                  <div>
-                    {activities.find(a => a.action === 'CREATE').user_email === userEmail
-                      ? 'You'
-                      : activities.find(a => a.action === 'CREATE').user_email}
-                    created this · {timeAgo(activities.find(a => a.action === 'CREATE').created_at)}
-                  </div>
-                )}
-                {activities.length > 0 && activities.find(a => a.action === 'UPDATE') && (
-                  <div>
-                    {activities.find(a => a.action === 'UPDATE').user_email === userEmail
-                      ? 'You'
-                      : activities.find(a => a.action === 'UPDATE').user_email}
-                    last edited this · {timeAgo(activities.find(a => a.action === 'UPDATE').created_at)}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* ── Right area ── */}
           <div className="right-area">
 
             {/* Tabs */}
-            <div className="tabs-bar">
-              {SECTIONS.map(s => (
-                <button key={s} className={`tab ${activeTab === s ? 'active' : ''}`} onClick={() => setActiveTab(s)}>{s}</button>
-              ))}
+            <div className="tabs-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {SECTIONS.map(s => (
+                  <button key={s} className={`tab ${activeTab === s ? 'active' : ''}`} onClick={() => setActiveTab(s)}>{s}</button>
+                ))}
+              </div>
+              {activeTab === 'Details' && (
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomizeMode(!isCustomizeMode)}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: "8px",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      background: isCustomizeMode ? "#099268" : "#ebfbee",
+                      color: isCustomizeMode ? "#ffffff" : "#099268",
+                      border: "1.5px solid",
+                      borderColor: isCustomizeMode ? "#099268" : "#d3f9d8",
+                      transition: "all 0.2s",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px"
+                    }}
+                  >
+                    <span>⚙️</span>
+                    {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
+                  </button>
+                  {isCustomizeMode && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (window.confirm("Are you sure you want to reset the form layout to default? This will clear custom ordering and layout changes (but won't delete custom fields).")) {
+                          await saveCustomLayout(INITIAL_LAYOUT);
+                        }
+                      }}
+                      style={{
+                        padding: "8px 16px",
+                        borderRadius: "8px",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        background: "#f1f3f5",
+                        color: "#495057",
+                        border: "1px solid #dee2e6",
+                        transition: "all 0.2s"
+                      }}
+                    >
+                      Reset Default Layout
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {activeTab === 'Details' && form && (
-              <div className="form-content">
-
-                {/* ── Main Information ── */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('main')}>
-                    <span className="section-title">Main Information</span>
-                    <span className={`section-chevron ${!collapsed.main ? 'open' : ''}`}><ChevronDown /></span>
-                  </div>
-                  {!collapsed.main && (
-                    <div className="section-body">
-                      <div className="four-col-grid">
-                        <div className="form-group">
-                          <div className="field-label">Salutation</div>
-                          <AdvancedSearchableDropdown
-                            options={salutationOptions}
-                            value={form.salutation}
-                            onChange={(val) => handleChange('salutation', val)}
-                            placeholder="Select salutation..."
-                            entityName="Salutation"
-                            onCreateNew={() => {
-                              setShowCreateSalutationModal(true);
-                              window.history.pushState({ modal: 'salutation' }, '');
-                            }}
-                            onAdvancedSearch={() => {
-                              setShowSalutationAdvSearch(true);
-                              window.history.pushState({ advSearch: 'salutation' }, '');
-                            }}
-                            onNavigateToDetail={handleNavigateToSalutation}
-                            canNavigate={true}
-                            loading={salutationsLoading}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Full Name</div>
-                          <input className="field-input" value={fullName} readOnly />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Lead Owner</div>
-                          <AdvancedSearchableDropdown
-                            options={users.map(u => u.email)}
-                            value={form.leadOwner}
-                            onChange={(val) => handleChange('leadOwner', val)}
-                            placeholder="Select lead owner..."
-                            entityName="User"
-                            onCreateNew={() => {
-                              setShowCreateUserModal(true);
-                              window.history.pushState({ modal: 'user' }, '');
-                            }}
-                            onAdvancedSearch={() => {
-                              setShowUserAdvSearch(true);
-                              window.history.pushState({ advSearch: 'user' }, '');
-                            }}
-                            onNavigateToDetail={handleNavigateToUser}
-                            canNavigate={true}
-                            loading={usersLoading}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">First Name <span className="required-star">*</span></div>
-                          <input className="field-input" value={form.firstName} onChange={e => handleChange('firstName', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Job Title</div>
-                          <input className="field-input" value={form.jobTitle} onChange={e => handleChange('jobTitle', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Status <span className="required-star">*</span></div>
-                          <select className="field-select" value={form.status} onChange={e => handleChange('status', e.target.value)}>
-                            {STATUS_OPTIONS.map(o => <option key={o}>{o}</option>)}
-                          </select>
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Middle Name</div>
-                          <input className="field-input" value={form.middleName} onChange={e => handleChange('middleName', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Gender</div>
-                          <AdvancedSearchableDropdown
-                            options={genderOptions}
-                            value={form.gender}
-                            onChange={(val) => handleChange('gender', val)}
-                            placeholder="Select gender..."
-                            entityName="Gender"
-                            onCreateNew={() => {
-                              setShowCreateGenderModal(true);
-                              window.history.pushState({ modal: 'gender' }, '');
-                            }}
-                            onAdvancedSearch={() => {
-                              setShowGenderAdvSearch(true);
-                              window.history.pushState({ advSearch: 'gender' }, '');
-                            }}
-                            onNavigateToDetail={handleNavigateToGender}
-                            canNavigate={true}
-                            loading={gendersLoading}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Lead Type</div>
-                          <select className="field-select" value={form.leadType} onChange={e => handleChange('leadType', e.target.value)}>
-                            {LEAD_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
-                          </select>
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Last Name</div>
-                          <input className="field-input" value={form.lastName} onChange={e => handleChange('lastName', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Source</div>
-                          <AdvancedSearchableDropdown
-                            options={sourceOptions}
-                            value={form.source}
-                            onChange={(val) => handleChange('source', val)}
-                            placeholder="Select source..."
-                            entityName="Source"
-                            onCreateNew={() => {
-                              setShowCreateSourceModal(true);
-                              window.history.pushState({ modal: 'source' }, '');
-                            }}
-                            onAdvancedSearch={() => {
-                              setShowSourceAdvSearch(true);
-                              window.history.pushState({ advSearch: 'source' }, '');
-                            }}
-                            onNavigateToDetail={handleNavigateToSource}
-                            canNavigate={true}
-                            loading={sourcesLoading}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Request Type</div>
-                          <select className="field-select" value={form.requestType} onChange={e => handleChange('requestType', e.target.value)}>
-                            {REQUEST_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Contact Info ── */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('contact')}>
-                    <span className="section-title">Contact Info</span>
-                    <span className={`section-chevron ${!collapsed.contact ? 'open' : ''}`}><ChevronDown /></span>
-                  </div>
-                  {!collapsed.contact && (
-                    <div className="section-body">
-                      <div className="four-col-grid">
-                        <div className="form-group">
-                          <div className="field-label">Email</div>
-                          <input className="field-input" type="email" value={form.email} onChange={e => handleChange('email', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Mobile No</div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
-
-                            <select
-                              className="field-select"
-                              value={form.countryCode || "+91"}
-                              onChange={(e) => handleChange("countryCode", e.target.value)}
-                              style={{
-                                width: "85px",
-                                height: "40px",
-                                borderRight: "none",
-                                borderRadius: "8px 0 0 8px",
-                                background: "#f9fafb",
-                                fontSize: "14px",
-                                textAlign: "center",
-                                outline: "none",
-                                padding: "0 5px"
-                              }}
-                            >
-                              {countriesRawData && countriesRawData.length > 0 ? (
-                                [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))].map(code => (
-                                  <option key={code} value={code}>{code}</option>
-                                ))
-                              ) : (
-                                <option value="+91">+91</option>
-                              )}
-                            </select>
-
-                            <input
-                              className="field-input"
-                              type="tel"
-                              value={form.mobileNo || ""}
-                              onChange={(e) => {
-                                const val = e.target.value.replace(/\D/g, "");
-                                if (val.length <= 15) {
-                                  handleChange("mobileNo", val);
-                                }
-                              }}
-                              placeholder=""
-                              style={{
-                                flex: 1,
-                                height: "40px",
-                                borderRadius: "0 8px 8px 0",
-                                borderLeft: "1px solid #e2e6ea"
-                              }}
-                            />
-                          </div>
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Phone</div>
-                          <input className="field-input" value={form.phone} onChange={e => handleChange('phone', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Website</div>
-                          <input className="field-input" value={form.website} onChange={e => handleChange('website', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">WhatsApp</div>
-                          <input className="field-input" value={form.whatsapp} onChange={e => handleChange('whatsapp', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Phone Ext.</div>
-                          <input className="field-input" value={form.phoneExt} onChange={e => handleChange('phoneExt', e.target.value)} />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Organization ── */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('organization')}>
-                    <span className="section-title">Organization</span>
-                    <span className={`section-chevron ${!collapsed.organization ? 'open' : ''}`}><ChevronDown /></span>
-                  </div>
-                  {!collapsed.organization && (
-                    <div className="section-body">
-                      <div className="four-col-grid">
-                        <div className="form-group">
-                          <div className="field-label">Organization Name <span className="required-star">*</span></div>
-                          <input className="field-input" value={form.organizationName} onChange={e => handleChange('organizationName', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Annual Revenue</div>
-                          <input className="field-input" value={form.annualRevenue} onChange={e => handleChange('annualRevenue', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Territory</div>
-                          <AdvancedSearchableDropdown
-                            options={territoryOptions}
-                            value={form.territory}
-                            onChange={(val) => handleChange('territory', val)}
-                            placeholder="Select territory..."
-                            entityName="Territory"
-                            onCreateNew={() => handleOpenTerritoryModal()}
-                            onAdvancedSearch={() => {
-                              setShowTerritoryAdvSearch(true);
-                              window.history.pushState({ advSearch: 'territory' }, '');
-                            }}
-                            onNavigateToDetail={handleNavigateToTerritory}
-                            canNavigate={true}
-                            loading={territoriesLoading}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">No of Employees</div>
-                          <select className="field-select" value={form.noOfEmployees} onChange={e => handleChange('noOfEmployees', e.target.value)}>
-                            {EMPLOYEE_COUNT_OPTIONS.map(o => <option key={o}>{o}</option>)}
-                          </select>
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Industry</div>
-                          <AdvancedSearchableDropdown
-                            options={industryOptions}
-                            value={form.industry}
-                            onChange={(val) => handleChange('industry', val)}
-                            placeholder="Select industry..."
-                            entityName="Industry"
-                            loading={industriesLoading}
-                            onCreateNew={() => navigate('/industries/new')}
-                            onNavigateToDetail={handleNavigateToIndustry}
-                            canNavigate={true}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Fax</div>
-                          <input className="field-input" value={form.fax} onChange={e => handleChange('fax', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Market Segment</div>
-                          <AdvancedSearchableDropdown
-                            options={marketSegmentOptions}
-                            value={form.marketSegment}
-                            onChange={(val) => handleChange('marketSegment', val)}
-                            placeholder="Select market segment..."
-                            entityName="Market Segment"
-                            onCreateNew={() => navigate('/market-segments/new')}
-                            onNavigateToDetail={() => navigate(`/market-segments/${marketSegmentIdMap[form.marketSegment]}`)}
-                            canNavigate={true}
-                            loading={marketSegmentsLoading}
-                          />
-                        </div>
-
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Address & Contacts ── */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('address')}>
-                    <span className="section-title">Address & Contacts</span>
-                    <span className={`section-chevron ${!collapsed.address ? 'open' : ''}`}><ChevronDown /></span>
-                  </div>
-                  {!collapsed.address && (
-                    <div className="section-body">
-                      <div className="four-col-grid">
-                        {/* Full width fields using style override if needed, or keeping standard grid */}
-                        <div className="form-group">
-                          <div className="field-label">Address Line 1</div>
-                          <input className="field-input" value={form.addressLine1} onChange={e => handleChange('addressLine1', e.target.value)} placeholder="House Name/Building" />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Address Line 2</div>
-                          <input className="field-input" value={form.addressLine2} onChange={e => handleChange('addressLine2', e.target.value)} placeholder="Street/Area" />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Landmark</div>
-                          <input className="field-input" value={form.landmark} onChange={e => handleChange('landmark', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">City</div>
-                          <input className="field-input" value={form.city} onChange={e => handleChange('city', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">State / Province</div>
-                          <AdvancedSearchableDropdown
-                            options={stateOptions}
-                            value={form.stateProvince}
-                            onChange={(val) => handleChange('stateProvince', val)}
-                            placeholder={form.country ? "Select state..." : "Select country first"}
-                            entityName="State"
-                            loading={statesLoading}
-                            onCreateNew={() => {
-                              if (!form.country) return alert("Select country first");
-                              setShowCreateStateModal(true);
-                              window.history.pushState({ modal: 'state' }, '');
-                            }}
-                            onAdvancedSearch={() => alert("Advanced search for state")}
-                            canNavigate={true}
-                            onNavigateToDetail={handleNavigateToState}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Postal Code</div>
-                          <input className="field-input" value={form.postalCode} onChange={e => handleChange('postalCode', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Country</div>
-                          <AdvancedSearchableDropdown
-                            options={countryOptions}
-                            value={form.country}
-                            onChange={(val) => {
-                              setForm(prev => ({
-                                ...prev,
-                                country: val,
-                                stateProvince: ""
-                              }));
-
-                              setIsDirty(true);
-
-                              if (countriesRawData) {
-                                const selected = countriesRawData.find(c => c.country_name === val);
-                                if (selected?.phone_code) handleChange("countryCode", selected.phone_code);
-                                if (selected?.date_format) {
-                                  handleChange("countryDateFormat", selected.date_format);
-                                }
-                              }
-                            }}
-                            placeholder="Select country..."
-                            entityName="Country"
-                            loading={countriesLoading}
-                            onCreateNew={() => navigate('/countries/new')}
-                            canNavigate={true}
-                            onNavigateToDetail={handleNavigateToCountry}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Address Type</div>
-                          <select className="field-select" value={form.addressType} onChange={e => handleChange('addressType', e.target.value)}>
-                            <option value="Office">Office</option>
-                            <option value="Home">Home</option>
-                            <option value="Business">Business</option>
-                            <option value="Other">Other</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Qualification ── */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('qualification')}>
-                    <span className="section-title">Qualification</span>
-                    <span className={`section-chevron ${!collapsed.qualification ? 'open' : ''}`}><ChevronDown /></span>
-                  </div>
-                  {!collapsed.qualification && (
-                    <div className="section-body">
-                      <div className="four-col-grid">
-                        <div className="form-group">
-                          <div className="field-label">Qualification Status</div>
-                          <select className="field-select" value={form.qualificationStatus} onChange={e => handleChange('qualificationStatus', e.target.value)}>
-                            {QUALIFICATION_OPTIONS.map(o => <option key={o}>{o}</option>)}
-                          </select>
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Qualified By</div>
-                          <input className="field-input" value={form.qualifiedBy} onChange={e => handleChange('qualifiedBy', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Qualified On</div>
-                          <input className="field-input" type="date" value={form.qualifiedOn} onChange={e => handleChange('qualifiedOn', e.target.value)} />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── Additional Information ── */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('additional')}>
-                    <span className="section-title">Additional Information</span>
-                    <span className={`section-chevron ${!collapsed.additional ? 'open' : ''}`}><ChevronDown /></span>
-                  </div>
-                  {!collapsed.additional && (
-                    <div className="section-body">
-                      <div className="four-col-grid">
-                        <div className="form-group">
-                          <div className="field-label">Campaign Name</div>
-                          <AdvancedSearchableDropdown
-                            options={campaignOptions}
-                            value={form.campaignName}
-                            onChange={(val) => handleChange('campaignName', val)}
-                            placeholder="Select campaign..."
-                            entityName="Campaign"
-                            loading={campaignsLoading}
-                            onCreateNew={() => navigate('/campaigns/new')}
-                          />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Print Language</div>
-                          <input className="field-input" value={form.printLanguage} onChange={e => handleChange('printLanguage', e.target.value)} />
-                        </div>
-                        <div className="form-group">
-                          <div className="field-label">Company</div>
-                          <input className="field-input" value={form.company} onChange={e => handleChange('company', e.target.value)} />
-                        </div>
-                        <div className="form-group" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px', paddingTop: '20px' }}>
-                          <label className="field-checkbox-row">
-                            <input type="checkbox" checked={form.disabled} onChange={e => handleChange('disabled', e.target.checked)} />
-                            Disabled
-                          </label>
-                          <label className="field-checkbox-row">
-                            <input type="checkbox" checked={form.unsubscribed} onChange={e => handleChange('unsubscribed', e.target.checked)} />
-                            Unsubscribed
-                          </label>
-                          <label className="field-checkbox-row">
-                            <input type="checkbox" checked={form.blogSubscriber} onChange={e => handleChange('blogSubscriber', e.target.checked)} />
-                            Blog Subscriber
-                          </label>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  {/* ── Dynamic Custom Sections ── */}
-                  {Array.from(new Set(customFields.map(f => f.section))).map(sectionName => {
-                    const sectionFields = customFields.filter(f => f.section === sectionName);
-                    return (
-                      <div className="form-section-card" key={sectionName}>
-                        <div className="section-header-row" onClick={() => toggleSection(sectionName)}>
-                          <span className="section-title">{sectionName}</span>
-                          <span className={`section-chevron ${!collapsed[sectionName] ? 'open' : ''}`}><ChevronDown /></span>
-                        </div>
-                        {!collapsed[sectionName] && (
-                          <div className="section-body">
-                            <div className="four-col-grid">
-                              {sectionFields.map(field => (
-                                <div className="form-group" key={field.fieldname}>
-                                  <div className="field-label">{field.label}</div>
-                                  {field.fieldtype === 'Data' && (
-                                    <input className="field-input" value={form.custom_fields?.[field.fieldname] || ''} onChange={e => handleCustomChange(field.fieldname, e.target.value)} />
-                                  )}
-                                  {field.fieldtype === 'Select' && (
-                                    <select className="field-select" value={form.custom_fields?.[field.fieldname] || ''} onChange={e => handleCustomChange(field.fieldname, e.target.value)}>
-                                      <option value="">Select...</option>
-                                      {field.options?.split(',').map(opt => <option key={opt}>{opt.trim()}</option>)}
-                                    </select>
-                                  )}
-                                  {field.fieldtype === 'Date' && (
-                                    <input type="date" className="field-input" value={form.custom_fields?.[field.fieldname] || ''} onChange={e => handleCustomChange(field.fieldname, e.target.value)} />
-                                  )}
-                                  {field.fieldtype === 'Check' && (
-                                    <label className="field-checkbox-row" style={{ paddingTop: '10px' }}>
-                                      <input type="checkbox" checked={!!form.custom_fields?.[field.fieldname]} onChange={e => handleCustomChange(field.fieldname, e.target.checked)} />
-                                      {field.label}
-                                    </label>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
+              <div className={isCustomizeMode ? "form-sections-container" : "form-content"}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%' }}>
+                  {getActiveLayout().map((section, sectionIdx) => {
+                    return renderSectionCard(section, sectionIdx);
                   })}
                 </div>
-
               </div>
             )}
 
@@ -3911,8 +4577,8 @@ export default function LeadScreen() {
                               {task.attachments && (
                                 <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                   {task.attachments.split(',').filter(Boolean).map((file, idx) => (
-                                    <div key={idx} style={{ 
-                                      display: 'flex', alignItems: 'center', gap: '6px', 
+                                    <div key={idx} style={{
+                                      display: 'flex', alignItems: 'center', gap: '6px',
                                       fontSize: '12px', color: '#4361ee', background: '#f0f4ff',
                                       padding: '4px 10px', borderRadius: '6px', width: 'fit-content'
                                     }}>
@@ -3967,7 +4633,7 @@ export default function LeadScreen() {
                               <RefreshCw size={14} className={gcalLoading ? 'animate-spin' : ''} />
                               Connected
                             </button>
-                            <button 
+                            <button
                               onClick={() => {
                                 if (window.confirm("Disconnect Google Calendar?")) {
                                   localStorage.removeItem('gcalToken');
@@ -3976,7 +4642,7 @@ export default function LeadScreen() {
                                 }
                               }}
                               style={{
-                                background: 'none', border: 'none', color: '#94a3b8', 
+                                background: 'none', border: 'none', color: '#94a3b8',
                                 fontSize: '11px', fontWeight: 600, cursor: 'pointer',
                                 textDecoration: 'underline'
                               }}
@@ -4000,12 +4666,12 @@ export default function LeadScreen() {
                     </div>
 
                     {(() => {
-                      if (eventsLoading || gcalLoading) return <div style={{textAlign: 'center', padding: '40px', color: '#94a3b8'}}>Loading...</div>;
-                      
+                      if (eventsLoading || gcalLoading) return <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>Loading...</div>;
+
                       const uniqueCrmEvents = [];
                       events.forEach(cev => {
-                        const isDuplicate = uniqueCrmEvents.find(u => 
-                          u.summary === cev.summary && 
+                        const isDuplicate = uniqueCrmEvents.find(u =>
+                          u.summary === cev.summary &&
                           new Date(u.date).getTime() === new Date(cev.date).getTime()
                         );
                         if (!isDuplicate) uniqueCrmEvents.push({ ...cev, type: 'crm' });
@@ -4013,11 +4679,11 @@ export default function LeadScreen() {
 
                       const allEvents = [];
                       const crmEventsCopy = [...uniqueCrmEvents];
-                      
+
                       gcalEvents.forEach(gev => {
                         const gStart = gev.start?.dateTime || gev.start?.date;
-                        const gMatch = crmEventsCopy.find(cev => 
-                          (cev.summary === gev.summary) && 
+                        const gMatch = crmEventsCopy.find(cev =>
+                          (cev.summary === gev.summary) &&
                           Math.abs(new Date(cev.date).getTime() - new Date(gStart).getTime()) < 60000
                         );
                         if (gMatch) {
@@ -4031,14 +4697,14 @@ export default function LeadScreen() {
                       if (allEvents.length === 0) {
                         return (
                           <div style={{ textAlign: 'center', padding: '40px 24px', background: '#fdfdfe', borderRadius: '24px', border: '2px dashed #e2e8f0' }}>
-                            <p style={{color: '#64748b', fontSize: '14px', fontWeight: 600}}>No events scheduled</p>
+                            <p style={{ color: '#64748b', fontSize: '14px', fontWeight: 600 }}>No events scheduled</p>
                           </div>
                         );
                       }
 
                       return (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                          {allEvents.sort((a,b) => new Date(a.date || a.start?.dateTime || a.start?.date) - new Date(b.date || b.start?.dateTime || b.start?.date)).map((event, idx) => {
+                          {allEvents.sort((a, b) => new Date(a.date || a.start?.dateTime || a.start?.date) - new Date(b.date || b.start?.dateTime || b.start?.date)).map((event, idx) => {
                             const isGCal = event.type === 'gcal';
                             const dateObj = new Date(event.date || event.start?.dateTime || event.start?.date);
                             const hLink = event.hangoutLink || event.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/)?.[0];
@@ -4059,14 +4725,14 @@ export default function LeadScreen() {
                                     {isGCal ? 'Google' : (event.category || 'CRM')}
                                   </span>
                                   {!isGCal && (
-                                    <button onClick={(e) => { e.stopPropagation(); deleteEvent(event.id); }} 
-                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
-                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                                    <button onClick={(e) => { e.stopPropagation(); deleteEvent(event.id); }}
+                                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
+                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>
                                     </button>
                                   )}
                                 </div>
                                 <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', margin: '0 0 4px 0' }}>{event.summary || event.title}</h5>
-                                <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0' }}>{dateObj.toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</p>
+                                <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0' }}>{dateObj.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
                                 {hLink && (
                                   <a href={hLink} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', background: '#6366f1', color: 'white', borderRadius: '8px', fontSize: '11px', fontWeight: 700, textDecoration: 'none' }}>
                                     <Video size={12} /> Join Meet
@@ -4388,26 +5054,26 @@ export default function LeadScreen() {
 
             {activeTab === 'Attachments' && (
               <div style={{ padding: '32px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
-                
+
                 {/* Upload Section */}
-                <div style={{ 
-                  background: 'white', border: '2px dashed #e2e6ea', borderRadius: '16px', 
+                <div style={{
+                  background: 'white', border: '2px dashed #e2e6ea', borderRadius: '16px',
                   padding: '40px', textAlign: 'center', marginBottom: '32px',
                   transition: 'all 0.2s ease', cursor: 'pointer'
                 }}
-                onMouseEnter={e => e.currentTarget.style.borderColor = '#4361ee'}
-                onMouseLeave={e => e.currentTarget.style.borderColor = '#e2e6ea'}
-                onClick={() => document.getElementById('global-attachment-upload').click()}
+                  onMouseEnter={e => e.currentTarget.style.borderColor = '#4361ee'}
+                  onMouseLeave={e => e.currentTarget.style.borderColor = '#e2e6ea'}
+                  onClick={() => document.getElementById('global-attachment-upload').click()}
                 >
-                  <input 
-                    type="file" 
-                    id="attachment-upload-input" 
-                    style={{ display: 'none' }} 
+                  <input
+                    type="file"
+                    id="attachment-upload-input"
+                    style={{ display: 'none' }}
                     onChange={handleFileUpload}
                   />
-                  <div style={{ 
-                    width: '64px', height: '64px', borderRadius: '50%', background: '#f0f4ff', 
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' 
+                  <div style={{
+                    width: '64px', height: '64px', borderRadius: '50%', background: '#f0f4ff',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px'
                   }}>
                     <Plus size={32} style={{ color: '#4361ee' }} />
                   </div>
@@ -4426,41 +5092,41 @@ export default function LeadScreen() {
                       Loading attachments...
                     </div>
                   ) : attachments.length === 0 ? (
-                    <div style={{ 
-                      gridColumn: '1/-1', textAlign: 'center', padding: '60px 40px', 
+                    <div style={{
+                      gridColumn: '1/-1', textAlign: 'center', padding: '60px 40px',
                       background: 'white', borderRadius: '16px', border: '1px solid #f1f5f9',
-                      color: '#9ca3af' 
+                      color: '#9ca3af'
                     }}>
                       <Paperclip size={48} style={{ marginBottom: '16px', opacity: 0.3 }} />
                       <p>No attachments uploaded for this lead yet.</p>
                     </div>
                   ) : (
                     attachments.map(att => (
-                      <div key={att.id} style={{ 
+                      <div key={att.id} style={{
                         background: 'white', borderRadius: '12px', border: '1px solid #f1f5f9',
                         padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px',
                         boxShadow: '0 1px 2px rgba(0,0,0,0.05)', transition: 'transform 0.2s',
                         cursor: 'default'
                       }}
-                      onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
-                      onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+                        onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                        onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div style={{ 
-                            width: '40px', height: '40px', borderRadius: '8px', 
-                            background: att.file_type?.includes('image') ? '#fef2f2' : 
-                                       att.file_type?.includes('pdf') ? '#fff1f2' : 
-                                       att.file_type?.includes('sheet') || att.file_type?.includes('excel') ? '#f0fdf4' : '#f8fafc',
+                          <div style={{
+                            width: '40px', height: '40px', borderRadius: '8px',
+                            background: att.file_type?.includes('image') ? '#fef2f2' :
+                              att.file_type?.includes('pdf') ? '#fff1f2' :
+                                att.file_type?.includes('sheet') || att.file_type?.includes('excel') ? '#f0fdf4' : '#f8fafc',
                             display: 'flex', alignItems: 'center', justifyContent: 'center'
                           }}>
                             {att.file_type?.includes('image') ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg> :
-                             att.file_type?.includes('pdf') ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg> :
-                             <Paperclip size={20} style={{ color: '#64748b' }} />}
+                              att.file_type?.includes('pdf') ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg> :
+                                <Paperclip size={20} style={{ color: '#64748b' }} />}
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ 
-                              fontSize: '14px', fontWeight: 600, color: '#111827', 
-                              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' 
+                            <div style={{
+                              fontSize: '14px', fontWeight: 600, color: '#111827',
+                              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
                             }} title={att.file_name}>
                               {att.file_name}
                             </div>
@@ -4469,25 +5135,25 @@ export default function LeadScreen() {
                             </div>
                           </div>
                         </div>
-                        
+
                         <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
-                          <a 
-                            href={`${API_BASE_URL}${att.url}`} 
-                            target="_blank" 
+                          <a
+                            href={`${API_BASE_URL}${att.url}`}
+                            target="_blank"
                             rel="noopener noreferrer"
-                            style={{ 
+                            style={{
                               flex: 1, padding: '6px', textAlign: 'center', borderRadius: '6px',
-                              background: '#f8fafc', color: '#475569', fontSize: '12px', 
-                              fontWeight: 500, textDecoration: 'none', display: 'flex', 
+                              background: '#f8fafc', color: '#475569', fontSize: '12px',
+                              fontWeight: 500, textDecoration: 'none', display: 'flex',
                               alignItems: 'center', justifyContent: 'center', gap: '4px'
                             }}
                           >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                             View
                           </a>
-                          <button 
+                          <button
                             onClick={() => handleDeleteAttachment(att.id)}
-                            style={{ 
+                            style={{
                               padding: '6px 10px', borderRadius: '6px', border: 'none',
                               background: '#fff1f2', color: '#e11d48', cursor: 'pointer',
                               display: 'flex', alignItems: 'center', justifyContent: 'center'
@@ -4946,10 +5612,10 @@ export default function LeadScreen() {
         onSave={() => fetchCustomFields()}
       />
 
-      <input 
-        type="file" 
-        id="global-attachment-upload" 
-        style={{ display: 'none' }} 
+      <input
+        type="file"
+        id="global-attachment-upload"
+        style={{ display: 'none' }}
         onChange={handleFileUpload}
       />
     </>

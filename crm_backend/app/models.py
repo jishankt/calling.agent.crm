@@ -14,23 +14,34 @@ class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
-    hashed_password = Column(String, nullable=False) 
-    first_name = Column(String, nullable=False)
+    hashed_password = Column(String, nullable=True)  
+    first_name = Column(String, nullable=True)
     middle_name = Column(String, nullable=True)
-    last_name = Column(String, nullable=False)   
+    last_name = Column(String, nullable=True)   
     temp_password = Column(String, nullable=True)
     language = Column(String, default="English")
     timezone = Column(String, default="Asia/Kolkata")   
     gender = Column(String, nullable=True)
     phone = Column(String, nullable=True)
-    mobile = Column(String, nullable=False)
+    mobile = Column(String, nullable=True)
     birth_date = Column(Date, nullable=True)
     location = Column(String, nullable=True) 
-    role = Column(String, default="user")
+    country = Column(String, nullable=True) 
     designation = Column(String, default="Employee")
-    employee_type = Column(String, nullable=False) 
+    employee_type = Column(String, nullable=True) 
+    company_size = Column(String, nullable=True)
+    industry = Column(String, nullable=True)
+    position = Column(String, nullable=True)
+    primary_goal = Column(String, nullable=True)
+    company_name = Column(String, nullable=True)
+    business_model = Column(String, nullable=True)
+    current_workflow = Column(String, nullable=True)
+    team_structure = Column(String, nullable=True)
+    company_website = Column(String, nullable=True)
     custom_fields = Column(JSON, nullable=True) 
     is_recording = Column(Boolean, default=False)
+    role = Column(String, default="user")
+    roles = Column(JSON, nullable=True, default=list) 
 
 class Lead(Base):
     __tablename__ = "leads"
@@ -377,4 +388,4 @@ class LeadAttachment(Base):
     file_type = Column(String, nullable=True) # mime type
     file_size = Column(Integer, nullable=True) # in bytes
     uploaded_by = Column(String, nullable=True) # user email
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

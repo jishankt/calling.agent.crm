@@ -716,9 +716,9 @@ export default function UserListScreen({ currentModule }) {
             const raw = data.users || data.data || data;
             let mappedUsers = Array.isArray(raw) ? raw.map(mapUser) : [];
 
-            // Always add virtual admin to the list (for all users)
+            // Always add virtual admin to the list (for admins only)
             const adminExists = mappedUsers.some(u => u.email === "admin@example.com" || u.id === 0);
-            if (!adminExists) {
+            if (!adminExists && isAdmin) {
                 const adminUser = {
                     id: 0,
                     email: "admin@example.com",
@@ -1086,9 +1086,11 @@ export default function UserListScreen({ currentModule }) {
                                     {Icons.more}
                                 </button>
                             </div>
-                            <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-                                + Add User
-                            </button>
+                            {isAdmin && (
+                                <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
+                                    + Add User
+                                </button>
+                            )}
                         </div>
                     </div>
 
@@ -1159,13 +1161,15 @@ export default function UserListScreen({ currentModule }) {
                             <table className="data-table">
                                 <thead>
                                     <tr>
-                                        <th className="checkbox-cell">
-                                            <input
-                                                type="checkbox"
-                                                onChange={handleSelectAll}
-                                                checked={paginatedUsers.length > 0 && selectedUsers.length === paginatedUsers.length}
-                                            />
-                                        </th>
+                                        {isAdmin && (
+                                            <th className="checkbox-cell">
+                                                <input
+                                                    type="checkbox"
+                                                    onChange={handleSelectAll}
+                                                    checked={paginatedUsers.length > 0 && selectedUsers.length === paginatedUsers.length}
+                                                />
+                                            </th>
+                                        )}
                                         <th onClick={() => handleSort('full_name')} style={{ cursor: 'pointer' }}>
                                             Full Name {sortField === 'full_name' && (sortDirection === 'asc' ? '↑' : '↓')}
                                         </th>
@@ -1199,13 +1203,15 @@ export default function UserListScreen({ currentModule }) {
                                     ) : (
                                         paginatedUsers.map((user) => (
                                             <tr key={user.id}>
-                                                <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={selectedUsers.includes(user.id)}
-                                                        onChange={(e) => handleSelectUser(user.id, e)}
-                                                    />
-                                                </td>
+                                                {isAdmin && (
+                                                    <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedUsers.includes(user.id)}
+                                                            onChange={(e) => handleSelectUser(user.id, e)}
+                                                        />
+                                                    </td>
+                                                )}
                                                 <td onClick={() => navigate(`/users/${user.id}`)} style={{ cursor: 'pointer', fontWeight: 500 }}>
                                                     {user.full_name}
                                                 </td>

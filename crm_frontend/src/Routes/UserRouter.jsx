@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import LoginPage from '../Pages/LoginPage'
 import DashboardPage from '../Pages/DashboardPage'
 import LeadListPage from '../Pages/LeadListPage'
@@ -43,13 +43,22 @@ import StatesList from '../components/state/StateList'
 import StateCreatePage from '../components/state/StateCreatePage'
 import StateDetailsPage from '../components/state/StateDetailPage'
 import CalendarPage from '../components/calendar/CalendarPage'
+import EmailLogin from '../components/login/EmailLogin'
+import Onboarding from '../components/login/Onboarding'
 
 function UserRouter() {
+  const location = useLocation();
+
+  const authRoutes = ['/', '/onboarding', '/login', '/forgot-password', '/reset-password'];
+
+  const showNavbar = !authRoutes.includes(location.pathname);
   return (
     <>
-      <Navbar />
+      {showNavbar && <Navbar />}
       <Routes>
-        <Route path='/' element={<LoginPage />} />
+        <Route path='/' element={<EmailLogin />} />
+        <Route path='/login' element={<LoginPage />} />
+        <Route path='/onboarding' element={<Onboarding />} />
         <Route path='/dashboard' element={<DashboardPage />} />
         <Route path='/calendar' element={<CalendarPage />} />
         <Route path='/leadlist' element={<LeadListPage />} />

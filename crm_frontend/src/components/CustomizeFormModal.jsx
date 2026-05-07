@@ -882,8 +882,12 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
   };
 
   // ── Drag & Drop ───────────────────────────────────────────────────────────
-  const handleDragStart = (secIdx, fieldIdx) => {
+  const handleDragStart = (secIdx, fieldIdx, e) => {
     setDragState({ dragging: { secIdx, fieldIdx }, over: null });
+    if (e && e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", "");
+    }
   };
 
   const handleDragOver = (e, secIdx, fieldIdx) => {
@@ -1058,8 +1062,8 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                               isDragOver ? "drag-over" : "",
                               field.is_custom ? "custom-field" : "",
                             ].join(" ")}
-                            draggable
-                            onDragStart={() => handleDragStart(activeSection, fi)}
+                            draggable={true}
+                            onDragStart={(e) => handleDragStart(activeSection, fi, e)}
                             onDragOver={(e) => handleDragOver(e, activeSection, fi)}
                             onDrop={(e) => handleDrop(e, activeSection, fi)}
                             onDragEnd={handleDragEnd}

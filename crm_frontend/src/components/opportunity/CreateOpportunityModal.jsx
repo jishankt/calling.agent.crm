@@ -1,181 +1,153 @@
 import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
 
-  *, *::before, *::after { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   .opp-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 14, 30, 0.55);
+    background: rgba(15, 14, 30, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1000;
-    backdrop-filter: blur(5px);
+    backdrop-filter: blur(8px);
+    animation: oppFadeIn 0.3s ease-out;
+  }
+
+  @keyframes oppFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
   .opp-modal {
-    background: #f5f4fb;
-    width: 100%;
-    height: 100%;
+    background: #f4f5fa;
+    width: 100vw;
+    height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     font-family: 'DM Sans', sans-serif;
-    animation: oppSlide 0.22s cubic-bezier(0.16,1,0.3,1);
+    position: relative;
+    animation: oppSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  @keyframes oppSlide {
-    from { opacity: 0; transform: translateY(14px); }
+  @keyframes oppSlideUp {
+    from { opacity: 0; transform: translateY(30px); }
     to   { opacity: 1; transform: translateY(0); }
   }
 
-  /* ── HEADER ── */
-  .opp-header {
-    height: 58px;
-    padding: 0 32px;
-    border-bottom: 1px solid #e4e2f0;
-    background: #fff;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-shrink: 0;
-  }
-
-  .opp-header-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex: 1;
-  }
-
-  .opp-header-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #0e8a66, #0a6b50);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .opp-header-icon svg {
-    width: 15px;
-    height: 15px;
-    stroke: #fff;
-    fill: none;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .opp-title {
-    font-family: 'Sora', sans-serif;
-    font-size: 16px;
-    font-weight: 600;
-    color: #1c1b2e;
-    margin: 0;
-  }
-
-  .opp-subtitle {
-    font-size: 12.5px;
-    color: #9b98b8;
-    margin-left: 4px;
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 400;
-  }
-
-  .opp-close {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: #f5f4fb;
-    border: 1px solid #e4e2f0;
+  /* ── FLOATING CLOSE BUTTON ── */
+  .opp-floating-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #7a788e;
-    font-size: 18px;
-    line-height: 1;
-    transition: all 0.15s;
-    flex-shrink: 0;
+    color: #64748b;
+    font-size: 16px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(15, 14, 30, 0.08);
+    z-index: 1001;
+    outline: none;
   }
 
-  .opp-close:hover {
-    background: #edeaf8;
-    color: #1c1b2e;
-    border-color: #c0bde0;
+  .opp-floating-close:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    transform: scale(1.08);
+    border-color: #cbd5e1;
   }
 
   /* ── BODY ── */
   .opp-body {
     flex: 1;
     overflow-y: auto;
-    padding: 24px 32px 0;
+    padding: 32px 32px 24px;
     scroll-behavior: smooth;
+    background: #f4f5fa;
   }
 
   .opp-body::-webkit-scrollbar { width: 6px; }
   .opp-body::-webkit-scrollbar-track { background: transparent; }
-  .opp-body::-webkit-scrollbar-thumb { background: #d0cde8; border-radius: 10px; }
+  .opp-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+  .opp-body::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
   /* ── TWO COLUMN LAYOUT ── */
   .opp-layout {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 20px;
+    gap: 24px;
     align-items: start;
+    max-width: 1500px;
+    margin: 0 auto;
+    width: 100%;
   }
 
   /* ── SECTION CARD ── */
   .opp-section {
-    background: #fff;
-    border: 1px solid #e4e2f0;
-    border-radius: 12px;
-    padding: 20px 22px;
-    margin-bottom: 16px;
+    background: #ffffff;
+    border: 1px solid #e9ecf2;
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .opp-section:hover {
+    box-shadow: 0 12px 30px rgba(15, 14, 30, 0.04);
   }
 
   .opp-section-header {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #f0eef8;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f1f5f9;
   }
 
   .opp-section-num {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: #0e8a66;
-    color: #fff;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #099268;
+    color: #ffffff;
     font-family: 'Sora', sans-serif;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(9, 146, 104, 0.2);
   }
 
   .opp-section-title {
     font-family: 'Sora', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    color: #1c1b2e;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.3px;
   }
 
   .opp-section-icon {
     margin-left: auto;
-    width: 15px;
-    height: 15px;
-    stroke: #c0bde0;
+    width: 18px;
+    height: 18px;
+    stroke: #94a3b8;
     fill: none;
     stroke-width: 1.8;
     stroke-linecap: round;
@@ -186,7 +158,7 @@ const modalCss = `
   .opp-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px 16px;
+    gap: 18px 20px;
   }
 
   .opp-span2 { grid-column: span 2; }
@@ -195,260 +167,283 @@ const modalCss = `
   .opp-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
 
   .opp-label {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: #6b6884;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .opp-label.req::after {
     content: ' *';
-    color: #e74c3c;
+    color: #ef4444;
+    font-size: 14px;
   }
 
   .opp-input,
   .opp-select,
   .opp-textarea {
-    height: 38px;
-    padding: 0 12px;
-    border: 1.5px solid #e4e2f0;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
-    font-size: 13.5px;
+    font-size: 14px;
     font-family: 'DM Sans', sans-serif;
-    color: #1c1b2e;
-    background: #fff;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    color: #1e293b;
+    background: #ffffff;
+    transition: all 0.2s ease;
     outline: none;
     width: 100%;
   }
 
   .opp-textarea {
     height: auto;
-    padding: 10px 12px;
+    padding: 12px 16px;
     resize: vertical;
-    min-height: 88px;
-    line-height: 1.55;
+    min-height: 110px;
+    line-height: 1.6;
   }
 
   .opp-input::placeholder,
-  .opp-textarea::placeholder { color: #b5b3c8; }
+  .opp-textarea::placeholder { color: #94a3b8; }
 
   .opp-input:focus,
   .opp-select:focus,
   .opp-textarea:focus {
-    border-color: #0e8a66;
-    box-shadow: 0 0 0 3px rgba(14,138,102,0.1);
+    border-color: #099268;
+    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
+    background: #ffffff;
   }
 
   .opp-select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 10px center;
-    padding-right: 32px;
+    background-position: right 14px center;
+    padding-right: 36px;
     cursor: pointer;
   }
 
   /* ── CURRENCY ROW ── */
   .opp-currency {
     display: flex;
-    gap: 8px;
+    gap: 12px;
   }
 
-  .opp-currency .opp-select { width: 82px; flex-shrink: 0; }
+  .opp-currency .opp-select { width: 95px; flex-shrink: 0; background-color: #f8fafc; border-color: #cbd5e1; }
   .opp-currency .opp-input  { flex: 1; }
 
   /* ── EXPECTED REVENUE DISPLAY ── */
   .opp-revenue-display {
-    height: 38px;
-    padding: 0 12px;
-    border: 1.5px solid #e4e2f0;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid #a7f3d0;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 15px;
     font-family: 'Sora', sans-serif;
-    font-weight: 600;
-    color: #0e8a66;
-    background: #f0faf6;
+    font-weight: 700;
+    color: #047857;
+    background: #ecfdf5;
     display: flex;
     align-items: center;
     letter-spacing: -0.3px;
+    box-shadow: inset 0 1px 2px rgba(4, 120, 87, 0.02);
   }
 
   /* ── PROBABILITY SLIDER ROW ── */
   .opp-prob-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
+    width: 100%;
   }
 
   .opp-prob-row input[type="number"] {
-    width: 70px;
+    width: 72px;
     flex-shrink: 0;
     text-align: center;
+    font-weight: 600;
   }
 
   .opp-prob-bar {
     flex: 1;
-    height: 5px;
-    background: #edeaf8;
+    height: 8px;
+    background: #e2e8f0;
     border-radius: 10px;
     overflow: hidden;
+    position: relative;
   }
 
   .opp-prob-fill {
     height: 100%;
     border-radius: 10px;
-    background: #0e8a66;
-    transition: width 0.2s;
+    background: linear-gradient(90deg, #099268, #10b981);
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   /* ── STAGE PILLS ── */
   .opp-stage-pills {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
+    width: 100%;
   }
 
   .opp-stage-pill {
-    padding: 5px 13px;
+    padding: 6px 14px;
     border-radius: 20px;
-    font-size: 12.5px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
-    border: 1.5px solid #e4e2f0;
-    background: #faf9fd;
-    color: #7a788e;
-    transition: all 0.15s;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    transition: all 0.2s ease;
     font-family: 'DM Sans', sans-serif;
     user-select: none;
+    outline: none;
   }
 
-  .opp-stage-pill:hover { border-color: #0e8a66; color: #0e8a66; }
+  .opp-stage-pill:hover { border-color: #94a3b8; background: #f1f5f9; }
 
-  .opp-stage-pill.active-Prospecting   { background: #edf0ff; border-color: #4356cc; color: #4356cc; }
-  .opp-stage-pill.active-Qualification { background: #f3ecff; border-color: #6e3db5; color: #6e3db5; }
-  .opp-stage-pill.active-Proposal      { background: #fdf3e3; border-color: #b06f12; color: #b06f12; }
-  .opp-stage-pill.active-Negotiation   { background: #fff4e6; border-color: #b06000; color: #b06000; }
-  .opp-stage-pill.active-Closed\\ Won  { background: #e6f9f3; border-color: #0e7a57; color: #0e7a57; }
-  .opp-stage-pill.active-Closed\\ Lost { background: #fdecea; border-color: #b02020; color: #b02020; }
+  .opp-stage-pill.active-Prospecting   { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+  .opp-stage-pill.active-Qualification { background: #faf5ff; border-color: #a855f7; color: #6b21a8; }
+  .opp-stage-pill.active-Proposal      { background: #fffbeb; border-color: #f59e0b; color: #b45309; }
+  .opp-stage-pill.active-Negotiation   { background: #fff7ed; border-color: #f97316; color: #c2410c; }
+  .opp-stage-pill.active-Closed\\ Won  { background: #ecfdf5; border-color: #10b981; color: #047857; }
+  .opp-stage-pill.active-Closed\\ Lost { background: #fef2f2; border-color: #ef4444; color: #b91c1c; }
 
   /* ── LOSS REASON BANNER ── */
   .opp-loss-banner {
-    background: #fff5f5;
-    border: 1.5px solid #fca5a5;
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin-top: 4px;
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 8px;
   }
 
   .opp-loss-banner-title {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
 
   .opp-loss-badge {
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 700;
     font-family: 'Sora', sans-serif;
-    background: #fdecea;
-    color: #b02020;
-    padding: 2px 8px;
+    background: #fee2e2;
+    color: #dc2626;
+    padding: 3px 10px;
     border-radius: 20px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
 
   .opp-loss-label {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: #b02020;
+    font-size: 11px;
+    font-weight: 700;
+    color: #dc2626;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.5px;
   }
 
   /* ── PRIORITY PILLS ── */
   .opp-priority-pills {
     display: flex;
-    gap: 6px;
+    gap: 12px;
+    width: 100%;
   }
 
   .opp-pri-pill {
     flex: 1;
-    padding: 7px 10px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 8px;
-    font-size: 12.5px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
-    border: 1.5px solid #e4e2f0;
-    background: #faf9fd;
-    color: #7a788e;
-    transition: all 0.15s;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    transition: all 0.2s ease;
     font-family: 'DM Sans', sans-serif;
-    text-align: center;
     user-select: none;
+    outline: none;
   }
 
-  .opp-pri-pill:hover { border-color: #c0bde0; }
-  .opp-pri-pill.pri-High   { background: #fdecea; border-color: #f87171; color: #b02020; }
-  .opp-pri-pill.pri-Medium { background: #fff4e6; border-color: #fbbf24; color: #92400e; }
-  .opp-pri-pill.pri-Low    { background: #e6f9f3; border-color: #34d399; color: #065f46; }
+  .opp-pri-pill:hover { border-color: #94a3b8; background: #f8fafc; }
+  .opp-pri-pill.pri-High   { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; font-weight: 700; }
+  .opp-pri-pill.pri-Medium { background: #fefce8; border-color: #fde047; color: #854d0e; font-weight: 700; }
+  .opp-pri-pill.pri-Low    { background: #ecfdf5; border-color: #a7f3d0; color: #047857; font-weight: 700; }
 
   /* ── FOOTER ── */
   .opp-footer {
-    padding: 16px 32px;
-    border-top: 1px solid #e4e2f0;
-    background: #fff;
+    height: 76px;
+    padding: 0 40px;
+    border-top: 1px solid #e2e8f0;
+    background: #ffffff;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
+    z-index: 10;
   }
 
-  .opp-footer-hint { font-size: 12px; color: #9b98b8; }
-  .opp-footer-hint span { color: #e74c3c; }
-  .opp-footer-actions { display: flex; gap: 10px; }
+  .opp-footer-hint { font-size: 13px; color: #64748b; font-weight: 500; }
+  .opp-footer-hint span { color: #ef4444; font-weight: 700; }
+  .opp-footer-actions { display: flex; gap: 12px; }
 
   .opp-btn {
-    height: 38px;
-    padding: 0 20px;
+    height: 44px;
+    padding: 0 24px;
     border-radius: 8px;
-    font-size: 13.5px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
     font-family: 'DM Sans', sans-serif;
-    transition: all 0.15s;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     border: none;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    outline: none;
   }
 
   .opp-btn-secondary {
-    background: #fff;
-    border: 1.5px solid #e4e2f0;
-    color: #5e5c72;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #475569;
   }
 
-  .opp-btn-secondary:hover { background: #f5f4fb; border-color: #c0bde0; }
+  .opp-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
 
   .opp-btn-primary {
-    background: linear-gradient(135deg, #0e8a66, #0a6b50);
-    color: #fff;
+    background: #099268;
+    color: #ffffff;
     font-family: 'Sora', sans-serif;
+    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2);
   }
 
-  .opp-btn-primary:hover { opacity: 0.9; }
+  .opp-btn-primary:hover {
+    background: #087f5b;
+    box-shadow: 0 6px 16px rgba(9, 146, 104, 0.3);
+    transform: translateY(-1px);
+  }
 
   .opp-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2.5;
@@ -456,18 +451,18 @@ const modalCss = `
     stroke-linejoin: round;
   }
 
-  @media (max-width: 900px) {
-    .opp-layout { grid-template-columns: 1fr; }
-    .opp-body { padding: 16px 20px 0; }
-    .opp-header, .opp-footer { padding: 0 20px; }
-    .opp-footer { padding: 14px 20px; }
+  @media (max-width: 1024px) {
+    .opp-layout { grid-template-columns: 1fr; gap: 16px; }
+    .opp-body { padding: 24px; }
+    .opp-section { padding: 20px; margin-bottom: 16px; }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
     .opp-grid { grid-template-columns: 1fr; }
     .opp-span2 { grid-column: span 1; }
-    .opp-stage-pills { gap: 4px; }
-    .opp-stage-pill { font-size: 11.5px; padding: 4px 10px; }
+    .opp-stage-pills { gap: 6px; }
+    .opp-stage-pill { font-size: 12px; padding: 5px 12px; }
+    .opp-footer { padding: 0 20px; }
   }
 `;
 
@@ -578,19 +573,8 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
     <style>{modalCss}</style>
       <div className="opp-overlay" onClick={onClose}>
         <div className="opp-modal" onClick={e => e.stopPropagation()}>
-          {/* ── HEADER ── */}
-          <div className="opp-header">
-            <div className="opp-header-left">
-              <div className="opp-header-icon">
-                <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-              </div>
-              <h2 className="opp-title">
-                Create New Opportunity
-                <span className="opp-subtitle">· Fill all required fields</span>
-              </h2>
-            </div>
-            <button className="opp-close" onClick={onClose}>×</button>
-          </div>
+          {/* Floating Absolute Close Button */}
+          <button type="button" className="opp-floating-close" onClick={onClose} title="Close">✕</button>
 
           {/* ── FORM ── */}
           <form onSubmit={handleSubmit} style={{display:"flex",flexDirection:"column",flex:1,overflow:"hidden"}}>
@@ -947,7 +931,7 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
                 <button type="button" className="opp-btn opp-btn-secondary" onClick={onClose}>Cancel</button>
                 <button type="submit" className="opp-btn opp-btn-primary">
                   <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                  Create Opportunity
+                  {isEditMode ? "Update Opportunity" : "Create Opportunity"}
                 </button>
               </div>
             </div>

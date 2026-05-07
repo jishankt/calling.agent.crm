@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict 
 from typing import Optional
@@ -22,6 +22,7 @@ class UserCreate(BaseModel):
     mobile: str
     birthDate: Optional[date] = None
     location: Optional[str] = None
+    country: Optional[str] = None
     temp_password: Optional[str] = None
     role: str = "user"
     designation: Optional[str] = "Employee"
@@ -35,13 +36,15 @@ class UserUpdate(BaseModel):
     email: Optional[EmailStr] = None
     mobile: Optional[str] = None
     location: Optional[str] = None
+    country: Optional[str] = None
     designation: Optional[str] = None
     role: Optional[str] = None
+    roles: Optional[List[str]] = None  # ← add this
     employee_type: Optional[str] = None
     gender: Optional[str] = None
     birth_date: Optional[str] = None
-    language: Optional[str] = None      
-    timezone: Optional[str] = None      
+    language: Optional[str] = None
+    timezone: Optional[str] = None     
 
 class UserResponse(BaseModel):
     id: int
@@ -286,7 +289,7 @@ class CompanyResponse(CompanyBase):
     class Config:
         from_attributes = True
         
-# --- COUNTRY SCHEMAS ---
+
 # --- COUNTRY SCHEMAS ---
 class CountryBase(BaseModel):
     country_name: str
@@ -537,3 +540,37 @@ class StateResponse(StateBase):
 
     class Config:
         from_attributes = True
+
+from pydantic import BaseModel, EmailStr, ConfigDict
+from typing import Optional
+class EmailCheckRequest(BaseModel):
+    email: EmailStr
+
+
+class OnboardingComplete(BaseModel):
+    user_id: int
+    company_name: str
+    location: str
+    business_model: str
+    current_workflow: str
+    team_structure: Optional[str] = None
+    company_website: Optional[str] = None
+    mobile: str
+    company_size: str
+    industry: str
+    position: str
+    primary_goal: str
+    
+    # Default values required by the model
+    first_name: str = "User"
+    last_name: Optional[str] = ""
+    password: str = "defaultPassword123"
+    employee_type: str = "Full-time"
+
+    class Config:
+        from_attributes = True  
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str
+    user: UserResponse

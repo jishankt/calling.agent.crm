@@ -16,7 +16,7 @@ import shutil
 
 from app.database import engine, get_db
 from app import models, schemas
-from .auth import get_current_user 
+from .auth import get_current_user, create_access_token, get_password_hash
 from .models import NoteModel, User, Company, CountryMaster, CustomField, ActivityLog, RolePermission
 from app.permissions import has_permission
 
@@ -152,6 +152,86 @@ async def dashboard(
         "opportunities": total_opportunities,
         "revenue": float(total_revenue or 0)
     }
+
+
+
+@app.post("/api/auth/initial-signup")
+def initial_signup(data: schemas.EmailCheckRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == data.email).first()
+
+    if user:
+        return {"status": "exists", "user_id": user.id}
+    
+    new_user = User(
+        email=data.email,
+        hashed_password="", 
+        first_name="User",
+        last_name="",
+        mobile="",
+        employee_type="Full-time"
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    
+    return {"status": "created", "user_id": new_user.id}
+
+
+
+@app.put("/api/auth/complete-onboarding")
+def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.id == data.user_id).first()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    try:
+        user.company_name = data.company_name
+        user.location = data.location
+        user.business_model = data.business_model
+        user.current_workflow = data.current_workflow
+        user.team_structure = data.team_structure
+        user.company_website = data.company_website
+        
+        user.mobile = data.mobile
+        user.company_size = data.company_size
+        user.industry = data.industry
+        user.position = data.position
+        user.primary_goal = data.primary_goal
+        
+        user.first_name = data.first_name
+        user.last_name = data.last_name
+        user.employee_type = data.employee_type
+        
+        if data.password:
+            user.hashed_password = get_password_hash(data.password)
+
+        db.commit()
+        db.refresh(user)
+
+
+        access_token = create_access_token(
+            data={
+                "sub": user.email, 
+                "user_id": user.id,
+                "role": user.employee_type
+            }
+        )
+        
+        return {
+            "status": "success",
+            "message": "Onboarding completed successfully",
+            "access_token": access_token,
+            "token_type": "bearer"
+        }
+
+    except Exception as e:
+        db.rollback()
+        print(f"Database Update Error: {str(e)}") 
+        raise HTTPException(
+            status_code=500, 
+            detail=f"Failed to update onboarding data: {str(e)}"
+        )
 
 
 @app.post("/api/login")
@@ -300,7 +380,7 @@ def log_activity(
     db.add(activity)
     db.commit()
 
-@app.post("/api/leads/", response_model=schemas.LeadResponse)
+@app.post("/api/leads", response_model=schemas.LeadResponse)
 async def create_lead(
     lead_data: schemas.LeadCreate, 
     db: Session = Depends(get_db),
@@ -309,6 +389,15 @@ async def create_lead(
     if not has_permission(db, current_user["role"], "Lead", "create"):
         raise HTTPException(403, "You do not have permission to create leads")
     print("DEBUG - current_user:", current_user)
+    
+    # Check for unique email to avoid raw 500 UniqueViolation errors
+    if lead_data.email:
+        existing_lead = db.query(models.Lead).filter(models.Lead.email == lead_data.email).first()
+        if existing_lead:
+            raise HTTPException(
+                status_code=400,
+                detail=f"A lead with email '{lead_data.email}' already exists!"
+            )
     current_year = datetime.now().year
     prefix = f"CRM-LEAD-{current_year}-"
 
@@ -435,6 +524,18 @@ async def update_lead(
     if user_role not in ["super_admin", "admin", "sales_manager"]:
         if db_lead.lead_owner != user_email:
             raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
+            
+    # Check for unique email to avoid raw 500 UniqueViolation errors during updates
+    if lead_update.email:
+        existing_lead = db.query(models.Lead).filter(
+            models.Lead.email == lead_update.email,
+            models.Lead.id != lead_id
+        ).first()
+        if existing_lead:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Another lead with email '{lead_update.email}' already exists!"
+            )
 
     update_data = lead_update.dict(exclude_unset=True)
 
@@ -687,6 +788,7 @@ async def create_user(
         mobile=user_data.mobile,
         birth_date=user_data.birthDate,
         location=user_data.location,
+        country=user_data.country,
         hashed_password=hashed,
         temp_password=user_data.temp_password,
         role=user_data.role,
@@ -716,6 +818,13 @@ def get_all_users(
 ):
     query = db.query(models.User)
 
+    current_role = current_user.get("role")
+    current_user_id = current_user.get("user_id")
+
+    # Only superadmins/admins can see all users; regular users only see themselves
+    if current_role not in ["super_admin", "admin", "System Admin", "Administrator"]:
+        query = query.filter(models.User.id == current_user_id)
+
     if exclude_admins:
         query = query.filter(~models.User.role.in_([
             "admin", "super_admin", "System Admin", "Administrator"
@@ -729,10 +838,10 @@ def get_all_users(
             (models.User.last_name.like(search_filter))
         )
 
-    # 🔥 total count
+    #  total count
     total = query.count()
 
-    # 🔥 pagination
+    #  pagination
     users = query.order_by(models.User.id.desc()).offset(skip).limit(limit).all()
 
     users_list = []
@@ -748,6 +857,7 @@ def get_all_users(
             "last_name": user.last_name,
             "full_name": full_name,
             "role": user.role,
+            "roles": user.roles or ([user.role] if user.role else []),  # ← add this
             "designation": user.designation,
             "mobile": user.mobile,
             "phone": user.phone,
@@ -760,7 +870,7 @@ def get_all_users(
             "is_recording": user.is_recording,
         }
 
-        # 🔥 custom fields
+        #  custom fields
         if user.custom_fields:
             if isinstance(user.custom_fields, dict):
                 user_dict.update(user.custom_fields)
@@ -781,14 +891,22 @@ async def update_user_details(
     user_id: int, 
     data: schemas.UserUpdate, 
     current_user: Annotated[dict, Depends(get_current_user)],
-    db: Session = Depends(get_db)  # Add this
+    db: Session = Depends(get_db)
 ):
-    if current_user["role"] not in ADMIN_ROLES:
+    is_own_profile = current_user["user_id"] == user_id
+    is_admin = current_user["role"] in ADMIN_ROLES
+
+    # Must be editing own profile OR be an admin
+    if not is_own_profile and not is_admin:
         raise HTTPException(status_code=403, detail="Not authorized")
-    
+
     existing_user = db.query(User).filter(User.id == user_id).first()
     if not existing_user:
         raise HTTPException(status_code=404, detail="User not found")
+
+    # Non-admins cannot change their own role
+    if not is_admin and data.role is not None:
+        raise HTTPException(status_code=403, detail="Only admins can change roles")
 
     # Update fields
     if data.firstName is not None:
@@ -807,10 +925,17 @@ async def update_user_details(
         existing_user.mobile = data.mobile
     if data.location is not None:
         existing_user.location = data.location
+    if data.country is not None:
+        existing_user.country = data.country
     if data.designation is not None:
         existing_user.designation = data.designation
-    if data.role is not None:
-        existing_user.role = data.role
+    if is_admin:
+        if data.roles is not None:
+            existing_user.roles = data.roles
+            existing_user.role = data.roles[0] if data.roles else 'user'
+        elif data.role is not None:
+            existing_user.role = data.role
+            existing_user.roles = [data.role]
     if data.employee_type is not None:
         existing_user.employee_type = data.employee_type
     if data.gender is not None:
@@ -870,6 +995,12 @@ async def get_user_by_id(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)  # Add this
 ):
+    is_own_profile = current_user["user_id"] == user_id
+    is_admin = current_user["role"] in ADMIN_ROLES
+
+    if not is_own_profile and not is_admin:
+        raise HTTPException(status_code=403, detail="You don't have permission to view this user's details")
+
     user = db.query(User).filter(User.id == user_id).first()
     
     if not user:
@@ -885,12 +1016,14 @@ async def get_user_by_id(
         "last_name": user.last_name,
         "full_name": full_name,
         "role": user.role,
+        "roles": user.roles or ([user.role] if user.role else []),  # ← add this
         "designation": user.designation,
         "mobile": user.mobile,
         "phone": user.phone,
         "gender": user.gender,
         "birth_date": str(user.birth_date) if user.birth_date else None,
         "location": user.location,
+        "country": user.country,
         "language": user.language,
         "timezone": user.timezone,
         "employee_type": user.employee_type,

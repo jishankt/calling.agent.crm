@@ -3,6 +3,48 @@ import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 
+const EyeIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const EyeOffIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+    <line x1="1" y1="1" x2="23" y2="23" />
+  </svg>
+);
+
+const COUNTRIES = [
+  { name: "India", code: "IN", dial_code: "+91" },
+  { name: "United States", code: "US", dial_code: "+1" },
+  { name: "United Kingdom", code: "GB", dial_code: "+44" },
+  { name: "United Arab Emirates", code: "AE", dial_code: "+971" },
+  { name: "Saudi Arabia", code: "SA", dial_code: "+966" },
+  { name: "Qatar", code: "QA", dial_code: "+974" },
+  { name: "Oman", code: "OM", dial_code: "+968" },
+  { name: "Kuwait", code: "KW", dial_code: "+965" },
+  { name: "Bahrain", code: "BH", dial_code: "+973" },
+  { name: "Canada", code: "CA", dial_code: "+1" },
+  { name: "Australia", code: "AU", dial_code: "+61" },
+  { name: "Singapore", code: "SG", dial_code: "+65" },
+  { name: "Malaysia", code: "MY", dial_code: "+60" },
+  { name: "Germany", code: "DE", dial_code: "+49" },
+  { name: "France", code: "FR", dial_code: "+33" },
+  { name: "Italy", code: "IT", dial_code: "+39" },
+  { name: "Spain", code: "ES", dial_code: "+34" },
+  { name: "Netherlands", code: "NL", dial_code: "+31" },
+  { name: "New Zealand", code: "NZ", dial_code: "+64" },
+  { name: "South Africa", code: "ZA", dial_code: "+27" },
+  { name: "Sri Lanka", code: "LK", dial_code: "+94" },
+  { name: "Pakistan", code: "PK", dial_code: "+92" },
+  { name: "Bangladesh", code: "BD", dial_code: "+880" },
+  { name: "Nepal", code: "NP", dial_code: "+977" },
+  { name: "Maldives", code: "MV", dial_code: "+960" },
+];
+
 
 const css = `
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -648,6 +690,7 @@ export default function UserDetailPage({ currentModule }) {
     // Permission states
     const [currentUser, setCurrentUser] = useState(null);
     const [canEdit, setCanEdit] = useState(false);
+    const [canEditRoles, setCanEditRoles] = useState(false); // ← add this
     const [selectedRoles, setSelectedRoles] = useState([]);
 
     const [availableRoles] = useState([
@@ -675,8 +718,8 @@ export default function UserDetailPage({ currentModule }) {
 
                     // Check if current user can edit this profile
                     const isOwnProfile = decoded.user_id === parseInt(userId);
-                    const isEditingAdmin = userId === "0";
                     const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin';
+                    const isEditingAdmin = userId === "0";
 
                     if (isOwnProfile) {
                         setCanEdit(true);
@@ -687,6 +730,9 @@ export default function UserDetailPage({ currentModule }) {
                     } else {
                         setCanEdit(false);
                     }
+
+                    // Roles can ONLY be edited by admins, never by regular users on their own profile
+                    setCanEditRoles(isAdminUser); // ← add this
                 }
             } catch (err) {
                 console.error('Error getting current user:', err);
@@ -711,6 +757,7 @@ export default function UserDetailPage({ currentModule }) {
                     first_name: "Admin",
                     last_name: "User",
                     role: "super_admin",
+                    roles: ["super_admin"],  // ← add this
                 });
                 setFormData({
                     email: "admin@example.com",
@@ -757,6 +804,7 @@ export default function UserDetailPage({ currentModule }) {
                 birth_date: u.birth_date || '',
                 location: u.location || '',
                 role: u.role || 'user',
+                roles: u.roles || (u.role ? [u.role] : ['user']),  // ← add this
                 designation: u.designation || '',
                 employee_type: u.employee_type || '',
                 is_active: u.is_active !== false,
@@ -769,8 +817,7 @@ export default function UserDetailPage({ currentModule }) {
     };
 
     const toggleRole = (roleValue) => {
-        if (!canEdit) return;
-
+        if (!canEditRoles) return; // ← was canEdit
         setSelectedRoles(prev =>
             prev.includes(roleValue)
                 ? prev.filter(r => r !== roleValue)
@@ -780,10 +827,12 @@ export default function UserDetailPage({ currentModule }) {
 
     // Load existing role when user loads
     useEffect(() => {
-        if (formData.role) {
+        if (formData.roles && formData.roles.length > 0) {
+            setSelectedRoles(formData.roles);
+        } else if (formData.role) {
             setSelectedRoles([formData.role]);
         }
-    }, [formData.role]);
+    }, [formData.role, formData.roles]);
 
     const handleChange = (e) => {
         if (!canEdit) return;
@@ -799,6 +848,47 @@ export default function UserDetailPage({ currentModule }) {
         }));
     };
 
+    const handleCountryChange = (e) => {
+        if (!canEdit) return;
+        const selectedCountryName = e.target.value;
+        const selectedCountryObj = COUNTRIES.find(c => c.name === selectedCountryName);
+        
+        setFormData(prev => {
+            let updatedMobile = prev.mobile || "";
+            if (selectedCountryObj) {
+                const newDialCode = selectedCountryObj.dial_code;
+                
+                // Find if old country has a dial code
+                const oldCountryObj = COUNTRIES.find(c => c.name === prev.country);
+                if (oldCountryObj) {
+                    const oldDialCode = oldCountryObj.dial_code;
+                    if (updatedMobile.startsWith(oldDialCode)) {
+                        // Replace old dial code with new dial code
+                        updatedMobile = newDialCode + updatedMobile.slice(oldDialCode.length);
+                    } else {
+                        if (!updatedMobile || updatedMobile.trim() === "" || updatedMobile === oldDialCode) {
+                            updatedMobile = newDialCode;
+                        } else {
+                            updatedMobile = newDialCode + " " + updatedMobile.replace(/^\+?\d+\s*/, "");
+                        }
+                    }
+                } else {
+                    if (!updatedMobile || updatedMobile.trim() === "") {
+                        updatedMobile = newDialCode;
+                    } else if (!updatedMobile.startsWith("+")) {
+                        updatedMobile = newDialCode + " " + updatedMobile;
+                    }
+                }
+            }
+            
+            return {
+                ...prev,
+                country: selectedCountryName,
+                mobile: updatedMobile
+            };
+        });
+    };
+
     const handleSave = async () => {
         if (!canEdit) {
             setError("You don't have permission to edit this user");
@@ -807,29 +897,36 @@ export default function UserDetailPage({ currentModule }) {
         setSaving(true);
         setError('');
         try {
+            const payload = {
+                firstName: formData.first_name,
+                lastName: formData.last_name,
+                middleName: formData.middle_name,
+                email: formData.email,
+                mobile: formData.mobile,
+                phone: formData.phone,
+                gender: formData.gender,
+                birth_date: formData.birth_date,
+                location: formData.location,
+                country: formData.country,
+                designation: formData.designation,
+                employee_type: formData.employee_type,
+                language: formData.language,
+                timezone: formData.timezone,
+            };
+
+            // Only send role if current user is admin
+            if (canEditRoles) {
+                payload.roles = selectedRoles;
+                payload.role = selectedRoles[0] || formData.role;
+            }
+
             const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token()}`
                 },
-                body: JSON.stringify({
-                    firstName: formData.first_name,
-                    lastName: formData.last_name,
-                    middleName: formData.middle_name,
-                    email: formData.email,
-                    mobile: formData.mobile,
-                    phone: formData.phone,
-                    gender: formData.gender,
-                    birth_date: formData.birth_date,
-                    location: formData.location,
-                    designation: formData.designation,
-                    role: formData.role,
-                    employee_type: formData.employee_type,
-                    language: formData.language,
-                    timezone: formData.timezone,
-                    role: selectedRoles[0] || formData.role,
-                })
+                body: JSON.stringify(payload)
             });
             if (!res.ok) {
                 const err = await res.json();
@@ -1027,11 +1124,7 @@ export default function UserDetailPage({ currentModule }) {
                     <div className="right-panel">
                         {error && <div className="error-banner">{error}</div>}
 
-                        {!canEdit && userId !== "0" && (
-                            <div className="warning-banner">
-                                <strong>⚠ View Only Mode</strong> - You don't have permission to edit this user.
-                            </div>
-                        )}
+
 
                         {userId === "0" && !canEdit && (
                             <div className="warning-banner">
@@ -1048,7 +1141,7 @@ export default function UserDetailPage({ currentModule }) {
                                         name="is_active"
                                         checked={formData.is_active}
                                         onChange={handleChange}
-                                        disabled={!canEdit}
+                                        disabled={!canEditRoles}
                                     />
                                     Enabled
                                 </label>
@@ -1170,7 +1263,7 @@ export default function UserDetailPage({ currentModule }) {
                                                     name="role"
                                                     value={formData.role}
                                                     onChange={handleChange}
-                                                    disabled={!canEdit}
+                                                    disabled={!canEditRoles}
                                                 >
                                                     <option value="user">User</option>
                                                     <option value="admin">Admin</option>
@@ -1185,7 +1278,7 @@ export default function UserDetailPage({ currentModule }) {
                                                     name="designation"
                                                     value={formData.designation}
                                                     onChange={handleChange}
-                                                    readOnly={!canEdit}
+                                                    readOnly={!canEditRoles}
                                                 />
                                             </div>
                                             <div className="form-group">
@@ -1195,7 +1288,7 @@ export default function UserDetailPage({ currentModule }) {
                                                     name="employee_type"
                                                     value={formData.employee_type}
                                                     onChange={handleChange}
-                                                    disabled={!canEdit}
+                                                    disabled={!canEditRoles}
                                                 >
                                                     <option value="Full-time">Full-time</option>
                                                     <option value="Part-time">Part-time</option>
@@ -1234,11 +1327,28 @@ export default function UserDetailPage({ currentModule }) {
                                                 <input
                                                     className="form-input"
                                                     name="location"
-                                                    value={formData.location}
+                                                    value={formData.location || ""}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
-                                                    placeholder="City, Country"
+                                                    placeholder="City, State"
                                                 />
+                                            </div>
+                                            <div className="form-group">
+                                                <label className="form-label">Country</label>
+                                                <select
+                                                    className="form-select"
+                                                    name="country"
+                                                    value={formData.country || ""}
+                                                    onChange={handleCountryChange}
+                                                    disabled={!canEdit}
+                                                >
+                                                    <option value="">Select Country</option>
+                                                    {COUNTRIES.map(c => (
+                                                        <option key={c.name} value={c.name}>
+                                                            {c.name} ({c.dial_code})
+                                                        </option>
+                                                    ))}
+                                                </select>
                                             </div>
                                         </div>
                                     </div>
@@ -1274,9 +1384,43 @@ export default function UserDetailPage({ currentModule }) {
                             {activeTab === 'Roles & Permissions' && (
                                 <div className="tab-content">
                                     <div className="form-section">
-                                        <div className="section-title">Roles</div>
+                                        <div className="section-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                            <span>Roles</span>
+                                            {canEditRoles && (
+                                                <button
+                                                    onClick={() => {
+                                                        if (selectedRoles.length === availableRoles.length) {
+                                                            setSelectedRoles([]);
+                                                        } else {
+                                                            setSelectedRoles(availableRoles.map(r => r.value));
+                                                        }
+                                                    }}
+                                                    style={{
+                                                        padding: '4px 12px',
+                                                        fontSize: '12px',
+                                                        border: '1px solid #e2e8f0',
+                                                        borderRadius: '6px',
+                                                        background: 'white',
+                                                        cursor: 'pointer',
+                                                        color: '#2490ef',
+                                                        fontWeight: '500'
+                                                    }}
+                                                >
+                                                    {selectedRoles.length === availableRoles.length ? 'Deselect All' : 'Select All'}
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {!canEditRoles && (
+                                            <div className="warning-banner" style={{ marginBottom: '16px' }}>
+                                                <strong>👁 View Only</strong> — Only admins can modify role assignments.
+                                            </div>
+                                        )}
+
                                         <p style={{ color: '#64748b', marginBottom: '20px', fontSize: '14px' }}>
-                                            Click a role to view or edit its permissions
+                                            {canEditRoles
+                                                ? 'Select roles to assign, then click Save. Click "View Permissions" to inspect each role.'
+                                                : 'Click "View Permissions" to inspect what each role can access.'}
                                         </p>
 
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -1288,25 +1432,48 @@ export default function UserDetailPage({ currentModule }) {
                                                         alignItems: 'center',
                                                         justifyContent: 'space-between',
                                                         padding: '14px 16px',
-                                                        border: '1px solid #e2e8f0',
+                                                        border: `1px solid ${selectedRoles.includes(role.value) ? '#bfdbfe' : '#e2e8f0'}`,
                                                         borderRadius: '8px',
                                                         background: selectedRoles.includes(role.value) ? '#f0f9ff' : 'white',
+                                                        opacity: !canEditRoles && !selectedRoles.includes(role.value) ? 0.6 : 1,
                                                     }}
                                                 >
-                                                    <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: canEdit ? 'pointer' : 'default' }}>
+                                                    <label style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '12px',
+                                                        cursor: canEditRoles ? 'pointer' : 'not-allowed',
+                                                        flex: 1,
+                                                    }}>
                                                         <input
                                                             type="checkbox"
                                                             checked={selectedRoles.includes(role.value)}
                                                             onChange={() => toggleRole(role.value)}
-                                                            disabled={!canEdit}
+                                                            disabled={!canEditRoles}   // ← canEditRoles not canEdit
                                                             style={{ width: '18px', height: '18px', accentColor: '#2490ef' }}
                                                         />
                                                         <div>
-                                                            <div style={{ fontWeight: '500', fontSize: '15px' }}>{role.label}</div>
+                                                            <div style={{ fontWeight: '500', fontSize: '15px', color: '#1e293b' }}>
+                                                                {role.label}
+                                                                {selectedRoles.includes(role.value) && (
+                                                                    <span style={{
+                                                                        marginLeft: '8px',
+                                                                        fontSize: '11px',
+                                                                        background: '#dbeafe',
+                                                                        color: '#1d4ed8',
+                                                                        padding: '2px 8px',
+                                                                        borderRadius: '20px',
+                                                                        fontWeight: '500'
+                                                                    }}>
+                                                                        Assigned
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                             <div style={{ fontSize: '13px', color: '#64748b' }}>{role.description}</div>
                                                         </div>
                                                     </label>
-                                                    {/* Click to open permission modal */}
+
+                                                    {/* View Permissions button — visible to ALL users */}
                                                     <button
                                                         onClick={() => setSelectedPermissionRole(role.value)}
                                                         style={{
@@ -1318,6 +1485,7 @@ export default function UserDetailPage({ currentModule }) {
                                                             cursor: 'pointer',
                                                             color: '#2490ef',
                                                             fontWeight: '500',
+                                                            flexShrink: 0,
                                                         }}
                                                     >
                                                         View Permissions →
@@ -1327,11 +1495,11 @@ export default function UserDetailPage({ currentModule }) {
                                         </div>
                                     </div>
 
-                                    {/* Permission Matrix Modal */}
                                     {selectedPermissionRole && (
                                         <RolePermissionModal
                                             roleName={selectedPermissionRole}
                                             onClose={() => setSelectedPermissionRole(null)}
+                                            readOnly={!canEditRoles}   // ← canEditRoles not canEdit
                                         />
                                     )}
                                 </div>
@@ -1449,10 +1617,14 @@ export default function UserDetailPage({ currentModule }) {
                                                                         background: 'none',
                                                                         border: 'none',
                                                                         cursor: 'pointer',
-                                                                        color: '#94a3b8'
+                                                                        color: '#94a3b8',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        padding: '4px',
                                                                     }}
                                                                 >
-                                                                    {showCurrentPassword ? 'Hide' : 'Show'}
+                                                                    {showCurrentPassword ? <EyeOffIcon /> : <EyeIcon />}
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -1482,10 +1654,14 @@ export default function UserDetailPage({ currentModule }) {
                                                                         background: 'none',
                                                                         border: 'none',
                                                                         cursor: 'pointer',
-                                                                        color: '#94a3b8'
+                                                                        color: '#94a3b8',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        padding: '4px',
                                                                     }}
                                                                 >
-                                                                    {showNewPassword ? 'Hide' : 'Show'}
+                                                                    {showNewPassword ? <EyeOffIcon /> : <EyeIcon />}
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -1515,10 +1691,14 @@ export default function UserDetailPage({ currentModule }) {
                                                                         background: 'none',
                                                                         border: 'none',
                                                                         cursor: 'pointer',
-                                                                        color: '#94a3b8'
+                                                                        color: '#94a3b8',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        padding: '4px',
                                                                     }}
                                                                 >
-                                                                    {showConfirmPassword ? 'Hide' : 'Show'}
+                                                                    {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
                                                                 </button>
                                                             </div>
                                                         </div>
