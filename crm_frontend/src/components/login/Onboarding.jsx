@@ -91,6 +91,10 @@ const Onboarding = () => {
                 });
 
                 localStorage.setItem('token', response.data.access_token);
+                localStorage.setItem('access_token', response.data.access_token);
+                if (response.data.company_name) {
+                    localStorage.setItem('setup_company_name', response.data.company_name);
+                }
 
                 setTimeout(() => {
                     navigate('/dashboard');

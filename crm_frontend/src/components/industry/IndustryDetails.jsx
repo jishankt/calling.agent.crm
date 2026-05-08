@@ -1,25 +1,25 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  Building2, 
-  ChevronLeft, 
-  Save, 
-  Trash2, 
-  Activity,
-  ArrowLeft,
-  MoreVertical,
-  Layers,
-  Settings,
-  Briefcase,
-  Globe,
-  Clock,
-  User,
-  Paperclip,
-  Tag,
-  Share2,
-  Mail,
-  Plus,
-  MessageSquare
+import {
+    Building2,
+    ChevronLeft,
+    Save,
+    Trash2,
+    Activity,
+    ArrowLeft,
+    MoreVertical,
+    Layers,
+    Settings,
+    Briefcase,
+    Globe,
+    Clock,
+    User,
+    Paperclip,
+    Tag,
+    Share2,
+    Mail,
+    Plus,
+    MessageSquare
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -28,6 +28,9 @@ export default function IndustryDetails() {
     const navigate = useNavigate();
     const [industry, setIndustry] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [canWrite, setCanWrite] = useState(false);
+    const [canDelete, setCanDelete] = useState(false);
+    const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
     useEffect(() => {
         fetchIndustryDetails();
@@ -45,6 +48,28 @@ export default function IndustryDetails() {
         } catch (err) { console.error(err); }
         finally { setLoading(false); }
     };
+
+    useEffect(() => {
+  const checkPermissions = async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    try {
+      const decoded = JSON.parse(atob(token.split('.')[1]));
+      const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      const perm = data.permissions?.find(p => p.doctype === "Industry");
+      setCanWrite(perm?.can_write || false);
+      setCanDelete(perm?.can_delete || false);
+      setPermissionsLoaded(true);
+    } catch (err) {
+      console.error("Permission check failed:", err);
+      setPermissionsLoaded(true);
+    }
+  };
+  checkPermissions();
+}, []);
 
     if (loading) {
         return (
@@ -412,7 +437,7 @@ export default function IndustryDetails() {
                     <h2 className="sector-primary-name">{industry?.industry_name || "Business Sector"}</h2>
                     <span className="sector-type-tag">Vertical ID: #{id}</span>
                 </div>
-                
+
                 <div className="sidebar-nav-premium">
                     <div className="nav-item-pill active">
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -445,8 +470,8 @@ export default function IndustryDetails() {
                 </div>
 
                 <div className="utility-footer-btn">
-                    <button 
-                        className="action-tool-btn" 
+                    <button
+                        className="action-tool-btn"
                         style={{ width: '100%', gap: '10px' }}
                         onClick={() => navigate('/industries')}
                     >
@@ -463,16 +488,18 @@ export default function IndustryDetails() {
                         </button>
                         <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, fontFamily: 'Outfit' }}>Sector Profile</h3>
                     </div>
-                    
+
                     <div className="topbar-actions-group">
                         <button className="action-tool-btn" title="Navigation Back">{"<"}</button>
                         <button className="action-tool-btn" title="Navigation Forward">{">"}</button>
                         <button className="action-tool-btn" title="Direct Link"><Globe size={20} /></button>
                         <div style={{ width: '1px', height: '24px', background: '#e2e8f0', margin: '0 8px' }}></div>
-                        <button className="primary-update-btn">
-                            <Save size={18} />
-                            Save Profile
-                        </button>
+{permissionsLoaded && canWrite && (
+  <button className="primary-update-btn">
+    <Save size={18} />
+    Save Profile
+  </button>
+)}
                     </div>
                 </div>
 

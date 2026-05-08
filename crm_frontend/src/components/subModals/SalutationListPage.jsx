@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Plus, 
-  Search, 
-  Trash2, 
-  ChevronRight, 
-  Type, 
-  RefreshCw, 
+import {
+  Plus,
+  Search,
+  Trash2,
+  ChevronRight,
+  Type,
+  RefreshCw,
   ShieldCheck,
   MoreHorizontal,
   SlidersHorizontal,
@@ -25,6 +25,9 @@ export default function SalutationListPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false); // ← ADD THIS
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function SalutationListPage() {
       const response = await fetch(`${API_BASE_URL}/salutations/`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setSalutations(data);
@@ -60,7 +63,7 @@ export default function SalutationListPage() {
     } catch (err) { console.error(err); }
   };
 
-  const filteredSalutations = salutations.filter(s => 
+  const filteredSalutations = salutations.filter(s =>
     s.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -70,10 +73,42 @@ export default function SalutationListPage() {
 
   const formatDate = (dateString) => {
     if (!dateString) return 'Standard';
-    return new Date(dateString).toLocaleDateString('en-US', { 
-      month: 'short', day: 'numeric', year: 'numeric' 
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric'
     });
   };
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      console.log('Token:', token); // Debug
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        console.log('Decoded role:', decoded.role); // Debug
+
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        console.log('Response status:', res.status); // Debug
+
+        const data = await res.json();
+        console.log('Permissions data:', data); // Debug
+
+        const perm = data.permissions?.find(p => p.doctype === "Salutation");
+        console.log('Salutation permission:', perm); // Debug
+        console.log('can_create value:', perm?.can_create); // Debug
+
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   return (
     <div className="salutation-list-root">
@@ -348,19 +383,21 @@ export default function SalutationListPage() {
             <RefreshCw size={18} />
             Refresh
           </button>
-          <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
-            <Plus size={18} />
-            New Salutation
-          </button>
+          {permissionsLoaded && canCreate && (
+            <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
+              <Plus size={18} />
+              New Salutation
+            </button>
+          )}
         </div>
       </div>
 
       <div className="filter-ribbon-p">
         <div className="search-container-p">
           <Search className="search-icon-p" size={20} />
-          <input 
-            className="search-input-p" 
-            placeholder="Search honorific titles..." 
+          <input
+            className="search-input-p"
+            placeholder="Search honorific titles..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
@@ -419,7 +456,11 @@ export default function SalutationListPage() {
                           e.stopPropagation();
                           navigate(`/salutations/${s.id}`);
                         }}><ChevronRight size={20} /></button>
-                        <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(s.id, e)}><Trash2 size={20} /></button>
+                        {permissionsLoaded && canDelete && (
+                          <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(s.id, e)}>
+                            <Trash2 size={20} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -450,8 +491,8 @@ export default function SalutationListPage() {
         )}
       </div>
 
-      {showCreateModal && (
-        <AddSalutation 
+      {showCreateModal && permissionsLoaded && canCreate && (
+        <AddSalutation
           onSuccess={() => { setShowCreateModal(false); fetchSalutations(); }}
           onCancel={() => setShowCreateModal(false)}
         />

@@ -23,6 +23,9 @@ export default function CompanyCreationDetails() {
   const [company, setCompany] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [canWrite, setCanWrite] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   const fetchCompanyDetails = async () => {
     try {
@@ -41,6 +44,28 @@ export default function CompanyCreationDetails() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Company");
+        setCanWrite(perm?.can_write || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   useEffect(() => {
     fetchCompanyDetails();
@@ -223,9 +248,13 @@ export default function CompanyCreationDetails() {
           <div className="topbar-right">
             <button className="icon-btn"><Printer size={18} /></button>
             <button className="icon-btn"><MoreVertical size={18} /></button>
-            <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
-              <Edit3 size={18} /> Edit Details
-            </button>
+
+            {permissionsLoaded && canWrite && (
+              <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
+                <Edit3 size={18} /> Edit Details
+              </button>
+            )}
+
           </div>
         </div>
 
@@ -310,16 +339,18 @@ export default function CompanyCreationDetails() {
         </div>
       </div>
 
-      <CompanyCreateModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        onSubmit={(updatedData) => {
-          setCompany(updatedData);
-          setIsEditModalOpen(false);
-        }}
-        initialData={company}
-        isEditing={true}
-      />
+      {isEditModalOpen && permissionsLoaded && canWrite && (
+        <CompanyCreateModal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          onSubmit={(updatedData) => {
+            setCompany(updatedData);
+            setIsEditModalOpen(false);
+          }}
+          initialData={company}
+          isEditing={true}
+        />
+      )}
     </div>
   );
 }

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Plus, 
-  Search, 
-  Trash2, 
-  ChevronRight, 
-  Magnet, 
-  RefreshCw, 
+import {
+  Plus,
+  Search,
+  Trash2,
+  ChevronRight,
+  Magnet,
+  RefreshCw,
   ShieldCheck,
   MoreHorizontal,
   SlidersHorizontal,
@@ -25,6 +25,9 @@ export default function SourceListPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function SourceListPage() {
       const response = await fetch(`${API_BASE_URL}/sources`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setSources(data);
@@ -49,6 +52,7 @@ export default function SourceListPage() {
 
   const handleDelete = async (id, e) => {
     e.stopPropagation();
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm("Permanently decommission this acquisition channel?")) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -60,13 +64,35 @@ export default function SourceListPage() {
     } catch (err) { console.error(err); }
   };
 
-  const filteredSources = sources.filter(s => 
+  const filteredSources = sources.filter(s =>
     s?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const totalPages = Math.ceil(filteredSources.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentItems = filteredSources.slice(startIndex, startIndex + itemsPerPage);
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Source");
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   return (
     <div className="source-list-root">
@@ -341,19 +367,21 @@ export default function SourceListPage() {
             <RefreshCw size={18} />
             Refresh
           </button>
-          <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
-            <Plus size={18} />
-            Add Origin
-          </button>
+          {permissionsLoaded && canCreate && (
+            <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
+              <Plus size={18} />
+              Add Origin
+            </button>
+          )}
         </div>
       </div>
 
       <div className="filter-ribbon-p">
         <div className="search-container-p">
           <Search className="search-icon-p" size={20} />
-          <input 
-            className="search-input-p" 
-            placeholder="Search acquisition channels..." 
+          <input
+            className="search-input-p"
+            placeholder="Search acquisition channels..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
@@ -412,7 +440,11 @@ export default function SourceListPage() {
                           e.stopPropagation();
                           navigate(`/sources/${encodeURIComponent(s)}`);
                         }}><ChevronRight size={20} /></button>
-                        <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(s, e)}><Trash2 size={20} /></button>
+                        {permissionsLoaded && canDelete && (
+                          <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(s, e)}>
+                            <Trash2 size={20} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -443,8 +475,8 @@ export default function SourceListPage() {
         )}
       </div>
 
-      {showCreateModal && (
-        <NewSourcePage 
+      {showCreateModal && permissionsLoaded && canCreate && (
+        <NewSourcePage
           onSuccess={() => { setShowCreateModal(false); fetchSources(); }}
           onCancel={() => setShowCreateModal(false)}
         />

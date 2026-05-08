@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  Users, 
-  ChevronLeft, 
-  Trash2, 
-  Clock, 
-  CheckCircle2, 
-  Activity, 
-  Share2, 
-  Paperclip, 
-  Tag, 
+import {
+  Users,
+  ChevronLeft,
+  Trash2,
+  Clock,
+  CheckCircle2,
+  Activity,
+  Share2,
+  Paperclip,
+  Tag,
   Edit3,
   X,
   Check,
@@ -29,6 +29,9 @@ export default function GenderDetailPage() {
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
+  const [canWrite, setCanWrite] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => {
     fetchGenderDetails();
@@ -53,6 +56,7 @@ export default function GenderDetailPage() {
   };
 
   const handleUpdate = async () => {
+    if (!permissionsLoaded || !canWrite) return; // ← ADD THIS
     if (!editName.trim()) return;
     setSaving(true);
     try {
@@ -77,6 +81,7 @@ export default function GenderDetailPage() {
   };
 
   const handleDelete = async () => {
+    if (!permissionsLoaded || !canDelete) return; // ← ADD THIS
     if (!window.confirm("Permanently delete this identity classification?")) return;
     try {
       const token = localStorage.getItem("access_token");
@@ -87,6 +92,28 @@ export default function GenderDetailPage() {
       if (res.ok) navigate("/genders");
     } catch (err) { console.error(err); }
   };
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Gender");
+        setCanWrite(perm?.can_write || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   if (loading) return (
     <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
@@ -244,12 +271,22 @@ export default function GenderDetailPage() {
           <div style={{ display: 'flex', gap: '12px' }}>
             {!isEditing ? (
               <>
-                <button className="btn-action-p btn-danger-p" onClick={handleDelete}><Trash2 size={18} />Delete</button>
-                <button className="btn-action-p" onClick={() => setIsEditing(true)}><Edit3 size={18} />Modify Label</button>
+                {permissionsLoaded && canDelete && (
+                  <button className="btn-action-p btn-danger-p" onClick={handleDelete}>
+                    <Trash2 size={18} />Delete
+                  </button>
+                )}
+                {permissionsLoaded && canWrite && (
+                  <button className="btn-action-p" onClick={() => setIsEditing(true)}>
+                    <Edit3 size={18} />Modify Label
+                  </button>
+                )}
               </>
             ) : (
               <>
-                <button className="btn-action-p" onClick={() => { setIsEditing(false); setEditName(genderData.name); }}><X size={18} />Abort</button>
+                <button className="btn-action-p" onClick={() => { setIsEditing(false); setEditName(genderData.name); }}>
+                  <X size={18} />Abort
+                </button>
                 <button className="btn-action-p btn-confirm-p" onClick={handleUpdate} disabled={saving}>
                   {saving ? "Syncing..." : <><Check size={18} />Confirm Update</>}
                 </button>
@@ -270,9 +307,13 @@ export default function GenderDetailPage() {
               {isEditing ? (
                 <input className="edit-input-p" value={editName} onChange={(e) => setEditName(e.target.value)} autoFocus />
               ) : (
-                <div className="data-box-p" onClick={() => setIsEditing(true)} style={{ cursor: 'pointer' }}>
+                <div
+                  className="data-box-p"
+                  onClick={() => permissionsLoaded && canWrite && setIsEditing(true)}
+                  style={{ cursor: (permissionsLoaded && canWrite) ? 'pointer' : 'default' }}
+                >
                   {genderData?.name}
-                  <Edit3 size={16} color="#94a3b8" />
+                  {permissionsLoaded && canWrite && <Edit3 size={16} color="#94a3b8" />}
                 </div>
               )}
             </div>

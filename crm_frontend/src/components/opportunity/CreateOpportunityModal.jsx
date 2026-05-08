@@ -494,7 +494,10 @@ const defaultFormState = {
 };
 
 export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, initialData }) {
-  const [formData, setFormData] = useState(defaultFormState);
+  const [formData, setFormData] = useState(() => ({
+    ...defaultFormState,
+    company: localStorage.getItem("setup_company_name") || ""
+  }));
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -539,7 +542,7 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
         setFormData({
           title: initialData.title || '',
           leadName: initialData.leadName || '',
-          company: initialData.company || '',
+          company: initialData.company || localStorage.getItem("setup_company_name") || '',
           contactPerson: initialData.contact_person || '',
           contactEmail: initialData.contactEmail || '',
           contactPhone: initialData.contactPhone || '',
@@ -559,7 +562,10 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
           notes: initialData.notes || '',
         });
       } else {
-        setFormData(defaultFormState);
+        setFormData({
+          ...defaultFormState,
+          company: localStorage.getItem("setup_company_name") || ""
+        });
       }
     }
   }, [isOpen, initialData]);

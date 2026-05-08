@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Plus, 
-  Search, 
-  Trash2, 
-  ChevronRight, 
-  Users, 
-  RefreshCw, 
+import {
+  Plus,
+  Search,
+  Trash2,
+  ChevronRight,
+  Users,
+  RefreshCw,
   ShieldCheck,
   MoreHorizontal,
   SlidersHorizontal,
@@ -24,6 +24,9 @@ export default function GenderListPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export default function GenderListPage() {
       const response = await fetch(`${API_BASE_URL}/genders/details`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setGenders(data);
@@ -48,6 +51,7 @@ export default function GenderListPage() {
 
   const handleDelete = async (id, e) => {
     e.stopPropagation();
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm("Permanently remove this classification?")) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -59,7 +63,7 @@ export default function GenderListPage() {
     } catch (err) { console.error(err); }
   };
 
-  const filteredGenders = genders.filter(g => 
+  const filteredGenders = genders.filter(g =>
     g.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -69,10 +73,42 @@ export default function GenderListPage() {
 
   const formatDate = (dateString) => {
     if (!dateString) return 'System Default';
-    return new Date(dateString).toLocaleDateString('en-US', { 
-      month: 'short', day: 'numeric', year: 'numeric' 
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric'
     });
   };
+
+useEffect(() => {
+  const checkPermissions = async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    try {
+      const decoded = JSON.parse(atob(token.split('.')[1]));
+      console.log('🔍 User role from token:', decoded.role);
+      
+      // FIX: Remove the duplicate /api - API_BASE_URL already has it
+      const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      console.log('Response status:', res.status);
+      
+      const data = await res.json();
+      console.log('📋 Permissions data:', data);
+      
+      const perm = data.permissions?.find(p => p.doctype === "Gender");
+      console.log('🚻 Gender permission:', perm);
+      
+      setCanCreate(perm?.can_create || false);
+      setCanDelete(perm?.can_delete || false);
+      setPermissionsLoaded(true);
+    } catch (err) {
+      console.error("Permission check failed:", err);
+      setPermissionsLoaded(true);
+    }
+  };
+  checkPermissions();
+}, []);
 
   return (
     <div className="gender-list-root">
@@ -343,23 +379,27 @@ export default function GenderListPage() {
           <p>Global classification repository for inclusive demographic intelligence</p>
         </div>
         <div className="header-actions-p">
-          <button className="btn-p btn-p-outline" onClick={fetchGenders}>
-            <RefreshCw size={18} />
-            Refresh List
-          </button>
-          <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
-            <Plus size={18} />
-            New Identity
-          </button>
+          {permissionsLoaded && (
+            <button className="btn-p btn-p-outline" onClick={fetchGenders}>
+              <RefreshCw size={18} />
+              Refresh List
+            </button>
+          )}
+          {permissionsLoaded && canCreate && (
+            <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
+              <Plus size={18} />
+              New Identity
+            </button>
+          )}
         </div>
       </div>
 
       <div className="filter-ribbon-p">
         <div className="search-container-p">
           <Search className="search-icon-p" size={20} />
-          <input 
-            className="search-input-p" 
-            placeholder="Search identity classification..." 
+          <input
+            className="search-input-p"
+            placeholder="Search identity classification..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
@@ -418,7 +458,11 @@ export default function GenderListPage() {
                           e.stopPropagation();
                           navigate(`/genders/${g.id}`);
                         }}><ChevronRight size={20} /></button>
-                        <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(g.id, e)}><Trash2 size={20} /></button>
+                        {permissionsLoaded && canDelete && (
+                          <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(g.id, e)}>
+                            <Trash2 size={20} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -449,8 +493,8 @@ export default function GenderListPage() {
         )}
       </div>
 
-      {showCreateModal && (
-        <NewGenderPage 
+      {showCreateModal && permissionsLoaded && canCreate && (
+        <NewGenderPage
           onSuccess={() => { setShowCreateModal(false); fetchGenders(); }}
           onCancel={() => setShowCreateModal(false)}
         />

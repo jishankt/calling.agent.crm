@@ -1,16 +1,16 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  Target, 
-  ChevronLeft, 
-  Save, 
-  Trash2, 
-  Calendar, 
-  User, 
-  Activity, 
-  Mail, 
-  Paperclip, 
-  Tag, 
+import {
+  Target,
+  ChevronLeft,
+  Save,
+  Trash2,
+  Calendar,
+  User,
+  Activity,
+  Mail,
+  Paperclip,
+  Tag,
   Share2,
   Clock,
   CheckCircle2,
@@ -30,10 +30,13 @@ export default function MarketSegmentDetailPage() {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  
+
   // Edit States
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
+  const [canWrite, setCanWrite] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => { fetchSegmentDetails(); }, [id]);
 
@@ -65,14 +68,15 @@ export default function MarketSegmentDetailPage() {
   };
 
   const handleUpdate = async () => {
+    if (!permissionsLoaded || !canWrite) return; // ← ADD THIS
     if (!editName.trim()) return alert("Name cannot be empty");
-    
+
     setSaving(true);
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/market-segments/${id}`, {
         method: "PUT",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`
         },
@@ -94,6 +98,7 @@ export default function MarketSegmentDetailPage() {
   };
 
   const handleDelete = async () => {
+    if (!permissionsLoaded || !canDelete) return; // ← ADD THIS
     if (!window.confirm(`Delete "${segment?.name}"?`)) return;
     setDeleteLoading(true);
     try {
@@ -113,6 +118,28 @@ export default function MarketSegmentDetailPage() {
       setDeleteLoading(false);
     }
   };
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "MarketSegment");
+        setCanWrite(perm?.can_write || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   if (loading) return (
     <div className="loading-container-full">
@@ -491,14 +518,18 @@ export default function MarketSegmentDetailPage() {
           <div className="topbar-right">
             {!isEditing ? (
               <>
-                <button className="btn-topbar-p btn-delete-p" onClick={handleDelete} disabled={deleteLoading}>
-                  <Trash2 size={16} />
-                  Remove
-                </button>
-                <button className="btn-topbar-p" onClick={() => setIsEditing(true)}>
-                  <Edit3 size={16} />
-                  Modify Entity
-                </button>
+                {permissionsLoaded && canDelete && (
+                  <button className="btn-topbar-p btn-delete-p" onClick={handleDelete} disabled={deleteLoading}>
+                    <Trash2 size={16} />
+                    Remove
+                  </button>
+                )}
+                {permissionsLoaded && canWrite && (
+                  <button className="btn-topbar-p" onClick={() => setIsEditing(true)}>
+                    <Edit3 size={16} />
+                    Modify Entity
+                  </button>
+                )}
               </>
             ) : (
               <>
@@ -507,14 +538,7 @@ export default function MarketSegmentDetailPage() {
                   Abort
                 </button>
                 <button className="btn-topbar-p btn-save-p" onClick={handleUpdate} disabled={saving}>
-                  {saving ? (
-                    "Processing..."
-                  ) : (
-                    <>
-                      <Check size={16} />
-                      Save Modifications
-                    </>
-                  )}
+                  {saving ? "Processing..." : <><Check size={16} />Save Modifications</>}
                 </button>
               </>
             )}
@@ -535,16 +559,20 @@ export default function MarketSegmentDetailPage() {
             <div className="field-group-p">
               <label>Official Segment Designation</label>
               {isEditing ? (
-                <input 
-                  className="field-input-p" 
-                  value={editName} 
+                <input
+                  className="field-input-p"
+                  value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   autoFocus
                 />
               ) : (
-                <div className="field-box-p" onClick={() => setIsEditing(true)} style={{ cursor: 'pointer' }}>
+                <div
+                  className="field-box-p"
+                  onClick={() => permissionsLoaded && canWrite && setIsEditing(true)}
+                  style={{ cursor: (permissionsLoaded && canWrite) ? 'pointer' : 'default' }}
+                >
                   {segment?.name}
-                  <Edit3 size={14} color="#94a3b8" />
+                  {permissionsLoaded && canWrite && <Edit3 size={14} color="#94a3b8" />}
                 </div>
               )}
             </div>

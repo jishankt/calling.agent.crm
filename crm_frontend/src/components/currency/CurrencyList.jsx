@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Coins, 
-  Search, 
-  Plus, 
-  MoreVertical, 
-  Trash2, 
-  Eye, 
+import {
+  Coins,
+  Search,
+  Plus,
+  MoreVertical,
+  Trash2,
+  Eye,
   ArrowUpDown,
   Filter,
   CheckCircle2,
@@ -21,6 +21,9 @@ export default function CurrencyList() {
   const [currencies, setCurrencies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => {
     fetchCurrencies();
@@ -42,17 +45,40 @@ export default function CurrencyList() {
     }
   };
 
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Currency");
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
+
   const handleDelete = async (e, id, name) => {
     e.stopPropagation();
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
-    
+
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/currencies/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         fetchCurrencies();
       } else {
@@ -65,7 +91,7 @@ export default function CurrencyList() {
     }
   };
 
-  const filteredCurrencies = currencies.filter(c => 
+  const filteredCurrencies = currencies.filter(c =>
     c.currency_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.symbol?.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -392,9 +418,9 @@ export default function CurrencyList() {
 
       <div className="controls-row">
         <div className="search-box">
-          <input 
-            type="text" 
-            placeholder="Search by currency name or symbol..." 
+          <input
+            type="text"
+            placeholder="Search by currency name or symbol..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -402,10 +428,12 @@ export default function CurrencyList() {
             <Search size={20} />
           </div>
         </div>
-        <button className="add-currency-btn" onClick={() => navigate('/currencies/new')}>
-          <Plus size={22} strokeWidth={2.5} />
-          <span>Add Currency</span>
-        </button>
+        {permissionsLoaded && canCreate && (
+          <button className="add-currency-btn" onClick={() => navigate('/currencies/new')}>
+            <Plus size={22} strokeWidth={2.5} />
+            <span>Add Currency</span>
+          </button>
+        )}
       </div>
 
       <div className="glass-table-wrapper">
@@ -460,20 +488,22 @@ export default function CurrencyList() {
                   </td>
                   <td>
                     <div className="action-cell">
-                      <button 
+                      <button
                         className="table-action-btn"
                         onClick={(e) => { e.stopPropagation(); navigate(`/currencies/${curr.id}`); }}
                         title="View Details"
                       >
                         <Eye size={18} />
                       </button>
-                      <button 
-                        className="table-action-btn delete"
-                        onClick={(e) => handleDelete(e, curr.id, curr.currency_name)}
-                        title="Delete Currency"
-                      >
-                        <Trash2 size={18} />
-                      </button>
+                      {permissionsLoaded && canDelete && (
+                        <button
+                          className="table-action-btn delete"
+                          onClick={(e) => handleDelete(e, curr.id, curr.currency_name)}
+                          title="Delete Currency"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

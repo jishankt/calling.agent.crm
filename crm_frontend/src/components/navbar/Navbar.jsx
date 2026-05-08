@@ -4,20 +4,21 @@ import axios from "axios";
 import { API_BASE_URL } from "../../config";
 
 const navbarCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
   .navbar {
     position: sticky;
     top: 0;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(12px) saturate(180%);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
-    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(20px) saturate(190%);
+    -webkit-backdrop-filter: blur(20px) saturate(190%);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.6);
     padding: 0 40px;
     height: 72px;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.015);
+    transition: background 0.3s, border-color 0.3s;
   }
 
   .navbar-container {
@@ -34,7 +35,7 @@ const navbarCss = `
   .navbar-left {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 20px;
     flex-shrink: 0;
   }
 
@@ -44,70 +45,91 @@ const navbarCss = `
     gap: 12px;
     cursor: pointer;
     text-decoration: none;
-    transition: transform 0.2s;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .navbar-logo:hover {
-    transform: scale(1.02);
+    transform: translateY(-1px);
+    opacity: 0.95;
   }
 
   .logo-icon {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #6355dc 0%, #4f3fc0 100%);
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: 'Sora', sans-serif;
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
     color: white;
-    box-shadow: 0 8px 16px rgba(99, 85, 220, 0.25);
+    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.25);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .navbar-logo:hover .logo-icon {
+    box-shadow: 0 10px 24px rgba(79, 70, 229, 0.35);
+    background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
   }
 
   .logo-text {
     font-family: 'Sora', sans-serif;
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
     color: #0f172a;
     letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #0f172a 30%, #334155 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
   /* Page Path / Breadcrumb */
   .page-path {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding-left: 16px;
-    border-left: 1px solid #e2e8f0;
-    margin-left: 8px;
+    gap: 10px;
+    padding-left: 20px;
+    border-left: 1.5px solid #e2e8f0;
+    margin-left: 4px;
+    height: 32px;
   }
 
   .path-arrow {
-    color: #94a3b8;
-    font-size: 14px;
-    font-weight: 400;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+  }
+
+  .path-arrow svg {
+    stroke-width: 2.5;
   }
 
   .path-item {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 13.5px;
+    font-weight: 600;
     color: #64748b;
     cursor: pointer;
-    padding: 6px 12px;
-    border-radius: 8px;
-    transition: all 0.2s;
+    padding: 6px 14px;
+    border-radius: 10px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .path-item:hover {
-    color: #6355dc;
-    background: rgba(99, 85, 220, 0.08);
+    color: #4f46e5;
+    background: rgba(79, 70, 229, 0.06);
   }
 
   .path-item.active {
     color: #0f172a;
-    font-weight: 600;
+    font-weight: 700;
+    background: transparent;
+    cursor: default;
+  }
+
+  .path-item.active:hover {
+    color: #0f172a;
     background: transparent;
   }
 
@@ -115,173 +137,201 @@ const navbarCss = `
   .navbar-right {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 28px;
     flex: 1;
     justify-content: flex-end;
   }
 
   /* Search Section */
-  .navbar-search {
+  .nav-search-container {
     position: relative;
     width: 100%;
-    max-width: 420px;
+    max-width: 380px;
   }
 
-  .search-input-wrapper {
+  .nav-search-wrapper {
     display: flex;
     align-items: center;
-    background: rgba(241, 245, 249, 0.6);
-    border: 1px solid #e2e8f0;
+    background: rgba(241, 245, 249, 0.55);
+    border: 1.5px solid #e2e8f0;
     border-radius: 14px;
     padding: 0 16px;
     height: 44px;
     gap: 12px;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-sizing: border-box;
   }
 
-  .search-input-wrapper:focus-within {
-    background: white;
-    border-color: #6355dc;
-    box-shadow: 0 0 0 4px rgba(99, 85, 220, 0.1);
+  .nav-search-wrapper:focus-within {
+    background: #ffffff;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
     transform: translateY(-1px);
   }
 
-  .search-icon {
+  .nav-search-icon {
     color: #94a3b8;
     display: flex;
     align-items: center;
-    transition: color 0.2s;
+    justify-content: center;
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
   }
 
-  .search-input-wrapper:focus-within .search-icon {
-    color: #6355dc;
+  .nav-search-wrapper:focus-within .nav-search-icon {
+    color: #4f46e5;
   }
 
-  .search-input {
+  .nav-search-input {
     flex: 1;
-    border: none;
-    background: transparent;
-    font-size: 14px;
+    border: none !important;
+    border-width: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    font-size: 13.5px;
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-weight: 500;
-    outline: none;
-    color: #1e293b;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #0f172a;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
   }
 
-  .search-input::placeholder {
+  .nav-search-input::placeholder {
     color: #94a3b8;
   }
 
-  .search-shortcut {
-    font-size: 11px;
+  .nav-search-shortcut {
+    font-size: 10px;
     color: #64748b;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    padding: 2px 8px;
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px 8px;
     white-space: nowrap;
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    letter-spacing: 0.5px;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    box-sizing: border-box;
   }
 
-  .clear-search {
-    background: #f1f5f9;
+  .nav-clear-search {
+    background: #e2e8f0;
     border: none;
     cursor: pointer;
-    color: #64748b;
-    width: 20px;
-    height: 20px;
+    color: #475569;
+    width: 22px;
+    height: 22px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    font-size: 10px;
-    transition: all 0.2s;
+    font-size: 9px;
+    font-weight: 800;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .clear-search:hover {
-    background: #e2e8f0;
+  .nav-clear-search:hover {
+    background: #cbd5e1;
     color: #0f172a;
+    transform: scale(1.05);
   }
 
   /* Search Dropdown */
-  .search-dropdown {
+  .nav-search-dropdown {
     position: absolute;
     top: calc(100% + 12px);
     left: 0;
     right: 0;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(226, 232, 240, 0.8);
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
     max-height: 480px;
     overflow-y: auto;
     z-index: 1100;
-    animation: slideUp 0.2s ease-out;
+    padding: 8px;
+    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @keyframes slideUp {
-    from { transform: translateY(10px); opacity: 0; }
+    from { transform: translateY(12px); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
   }
 
-  .search-section { padding: 12px 0; }
+  .nav-search-section { padding: 8px 0; }
 
-  .search-section-title {
-    padding: 8px 20px;
+  .nav-search-section-title {
+    padding: 8px 16px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 1px;
     color: #94a3b8;
   }
 
-  .search-item {
+  .nav-search-item {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 12px 20px;
+    padding: 10px 16px;
     cursor: pointer;
-    transition: all 0.2s;
+    border-radius: 12px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    margin: 2px 4px;
   }
 
-  .search-item:hover {
-    background: #f8fafc;
+  .nav-search-item:hover {
+    background: rgba(79, 70, 229, 0.05);
   }
 
-  .search-item-icon {
-    width: 38px;
-    height: 38px;
+  .nav-search-item-icon {
+    width: 36px;
+    height: 36px;
     background: #f1f5f9;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #6355dc;
-    font-size: 16px;
+    color: #4f46e5;
+    font-size: 15px;
     font-weight: 700;
     flex-shrink: 0;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .search-item:hover .search-item-icon {
-    background: #6355dc;
+  .nav-search-item:hover .nav-search-item-icon {
+    background: #4f46e5;
     color: white;
+    transform: scale(1.05);
   }
 
-  .search-item-info {
+  .nav-search-item-info {
     flex: 1;
   }
 
-  .search-item-title {
-    font-size: 14px;
+  .nav-search-item-title {
+    font-size: 13.5px;
     font-weight: 600;
-    color: #1e293b;
+    color: #0f172a;
   }
 
-  .search-item-path {
-    font-size: 12px;
+  .nav-search-item-path {
+    font-size: 11.5px;
     color: #64748b;
-    margin-top: 2px;
+    margin-top: 1px;
   }
 
   /* User Profile */
@@ -293,31 +343,37 @@ const navbarCss = `
     padding: 6px;
     padding-left: 12px;
     border-radius: 16px;
-    transition: all 0.2s;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     background: transparent;
-    border: 1px solid transparent;
+    border: 1.5px solid transparent;
   }
 
   .user-profile:hover {
     background: white;
     border-color: #e2e8f0;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
   }
 
   .user-avatar {
-    width: 42px;
-    height: 42px;
-    background: linear-gradient(135deg, #6355dc 0%, #4f3fc0 100%);
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
     border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 15px;
     font-family: 'Sora', sans-serif;
     flex-shrink: 0;
-    box-shadow: 0 4px 8px rgba(99, 85, 220, 0.2);
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .user-profile:hover .user-avatar {
+    transform: translateY(-0.5px);
+    box-shadow: 0 6px 12px rgba(79, 70, 229, 0.25);
   }
 
   .user-info-text {
@@ -325,18 +381,23 @@ const navbarCss = `
   }
 
   .user-name {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     color: #0f172a;
+    letter-spacing: -0.1px;
   }
 
   .user-role {
-    font-size: 11px;
-    color: #64748b;
+    font-size: 10px;
+    color: #10b981;
     margin-top: 1px;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 600;
+    letter-spacing: 0.6px;
+    font-weight: 800;
+    background: rgba(16, 185, 129, 0.08);
+    padding: 1px 6px;
+    border-radius: 6px;
+    display: inline-block;
   }
 
   .dropdown-arrow {
@@ -344,10 +405,13 @@ const navbarCss = `
     font-size: 10px;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     margin-right: 8px;
+    display: flex;
+    align-items: center;
   }
 
   .dropdown-arrow.open {
     transform: rotate(180deg);
+    color: #4f46e5;
   }
 
   /* User Dropdown */
@@ -355,47 +419,50 @@ const navbarCss = `
     position: absolute;
     top: calc(100% + 12px);
     right: 0;
-    background: white;
-    border: 1px solid #e2e8f0;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(226, 232, 240, 0.8);
     border-radius: 20px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
-    min-width: 280px;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.12);
+    min-width: 290px;
     overflow: hidden;
     z-index: 1100;
-    animation: slideUp 0.2s ease-out;
+    animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .user-dropdown-header {
     padding: 24px;
     background: linear-gradient(to bottom, #f8fafc, white);
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1.5px solid #f1f5f9;
     text-align: center;
   }
 
   .user-dropdown-avatar {
-    width: 64px;
-    height: 64px;
-    background: linear-gradient(135deg, #6355dc 0%, #4f3fc0 100%);
-    border-radius: 20px;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    border-radius: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
     font-weight: 700;
-    font-size: 24px;
+    font-size: 22px;
     font-family: 'Sora', sans-serif;
-    margin: 0 auto 16px;
-    box-shadow: 0 10px 20px rgba(99, 85, 220, 0.2);
+    margin: 0 auto 12px;
+    box-shadow: 0 10px 20px rgba(79, 70, 229, 0.18);
   }
 
   .user-dropdown-name {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: #0f172a;
+    letter-spacing: -0.2px;
   }
 
   .user-dropdown-email {
-    font-size: 13px;
+    font-size: 12.5px;
     color: #64748b;
     margin-top: 4px;
   }
@@ -403,33 +470,35 @@ const navbarCss = `
   .user-dropdown-item {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 14px 20px;
+    gap: 12px;
+    padding: 12px 20px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     color: #334155;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
+    margin: 4px 8px;
+    border-radius: 12px;
   }
 
   .user-dropdown-item:hover {
-    background: #f8fafc;
-    color: #6355dc;
+    background: rgba(79, 70, 229, 0.05);
+    color: #4f46e5;
   }
 
   .user-dropdown-item svg {
     color: #94a3b8;
-    transition: color 0.2s;
+    transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .user-dropdown-item:hover svg {
-    color: #6355dc;
+    color: #4f46e5;
   }
 
   .user-dropdown-divider {
-    height: 1px;
+    height: 1.5px;
     background: #f1f5f9;
-    margin: 8px 0;
+    margin: 4px 0;
   }
 
   .logout-item {
@@ -447,12 +516,12 @@ const navbarCss = `
 
   @media (max-width: 1024px) {
     .navbar { padding: 0 24px; }
-    .navbar-search { max-width: 320px; }
-    .logo-text { font-size: 18px; }
+    .navbar-search { max-width: 300px; }
+    .logo-text { font-size: 17px; }
   }
 
   @media (max-width: 768px) {
-    .navbar-search { max-width: 240px; }
+    .navbar-search { max-width: 220px; }
     .search-shortcut { display: none; }
     .user-name, .user-role { display: none; }
     .page-path { display: none; }
@@ -469,7 +538,7 @@ const PAGES = [
   { title: "Leads", path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
-  { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization", "business", "group"] }, 
+  { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization", "business", "group"] },
   { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master", "gender list", "all genders"] },
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master", "salutation list", "all salutations"] },
   { title: "Sources", path: "/sources/new", icon: "S", keywords: ["lead source", "master"] },
@@ -491,7 +560,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/leadlist") return "Leads";
   if (pathname === "/opportunity") return "Opportunities";
   if (pathname === "/users") return "Users";
-  if (pathname === "/companies") return "Companies"; 
+  if (pathname === "/companies") return "Companies";
   if (pathname === "/salutations") return "Salutations";
   if (pathname === "/salutations/new") return "Create Salutation";
   if (pathname === "/genders/new") return "Genders";
@@ -508,7 +577,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/market-segments") return "Market Segments";
   if (pathname === "/industries") return "Industries";
   if (pathname === "/campaigns/new") return "New Campaign";
-  
+
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
   if (pathname.includes("/users/") && pathname !== "/users") return "User Details";
@@ -516,7 +585,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/salutations/") && pathname !== "/salutations" && pathname !== "/salutations/new") return "Salutation Details";
   if (pathname.includes("/sources/") && pathname !== "/sources" && pathname !== "/sources") return "Source Details";
   if (pathname.includes("/currencies/") && pathname !== "/currencies" && pathname !== "/currencies/new") return "Currency Details";
-  
+
   return "";
 };
 
@@ -534,7 +603,7 @@ export default function Navbar() {
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      try { setSearchHistory(JSON.parse(saved)); } catch {}
+      try { setSearchHistory(JSON.parse(saved)); } catch { }
     }
   }, []);
 
@@ -546,7 +615,7 @@ export default function Navbar() {
 
         const token = localStorage.getItem("token");
         if (!token) {
-          navigate("/");
+          navigate("/login");
           return;
         }
         const usersRes = await axios.get(`${API_BASE_URL}/users`, {
@@ -634,7 +703,7 @@ export default function Navbar() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
-    navigate("/");
+    navigate("/login");
   };
 
   const getUserInitials = () => {
@@ -661,7 +730,7 @@ export default function Navbar() {
               <div className="logo-icon">K</div>
               <span className="logo-text">KyleCRM</span>
             </div>
-            
+
             {showPath && currentPageTitle !== "Dashboard" && (
               <div className="page-path">
                 <span className="path-arrow">
@@ -683,9 +752,9 @@ export default function Navbar() {
           {/* Right Section */}
           <div className="navbar-right">
             {/* Search Bar */}
-            <div className="navbar-search" ref={searchRef}>
-              <div className="search-input-wrapper">
-                <span className="search-icon">
+            <div className="nav-search-container" ref={searchRef}>
+              <div className="nav-search-wrapper">
+                <span className="nav-search-icon">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -693,7 +762,7 @@ export default function Navbar() {
                 </span>
                 <input
                   type="text"
-                  className="search-input"
+                  className="nav-search-input"
                   placeholder="Quick search... (Ctrl + G)"
                   value={searchTerm}
                   onChange={(e) => { setSearchTerm(e.target.value); setShowResults(true); }}
@@ -701,44 +770,44 @@ export default function Navbar() {
                   onKeyDown={(e) => { if (e.key === "Escape") setShowResults(false); }}
                 />
                 {searchTerm ? (
-                  <button className="clear-search" onClick={() => setSearchTerm("")}>✕</button>
+                  <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
                 ) : (
-                  <kbd className="search-shortcut">⌘G</kbd>
+                  <kbd className="nav-search-shortcut">⌘G</kbd>
                 )}
               </div>
 
               {showResults && (searchTerm || searchHistory.length > 0) && (
-                <div className="search-dropdown">
+                <div className="nav-search-dropdown">
                   {searchTerm && filteredPages.length > 0 && (
-                    <div className="search-section">
-                      <div className="search-section-title">Search Results</div>
+                    <div className="nav-search-section">
+                      <div className="nav-search-section-title">Search Results</div>
                       {filteredPages.map(page => (
-                        <div key={page.path} className="search-item" onClick={() => handleNavigate(page)}>
-                          <div className="search-item-icon">{page.icon}</div>
-                          <div className="search-item-info">
-                            <div className="search-item-title">{page.title}</div>
-                            <div className="search-item-path">{page.path}</div>
+                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                          <div className="nav-search-item-icon">{page.icon}</div>
+                          <div className="nav-search-item-info">
+                            <div className="nav-search-item-title">{page.title}</div>
+                            <div className="nav-search-item-path">{page.path}</div>
                           </div>
                         </div>
                       ))}
                     </div>
                   )}
                   {searchTerm && filteredPages.length === 0 && (
-                    <div className="search-section">
-                      <div className="search-item" style={{ justifyContent: "center", color: "#94a3b8", fontSize: "13px" }}>
+                    <div className="nav-search-section">
+                      <div className="nav-search-item" style={{ justifyContent: "center", color: "#94a3b8", fontSize: "13px" }}>
                         No matches found
                       </div>
                     </div>
                   )}
                   {!searchTerm && searchHistory.length > 0 && (
-                    <div className="search-section">
-                      <div className="search-section-title">Recent Pages</div>
+                    <div className="nav-search-section">
+                      <div className="nav-search-section-title">Recent Pages</div>
                       {searchHistory.map(page => (
-                        <div key={page.path} className="search-item" onClick={() => handleNavigate(page)}>
-                          <div className="search-item-icon">{page.icon}</div>
-                          <div className="search-item-info">
-                            <div className="search-item-title">{page.title}</div>
-                            <div className="search-item-path">{page.path}</div>
+                        <div key={page.path} className="nav-search-item" onClick={() => handleNavigate(page)}>
+                          <div className="nav-search-item-icon">{page.icon}</div>
+                          <div className="nav-search-item-info">
+                            <div className="nav-search-item-title">{page.title}</div>
+                            <div className="nav-search-item-path">{page.path}</div>
                           </div>
                         </div>
                       ))}
@@ -754,7 +823,7 @@ export default function Navbar() {
                 <div className="user-avatar">{getUserInitials()}</div>
                 <div className="user-info-text">
                   <div className="user-name">{user.first_name}</div>
-                  <div className="user-role">{user.role || "User"}</div>
+                  <div className="user-role">{user.role === "super_admin" ? "Administrator" : (user.role || "User")}</div>
                 </div>
                 <span className={`dropdown-arrow ${showUserMenu ? "open" : ""}`}>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

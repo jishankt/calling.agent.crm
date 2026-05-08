@@ -779,7 +779,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const [formData, setFormData] = useState(() => {
     const saved = sessionStorage.getItem('leadModalFormData');
     if (saved) { try { return JSON.parse(saved); } catch { } }
-    return initialData || INITIAL_FORM;
+    const baseForm = initialData || INITIAL_FORM;
+    if (!baseForm.company) {
+      return { ...baseForm, company: localStorage.getItem("setup_company_name") || "" };
+    }
+    return baseForm;
   });
 
   const [loading, setLoading] = useState(false);

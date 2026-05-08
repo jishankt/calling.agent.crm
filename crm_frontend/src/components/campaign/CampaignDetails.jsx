@@ -27,6 +27,9 @@ const CampaignDetails = () => {
   const [campaign, setCampaign] = useState({ campaign_name: '', schedules: [], description: '', status: 'Active' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [canWrite, setCanWrite] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => {
     const fetchCampaign = async () => {
@@ -47,6 +50,30 @@ const CampaignDetails = () => {
     };
     fetchCampaign();
   }, [id]);
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Campaign");
+        setCanWrite(perm?.can_write || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
+
+
 
   const addRow = () => {
     const newRow = { id: Date.now(), email_template: '', send_after_days: '' };
@@ -267,10 +294,18 @@ const CampaignDetails = () => {
             <span className="status-badge">{campaign.status || 'Active'}</span>
           </div>
           <div className="topbar-right">
-            <button className="icon-btn" title="View Leads" onClick={() => navigate('/leads')}><UserPlus size={18} /></button>
+            <button className="icon-btn" title="View Leads" onClick={() => navigate('/leads')}>
+              <UserPlus size={18} />
+            </button>
             <button className="icon-btn"><Printer size={18} /></button>
             <button className="icon-btn"><MoreVertical size={18} /></button>
-            <button className="save-btn" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+
+            {permissionsLoaded && canWrite && (
+              <button className="save-btn" onClick={handleSave} disabled={saving}>
+                {saving ? 'Saving...' : 'Save'}
+              </button>
+            )}
+
           </div>
         </div>
 
@@ -285,6 +320,8 @@ const CampaignDetails = () => {
                     className="field-input"
                     value={campaign.campaign_name}
                     onChange={e => setCampaign({ ...campaign, campaign_name: e.target.value })}
+                    disabled={!canWrite} // ← ADD THIS
+                    style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                   />
                 </div>
                 <div className="field-group">
@@ -293,6 +330,7 @@ const CampaignDetails = () => {
                     className="field-input"
                     value={campaign.status}
                     onChange={e => setCampaign({ ...campaign, status: e.target.value })}
+                    disabled={!canWrite} // ← ADD THIS
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
@@ -334,6 +372,7 @@ const CampaignDetails = () => {
                             value={row.email_template}
                             onChange={e => updateRow(row.id, 'email_template', e.target.value)}
                             placeholder="Template name..."
+                            disabled={!canWrite} // ← ADD THIS
                           />
                         </td>
                         <td>
@@ -352,7 +391,11 @@ const CampaignDetails = () => {
                 </tbody>
               </table>
               <div style={{ padding: '24px' }}>
-                <button className="add-row-btn" onClick={addRow}><Plus size={16} /> Add Stage</button>
+                {permissionsLoaded && canWrite && (
+                  <button className="add-row-btn" onClick={addRow}>
+                    <Plus size={16} /> Add Stage
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -366,6 +409,7 @@ const CampaignDetails = () => {
                 value={campaign.description}
                 onChange={e => setCampaign({ ...campaign, description: e.target.value })}
                 placeholder="Describe your campaign goals..."
+                disabled={!canWrite} // ← ADD THIS
               />
             </div>
           </div>

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Plus, 
-  Search, 
-  Trash2, 
-  ChevronRight, 
-  Map, 
-  RefreshCw, 
+import {
+  Plus,
+  Search,
+  Trash2,
+  ChevronRight,
+  Map,
+  RefreshCw,
   ShieldCheck,
   MoreHorizontal,
   SlidersHorizontal,
@@ -23,6 +23,9 @@ export default function TerritoryListPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const itemsPerPage = 12;
 
   useEffect(() => {
@@ -36,7 +39,7 @@ export default function TerritoryListPage() {
       const response = await fetch(`${API_BASE_URL}/territories`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         setTerritories(data);
@@ -47,6 +50,7 @@ export default function TerritoryListPage() {
 
   const handleDelete = async (id, e) => {
     e.stopPropagation();
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm("Permanently dissolve this administrative territory?")) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -58,13 +62,35 @@ export default function TerritoryListPage() {
     } catch (err) { console.error(err); }
   };
 
-  const filteredTerritories = territories.filter(t => 
+  const filteredTerritories = territories.filter(t =>
     t.territory_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const totalPages = Math.ceil(filteredTerritories.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentItems = filteredTerritories.slice(startIndex, startIndex + itemsPerPage);
+
+  useEffect(() => {
+  const checkPermissions = async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    try {
+      const decoded = JSON.parse(atob(token.split('.')[1]));
+      const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      const perm = data.permissions?.find(p => p.doctype === "Territory");
+      setCanCreate(perm?.can_create || false);
+      setCanDelete(perm?.can_delete || false);
+      setPermissionsLoaded(true);
+    } catch (err) {
+      console.error("Permission check failed:", err);
+      setPermissionsLoaded(true);
+    }
+  };
+  checkPermissions();
+}, []);
 
   return (
     <div className="territory-list-root">
@@ -329,19 +355,21 @@ export default function TerritoryListPage() {
             <RefreshCw size={18} />
             Sync Repository
           </button>
-          <button className="btn-p btn-p-primary" onClick={() => navigate('/territories/new')}>
-            <Plus size={18} />
-            Establish Territory
-          </button>
+{permissionsLoaded && canCreate && (
+  <button className="btn-p btn-p-primary" onClick={() => navigate('/territories/new')}>
+    <Plus size={18} />
+    Establish Territory
+  </button>
+)}
         </div>
       </div>
 
       <div className="filter-ribbon-p">
         <div className="search-container-p">
           <Search className="search-icon-p" size={20} />
-          <input 
-            className="search-input-p" 
-            placeholder="Search sector identifiers..." 
+          <input
+            className="search-input-p"
+            placeholder="Search sector identifiers..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
@@ -405,7 +433,11 @@ export default function TerritoryListPage() {
                           e.stopPropagation();
                           navigate(`/territories/${t.id}`);
                         }}><ChevronRight size={20} /></button>
-                        <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(t.id, e)}><Trash2 size={20} /></button>
+                        {permissionsLoaded && canDelete && (
+  <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(t.id, e)}>
+    <Trash2 size={20} />
+  </button>
+)}
                       </div>
                     </td>
                   </tr>

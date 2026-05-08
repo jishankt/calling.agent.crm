@@ -19,6 +19,10 @@ export default function CountryDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState(null);
+  const [canWrite, setCanWrite] = useState(false);
+const [canDelete, setCanDelete] = useState(false);
+const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+
 
   useEffect(() => {
     fetchCountryDetails();
@@ -46,6 +50,29 @@ export default function CountryDetailsPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+  const checkPermissions = async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+    try {
+      const decoded = JSON.parse(atob(token.split('.')[1]));
+      const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      const perm = data.permissions?.find(p => p.doctype === "Country");
+      setCanWrite(perm?.can_write || false);
+      setCanDelete(perm?.can_delete || false);
+      setPermissionsLoaded(true);
+    } catch (err) {
+      console.error("Permission check failed:", err);
+      setPermissionsLoaded(true);
+    }
+  };
+  checkPermissions();
+}, []);
+
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -79,6 +106,7 @@ export default function CountryDetailsPage() {
   };
 
   const handleDelete = async () => {
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm("Are you sure you want to delete this country?")) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -262,12 +290,18 @@ export default function CountryDetailsPage() {
             </button>
             <span className="page-title">{formData.country_name}</span>
           </div>
-          <div className="topbar-right">
-            <button className="icon-btn" title="Delete" onClick={handleDelete}><Trash2 size={18} /></button>
-            <button className="save-btn" onClick={handleUpdate} disabled={saving}>
-              <Save size={18} /> {saving ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
+<div className="topbar-right">
+  {permissionsLoaded && canDelete && (
+    <button className="icon-btn" title="Delete" onClick={handleDelete}>
+      <Trash2 size={18} />
+    </button>
+  )}
+  {permissionsLoaded && canWrite && (
+    <button className="save-btn" onClick={handleUpdate} disabled={saving}>
+      <Save size={18} /> {saving ? "Saving..." : "Save Changes"}
+    </button>
+  )}
+</div>
         </div>
 
         <div className="scroll-area">
@@ -281,6 +315,8 @@ export default function CountryDetailsPage() {
                   className="field-input"
                   value={formData.country_name}
                   onChange={e => handleChange("country_name", e.target.value)}
+                  disabled={!canWrite} // ← ADD THIS
+                  style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
               <div className="form-group">
@@ -290,6 +326,8 @@ export default function CountryDetailsPage() {
                   className="field-input"
                   value={formData.code || ""}
                   onChange={e => handleChange("code", e.target.value.toLowerCase())}
+                  disabled={!canWrite} // ← ADD THIS
+                  style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
               <div className="form-group">
@@ -299,6 +337,8 @@ export default function CountryDetailsPage() {
                   className="field-input"
                   value={formData.phone_code || ""}
                   onChange={e => handleChange("phone_code", e.target.value)}
+                  disabled={!canWrite} // ← ADD THIS
+                  style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
             </div>
@@ -314,6 +354,8 @@ export default function CountryDetailsPage() {
                   className="field-input"
                   value={formData.date_format || ""}
                   onChange={e => handleChange("date_format", e.target.value)}
+                  disabled={!canWrite} // ← ADD THIS
+                  style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
               <div className="form-group">
@@ -323,6 +365,8 @@ export default function CountryDetailsPage() {
                   className="field-input"
                   value={formData.time_format || ""}
                   onChange={e => handleChange("time_format", e.target.value)}
+                  disabled={!canWrite} // ← ADD THIS
+                  style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
               <div className="form-group full">
@@ -332,6 +376,8 @@ export default function CountryDetailsPage() {
                   className="field-input"
                   value={formData.time_zones || ""}
                   onChange={e => handleChange("time_zones", e.target.value)}
+                  disabled={!canWrite} // ← ADD THIS
+                  style={{ background: !canWrite ? '#f8fafc' : 'white' }}
                 />
               </div>
             </div>
@@ -341,4 +387,3 @@ export default function CountryDetailsPage() {
     </div>
   );
 }
-

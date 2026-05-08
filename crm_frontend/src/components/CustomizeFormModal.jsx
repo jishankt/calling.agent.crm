@@ -647,7 +647,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
 
   const loadSections = async () => {
     try {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -709,7 +709,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
   const handleSave = async () => {
     setSaving(true);
     try {
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
       // Collect all custom fields across all sections
       const allCustomFields = [];

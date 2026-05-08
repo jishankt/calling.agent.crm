@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Plus, 
-  Search, 
-  Layers, 
-  Trash2, 
-  MoreVertical, 
-  Filter, 
+import {
+  Plus,
+  Search,
+  Layers,
+  Trash2,
+  MoreVertical,
+  Filter,
   Download,
   LayoutGrid,
   List as ListIcon,
@@ -29,6 +29,9 @@ export default function MarketSegmentListPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSegments, setSelectedSegments] = useState([]);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => {
     fetchSegments();
@@ -57,8 +60,9 @@ export default function MarketSegmentListPage() {
 
   const handleDelete = async (id, e) => {
     e.stopPropagation();
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm("Are you sure you want to delete this segment?")) return;
-    
+
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/market-segments/${id}`, {
@@ -74,9 +78,31 @@ export default function MarketSegmentListPage() {
     }
   };
 
-  const filteredSegments = segments.filter(s => 
+  const filteredSegments = segments.filter(s =>
     s.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "MarketSegment");
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   return (
     <div className="segments-page-root">
@@ -381,25 +407,27 @@ export default function MarketSegmentListPage() {
             <RefreshCw size={18} />
             Sync
           </button>
-          <button className="btn-premium btn-primary" onClick={() => navigate('/market-segments/new')}>
-            <Plus size={18} />
-            New Segment
-          </button>
+          {permissionsLoaded && canCreate && (
+            <button className="btn-premium btn-primary" onClick={() => navigate('/market-segments/new')}>
+              <Plus size={18} />
+              New Segment
+            </button>
+          )}
         </div>
       </div>
 
       <div className="segments-filter-bar">
         <div className="search-area-premium">
           <Search className="search-icon-p" size={20} />
-          <input 
-            type="text" 
-            className="search-input-p" 
-            placeholder="Search segments by name..." 
+          <input
+            type="text"
+            className="search-input-p"
+            placeholder="Search segments by name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        
+
         <div className="filter-actions-p">
           <button className="btn-filter-icon" title="Filter View">
             <SlidersHorizontal size={20} />
@@ -449,9 +477,11 @@ export default function MarketSegmentListPage() {
                       <button className="btn-icon-p" onClick={(e) => { e.stopPropagation(); navigate(`/market-segments/${segment.id}`); }}>
                         <ChevronRight size={18} />
                       </button>
-                      <button className="btn-icon-p btn-icon-delete-p" onClick={(e) => handleDelete(segment.id, e)}>
-                        <Trash2 size={18} />
-                      </button>
+                      {permissionsLoaded && canDelete && (
+                        <button className="btn-icon-p btn-icon-delete-p" onClick={(e) => handleDelete(segment.id, e)}>
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

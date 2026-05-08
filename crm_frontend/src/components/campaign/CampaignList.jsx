@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Search, 
-  Plus, 
-  MoreVertical, 
-  Trash2, 
-  Filter, 
+import {
+  Search,
+  Plus,
+  MoreVertical,
+  Trash2,
+  Filter,
   Calendar,
   Briefcase,
   CheckCircle,
@@ -18,6 +18,9 @@ const CampaignList = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   const fetchCampaigns = async () => {
     try {
@@ -41,7 +44,8 @@ const CampaignList = () => {
   }, []);
 
   const handleDelete = async (e, id) => {
-    e.stopPropagation(); 
+    e.stopPropagation();
+    if (!canDelete) return; // ← ADD THIS
     if (window.confirm("Are you sure you want to delete this campaign?")) {
       try {
         const token = localStorage.getItem('access_token');
@@ -58,7 +62,7 @@ const CampaignList = () => {
     }
   };
 
-  const filteredCampaigns = campaigns.filter(c => 
+  const filteredCampaigns = campaigns.filter(c =>
     c.campaign_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -68,6 +72,28 @@ const CampaignList = () => {
     if (s === 'inactive') return <span className="badge badge-error">Inactive</span>;
     return <span className="badge badge-neutral">{status || 'Active'}</span>;
   };
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Campaign");
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   return (
     <div className="campaign-container">
@@ -237,16 +263,18 @@ const CampaignList = () => {
         <div className="header-actions">
           <div className="search-box">
             <Search className="search-icon" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search campaigns..." 
+            <input
+              type="text"
+              placeholder="Search campaigns..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="add-btn" onClick={() => navigate('/campaigns/new')}>
-            <Plus size={18} /> Add Campaign
-          </button>
+          {permissionsLoaded && canCreate && (
+            <button className="add-btn" onClick={() => navigate('/campaigns/new')}>
+              <Plus size={18} /> Add Campaign
+            </button>
+          )}
         </div>
       </div>
 
@@ -303,9 +331,11 @@ const CampaignList = () => {
                       <button className="action-icon" onClick={() => navigate(`/campaigns/${item.id}`)}>
                         <MoreVertical size={18} />
                       </button>
-                      <button className="action-icon delete-btn" onClick={(e) => handleDelete(e, item.id)}>
-                        <Trash2 size={18} />
-                      </button>
+                      {permissionsLoaded && canDelete && (
+                        <button className="action-icon delete-btn" onClick={(e) => handleDelete(e, item.id)}>
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

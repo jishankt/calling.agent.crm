@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  MapPin, 
-  ChevronLeft, 
-  Trash2, 
-  Clock, 
-  CheckCircle2, 
-  Activity, 
-  Share2, 
-  Paperclip, 
-  Tag, 
+import {
+  MapPin,
+  ChevronLeft,
+  Trash2,
+  Clock,
+  CheckCircle2,
+  Activity,
+  Share2,
+  Paperclip,
+  Tag,
   Edit3,
   X,
   Check,
@@ -34,6 +34,9 @@ export default function TerritoryDetailPage() {
   const [editName, setEditName] = useState("");
   const [editManager, setEditManager] = useState("");
   const [allTerritories, setAllTerritories] = useState([]);
+  const [canWrite, setCanWrite] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => {
     fetchTerritoryDetails();
@@ -70,6 +73,7 @@ export default function TerritoryDetailPage() {
   };
 
   const handleUpdate = async () => {
+    if (!permissionsLoaded || !canWrite) return; // ← ADD THIS
     if (!editName.trim()) return;
     setSaving(true);
     try {
@@ -96,6 +100,7 @@ export default function TerritoryDetailPage() {
   };
 
   const handleDelete = async () => {
+    if (!permissionsLoaded || !canDelete) return; // ← ADD THIS
     if (!window.confirm("Permanently dissolve this administrative territory?")) return;
     try {
       const token = localStorage.getItem("access_token");
@@ -106,6 +111,28 @@ export default function TerritoryDetailPage() {
       if (res.ok) navigate("/territories");
     } catch (err) { console.error(err); }
   };
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Territory");
+        setCanWrite(perm?.can_write || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   if (loading) return (
     <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc' }}>
@@ -250,12 +277,22 @@ export default function TerritoryDetailPage() {
           <div style={{ display: 'flex', gap: '12px' }}>
             {!isEditing ? (
               <>
-                <button className="btn-action-p btn-danger-p" onClick={handleDelete}><Trash2 size={18} />Dissolve</button>
-                <button className="btn-action-p" onClick={() => setIsEditing(true)}><Edit3 size={18} />Modify Sector</button>
+                {permissionsLoaded && canDelete && (
+                  <button className="btn-action-p btn-danger-p" onClick={handleDelete}>
+                    <Trash2 size={18} />Dissolve
+                  </button>
+                )}
+                {permissionsLoaded && canWrite && (
+                  <button className="btn-action-p" onClick={() => setIsEditing(true)}>
+                    <Edit3 size={18} />Modify Sector
+                  </button>
+                )}
               </>
             ) : (
               <>
-                <button className="btn-action-p" onClick={() => { setIsEditing(false); setEditName(territoryData.territory_name); setEditManager(territoryData.territory_manager || ""); }}><X size={18} />Abort</button>
+                <button className="btn-action-p" onClick={() => { setIsEditing(false); setEditName(territoryData.territory_name); setEditManager(territoryData.territory_manager || ""); }}>
+                  <X size={18} />Abort
+                </button>
                 <button className="btn-action-p btn-confirm-p" onClick={handleUpdate} disabled={saving}>
                   {saving ? "Syncing..." : <><Check size={18} />Confirm Update</>}
                 </button>
@@ -277,7 +314,10 @@ export default function TerritoryDetailPage() {
                 {isEditing ? (
                   <input className="edit-input-p" value={editName} onChange={(e) => setEditName(e.target.value)} />
                 ) : (
-                  <div className="data-box-p">{territoryData?.territory_name}</div>
+                  <div className="data-box-p">
+                    {territoryData?.territory_name}
+                    {permissionsLoaded && canWrite && <Edit3 size={16} color="#94a3b8" style={{ cursor: 'pointer' }} onClick={() => setIsEditing(true)} />}
+                  </div>
                 )}
               </div>
               <div className="input-group-p">

@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { 
-  Coins, 
-  ChevronLeft, 
-  Save, 
-  Trash2, 
-  CheckCircle2, 
+import {
+  Coins,
+  ChevronLeft,
+  Save,
+  Trash2,
+  CheckCircle2,
   AlertCircle,
   Clock,
   Activity,
@@ -29,6 +29,9 @@ export default function CurrencyDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState(null);
+  const [canWrite, setCanWrite] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => {
     fetchCurrencyDetails();
@@ -40,7 +43,7 @@ export default function CurrencyDetailsPage() {
       const response = await fetch(`${API_BASE_URL}/currencies`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         const currencies = await response.json();
         const currentData = currencies.find(c => c.id.toString() === id);
@@ -73,9 +76,9 @@ export default function CurrencyDetailsPage() {
 
       const response = await fetch(`${API_BASE_URL}/currencies/${id}`, {
         method: 'PUT',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(payload)
       });
@@ -95,8 +98,9 @@ export default function CurrencyDetailsPage() {
   };
 
   const handleDelete = async () => {
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm("Are you sure you want to delete this currency?")) return;
-    
+
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/currencies/${id}`, {
@@ -113,6 +117,28 @@ export default function CurrencyDetailsPage() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Currency");
+        setCanWrite(perm?.can_write || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   if (loading || !formData) {
     return (
@@ -457,7 +483,7 @@ export default function CurrencyDetailsPage() {
             {formData.enabled ? 'Enabled Standard' : 'Inactive Asset'}
           </div>
         </div>
-        
+
         <div className="nav-vertical">
           <div className="nav-link-premium active"><Layers size={18} /> Configuration</div>
           <div className="nav-link-premium"><Activity size={18} /> Usage History</div>
@@ -465,8 +491,8 @@ export default function CurrencyDetailsPage() {
         </div>
 
         <div style={{ padding: '32px', marginTop: 'auto' }}>
-          <button 
-            className="icon-utility-btn" 
+          <button
+            className="icon-utility-btn"
             style={{ width: '100%', gap: '10px' }}
             onClick={() => navigate('/currencies')}
           >
@@ -483,15 +509,24 @@ export default function CurrencyDetailsPage() {
             </button>
             <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, fontFamily: 'Outfit' }}>Profile Management</h3>
           </div>
-          
+
           <div className="topbar-actions-group">
             <button className="icon-utility-btn" title="Share Config"><Share2 size={20} /></button>
-            <button className="icon-utility-btn btn-danger-premium" onClick={handleDelete} title="Delete Asset"><Trash2 size={20} /></button>
+
+            {permissionsLoaded && canDelete && (
+              <button className="icon-utility-btn btn-danger-premium" onClick={handleDelete} title="Delete Asset">
+                <Trash2 size={20} />
+              </button>
+            )}
+
             <div style={{ width: '1px', height: '24px', background: '#e2e8f0', margin: '0 8px' }}></div>
-            <button className="primary-save-btn" onClick={handleUpdate} disabled={saving}>
-              <Save size={18} />
-              {saving ? "Saving Changes..." : "Update Currency"}
-            </button>
+
+            {permissionsLoaded && canWrite && (
+              <button className="primary-save-btn" onClick={handleUpdate} disabled={saving}>
+                <Save size={18} />
+                {saving ? "Saving Changes..." : "Update Currency"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -506,19 +541,22 @@ export default function CurrencyDetailsPage() {
                 <div className="data-point-grid">
                   <div className="data-entry-block">
                     <span className="entry-label">Currency Name</span>
-                    <input 
+                    <input
                       className="premium-input-field"
                       value={formData.currency_name}
                       onChange={e => handleChange("currency_name", e.target.value)}
+                      disabled={!canWrite} // ← ADD THIS
+                      style={{ background: !canWrite ? '#f8fafc' : 'white', cursor: !canWrite ? 'not-allowed' : 'text' }}
                     />
                   </div>
                   <div className="data-entry-block">
                     <span className="entry-label">Operation Mode</span>
                     <label className="switch-control">
-                      <input 
-                        type="checkbox" 
-                        checked={formData.enabled} 
-                        onChange={e => handleChange("enabled", e.target.checked)} 
+                      <input
+                        type="checkbox"
+                        checked={formData.enabled}
+                        onChange={e => handleChange("enabled", e.target.checked)}
+                        disabled={!canWrite} // ← ADD THIS
                       />
                       <span>Active Status</span>
                     </label>
@@ -535,16 +573,17 @@ export default function CurrencyDetailsPage() {
               <div className="panel-body-premium">
                 <div className="data-entry-block" style={{ marginBottom: '24px' }}>
                   <span className="entry-label">Fraction Denomination</span>
-                  <input 
+                  <input
                     className="premium-input-field"
                     value={formData.fraction || ""}
                     onChange={e => handleChange("fraction", e.target.value)}
+                    disabled={!canWrite} // ← ADD THIS
                   />
                 </div>
                 <div className="data-point-grid">
                   <div className="data-entry-block">
                     <span className="entry-label">Units per Base</span>
-                    <input 
+                    <input
                       type="number"
                       className="premium-input-field"
                       value={formData.fraction_units || ""}
@@ -553,7 +592,7 @@ export default function CurrencyDetailsPage() {
                   </div>
                   <div className="data-entry-block">
                     <span className="entry-label">Smallest Coin</span>
-                    <input 
+                    <input
                       type="number"
                       step="0.01"
                       className="premium-input-field"
@@ -574,7 +613,7 @@ export default function CurrencyDetailsPage() {
                 <div className="data-point-grid" style={{ marginBottom: '24px' }}>
                   <div className="data-entry-block">
                     <span className="entry-label">Symbol</span>
-                    <input 
+                    <input
                       className="premium-input-field"
                       value={formData.symbol || ""}
                       onChange={e => handleChange("symbol", e.target.value)}
@@ -583,10 +622,11 @@ export default function CurrencyDetailsPage() {
                   <div className="data-entry-block">
                     <span className="entry-label">Symbol Alignment</span>
                     <label className="switch-control">
-                      <input 
-                        type="checkbox" 
-                        checked={formData.symbol_on_right} 
-                        onChange={e => handleChange("symbol_on_right", e.target.checked)} 
+                      <input
+                        type="checkbox"
+                        checked={formData.symbol_on_right}
+                        onChange={e => handleChange("symbol_on_right", e.target.checked)}
+                        disabled={!canWrite} // ← ADD THIS
                       />
                       <span>Right Aligned</span>
                     </label>
@@ -594,10 +634,11 @@ export default function CurrencyDetailsPage() {
                 </div>
                 <div className="data-entry-block">
                   <span className="entry-label">Number Format</span>
-                  <select 
+                  <select
                     className="premium-input-field"
-                    value={formData.number_format || "#,###.##"} 
+                    value={formData.number_format || "#,###.##"}
                     onChange={e => handleChange("number_format", e.target.value)}
+                    disabled={!canWrite} // ← ADD THIS
                   >
                     <option value="#,###.##">#,###.##</option>
                     <option value="#,##,###.##">#,##,###.##</option>

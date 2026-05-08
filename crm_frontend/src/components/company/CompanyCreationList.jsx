@@ -21,6 +21,9 @@ export default function CompanyCreationList() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const navigate = useNavigate();
 
   const fetchCompanies = async () => {
@@ -41,10 +44,33 @@ export default function CompanyCreationList() {
   };
 
   useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Company");
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
+
+  useEffect(() => {
     fetchCompanies();
   }, []);
 
   const handleDelete = async (id, name) => {
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -272,9 +298,11 @@ export default function CompanyCreationList() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="create-btn" onClick={() => setIsModalOpen(true)}>
-            <Plus size={20} /> New Company
-          </button>
+          {permissionsLoaded && canCreate && (
+            <button className="create-btn" onClick={() => setIsModalOpen(true)}>
+              <Plus size={20} /> New Company
+            </button>
+          )}
         </div>
       </div>
 
@@ -345,9 +373,11 @@ export default function CompanyCreationList() {
                       <button className="icon-action" title="Options">
                         <MoreVertical size={18} />
                       </button>
-                      <button className="icon-action delete" title="Delete" onClick={() => handleDelete(company.id, company.company_name)}>
-                        <Trash2 size={18} />
-                      </button>
+                      {permissionsLoaded && canDelete && (
+                        <button className="icon-action delete" title="Delete" onClick={() => handleDelete(company.id, company.company_name)}>
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -357,15 +387,17 @@ export default function CompanyCreationList() {
         </table>
       </div>
 
-      <CompanyCreateModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSubmit={() => {
-          setIsModalOpen(false);
-          fetchCompanies();
-        }}
-        isEditing={false}
-      />
+      {isModalOpen && permissionsLoaded && canCreate && (
+        <CompanyCreateModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSubmit={() => {
+            setIsModalOpen(false);
+            fetchCompanies();
+          }}
+          isEditing={false}
+        />
+      )}
     </div>
   );
 }

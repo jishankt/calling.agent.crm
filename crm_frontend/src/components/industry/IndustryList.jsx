@@ -1,18 +1,18 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Building2, 
-  Search, 
-  Plus, 
-  MoreVertical, 
-  Trash2, 
-  Eye, 
-  ArrowUpDown,
-  Filter,
-  CheckCircle2,
-  TrendingUp,
-  Globe,
-  Briefcase
+import {
+    Building2,
+    Search,
+    Plus,
+    MoreVertical,
+    Trash2,
+    Eye,
+    ArrowUpDown,
+    Filter,
+    CheckCircle2,
+    TrendingUp,
+    Globe,
+    Briefcase
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -21,6 +21,9 @@ export default function IndustryList() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
+    const [canCreate, setCanCreate] = useState(false);
+    const [canDelete, setCanDelete] = useState(false);
+    const [permissionsLoaded, setPermissionsLoaded] = useState(false);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -47,6 +50,7 @@ export default function IndustryList() {
     };
 
     const handleDelete = async (id) => {
+        if (!canDelete) return; // ← ADD THIS
         if (!window.confirm("Are you sure you want to delete this industry?")) return;
 
         try {
@@ -66,9 +70,31 @@ export default function IndustryList() {
         }
     };
 
-    const filteredIndustries = industries.filter(item => 
+    const filteredIndustries = industries.filter(item =>
         item.industry_name?.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    useEffect(() => {
+        const checkPermissions = async () => {
+            const token = localStorage.getItem('access_token');
+            if (!token) return;
+            try {
+                const decoded = JSON.parse(atob(token.split('.')[1]));
+                const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const data = await res.json();
+                const perm = data.permissions?.find(p => p.doctype === "Industry");
+                setCanCreate(perm?.can_create || false);
+                setCanDelete(perm?.can_delete || false);
+                setPermissionsLoaded(true);
+            } catch (err) {
+                console.error("Permission check failed:", err);
+                setPermissionsLoaded(true);
+            }
+        };
+        checkPermissions();
+    }, []);
 
     return (
         <div className="industry-list-wrapper">
@@ -357,9 +383,9 @@ export default function IndustryList() {
 
             <div className="action-controls-row">
                 <div className="search-input-container">
-                    <input 
-                        type="text" 
-                        placeholder="Search by industry name..." 
+                    <input
+                        type="text"
+                        placeholder="Search by industry name..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -367,18 +393,20 @@ export default function IndustryList() {
                         <Search size={20} />
                     </div>
                 </div>
-                <button className="premium-create-btn" onClick={() => navigate("/industries/new")}>
-                    <Plus size={22} strokeWidth={2.5} />
-                    <span>Add Industry</span>
-                </button>
+                {permissionsLoaded && canCreate && (
+                    <button className="premium-create-btn" onClick={() => navigate("/industries/new")}>
+                        <Plus size={22} strokeWidth={2.5} />
+                        <span>Add Industry</span>
+                    </button>
+                )}
             </div>
 
             {error && (
-                <div style={{ 
-                    padding: '16px 24px', 
-                    background: '#fef2f2', 
-                    color: '#dc2626', 
-                    borderRadius: '16px', 
+                <div style={{
+                    padding: '16px 24px',
+                    background: '#fef2f2',
+                    color: '#dc2626',
+                    borderRadius: '16px',
                     marginBottom: '24px',
                     fontWeight: 600,
                     fontSize: '14px',
@@ -418,11 +446,11 @@ export default function IndustryList() {
                                         </div>
                                     </td>
                                     <td>
-                                        <code style={{ 
-                                            background: '#f1f5f9', 
-                                            padding: '4px 8px', 
-                                            borderRadius: '6px', 
-                                            fontSize: '12px', 
+                                        <code style={{
+                                            background: '#f1f5f9',
+                                            padding: '4px 8px',
+                                            borderRadius: '6px',
+                                            fontSize: '12px',
                                             color: '#475569',
                                             fontWeight: 600
                                         }}>
@@ -431,23 +459,25 @@ export default function IndustryList() {
                                     </td>
                                     <td>
                                         <div className="row-actions-group">
-                                            <button 
+                                            <button
                                                 className="icon-action-button"
                                                 onClick={(e) => { e.stopPropagation(); navigate(`/industries/${item.id}`); }}
                                                 title="View Profile"
                                             >
                                                 <Eye size={18} />
                                             </button>
-                                            <button 
-                                                className="icon-action-button delete-action"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    handleDelete(item.id);
-                                                }}
-                                                title="Remove Sector"
-                                            >
-                                                <Trash2 size={18} />
-                                            </button>
+                                            {permissionsLoaded && canDelete && (
+                                                <button
+                                                    className="icon-action-button delete-action"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDelete(item.id);
+                                                    }}
+                                                    title="Remove Sector"
+                                                >
+                                                    <Trash2 size={18} />
+                                                </button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>

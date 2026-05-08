@@ -19,6 +19,9 @@ export default function CountryList() {
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [canCreate, setCanCreate] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
   useEffect(() => {
     fetchCountries();
@@ -40,8 +43,31 @@ export default function CountryList() {
     }
   };
 
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Country");
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
+
   const handleDelete = async (e, id, name) => {
     e.stopPropagation();
+    if (!canDelete) return; // ← ADD THIS
     if (!window.confirm(`Are you sure you want to delete ${name}?`)) return;
     try {
       const token = localStorage.getItem('access_token');
@@ -270,9 +296,11 @@ export default function CountryList() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="create-btn" onClick={() => navigate('/countries/new')}>
-            <Plus size={20} /> Add Country
-          </button>
+          {permissionsLoaded && canCreate && (
+            <button className="create-btn" onClick={() => navigate('/countries/new')}>
+              <Plus size={20} /> Add Country
+            </button>
+          )}
         </div>
       </div>
 
@@ -348,9 +376,11 @@ export default function CountryList() {
                       <button className="icon-action" title="View Details" onClick={(e) => { e.stopPropagation(); navigate(`/countries/${country.id}`); }}>
                         <Eye size={18} />
                       </button>
-                      <button className="icon-action delete" title="Delete" onClick={(e) => handleDelete(e, country.id, country.country_name)}>
-                        <Trash2 size={18} />
-                      </button>
+                      {permissionsLoaded && canDelete && (
+                        <button className="icon-action delete" title="Delete" onClick={(e) => handleDelete(e, country.id, country.country_name)}>
+                          <Trash2 size={18} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

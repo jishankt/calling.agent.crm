@@ -5,7 +5,7 @@ const DOCTYPES = [
   'Lead', 'Opportunity',
   'User', 'Company', 'Campaign',
   'Salutation', 'Source', 'Territory',
-  'Industry', 'MarketSegment', 'Gender'
+  'Industry', 'MarketSegment', 'Gender', 'Country', 'Currency'
 ];
 const ACTIONS = ['Create', 'Read', 'Write', 'Delete', 'Submit', 'Cancel'];
 
@@ -22,15 +22,60 @@ export default function RolePermissionModal({ roleName, onClose, readOnly = fals
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
+      console.log('1. Fetching permissions for role:', roleName);
+
       const res = await fetch(`${API_BASE_URL}/role-permissions/${roleName}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+
+      console.log('2. Response status:', res.status);
+
       const data = await res.json();
+      console.log('3. Data from backend:', data);
+
+      // Initialize all doctypes with default permissions
       const permsObj = {};
-      data.permissions.forEach(p => { permsObj[p.doctype] = p; });
+
+      // First, set default permissions for all doctypes (read = true, others = false)
+      DOCTYPES.forEach(doctype => {
+        permsObj[doctype] = {
+          doctype,
+          can_read: true,      // READ IS TRUE BY DEFAULT
+          can_create: false,
+          can_write: false,
+          can_delete: false,
+          can_submit: false,
+          can_cancel: false,
+          create_if_owner: false,
+          read_if_owner: false,
+          write_if_owner: false,
+          delete_if_owner: false,
+          submit_if_owner: false,
+          cancel_if_owner: false,
+        };
+      });
+
+      console.log('4. Default permissions object:', permsObj);
+
+      // Then override with existing permissions from backend
+      if (data.permissions && Array.isArray(data.permissions)) {
+        console.log('5. Backend has', data.permissions.length, 'permission records');
+        data.permissions.forEach(p => {
+          console.log(`6. Processing ${p.doctype}:`, p);
+          if (permsObj[p.doctype]) {
+            permsObj[p.doctype] = { ...permsObj[p.doctype], ...p };
+          } else {
+            permsObj[p.doctype] = p;
+          }
+        });
+      } else {
+        console.log('5. No permissions array in response or not an array');
+      }
+
+      console.log('7. Final permissions object:', permsObj);
       setPermissions(permsObj);
     } catch (err) {
-      console.error(err);
+      console.error('Error in fetchPermissions:', err);
     } finally {
       setLoading(false);
     }
