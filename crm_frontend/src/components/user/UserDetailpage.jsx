@@ -965,10 +965,6 @@ export default function UserDetailPage({ currentModule }) {
     };
 
     const validatePassword = () => {
-        if (!passwordData.current_password) {
-            setPasswordError('Current password is required');
-            return false;
-        }
         if (!passwordData.new_password) {
             setPasswordError('New password is required');
             return false;
@@ -992,7 +988,7 @@ export default function UserDetailPage({ currentModule }) {
         setPasswordSuccess('');
 
         try {
-            const res = await fetch(`${API_BASE_URL}/users/${userId}change-password`, {
+            const res = await fetch(`${API_BASE_URL}/users/${userId}/change-password`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1603,43 +1599,6 @@ export default function UserDetailPage({ currentModule }) {
                                                                 ✓ {passwordSuccess}
                                                             </div>
                                                         )}
-
-                                                        <div className="form-group" style={{ marginBottom: '20px' }}>
-                                                            <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>
-                                                                Current Password
-                                                            </label>
-                                                            <div style={{ position: 'relative' }}>
-                                                                <input
-                                                                    type={showCurrentPassword ? "text" : "password"}
-                                                                    name="current_password"
-                                                                    className="form-input"
-                                                                    value={passwordData.current_password}
-                                                                    onChange={handlePasswordChange}
-                                                                    placeholder="Enter your current password"
-                                                                    style={{ width: '100%', padding: '12px', paddingRight: '40px' }}
-                                                                />
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                                                                    style={{
-                                                                        position: 'absolute',
-                                                                        right: '12px',
-                                                                        top: '50%',
-                                                                        transform: 'translateY(-50%)',
-                                                                        background: 'none',
-                                                                        border: 'none',
-                                                                        cursor: 'pointer',
-                                                                        color: '#94a3b8',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        padding: '4px',
-                                                                    }}
-                                                                >
-                                                                    {showCurrentPassword ? <EyeOffIcon /> : <EyeIcon />}
-                                                                </button>
-                                                            </div>
-                                                        </div>
 
                                                         <div className="form-group" style={{ marginBottom: '20px' }}>
                                                             <label className="form-label required" style={{ marginBottom: '8px', fontSize: '13px' }}>

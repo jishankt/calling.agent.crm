@@ -1332,10 +1332,10 @@ async def change_password(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
-    # Verify current password
-    current_password = request.get("current_password")
-    if not verify_password(current_password, user.hashed_password):
-        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    # Verify current password - removed to allow setting/changing password directly without current password
+    # current_password = request.get("current_password")
+    # if not verify_password(current_password, user.hashed_password):
+    #     raise HTTPException(status_code=400, detail="Current password is incorrect")
     new_password = request.get("new_password")
     user.hashed_password = get_password_hash(new_password)
     db.commit()
