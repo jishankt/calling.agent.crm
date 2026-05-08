@@ -20,8 +20,10 @@ import {
   SlidersHorizontal
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import NewMarketSegmentPage from "./NewMarketSegmentPage";
 
 export default function MarketSegmentListPage() {
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const navigate = useNavigate();
   const [segments, setSegments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -408,10 +410,10 @@ export default function MarketSegmentListPage() {
             Sync
           </button>
           {permissionsLoaded && canCreate && (
-            <button className="btn-premium btn-primary" onClick={() => navigate('/market-segments/new')}>
-              <Plus size={18} />
-              New Segment
-            </button>
+  <button className="btn-premium btn-primary" onClick={() => setShowCreateModal(true)}>
+    <Plus size={18} />
+    New Segment
+  </button>
           )}
         </div>
       </div>
@@ -497,6 +499,13 @@ export default function MarketSegmentListPage() {
           </table>
         )}
       </div>
+            <NewMarketSegmentPage 
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={() => {
+          fetchSegments(); // Refresh the list
+        }}
+      />
     </div>
   );
 }

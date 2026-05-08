@@ -493,8 +493,11 @@ export default function SalutationListPage() {
 
       {showCreateModal && permissionsLoaded && canCreate && (
         <AddSalutation
-          onSuccess={() => { setShowCreateModal(false); fetchSalutations(); }}
-          onCancel={() => setShowCreateModal(false)}
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={() => {
+            fetchSalutations();
+          }}
         />
       )}
     </div>

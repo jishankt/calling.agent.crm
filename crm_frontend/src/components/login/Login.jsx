@@ -1,6 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useGoogleLogin } from "@react-oauth/google";
 import { API_BASE_URL } from "../../config";
 
 const styles = `
@@ -412,6 +413,44 @@ export default function Login() {
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate()
 
+  const googleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setLoading(true);
+      setError("");
+      try {
+        // Fetch user profile from Google
+        const infoRes = await axios.get("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+        });
+        const googleEmail = infoRes.data.email;
+        if (!googleEmail) {
+          setError("Could not retrieve email from Google Account.");
+          return;
+        }
+
+        // Authenticate with backend
+        const authRes = await axios.post(`${API_BASE_URL}/auth/google`, { email: googleEmail });
+        const data = authRes.data;
+
+        if (data.status === "success") {
+          localStorage.setItem("token", data.access_token);
+          localStorage.setItem("access_token", data.access_token);
+          localStorage.setItem("user_email", data.email);
+          setSuccess(true);
+          navigate("/dashboard");
+        } else if (data.status === "onboarding") {
+          navigate("/onboarding", { state: { email: data.email, user_id: data.user_id } });
+        }
+      } catch (err) {
+        console.error("Google login error:", err);
+        setError("Google authentication failed. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    onError: () => setError("Google Sign-In failed.")
+  });
+
   const handleForgotPassword = (e) => {
     e.preventDefault();
     navigate('/forgot-password');
@@ -614,16 +653,18 @@ export default function Login() {
             <div className="divider-line" />
           </div>
 
-          <button className="btn-sso" type="button">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+          <button className="btn-sso" type="button" onClick={() => googleLogin()} disabled={loading || success}>
+            <svg width="18" height="18" viewBox="0 0 48 48">
+              <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
+              <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
+              <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
+              <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
             </svg>
-            Continue with SSO
+            Sign in with Google
           </button>
 
           <div className="signup-row">
-            Don't have an account? <a href="#">Request Access</a>
+            Don't have an account? <a href="#" onClick={(e) => { e.preventDefault(); navigate('/'); }}>Register Now</a>
           </div>
         </div>
       </div>

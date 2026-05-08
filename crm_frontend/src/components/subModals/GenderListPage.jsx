@@ -78,37 +78,37 @@ export default function GenderListPage() {
     });
   };
 
-useEffect(() => {
-  const checkPermissions = async () => {
-    const token = localStorage.getItem('access_token');
-    if (!token) return;
-    try {
-      const decoded = JSON.parse(atob(token.split('.')[1]));
-      console.log('🔍 User role from token:', decoded.role);
-      
-      // FIX: Remove the duplicate /api - API_BASE_URL already has it
-      const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      
-      console.log('Response status:', res.status);
-      
-      const data = await res.json();
-      console.log('📋 Permissions data:', data);
-      
-      const perm = data.permissions?.find(p => p.doctype === "Gender");
-      console.log('🚻 Gender permission:', perm);
-      
-      setCanCreate(perm?.can_create || false);
-      setCanDelete(perm?.can_delete || false);
-      setPermissionsLoaded(true);
-    } catch (err) {
-      console.error("Permission check failed:", err);
-      setPermissionsLoaded(true);
-    }
-  };
-  checkPermissions();
-}, []);
+  useEffect(() => {
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        console.log('🔍 User role from token:', decoded.role);
+
+        // FIX: Remove the duplicate /api - API_BASE_URL already has it
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        console.log('Response status:', res.status);
+
+        const data = await res.json();
+        console.log('📋 Permissions data:', data);
+
+        const perm = data.permissions?.find(p => p.doctype === "Gender");
+        console.log('🚻 Gender permission:', perm);
+
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   return (
     <div className="gender-list-root">
@@ -495,8 +495,11 @@ useEffect(() => {
 
       {showCreateModal && permissionsLoaded && canCreate && (
         <NewGenderPage
-          onSuccess={() => { setShowCreateModal(false); fetchGenders(); }}
-          onCancel={() => setShowCreateModal(false)}
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={() => {
+            fetchGenders();
+          }}
         />
       )}
     </div>

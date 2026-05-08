@@ -625,6 +625,34 @@ const css = `
   .cfm-section-delete-btn:hover { background: #fef2f2; color: #dc2626; }
 `;
 
+const SNAKE_TO_CAMEL = {
+  job_title: "jobTitle",
+  lead_owner: "leadOwner",
+  first_name: "firstName",
+  middle_name: "middleName",
+  last_name: "lastName",
+  lead_type: "leadType",
+  request_type: "requestType",
+  organization_name: "organizationName",
+  annual_revenue: "annualRevenue",
+  no_of_employees: "noOfEmployees",
+  market_segment: "marketSegment",
+  state_province: "stateProvince",
+  qualification_status: "qualificationStatus",
+  qualified_by: "qualifiedBy",
+  qualified_on: "qualifiedOn",
+  campaign_name: "campaignName",
+  print_language: "printLanguage",
+  blog_subscriber: "blogSubscriber",
+  phone_ext: "phoneExt",
+  mobile_no: "mobileNo"
+};
+
+const CAMEL_TO_SNAKE = {};
+Object.entries(SNAKE_TO_CAMEL).forEach(([s, c]) => {
+  CAMEL_TO_SNAKE[c] = s;
+});
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", onSave }) {
@@ -648,12 +676,70 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
   const loadSections = async () => {
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      
+      // 1. Fetch custom fields definitions
       const res = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const customFields = res.ok ? await res.json() : [];
 
-      // Start from default sections, add custom fields into correct sections
+      // 2. Fetch custom layout
+      const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      let savedLayout = null;
+      if (layoutRes.ok) {
+        const data = await layoutRes.json();
+        const layoutRecord = data.find(f => f.fieldname === "lead_form_layout");
+        if (layoutRecord && layoutRecord.options) {
+          try {
+            savedLayout = JSON.parse(layoutRecord.options);
+          } catch (e) {
+            console.error("Failed to parse saved layout options JSON", e);
+          }
+        }
+      }
+
+      if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
+        // Build sections based on savedLayout
+        const loadedSections = savedLayout.map((sec) => {
+          return {
+            key: sec.key,
+            label: sec.label,
+            is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "qualification", "additional_info"].includes(sec.key),
+            fields: sec.fields.map((f) => {
+              const snakeFieldname = CAMEL_TO_SNAKE[f.fieldname] || f.fieldname;
+              const isDefault = !f.is_custom;
+              
+              // Find custom field options/required if custom
+              let options = f.options || "";
+              let required = f.required || false;
+              if (f.is_custom) {
+                const foundCustom = customFields.find(cf => cf.fieldname === snakeFieldname || cf.fieldname === f.fieldname);
+                if (foundCustom) {
+                  options = foundCustom.options || "";
+                  required = foundCustom.required || false;
+                }
+              }
+
+              return {
+                fieldname: snakeFieldname,
+                label: f.label,
+                fieldtype: f.fieldtype || "Data",
+                is_default: isDefault,
+                options,
+                required
+              };
+            })
+          };
+        });
+
+        setSections(loadedSections);
+        setActiveSection(0);
+        return;
+      }
+
+      // Fallback to original merging behavior if no saved custom layout exists
       const merged = DEFAULT_SECTIONS.map((sec) => ({
         ...sec,
         fields: [...sec.fields],
@@ -705,7 +791,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     setTimeout(() => setToast(null), 2500);
   };
 
-  // ── Save: persist only custom fields to backend ──────────────────────────
+  // ── Save: persist only custom fields and the layout configuration to backend ──
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -768,6 +854,64 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
           })
         )
       );
+
+      // Map sections to CamelCase Lead_form_layout format and save
+      const layoutToSave = sections.map((sec) => {
+        return {
+          key: sec.key,
+          label: sec.label,
+          fields: sec.fields.map((f) => {
+            const camelFieldname = SNAKE_TO_CAMEL[f.fieldname] || f.fieldname;
+            const isCustom = !f.is_default;
+            return {
+              fieldname: camelFieldname,
+              label: f.label,
+              is_custom: isCustom,
+              fieldtype: f.fieldtype,
+              options: f.options || ""
+            };
+          })
+        };
+      });
+
+      // Save layout config
+      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      let existingRecord = null;
+      if (checkRes.ok) {
+        const data = await checkRes.json();
+        existingRecord = data.find((f) => f.fieldname === "lead_form_layout");
+      }
+
+      const payload = {
+        doctype: "Lead_form_layout",
+        section: "Layout",
+        label: "Lead Form Layout",
+        fieldname: "lead_form_layout",
+        fieldtype: "Text",
+        options: JSON.stringify(layoutToSave)
+      };
+
+      if (existingRecord && existingRecord.id) {
+        await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        await fetch(`${API_BASE_URL}/custom-fields`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      }
 
       showToast("✓ Form layout saved successfully");
       onSave?.();

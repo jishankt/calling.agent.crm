@@ -477,8 +477,11 @@ export default function SourceListPage() {
 
       {showCreateModal && permissionsLoaded && canCreate && (
         <NewSourcePage
-          onSuccess={() => { setShowCreateModal(false); fetchSources(); }}
-          onCancel={() => setShowCreateModal(false)}
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={() => {
+            fetchSources();
+          }}
         />
       )}
     </div>

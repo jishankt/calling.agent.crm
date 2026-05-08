@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function CurrencyCreateForm() {
+export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -59,6 +59,8 @@ export default function CurrencyCreateForm() {
       });
 
       if (response.ok) {
+        if (onSuccess) onSuccess(); // Refresh the list
+        onClose(); // Close modal
         navigate('/currencies');
       } else {
         const error = await response.json();
@@ -72,432 +74,616 @@ export default function CurrencyCreateForm() {
     }
   };
 
+  if (!isOpen) return null;
+
   return (
-    <div className="currency-form-container">
+    <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
-        .currency-form-container {
-          min-height: 100vh;
-          background: #f8fafc;
-          padding: 48px 40px;
-          font-family: 'Inter', sans-serif;
+        *, *::before, *::after { box-sizing: border-box; }
+
+        /* Overlay - Full screen modal */
+        .currency-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 14, 30, 0.55);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          backdrop-filter: blur(5px);
         }
 
-        .form-max-width {
-          max-width: 900px;
-          margin: 0 auto;
+        .currency-modal {
+          background: #f5f4fb;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          font-family: 'DM Sans', sans-serif;
+          animation: currencySlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .back-nav-btn {
+        @keyframes currencySlide {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .currency-header {
+          height: 68px;
+          padding: 0 32px;
+          border-bottom: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
+        }
+
+        .currency-header-left {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+
+        .currency-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .currency-header-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: #fff;
+          stroke-width: 2;
+        }
+
+        .currency-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 18px;
+          font-weight: 600;
+          color: #1c1b2e;
+          margin: 0;
+        }
+
+        .currency-subtitle {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-left: 8px;
+          font-weight: 400;
+        }
+
+        .currency-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          background: #f5f4fb;
+          border: 1px solid #e4e2f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          font-size: 20px;
+          color: #7a788e;
+          transition: all 0.15s;
+        }
+
+        .currency-close:hover {
+          background: #edeaf8;
+          color: #1c1b2e;
+          border-color: #c0bde0;
+        }
+
+        /* Body */
+        .currency-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 28px 32px;
+          scroll-behavior: smooth;
+        }
+
+        .currency-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .currency-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .currency-body::-webkit-scrollbar-thumb {
+          background: #d0cde8;
+          border-radius: 10px;
+        }
+
+        /* Two column layout */
+        .currency-layout {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 24px;
+          align-items: start;
+        }
+
+        /* Cards */
+        .currency-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 16px;
+          overflow: hidden;
+          margin-bottom: 24px;
+        }
+
+        .currency-card-header {
           display: flex;
           align-items: center;
           gap: 12px;
-          color: #64748b;
-          font-weight: 600;
-          font-size: 14px;
-          cursor: pointer;
-          margin-bottom: 32px;
-          transition: all 0.2s;
-          width: fit-content;
+          padding: 18px 24px;
+          border-bottom: 1px solid #f0eef8;
+          background: #fefefe;
         }
 
-        .back-nav-btn:hover {
-          color: #4361ee;
-          transform: translateX(-4px);
-        }
-
-        .premium-form-header {
-          margin-bottom: 40px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .premium-form-header h1 {
-          font-family: 'Outfit', sans-serif;
-          font-size: 32px;
-          font-weight: 800;
-          color: #0f172a;
-          margin: 0;
-          letter-spacing: -1px;
-        }
-
-        .premium-form-header p {
-          color: #64748b;
-          font-size: 16px;
-          margin-top: 8px;
-          font-weight: 500;
-        }
-
-        .not-saved-indicator {
-          background: #fef3c7;
-          color: #92400e;
-          padding: 4px 12px;
+        .currency-card-number {
+          width: 28px;
+          height: 28px;
           border-radius: 8px;
+          background: #0e8a66;
+          color: #fff;
+          font-family: 'Sora', sans-serif;
           font-size: 12px;
           font-weight: 700;
           display: flex;
           align-items: center;
-          gap: 6px;
+          justify-content: center;
         }
 
-        .form-glass-card {
-          background: white;
-          border-radius: 28px;
-          border: 1px solid #e2e8f0;
-          padding: 40px;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-          margin-bottom: 32px;
-          transition: all 0.3s;
-        }
-
-        .form-glass-card:hover {
-          box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05);
-        }
-
-        .card-title-section {
-          font-family: 'Outfit', sans-serif;
-          font-size: 16px;
-          font-weight: 700;
-          color: #1e293b;
-          margin-bottom: 32px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
+        .currency-card-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 13px;
+          font-weight: 600;
+          color: #1c1b2e;
           text-transform: uppercase;
-          letter-spacing: 0.1em;
+          letter-spacing: 0.5px;
         }
 
-        .form-grid-layout {
+        .currency-card-body {
+          padding: 24px;
+        }
+
+        /* Form elements */
+        .currency-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 32px;
+          gap: 20px;
         }
 
-        .form-item-group {
+        .currency-group {
           display: flex;
           flex-direction: column;
-          gap: 10px;
+          gap: 8px;
         }
 
-        .form-item-group.full-width {
+        .currency-group-full {
           grid-column: span 2;
         }
 
-        .form-item-group label {
-          font-size: 13px;
-          font-weight: 700;
-          color: #475569;
-          letter-spacing: 0.02em;
+        .currency-label {
+          font-size: 11.5px;
+          font-weight: 600;
+          color: #6b6884;
+          text-transform: uppercase;
+          letter-spacing: 0.4px;
         }
 
-        .premium-field {
-          height: 54px;
-          padding: 0 20px;
-          border-radius: 16px;
-          border: 1.5px solid #e2e8f0;
-          font-size: 15px;
-          font-weight: 500;
-          color: #1e293b;
+        .currency-label-required::after {
+          content: ' *';
+          color: #e74c3c;
+        }
+
+        .currency-input,
+        .currency-select {
+          height: 44px;
+          padding: 0 14px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 10px;
+          font-size: 14px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
           outline: none;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-          background: #fcfcfd;
+          transition: all 0.15s;
+          width: 100%;
         }
 
-        .premium-field:focus {
-          border-color: #4361ee;
-          background: white;
-          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+        .currency-input:focus,
+        .currency-select:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
         }
 
-        .premium-field::placeholder {
-          color: #cbd5e1;
+        .currency-input::placeholder {
+          color: #b5b3c8;
         }
 
-        .field-subtext {
-          font-size: 12px;
-          color: #94a3b8;
-          margin-top: 4px;
+        .currency-select {
+          appearance: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 14px center;
+          padding-right: 38px;
+          cursor: pointer;
         }
 
-        .switch-toggle {
+        .currency-hint {
+          font-size: 11px;
+          color: #9b98b8;
+          margin-top: 2px;
+        }
+
+        /* Toggle */
+        .currency-toggle {
           display: flex;
           align-items: center;
           gap: 12px;
           cursor: pointer;
-          background: #f8fafc;
-          padding: 16px 20px;
-          border-radius: 18px;
-          border: 1.5px solid #e2e8f0;
-          transition: all 0.2s;
+          background: #faf9fd;
+          padding: 12px 16px;
+          border-radius: 10px;
+          border: 1.5px solid #e4e2f0;
+          transition: all 0.15s;
         }
 
-        .switch-toggle:hover {
-          background: #f1f5f9;
+        .currency-toggle:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
         }
 
-        .switch-toggle input {
-          width: 20px;
-          height: 20px;
-          accent-color: #4361ee;
+        .currency-toggle input {
+          width: 18px;
+          height: 18px;
+          accent-color: #0e8a66;
           cursor: pointer;
         }
 
-        .switch-toggle span {
-          font-size: 14px;
-          font-weight: 600;
-          color: #1e293b;
+        .currency-toggle span {
+          font-size: 13px;
+          font-weight: 500;
+          color: #2d2a44;
         }
 
-        .warning-notice {
+        /* Warning */
+        .currency-warning {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 16px 24px;
-          background: #fff7ed;
-          border-radius: 16px;
-          border: 1px solid #ffedd5;
+          background: #fdecea;
+          border: 1.5px solid #fca5a5;
+          border-radius: 12px;
+          padding: 14px 20px;
           margin-bottom: 24px;
-          color: #9a3412;
-          font-size: 14px;
-          font-weight: 600;
         }
 
-        .form-footer-actions {
-          display: flex;
-          justify-content: flex-end;
-          gap: 16px;
-          margin-top: 20px;
-        }
-
-        .action-btn-base {
-          height: 56px;
-          padding: 0 36px;
-          border-radius: 18px;
-          font-size: 16px;
-          font-weight: 700;
-          cursor: pointer;
+        .currency-warning-content {
           display: flex;
           align-items: center;
           gap: 10px;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          font-size: 13px;
+          font-weight: 500;
+          color: #b02020;
         }
 
-        .cancel-btn {
-          background: white;
-          border: 1.5px solid #e2e8f0;
-          color: #64748b;
+        .currency-warning-close {
+          cursor: pointer;
+          color: #b02020;
+          opacity: 0.7;
         }
 
-        .cancel-btn:hover {
-          background: #f1f5f9;
-          color: #1e293b;
-          border-color: #cbd5e1;
+        .currency-warning-close:hover {
+          opacity: 1;
         }
 
-        .save-btn-premium {
-          background: #4361ee;
-          color: white;
+        /* Footer */
+        .currency-footer {
+          padding: 18px 32px;
+          border-top: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 12px;
+          flex-shrink: 0;
+        }
+
+        .currency-btn {
+          height: 44px;
+          padding: 0 28px;
+          border-radius: 10px;
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
           border: none;
-          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
         }
 
-        .save-btn-premium:hover {
-          background: #3651d1;
-          transform: translateY(-2px);
-          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
+        .currency-btn-secondary {
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          color: #6b6884;
         }
 
-        .save-btn-premium:disabled {
-          background: #94a3b8;
-          transform: none;
-          box-shadow: none;
+        .currency-btn-secondary:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+          color: #1c1b2e;
+        }
+
+        .currency-btn-primary {
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+        }
+
+        .currency-btn-primary:hover:not(:disabled) {
+          opacity: 0.92;
+          transform: translateY(-1px);
+        }
+
+        .currency-btn-primary:disabled {
+          opacity: 0.6;
           cursor: not-allowed;
         }
 
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .currency-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+          .currency-layout {
+            grid-template-columns: 1fr;
+            gap: 20px;
+          }
+        }
+
         @media (max-width: 768px) {
-          .form-grid-layout { grid-template-columns: 1fr; }
+          .currency-header {
+            padding: 0 20px;
+          }
+          .currency-body {
+            padding: 20px;
+          }
+          .currency-footer {
+            padding: 16px 20px;
+            flex-direction: column-reverse;
+          }
+          .currency-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .currency-grid {
+            grid-template-columns: 1fr;
+          }
+          .currency-group-full {
+            grid-column: span 1;
+          }
         }
       `}</style>
 
-      <div className="form-max-width">
-        <div className="back-nav-btn" onClick={() => navigate("/currencies")}>
-          <ChevronLeft size={20} />
-          <span>Back to Currencies</span>
-        </div>
-
-        <div className="premium-form-header">
-          <div>
-            <h1>Initialize Currency</h1>
-            <p>Establish a new monetary standard for financial localization</p>
-          </div>
-          <div className="not-saved-indicator">
-            <AlertCircle size={16} />
-            Draft Entry
-          </div>
-        </div>
-
-        {!formData.enabled && (
-          <div className="warning-notice">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <AlertCircle size={18} />
-              This currency is currently inactive and won't be available for transactions.
+      <div className="currency-overlay" onClick={onClose}>
+        <div className="currency-modal" onClick={e => e.stopPropagation()}>
+          {/* Header */}
+          <div className="currency-header">
+            <div className="currency-header-left">
+              <div className="currency-header-icon">
+                <Coins size={18} />
+              </div>
+              <h2 className="currency-title">
+                Initialize Currency
+                <span className="currency-subtitle">· Establish a new monetary standard</span>
+              </h2>
             </div>
-            <X 
-              size={18} 
-              style={{ cursor: 'pointer' }} 
-              onClick={() => handleChange("enabled", true)} 
-            />
+            <button className="currency-close" onClick={onClose}>×</button>
           </div>
-        )}
 
-        <form onSubmit={(e) => e.preventDefault()}>
-          <div className="form-glass-card">
-            <div className="card-title-section">
-              <Coins size={20} color="#4361ee" />
-              <span>Core Identification</span>
-            </div>
-            <div className="form-grid-layout">
-              <div className="form-item-group">
-                <label>Currency Name *</label>
-                <input 
-                  type="text" 
-                  className="premium-field"
-                  placeholder="e.g. UNITED STATES DOLLAR"
-                  value={formData.currency_name} 
-                  onChange={e => handleChange("currency_name", e.target.value.toUpperCase())} 
+          {/* Body */}
+          <div className="currency-body">
+            {/* Warning */}
+            {!formData.enabled && (
+              <div className="currency-warning">
+                <div className="currency-warning-content">
+                  <AlertCircle size={16} />
+                  <span>This currency is currently inactive and won't be available for transactions.</span>
+                </div>
+                <X 
+                  size={16} 
+                  className="currency-warning-close"
+                  onClick={() => handleChange("enabled", true)} 
                 />
               </div>
-              <div className="form-item-group">
-                <label>Status</label>
-                <label className="switch-toggle">
-                  <input 
-                    type="checkbox" 
-                    checked={formData.enabled} 
-                    onChange={e => handleChange("enabled", e.target.checked)} 
-                  />
-                  <span>Active & Enabled</span>
-                </label>
+            )}
+
+            <div className="currency-layout">
+              {/* Left Column */}
+              <div>
+                {/* Core Identification */}
+                <div className="currency-card">
+                  <div className="currency-card-header">
+                    <div className="currency-card-number">1</div>
+                    <div className="currency-card-title">Core Identification</div>
+                  </div>
+                  <div className="currency-card-body">
+                    <div className="currency-grid">
+                      <div className="currency-group">
+                        <label className="currency-label currency-label-required">Currency Name</label>
+                        <input 
+                          type="text" 
+                          className="currency-input"
+                          placeholder="e.g. UNITED STATES DOLLAR"
+                          value={formData.currency_name} 
+                          onChange={e => handleChange("currency_name", e.target.value.toUpperCase())} 
+                        />
+                      </div>
+                      <div className="currency-group">
+                        <label className="currency-label">Status</label>
+                        <label className="currency-toggle">
+                          <input 
+                            type="checkbox" 
+                            checked={formData.enabled} 
+                            onChange={e => handleChange("enabled", e.target.checked)} 
+                          />
+                          <span>Active & Enabled</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Fractional Configuration */}
+                <div className="currency-card">
+                  <div className="currency-card-header">
+                    <div className="currency-card-number">2</div>
+                    <div className="currency-card-title">Fractional Configuration</div>
+                  </div>
+                  <div className="currency-card-body">
+                    <div className="currency-grid">
+                      <div className="currency-group">
+                        <label className="currency-label">Fraction Name</label>
+                        <input 
+                          type="text" 
+                          className="currency-input"
+                          placeholder="e.g. Cent"
+                          value={formData.fraction} 
+                          onChange={e => handleChange("fraction", e.target.value)} 
+                        />
+                        <div className="currency-hint">Sub-currency denomination</div>
+                      </div>
+                      <div className="currency-group">
+                        <label className="currency-label">Fraction Units</label>
+                        <input 
+                          type="number" 
+                          className="currency-input"
+                          placeholder="e.g. 100"
+                          value={formData.fraction_units} 
+                          onChange={e => handleChange("fraction_units", e.target.value)} 
+                        />
+                        <div className="currency-hint">1 Currency = [?] Fractions</div>
+                      </div>
+                      <div className="currency-group currency-group-full">
+                        <label className="currency-label">Smallest Circulating Fraction</label>
+                        <input 
+                          type="number" 
+                          step="0.01"
+                          className="currency-input"
+                          placeholder="e.g. 0.01"
+                          value={formData.smallest_fraction_value} 
+                          onChange={e => handleChange("smallest_fraction_value", e.target.value)} 
+                        />
+                        <div className="currency-hint">The lowest coin/unit value (e.g. 0.01 for USD)</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column */}
+              <div>
+                {/* Formatting */}
+                <div className="currency-card">
+                  <div className="currency-card-header">
+                    <div className="currency-card-number">3</div>
+                    <div className="currency-card-title">Formatting</div>
+                  </div>
+                  <div className="currency-card-body">
+                    <div className="currency-grid">
+                      <div className="currency-group currency-group-full">
+                        <label className="currency-label">Currency Symbol</label>
+                        <input 
+                          type="text" 
+                          className="currency-input"
+                          placeholder="e.g. $"
+                          value={formData.symbol} 
+                          onChange={e => handleChange("symbol", e.target.value)} 
+                        />
+                      </div>
+                      <div className="currency-group currency-group-full">
+                        <label className="currency-toggle">
+                          <input 
+                            type="checkbox" 
+                            checked={formData.symbol_on_right} 
+                            onChange={e => handleChange("symbol_on_right", e.target.checked)} 
+                          />
+                          <span>Symbol on Right</span>
+                        </label>
+                      </div>
+                      <div className="currency-group currency-group-full">
+                        <label className="currency-label">Number Format</label>
+                        <select 
+                          className="currency-select"
+                          value={formData.number_format} 
+                          onChange={e => handleChange("number_format", e.target.value)}
+                        >
+                          <option value="#,###.##">#,###.## (Standard)</option>
+                          <option value="#,##,###.##">#,##,###.## (Indian)</option>
+                          <option value="#.###,##">#.###,## (European)</option>
+                          <option value="# ###.##"># ###.## (Space)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+
               </div>
             </div>
           </div>
 
-          <div className="form-grid-layout" style={{ gridTemplateColumns: '3fr 2fr' }}>
-            <div className="form-glass-card">
-              <div className="card-title-section">
-                <Hash size={20} color="#10b981" />
-                <span>Fractional Configuration</span>
-              </div>
-              <div className="form-grid-layout">
-                <div className="form-item-group">
-                  <label>Fraction Name</label>
-                  <input 
-                    type="text" 
-                    className="premium-field"
-                    placeholder="e.g. Cent"
-                    value={formData.fraction} 
-                    onChange={e => handleChange("fraction", e.target.value)} 
-                  />
-                  <div className="field-subtext">Sub-currency denomination</div>
-                </div>
-                <div className="form-item-group">
-                  <label>Fraction Units</label>
-                  <input 
-                    type="number" 
-                    className="premium-field"
-                    placeholder="e.g. 100"
-                    value={formData.fraction_units} 
-                    onChange={e => handleChange("fraction_units", e.target.value)} 
-                  />
-                  <div className="field-subtext">1 Currency = [?] Fractions</div>
-                </div>
-                <div className="form-item-group full-width">
-                  <label>Smallest Circulating Fraction</label>
-                  <input 
-                    type="number" 
-                    step="0.01"
-                    className="premium-field"
-                    placeholder="e.g. 0.01"
-                    value={formData.smallest_fraction_value} 
-                    onChange={e => handleChange("smallest_fraction_value", e.target.value)} 
-                  />
-                  <div className="field-subtext">The lowest coin/unit value (e.g. 0.01 for USD)</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="form-glass-card">
-              <div className="card-title-section">
-                <Layout size={20} color="#f59e0b" />
-                <span>Formatting</span>
-              </div>
-              <div className="form-item-group" style={{ marginBottom: '24px' }}>
-                <label>Currency Symbol</label>
-                <input 
-                  type="text" 
-                  className="premium-field"
-                  placeholder="e.g. $"
-                  value={formData.symbol} 
-                  onChange={e => handleChange("symbol", e.target.value)} 
-                />
-              </div>
-              <label className="switch-toggle" style={{ marginBottom: '24px' }}>
-                <input 
-                  type="checkbox" 
-                  checked={formData.symbol_on_right} 
-                  onChange={e => handleChange("symbol_on_right", e.target.checked)} 
-                />
-                <span>Symbol on Right</span>
-              </label>
-              <div className="form-item-group">
-                <label>Number Format</label>
-                <select 
-                  className="premium-field"
-                  value={formData.number_format} 
-                  onChange={e => handleChange("number_format", e.target.value)}
-                >
-                  <option value="#,###.##">#,###.## (Standard)</option>
-                  <option value="#,##,###.##">#,##,###.## (Indian)</option>
-                  <option value="#.###,##">#.###,## (European)</option>
-                  <option value="# ###.##"># ###.## (Space)</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="form-footer-actions">
+          {/* Footer */}
+          <div className="currency-footer">
             <button 
               type="button" 
-              className="action-btn-base cancel-btn" 
-              onClick={() => navigate("/currencies")}
+              className="currency-btn currency-btn-secondary" 
+              onClick={onClose}
             >
-              Discard
+              Cancel
             </button>
             <button 
               type="button" 
-              className="action-btn-base save-btn-premium" 
+              className="currency-btn currency-btn-primary" 
               onClick={handleSubmit} 
               disabled={loading}
             >
               {loading ? (
                 <>
-                  <div className="premium-spinner-small" style={{
-                    width: '20px', height: '20px', border: '3px solid rgba(255,255,255,0.3)',
-                    borderTopColor: 'white', borderRadius: '50%', animation: 'spin 0.8s linear infinite'
-                  }}></div>
-                  Syncing...
+                  <div className="currency-spinner"></div>
+                  Creating...
                 </>
               ) : (
                 <>
-                  <CheckCircle2 size={20} />
-                  Confirm & Save
+                  <CheckCircle2 size={16} />
+                  Create Currency
                 </>
               )}
             </button>
           </div>
-        </form>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

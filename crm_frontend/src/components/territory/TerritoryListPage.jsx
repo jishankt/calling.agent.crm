@@ -16,9 +16,11 @@ import {
   CheckCircle2
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import NewTerritoryPage from "./NewTerritoryPage";
 
 export default function TerritoryListPage() {
   const navigate = useNavigate();
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [territories, setTerritories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -26,6 +28,7 @@ export default function TerritoryListPage() {
   const [canCreate, setCanCreate] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+
   const itemsPerPage = 12;
 
   useEffect(() => {
@@ -71,26 +74,26 @@ export default function TerritoryListPage() {
   const currentItems = filteredTerritories.slice(startIndex, startIndex + itemsPerPage);
 
   useEffect(() => {
-  const checkPermissions = async () => {
-    const token = localStorage.getItem('access_token');
-    if (!token) return;
-    try {
-      const decoded = JSON.parse(atob(token.split('.')[1]));
-      const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      const perm = data.permissions?.find(p => p.doctype === "Territory");
-      setCanCreate(perm?.can_create || false);
-      setCanDelete(perm?.can_delete || false);
-      setPermissionsLoaded(true);
-    } catch (err) {
-      console.error("Permission check failed:", err);
-      setPermissionsLoaded(true);
-    }
-  };
-  checkPermissions();
-}, []);
+    const checkPermissions = async () => {
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "Territory");
+        setCanCreate(perm?.can_create || false);
+        setCanDelete(perm?.can_delete || false);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
+    };
+    checkPermissions();
+  }, []);
 
   return (
     <div className="territory-list-root">
@@ -355,12 +358,12 @@ export default function TerritoryListPage() {
             <RefreshCw size={18} />
             Sync Repository
           </button>
-{permissionsLoaded && canCreate && (
-  <button className="btn-p btn-p-primary" onClick={() => navigate('/territories/new')}>
-    <Plus size={18} />
-    Establish Territory
-  </button>
-)}
+          {permissionsLoaded && canCreate && (
+            <button className="btn-p btn-p-primary" onClick={() => setShowCreateModal(true)}>
+              <Plus size={18} />
+              Establish Territory
+            </button>
+          )}
         </div>
       </div>
 
@@ -434,10 +437,10 @@ export default function TerritoryListPage() {
                           navigate(`/territories/${t.id}`);
                         }}><ChevronRight size={20} /></button>
                         {permissionsLoaded && canDelete && (
-  <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(t.id, e)}>
-    <Trash2 size={20} />
-  </button>
-)}
+                          <button className="icon-btn-p icon-btn-delete-p" onClick={(e) => handleDelete(t.id, e)}>
+                            <Trash2 size={20} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -467,6 +470,11 @@ export default function TerritoryListPage() {
           </>
         )}
       </div>
+      <NewTerritoryPage
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={() => fetchTerritories()}
+      />
     </div>
   );
 }

@@ -482,6 +482,15 @@ const css = `
   @media (max-width: 1400px) { .four-col-grid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 1100px) { .four-col-grid { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 768px) { .four-col-grid { grid-template-columns: 1fr; } .left-panel { display: none; } }
+
+  .draggable-field-container {
+    transition: all 0.2s ease;
+  }
+  .draggable-field-container:hover {
+    border-color: #099268 !important;
+    background: #f0fdf4 !important;
+    box-shadow: 0 4px 12px rgba(9, 146, 104, 0.08);
+  }
 `;
 
 
@@ -3403,32 +3412,20 @@ export default function LeadScreen() {
 
   const handleDragStart = (e, sectionIdx, fieldIdx) => {
     setDraggedField({ sectionIdx, fieldIdx });
-    e.dataTransfer.effectAllowed = "move";
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", "");
+    }
   };
 
   const handleDragOver = (e, sectionIdx, fieldIdx) => {
     e.preventDefault();
+    e.stopPropagation();
   };
 
   const handleDropOnSection = async (e, targetSectionIdx) => {
     e.preventDefault();
-    if (!draggedField) return;
-
-    const sourceSecIdx = draggedField.sectionIdx;
-    const sourceFldIdx = draggedField.fieldIdx;
-
-    if (sourceSecIdx === targetSectionIdx) return;
-
-    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
-    const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
-    layout[targetSectionIdx].fields.push(movedField);
-
-    setDraggedField(null);
-    await saveCustomLayout(layout);
-  };
-
-  const handleDrop = async (e, targetSectionIdx, targetFieldIdx) => {
-    e.preventDefault();
+    e.stopPropagation();
     if (!draggedField) return;
 
     const sourceSecIdx = draggedField.sectionIdx;
@@ -3437,11 +3434,39 @@ export default function LeadScreen() {
     const layout = JSON.parse(JSON.stringify(getActiveLayout()));
 
     if (sourceSecIdx === targetSectionIdx) {
+      // Reordering to the end of the same section
+      const fields = [...layout[sourceSecIdx].fields];
+      const [movedField] = fields.splice(sourceFldIdx, 1);
+      fields.push(movedField);
+      layout[sourceSecIdx].fields = fields;
+    } else {
+      // Moving to the end of another section
+      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
+      layout[targetSectionIdx].fields.push(movedField);
+    }
+
+    setDraggedField(null);
+    await saveCustomLayout(layout);
+  };
+
+  const handleDrop = async (e, targetSectionIdx, targetFieldIdx) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!draggedField) return;
+
+    const sourceSecIdx = draggedField.sectionIdx;
+    const sourceFldIdx = draggedField.fieldIdx;
+
+    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+
+    if (sourceSecIdx === targetSectionIdx) {
+      // Reordering within the same section
       const fields = [...layout[sourceSecIdx].fields];
       const [movedField] = fields.splice(sourceFldIdx, 1);
       fields.splice(targetFieldIdx, 0, movedField);
       layout[sourceSecIdx].fields = fields;
     } else {
+      // Moving from one section to another
       const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
       layout[targetSectionIdx].fields.splice(targetFieldIdx, 0, movedField);
     }
@@ -4156,7 +4181,7 @@ export default function LeadScreen() {
                         onClick={async () => {
                           if (!newFieldName.trim()) return;
                           const token = localStorage.getItem('access_token');
-                          const slug = newFieldName.toLowerCase().replace(/[^a-z0-9]/g, "_");
+                          const slug = "custom_" + newFieldName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
 
                           const payload = {
                             doctype: "Lead",
@@ -4164,7 +4189,8 @@ export default function LeadScreen() {
                             label: newFieldName.trim(),
                             fieldname: slug,
                             fieldtype: newFieldType,
-                            options: newFieldType === "Select" ? newFieldOptions : ""
+                            options: newFieldType === "Select" ? newFieldOptions : null,
+                            idx: section.fields.length
                           };
 
                           const res = await fetch(`${API_BASE_URL}/custom-fields`, {
@@ -4237,10 +4263,12 @@ export default function LeadScreen() {
     return (
       <div
         key={field.fieldname}
+        className={isCustomizeMode ? "draggable-field-container" : ""}
         draggable={isCustomizeMode}
         onDragStart={(e) => handleDragStart(e, sectionIdx, fieldIdx)}
         onDragOver={(e) => handleDragOver(e, sectionIdx, fieldIdx)}
         onDrop={(e) => handleDrop(e, sectionIdx, fieldIdx)}
+        onDragEnd={() => setDraggedField(null)}
         style={{
           border: isCustomizeMode ? "1.5px dashed #099268" : "none",
           padding: isCustomizeMode ? "8px" : "0",
@@ -4248,7 +4276,10 @@ export default function LeadScreen() {
           position: "relative",
           background: isCustomizeMode ? "#f8f9fa" : "transparent",
           gridColumn: (field.fieldname === "addressLine1" || field.fieldname === "addressLine2") ? "span 4" : "span 1",
-          cursor: isCustomizeMode ? "grab" : "default"
+          cursor: isCustomizeMode ? "grab" : "default",
+          userSelect: isCustomizeMode ? "none" : "auto",
+          transition: "all 0.2s ease",
+          opacity: draggedField && draggedField.sectionIdx === sectionIdx && draggedField.fieldIdx === fieldIdx ? 0.4 : 1,
         }}
       >
         {isCustomizeMode && (
@@ -4260,9 +4291,12 @@ export default function LeadScreen() {
             borderBottom: "1px solid #dee2e6",
             paddingBottom: "4px"
           }}>
-            <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
-              {field.is_custom ? "Custom Field" : "Core Field"}
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>⠿</span>
+              <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
+                {field.is_custom ? "Custom Field" : "Core Field"}
+              </span>
+            </div>
             <div style={{ display: "flex", gap: "6px" }}>
               {isEditingThisLabel ? (
                 <button

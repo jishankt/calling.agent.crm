@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function StateCreatePage({ onSuccess, onCancel, isEditing, initialData }) {
+export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing, initialData }) {
   const navigate = useNavigate();
   const [stateName, setStateName] = useState(initialData?.state_name || "");
   const [countryId, setCountryId] = useState(initialData?.country_id || "");
@@ -22,18 +22,25 @@ export default function StateCreatePage({ onSuccess, onCancel, isEditing, initia
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchCountries = async () => {
-      try {
-        const token = localStorage.getItem("access_token");
-        const response = await fetch(`${API_BASE_URL}/countries`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (response.ok) setCountries(await response.json());
-      } catch (err) { console.error(err); }
-      finally { setCountriesLoading(false); }
-    };
-    fetchCountries();
-  }, []);
+    if (isOpen) {
+      setStateName(initialData?.state_name || "");
+      setCountryId(initialData?.country_id || "");
+      setError("");
+      fetchCountries();
+    }
+  }, [isOpen, initialData]);
+
+  const fetchCountries = async () => {
+    setCountriesLoading(true);
+    try {
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(`${API_BASE_URL}/countries`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) setCountries(await response.json());
+    } catch (err) { console.error(err); }
+    finally { setCountriesLoading(false); }
+  };
 
   const handleSave = async (e) => {
     if (e) e.preventDefault();
@@ -64,7 +71,7 @@ export default function StateCreatePage({ onSuccess, onCancel, isEditing, initia
 
       if (response.ok) {
         if (onSuccess) onSuccess();
-        else navigate(-1);
+        onClose();
       } else {
         const errData = await response.json();
         throw new Error(errData.detail || "Database collision");
@@ -76,299 +83,515 @@ export default function StateCreatePage({ onSuccess, onCancel, isEditing, initia
     }
   };
 
-  const handleCancelAction = () => {
-    if (onCancel) onCancel();
-    else navigate(-1);
+  const handleClose = () => {
+    setStateName("");
+    setCountryId("");
+    setError("");
+    onClose();
   };
 
+  if (!isOpen) return null;
+
   return (
-    <div className="state-registration-page">
+    <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
-        .state-registration-page {
+        *, *::before, *::after { box-sizing: border-box; }
+
+        .state-overlay {
           position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: #f8fafc;
-          padding: 48px 40px;
-          font-family: 'Inter', sans-serif;
+          inset: 0;
+          background: rgba(15, 14, 30, 0.55);
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           justify-content: center;
-          z-index: 2000;
-          overflow-y: auto;
+          z-index: 1000;
+          backdrop-filter: blur(5px);
         }
 
-        .form-container-max {
+        .state-modal {
+          background: #f5f4fb;
           width: 100%;
-          max-width: 600px;
-        }
-
-        .header-dismiss-link {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          color: #64748b;
-          font-weight: 600;
-          font-size: 14px;
-          cursor: pointer;
-          margin-bottom: 32px;
-          transition: all 0.2s;
-          width: fit-content;
-        }
-
-        .header-dismiss-link:hover { color: #e11d48; transform: translateX(-4px); }
-
-        .premium-form-header { margin-bottom: 40px; }
-
-        .premium-form-header h1 {
-          font-family: 'Outfit', sans-serif;
-          font-size: 32px;
-          font-weight: 800;
-          color: #0f172a;
-          margin: 0;
-          letter-spacing: -1px;
-        }
-
-        .premium-form-header p {
-          color: #64748b;
-          font-size: 16px;
-          margin-top: 8px;
-          font-weight: 500;
-        }
-
-        .registration-glass-card {
-          background: white;
-          border-radius: 28px;
-          border: 1px solid #e2e8f0;
-          padding: 40px;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-        }
-
-        .registration-section-title {
-          font-family: 'Outfit', sans-serif;
-          font-size: 16px;
-          font-weight: 700;
-          color: #1e293b;
-          margin-bottom: 32px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          text-transform: uppercase;
-          letter-spacing: 0.1em;
-        }
-
-        .input-form-group {
+          height: 100%;
           display: flex;
           flex-direction: column;
-          gap: 10px;
-          margin-bottom: 32px;
+          overflow: hidden;
+          font-family: 'DM Sans', sans-serif;
+          animation: stateSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .input-form-group label {
+        @keyframes stateSlide {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .state-header {
+          height: 68px;
+          padding: 0 32px;
+          border-bottom: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
+        }
+
+        .state-header-left {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+
+        .state-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .state-header-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: #fff;
+          stroke-width: 2;
+        }
+
+        .state-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 18px;
+          font-weight: 600;
+          color: #1c1b2e;
+          margin: 0;
+        }
+
+        .state-subtitle {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-left: 8px;
+          font-weight: 400;
+        }
+
+        .state-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          background: #f5f4fb;
+          border: 1px solid #e4e2f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          font-size: 20px;
+          color: #7a788e;
+          transition: all 0.15s;
+        }
+
+        .state-close:hover {
+          background: #edeaf8;
+          color: #1c1b2e;
+          border-color: #c0bde0;
+        }
+
+        /* Body */
+        .state-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 0 32px;
+          scroll-behavior: smooth;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .state-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .state-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .state-body::-webkit-scrollbar-thumb {
+          background: #d0cde8;
+          border-radius: 10px;
+        }
+
+        /* Container */
+        .state-container {
+          max-width: 700px;
+          width: 100%;
+          margin: 40px auto;
+        }
+
+        /* Cards */
+        .state-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 24px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .state-card-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 20px 28px;
+          border-bottom: 1px solid #f0eef8;
+          background: #fefefe;
+        }
+
+        .state-card-number {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          background: #0e8a66;
+          color: #fff;
+          font-family: 'Sora', sans-serif;
           font-size: 13px;
           font-weight: 700;
-          color: #475569;
-          letter-spacing: 0.02em;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
 
-        .premium-form-input {
-          height: 56px;
-          padding: 0 20px;
-          border-radius: 16px;
-          border: 1.5px solid #e2e8f0;
-          font-size: 15px;
-          font-weight: 600;
-          color: #1e293b;
-          outline: none;
-          transition: all 0.2s;
-          background: #fcfcfd;
-        }
-
-        .premium-form-input:focus {
-          border-color: #4361ee;
-          background: white;
-          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
-        }
-
-        .error-banner-p {
-          background: #fff1f2;
-          color: #e11d48;
-          padding: 16px;
-          border-radius: 16px;
+        .state-card-title {
+          font-family: 'Sora', sans-serif;
           font-size: 14px;
           font-weight: 600;
+          color: #1c1b2e;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .state-card-body {
+          padding: 28px;
+        }
+
+        /* Form elements */
+        .state-group {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-bottom: 24px;
+        }
+
+        .state-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: #6b6884;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .state-label-required::after {
+          content: ' *';
+          color: #e74c3c;
+        }
+
+        .state-input,
+        .state-select {
+          height: 48px;
+          padding: 0 16px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 12px;
+          font-size: 14px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          transition: all 0.15s;
+          width: 100%;
+        }
+
+        .state-input:focus,
+        .state-select:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
+        }
+
+        .state-select {
+          appearance: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 14px center;
+          padding-right: 38px;
+          cursor: pointer;
+        }
+
+        .state-hint {
+          font-size: 11px;
+          color: #9b98b8;
+          margin-top: 4px;
+        }
+
+        /* Error banner */
+        .state-error {
+          background: #fdecea;
+          border-left: 4px solid #e74c3c;
+          border-radius: 12px;
+          padding: 14px 18px;
           margin-bottom: 24px;
           display: flex;
           align-items: center;
           gap: 12px;
-          border: 1px solid #fecdd3;
         }
 
-        .form-info-tip {
-          display: flex;
-          gap: 16px;
-          padding: 20px;
-          background: #f0f9ff;
-          border-radius: 18px;
-          border: 1px solid #e0f2fe;
-          margin-bottom: 32px;
+        .state-error-icon {
+          color: #e74c3c;
+          flex-shrink: 0;
         }
 
-        .tip-content h4 {
-          margin: 0 0 4px 0;
-          font-size: 14px;
-          font-weight: 700;
-          color: #0369a1;
-        }
-
-        .tip-content p {
-          margin: 0;
+        .state-error-text {
           font-size: 13px;
-          color: #0c4a6e;
-          line-height: 1.5;
+          color: #b02020;
+          font-weight: 500;
         }
 
-        .form-footer-buttons {
+        /* Info card */
+        .state-info-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 24px;
+        }
+
+        .state-info-body {
+          padding: 24px 28px;
           display: flex;
-          gap: 16px;
+          align-items: flex-start;
+          gap: 14px;
+          background: linear-gradient(135deg, #faf9fd 0%, #fff 100%);
         }
 
-        .registration-btn-base {
-          height: 56px;
-          padding: 0 32px;
-          border-radius: 18px;
-          font-size: 16px;
-          font-weight: 700;
-          cursor: pointer;
+        .state-info-icon {
+          color: #0e8a66;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        .state-info-text {
+          font-size: 14px;
+          color: #6b6884;
+          line-height: 1.6;
+        }
+
+        .state-info-text strong {
+          color: #1c1b2e;
+          font-weight: 600;
+        }
+
+        /* Footer */
+        .state-footer {
+          padding: 20px 32px;
+          border-top: 1px solid #e4e2f0;
+          background: #fff;
           display: flex;
           align-items: center;
-          justify-content: center;
-          gap: 10px;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          flex: 1;
+          justify-content: flex-end;
+          gap: 14px;
+          flex-shrink: 0;
+        }
+
+        .state-btn {
+          height: 48px;
+          padding: 0 32px;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
           border: none;
         }
 
-        .registration-cancel-btn {
-          background: white;
-          border: 1.5px solid #e2e8f0;
-          color: #64748b;
+        .state-btn-secondary {
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          color: #6b6884;
         }
 
-        .registration-cancel-btn:hover { background: #f1f5f9; color: #1e293b; border-color: #cbd5e1; }
-
-        .registration-save-btn {
-          background: #4361ee;
-          color: white;
-          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
+        .state-btn-secondary:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+          color: #1c1b2e;
         }
 
-        .registration-save-btn:hover:not(:disabled) {
-          background: #3651d1;
-          transform: translateY(-2px);
-          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
+        .state-btn-primary {
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          color: #fff;
+          font-family: 'Sora', sans-serif;
         }
 
-        .registration-save-btn:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
-
-        .spinner-icon-small {
-          width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white;
-          border-radius: 50%; animation: spin-reg 0.8s linear infinite;
+        .state-btn-primary:hover:not(:disabled) {
+          opacity: 0.92;
+          transform: translateY(-1px);
         }
-        @keyframes spin-reg { to { transform: rotate(360deg); } }
+
+        .state-btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .state-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+          .state-header {
+            padding: 0 20px;
+          }
+          .state-body {
+            padding: 0 20px;
+          }
+          .state-footer {
+            padding: 16px 20px;
+            flex-direction: column-reverse;
+          }
+          .state-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .state-container {
+            margin: 20px auto;
+          }
+          .state-card-body {
+            padding: 24px 20px;
+          }
+          .state-info-body {
+            padding: 20px;
+          }
+        }
       `}</style>
 
-      <div className="form-container-max">
-        <div className="header-dismiss-link" onClick={handleCancelAction}>
-          <X size={20} />
-          <span>Discard Changes</span>
-        </div>
-
-        <div className="premium-form-header">
-          <h1>{isEditing ? "Modify Jurisdiction" : "Establish New State"}</h1>
-          <p>Define geographic and administrative boundaries for your CRM intelligence</p>
-        </div>
-
-        <div className="registration-glass-card">
-          <div className="registration-section-title">
-            <MapPin size={20} color="#4361ee" />
-            <span>Administrative Specifications</span>
+      <div className="state-overlay" onClick={handleClose}>
+        <div className="state-modal" onClick={e => e.stopPropagation()}>
+          {/* Header */}
+          <div className="state-header">
+            <div className="state-header-left">
+              <div className="state-header-icon">
+                <MapPin size={18} />
+              </div>
+              <h2 className="state-title">
+                {isEditing ? "Modify Jurisdiction" : "Establish New State"}
+                <span className="state-subtitle">· Define geographic boundaries</span>
+              </h2>
+            </div>
+            <button className="state-close" onClick={handleClose}>×</button>
           </div>
 
-          <form onSubmit={handleSave}>
-            {error && (
-              <div className="error-banner-p">
-                <ShieldCheck size={20} />
-                {error}
+          {/* Body */}
+          <div className="state-body">
+            <div className="state-container">
+              {/* Error Banner */}
+              {error && (
+                <div className="state-error">
+                  <div className="state-error-icon">
+                    <ShieldCheck size={18} />
+                  </div>
+                  <div className="state-error-text">{error}</div>
+                </div>
+              )}
+
+              {/* Card 1: Administrative Specifications */}
+              <div className="state-card">
+                <div className="state-card-header">
+                  <div className="state-card-number">1</div>
+                  <div className="state-card-title">Administrative Specifications</div>
+                </div>
+                <div className="state-card-body">
+                  <div className="state-group">
+                    <label className="state-label state-label-required">Sovereign Country</label>
+                    <select
+                      className="state-select"
+                      value={countryId}
+                      onChange={(e) => setCountryId(e.target.value)}
+                      required
+                    >
+                      <option value="">{countriesLoading ? "Loading countries..." : "Select Country..."}</option>
+                      {countries.map(c => <option key={c.id} value={c.id}>{c.country_name}</option>)}
+                    </select>
+                    <div className="state-hint">Select the parent country for this jurisdiction</div>
+                  </div>
+
+                  <div className="state-group">
+                    <label className="state-label state-label-required">Jurisdiction Name</label>
+                    <input
+                      type="text"
+                      className="state-input"
+                      value={stateName}
+                      onChange={(e) => setStateName(e.target.value)}
+                      placeholder="e.g., California, Karnataka, Bavaria"
+                      autoFocus
+                    />
+                    <div className="state-hint">State, province, or regional division name</div>
+                  </div>
+                </div>
               </div>
-            )}
 
-            <div className="input-form-group">
-              <label>Sovereign Country *</label>
-              <select
-                className="premium-form-input"
-                value={countryId}
-                onChange={(e) => setCountryId(e.target.value)}
-                required
-              >
-                <option value="">{countriesLoading ? "Loading countries..." : "Select Country..."}</option>
-                {countries.map(c => <option key={c.id} value={c.id}>{c.country_name}</option>)}
-              </select>
-            </div>
-
-            <div className="input-form-group">
-              <label>Jurisdiction Name (State/Province) *</label>
-              <input
-                type="text"
-                className="premium-form-input"
-                value={stateName}
-                onChange={(e) => setStateName(e.target.value)}
-                placeholder="e.g. California, Karnataka, Bavaria"
-                autoFocus
-                required
-              />
-            </div>
-
-            <div className="form-info-tip">
-              <Zap size={24} color="#0ea5e9" style={{ flexShrink: 0 }} />
-              <div className="tip-content">
-                <h4>System Tip</h4>
-                <p>
-                  Accurate geographic data ensures precise territory management and regional sales performance tracking.
-                </p>
+              {/* Card 2: Information */}
+              <div className="state-info-card">
+                <div className="state-info-body">
+                  <div className="state-info-icon">
+                    <Zap size={20} />
+                  </div>
+                  <div className="state-info-text">
+                    <strong>System Tip</strong><br />
+                    Accurate geographic data ensures precise territory management and regional sales performance tracking. These jurisdictions will be available for address selection across all modules.
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="form-footer-buttons">
-              <button
-                type="button"
-                className="registration-btn-base registration-cancel-btn"
-                onClick={handleCancelAction}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="registration-btn-base registration-save-btn" 
-                disabled={saving}
-              >
-                {saving ? (
-                  <>
-                    <div className="spinner-icon-small"></div>
-                    Establishing...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={20} />
-                    Confirm & Save
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          {/* Footer */}
+          <div className="state-footer">
+            <button 
+              type="button" 
+              className="state-btn state-btn-secondary" 
+              onClick={handleClose}
+            >
+              Cancel
+            </button>
+            <button 
+              type="button" 
+              className="state-btn state-btn-primary" 
+              onClick={handleSave} 
+              disabled={saving}
+            >
+              {saving ? (
+                <>
+                  <div className="state-spinner"></div>
+                  {isEditing ? "Updating..." : "Creating..."}
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={16} />
+                  {isEditing ? "Update State" : "Create State"}
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

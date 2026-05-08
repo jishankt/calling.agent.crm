@@ -48,7 +48,7 @@ def convert_to_utc(dt_str, user_timezone="Asia/Kolkata"):
         print(f"Date conversion error: {e}")
         return None
 
-ADMIN_ROLES = ["admin", "super_admin", "System Admin", "Administrator"]
+ADMIN_ROLES = ["admin", "super_admin", "superadmin", "System Admin", "Administrator"]
 DATABASE_URL = "sqlite:///./sql_app.db"
 
 import hashlib
@@ -122,7 +122,7 @@ async def dashboard(
     revenue_query = db.query(models.Opportunity)
     
     # Apply role-based filters
-    if user_role in ["super_admin", "admin"]:
+    if user_role in ADMIN_ROLES:
         # Admins see everything - no filter needed
         print("Admin access - showing all data")
         
@@ -171,13 +171,69 @@ def initial_signup(data: schemas.EmailCheckRequest, db: Session = Depends(get_db
         last_name="",
         mobile="",
         employee_type="Full-time",
-        role="super_admin"
+        role="Administrator"
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
     
     return {"status": "created", "user_id": new_user.id}
+
+
+
+@app.post("/api/auth/google")
+def google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db)):
+    from datetime import datetime, timezone, timedelta
+    user = db.query(User).filter(User.email == data.email).first()
+
+    # If user exists and has a company name, onboarding is complete. Direct login.
+    if user and user.company_name:
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        to_encode = {
+            "sub": user.email,
+            "email": user.email,
+            "role": user.role,
+            "user_id": user.id,
+            "company_name": user.company_name,
+            "exp": expire
+        }
+        encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        return {
+            "status": "success",
+            "access_token": encoded_jwt,
+            "token_type": "bearer",
+            "email": user.email,
+            "user_id": user.id,
+            "company_name": user.company_name
+        }
+
+    # If user exists but has no company name, onboarding is incomplete. Redirect to onboarding.
+    elif user:
+        return {
+            "status": "onboarding",
+            "user_id": user.id,
+            "email": user.email
+        }
+
+    # If user does not exist, do initial sign-up and return status: onboarding.
+    else:
+        new_user = User(
+            email=data.email,
+            hashed_password="",
+            first_name="User",
+            last_name="",
+            mobile="",
+            employee_type="Full-time",
+            role="Administrator"
+        )
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+        return {
+            "status": "onboarding",
+            "user_id": new_user.id,
+            "email": new_user.email
+        }
 
 
 
@@ -205,6 +261,7 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
         user.first_name = data.first_name
         user.last_name = data.last_name
         user.employee_type = data.employee_type
+        user.role = "Administrator"
         
         if data.password:
             user.hashed_password = get_password_hash(data.password)
@@ -294,8 +351,13 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                         is_group=False
                     )
                     tenant_db.add(tenant_company)
-
                 tenant_db.commit()
+                try:
+                    from sqlalchemy import text
+                    tenant_db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE((SELECT MAX(id) FROM users), 1))"))
+                    tenant_db.commit()
+                except Exception as seq_err:
+                    print(f"⚠️ Failed to reset tenant users sequence: {seq_err}")
                 print(f"✅ Tenant database {db_name} seeded successfully with admin user and company!")
             except Exception as seed_err:
                 tenant_db.rollback()
@@ -519,6 +581,9 @@ async def create_lead(
     lead_dict["series"] = new_generated_id 
     lead_dict["created_at"] = get_utc_now()  # Add UTC created_at
     lead_dict["updated_at"] = get_utc_now()  # Add UTC updated_at 
+    
+    # Auto-populate lead_owner with the logged-in user's email
+    lead_dict["lead_owner"] = current_user.get("email")
     
     new_lead = models.Lead(**lead_dict)
 
@@ -798,7 +863,7 @@ async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
 @app.get("/api/users/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     user_id = current_user.get("user_id")
-    email = current_user.get("sub")
+    email = current_user.get("email") or current_user.get("sub")
     role = current_user.get("role")
     
     # For admin user
@@ -847,6 +912,78 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
             "last_name": "",
         }
     }
+
+def sync_user_to_master(db_user, action="create", company_name=None):
+    from app.database import SessionLocal
+    from app.models import User
+    
+    master_db = SessionLocal()
+    try:
+        master_user = master_db.query(User).filter(User.email == db_user.email).first()
+        if action == "delete":
+            if master_user:
+                master_db.delete(master_user)
+                master_db.commit()
+                print(f"User {db_user.email} deleted from master database")
+        elif action == "create":
+            if not master_user:
+                # Copy/insert user to the master database
+                master_user = User(
+                    id=db_user.id,
+                    email=db_user.email,
+                    hashed_password=db_user.hashed_password,
+                    first_name=db_user.first_name,
+                    middle_name=db_user.middle_name,
+                    last_name=db_user.last_name,
+                    mobile=db_user.mobile,
+                    phone=db_user.phone,
+                    gender=db_user.gender,
+                    birth_date=db_user.birth_date,
+                    location=db_user.location,
+                    language=db_user.language,
+                    timezone=db_user.timezone,
+                    role=db_user.role,
+                    designation=db_user.designation,
+                    employee_type=db_user.employee_type,
+                    company_name=company_name,
+                    custom_fields=db_user.custom_fields,
+                    is_recording=db_user.is_recording
+                )
+                master_db.add(master_user)
+                master_db.commit()
+                try:
+                    from sqlalchemy import text
+                    master_db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE((SELECT MAX(id) FROM users), 1))"))
+                    master_db.commit()
+                except Exception as seq_err:
+                    print(f"Failed to reset master users sequence: {seq_err}")
+                print(f"User {db_user.email} replicated to master database for company {company_name}")
+        elif action == "update":
+            if master_user:
+                master_user.first_name = db_user.first_name
+                master_user.middle_name = db_user.middle_name
+                master_user.last_name = db_user.last_name
+                master_user.mobile = db_user.mobile
+                master_user.phone = db_user.phone
+                master_user.gender = db_user.gender
+                master_user.birth_date = db_user.birth_date
+                master_user.location = db_user.location
+                master_user.language = db_user.language
+                master_user.timezone = db_user.timezone
+                master_user.role = db_user.role
+                master_user.designation = db_user.designation
+                master_user.employee_type = db_user.employee_type
+                master_user.hashed_password = db_user.hashed_password
+                master_user.temp_password = db_user.temp_password
+                master_user.custom_fields = db_user.custom_fields
+                master_user.is_recording = db_user.is_recording
+                master_db.commit()
+                print(f"User {db_user.email} updated in master database")
+    except Exception as e:
+        master_db.rollback()
+        print(f"Error syncing user {db_user.email} to master: {e}")
+    finally:
+        master_db.close()
 
 @app.post("/api/create-user")
 async def create_user(
@@ -927,6 +1064,10 @@ async def create_user(
                 cancel_if_owner=False,
             ))
     db.commit()
+    db.refresh(new_user)
+    
+    # Replicate user to master database so they can log in
+    sync_user_to_master(new_user, action="create", company_name=current_user.get("company_name"))
     
     return {"success": True, "detail": "User created successfully!", "id": new_user.id}
 
@@ -950,8 +1091,12 @@ def get_all_users(
     current_user_id = current_user.get("user_id")
 
     # Only superadmins/admins can see all users; regular users only see themselves
-    if current_role not in ["super_admin", "admin", "System Admin", "Administrator"]:
-        query = query.filter(models.User.id == current_user_id)
+    if current_role not in ["super_admin", "superadmin", "admin", "System Admin", "Administrator"]:
+        query = query.filter(models.User.email == (current_user.get("email") or current_user.get("sub")))
+    else:
+        # If they are a company administrator (not super_admin), they shouldn't see the global super_admin
+        if current_role not in ["super_admin", "superadmin"]:
+            query = query.filter(~models.User.email.in_(["admin@example.com", "admin"]))
 
     if exclude_admins:
         query = query.filter(~models.User.role.in_([
@@ -1089,6 +1234,10 @@ async def update_user_details(
         existing_user.custom_fields = custom_fields_data
 
     db.commit()
+    db.refresh(existing_user)
+    
+    # Sync update to master DB
+    sync_user_to_master(existing_user, action="update")
     
     return {"success": True, "detail": "User updated successfully"}
 
@@ -1114,6 +1263,9 @@ async def delete_user(
 
     db.delete(user_to_delete)
     db.commit()
+    
+    # Sync deletion to master DB
+    sync_user_to_master(user_to_delete, action="delete")
     
     return {"success": True, "detail": "User deleted"}
 
@@ -1184,10 +1336,14 @@ async def change_password(
     current_password = request.get("current_password")
     if not verify_password(current_password, user.hashed_password):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
-    # Update password
     new_password = request.get("new_password")
     user.hashed_password = get_password_hash(new_password)
-    db.commit()   
+    db.commit()
+    db.refresh(user)
+    
+    # Sync password update to master DB
+    sync_user_to_master(user, action="update")
+    
     return {"success": True, "message": "Password updated successfully"}
 
 
@@ -2310,7 +2466,7 @@ class CustomFieldCreate(BaseModel):
     fieldname: str
     fieldtype: str
     options: Optional[str] = None
-    idx: int
+    idx: Optional[int] = 0
 
 # --- CUSTOM FIELDS API ---
 @app.get("/api/custom-fields/{doctype}")
@@ -2332,6 +2488,19 @@ def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db),
     db.add(log)
     db.commit()
     return new_field
+
+@app.put("/api/custom-fields/{field_id}")
+def update_custom_field(field_id: int, field_data: CustomFieldCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    existing_field = db.query(CustomField).filter(CustomField.id == field_id).first()
+    if not existing_field:
+        raise HTTPException(status_code=404, detail="Custom field not found")
+    
+    for key, value in field_data.model_dump().items():
+        setattr(existing_field, key, value)
+        
+    db.commit()
+    db.refresh(existing_field)
+    return existing_field
 
 @app.delete("/api/custom-fields/{field_id}")
 def delete_custom_field(field_id: int, db: Session = Depends(get_db)):
@@ -3487,17 +3656,19 @@ async def get_role_permissions(role_name: str, db: Session = Depends(get_db)):
         RolePermission.role_name == role_name
     ).all()
     
+    is_admin_role = role_name in ADMIN_ROLES or role_name.lower() in ["super_admin", "superadmin", "admin", "system admin", "administrator"]
+    
     return {
         "role": role_name,
         "permissions": [
             {
                 "doctype": p.doctype,
-                "can_create": p.can_create,
-                "can_read": p.can_read,
-                "can_write": p.can_write,
-                "can_delete": p.can_delete,
-                "can_submit": p.can_submit,
-                "can_cancel": p.can_cancel,
+                "can_create": True if is_admin_role else p.can_create,
+                "can_read": True if is_admin_role else p.can_read,
+                "can_write": True if is_admin_role else p.can_write,
+                "can_delete": True if is_admin_role else p.can_delete,
+                "can_submit": True if is_admin_role else p.can_submit,
+                "can_cancel": True if is_admin_role else p.can_cancel,
                 "create_if_owner": p.create_if_owner,
                 "read_if_owner": p.read_if_owner,
                 "write_if_owner": p.write_if_owner,

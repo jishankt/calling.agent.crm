@@ -22,7 +22,7 @@ export function usePermissions() {
         const email = payload.sub;
         const userId = payload.user_id;
 
-        const isAdmin = role === 'super_admin' || role === 'admin';
+        const isAdmin = role === 'super_admin' || role === 'superadmin' || role === 'admin' || role === 'Administrator' || role === 'System Admin';
         const isManager = role === 'sales_manager';
         const isSupport = role === 'support_agent';
 

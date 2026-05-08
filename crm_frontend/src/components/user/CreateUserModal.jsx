@@ -908,7 +908,7 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
                   <select className="fu-select" name="role" value={formData.role} onChange={handleChange}>
                     <option value="user">User</option>
                     <option value="admin">Admin</option>
-                    <option value="super_admin">Super Admin</option>
+                    <option value="Administrator">Administrator</option>
                     <option value="manager">Manager</option>
                   </select>
                 </div>

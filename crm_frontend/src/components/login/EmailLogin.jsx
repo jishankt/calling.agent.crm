@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
 import { API_BASE_URL } from '../../config';
 
 const EmailLogin = () => {
@@ -11,6 +12,42 @@ const EmailLogin = () => {
 
     const navigate = useNavigate();
     const kyleLogo = '/home.png';
+
+    const googleLogin = useGoogleLogin({
+        onSuccess: async (tokenResponse) => {
+            setLoading(true);
+            try {
+                // Fetch profile info from Google API
+                const infoRes = await axios.get("https://www.googleapis.com/oauth2/v3/userinfo", {
+                    headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+                });
+                const googleEmail = infoRes.data.email;
+                if (!googleEmail) {
+                    alert("Could not retrieve email from Google Account.");
+                    return;
+                }
+
+                // Authenticate with our backend
+                const authRes = await axios.post(`${API_BASE_URL}/auth/google`, { email: googleEmail });
+                const data = authRes.data;
+
+                if (data.status === "success") {
+                    localStorage.setItem("token", data.access_token);
+                    localStorage.setItem("access_token", data.access_token);
+                    localStorage.setItem("user_email", data.email);
+                    navigate("/dashboard");
+                } else if (data.status === "onboarding") {
+                    navigate("/onboarding", { state: { email: data.email, user_id: data.user_id } });
+                }
+            } catch (err) {
+                console.error("Google authentication error:", err);
+                alert("Google authentication failed. Please try again.");
+            } finally {
+                setLoading(false);
+            }
+        },
+        onError: () => alert("Google authentication failed. Please try again.")
+    });
 
     const handleContinue = async (e) => {
         e.preventDefault();
@@ -382,7 +419,22 @@ const EmailLogin = () => {
           font-weight: 600;
           text-decoration: none;
         }
-        .kyle-legal a:hover { text-decoration: underline; }
+        .kyle-login-row {
+          margin-top: 24px;
+          text-align: center;
+          font-size: 14px;
+          color: #6b7280;
+        }
+        .kyle-login-row a {
+          color: #635BFF;
+          font-weight: 600;
+          text-decoration: none;
+          transition: color 0.15s;
+        }
+        .kyle-login-row a:hover {
+          color: #4f3fc0;
+          text-decoration: underline;
+        }
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -506,7 +558,7 @@ const EmailLogin = () => {
                             </button>
 
                             {/* Google */}
-                            <button className="kyle-social-btn" title="Google">
+                            <button className="kyle-social-btn" title="Google" onClick={() => googleLogin()}>
                                 <svg viewBox="0 0 48 48">
                                     <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
                                     <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
@@ -531,6 +583,10 @@ const EmailLogin = () => {
                             <button className="kyle-social-btn" title="Microsoft">
                                 <img src="https://www.svgrepo.com/show/354068/microsoft-icon.svg" alt="Microsoft" style={{ width: 20, height: 20 }} />
                             </button>
+                        </div>
+
+                        <div className="kyle-login-row">
+                            Already have an account? <a href="#" onClick={(e) => { e.preventDefault(); navigate('/login'); }}>Log In</a>
                         </div>
 
                     </div>

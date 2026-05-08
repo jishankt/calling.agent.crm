@@ -13,8 +13,10 @@ import {
   Hash
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CountryCreateForm from "./CountryCreateForm";
 
 export default function CountryList() {
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const navigate = useNavigate();
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -297,9 +299,9 @@ export default function CountryList() {
             />
           </div>
           {permissionsLoaded && canCreate && (
-            <button className="create-btn" onClick={() => navigate('/countries/new')}>
-              <Plus size={20} /> Add Country
-            </button>
+  <button className="create-btn" onClick={() => setShowCreateModal(true)}>
+    <Plus size={20} /> Add Country
+  </button>
           )}
         </div>
       </div>
@@ -389,6 +391,14 @@ export default function CountryList() {
           </tbody>
         </table>
       </div>
+       <CountryCreateForm 
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={() => {
+          fetchCountries(); // Refresh the list
+        }}
+      />
     </div>
+    
   );
 }

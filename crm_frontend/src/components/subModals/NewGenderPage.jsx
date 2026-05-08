@@ -5,11 +5,12 @@ import {
   CheckCircle2, 
   ShieldCheck, 
   Zap,
-  UserCircle2
+  UserCircle2,
+  Info
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function NewGenderPage({ onSuccess, onCancel }) {
+export default function NewGenderPage({ isOpen, onClose, onSuccess }) {
   const [gender, setGender] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +42,7 @@ export default function NewGenderPage({ onSuccess, onCancel }) {
       }
       
       if (onSuccess) onSuccess(gender.trim());
+      onClose();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -48,264 +50,487 @@ export default function NewGenderPage({ onSuccess, onCancel }) {
     }
   };
 
+  if (!isOpen) return null;
+
   return (
-    <div className="registration-overlay">
+    <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
-        .registration-overlay {
+        *, *::before, *::after { box-sizing: border-box; }
+
+        .gender-overlay {
           position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: #f8fafc;
-          padding: 60px 40px;
-          font-family: 'Inter', sans-serif;
-          display: flex;
-          align-items: flex-start;
-          justify-content: center;
-          z-index: 2000;
-          overflow-y: auto;
-        }
-
-        .form-max-width {
-          width: 100%;
-          max-width: 580px;
-        }
-
-        .dismiss-action {
+          inset: 0;
+          background: rgba(15, 14, 30, 0.55);
           display: flex;
           align-items: center;
-          gap: 12px;
-          color: #64748b;
-          font-weight: 600;
-          font-size: 14px;
-          cursor: pointer;
-          margin-bottom: 40px;
-          transition: all 0.2s;
-          width: fit-content;
+          justify-content: center;
+          z-index: 1000;
+          backdrop-filter: blur(5px);
         }
 
-        .dismiss-action:hover { color: #e11d48; transform: translateX(-4px); }
-
-        .premium-header-group { margin-bottom: 48px; }
-
-        .premium-header-group h1 {
-          font-family: 'Outfit', sans-serif;
-          font-size: 36px;
-          font-weight: 800;
-          color: #0f172a;
-          margin: 0;
-          letter-spacing: -1.5px;
-        }
-
-        .premium-header-group p {
-          color: #64748b;
-          font-size: 16px;
-          margin-top: 12px;
-          font-weight: 500;
-          line-height: 1.6;
-        }
-
-        .registration-glass-card {
-          background: white;
-          border-radius: 32px;
-          border: 1px solid #e2e8f0;
-          padding: 48px;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-        }
-
-        .input-stack {
+        .gender-modal {
+          background: #f5f4fb;
+          width: 100%;
+          height: 100%;
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          margin-bottom: 40px;
+          overflow: hidden;
+          font-family: 'DM Sans', sans-serif;
+          animation: genderSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .input-stack label {
-          font-size: 14px;
-          font-weight: 700;
-          color: #475569;
-          letter-spacing: 0.02em;
+        @keyframes genderSlide {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
-        .premium-neat-input {
-          height: 64px;
-          padding: 0 24px;
-          border-radius: 20px;
-          border: 2px solid #f1f5f9;
-          font-size: 16px;
-          font-weight: 600;
-          color: #0f172a;
-          outline: none;
-          transition: all 0.2s;
-          background: #f8fafc;
+        /* Header */
+        .gender-header {
+          height: 68px;
+          padding: 0 32px;
+          border-bottom: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
         }
 
-        .premium-neat-input:focus {
-          border-color: #4361ee;
-          background: white;
-          box-shadow: 0 0 0 5px rgba(67, 97, 238, 0.1);
-        }
-
-        .error-toast-p {
-          background: #fff1f2;
-          color: #e11d48;
-          padding: 18px 24px;
-          border-radius: 20px;
-          font-size: 14px;
-          font-weight: 600;
-          margin-bottom: 32px;
+        .gender-header-left {
           display: flex;
           align-items: center;
           gap: 14px;
-          border: 1.5px solid #fecdd3;
         }
 
-        .registration-tip {
-          display: flex;
-          gap: 20px;
-          padding: 24px;
-          background: #eef2ff;
-          border-radius: 24px;
-          border: 1px solid #e0e7ff;
-          margin-bottom: 48px;
-        }
-
-        .tip-content-p h4 {
-          margin: 0 0 6px 0;
-          font-size: 15px;
-          font-weight: 700;
-          color: #4361ee;
-        }
-
-        .tip-content-p p {
-          margin: 0;
-          font-size: 14px;
-          color: #6366f1;
-          line-height: 1.6;
-        }
-
-        .action-flex-row {
-          display: flex;
-          gap: 20px;
-        }
-
-        .btn-reg-base {
-          height: 64px;
-          padding: 0 32px;
-          border-radius: 20px;
-          font-size: 16px;
-          font-weight: 700;
-          cursor: pointer;
+        .gender-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 12px;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .gender-header-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: #fff;
+          stroke-width: 2;
+        }
+
+        .gender-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 18px;
+          font-weight: 600;
+          color: #1c1b2e;
+          margin: 0;
+        }
+
+        .gender-subtitle {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-left: 8px;
+          font-weight: 400;
+        }
+
+        .gender-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          background: #f5f4fb;
+          border: 1px solid #e4e2f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          font-size: 20px;
+          color: #7a788e;
+          transition: all 0.15s;
+        }
+
+        .gender-close:hover {
+          background: #edeaf8;
+          color: #1c1b2e;
+          border-color: #c0bde0;
+        }
+
+        /* Body - Centered content */
+        .gender-body {
           flex: 1;
+          overflow-y: auto;
+          padding: 0 32px;
+          scroll-behavior: smooth;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .gender-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .gender-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .gender-body::-webkit-scrollbar-thumb {
+          background: #d0cde8;
+          border-radius: 10px;
+        }
+
+        /* Container */
+        .gender-container {
+          max-width: 700px;
+          width: 100%;
+          margin: 40px auto;
+        }
+
+        /* Cards */
+        .gender-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 28px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .gender-card-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 22px 28px;
+          border-bottom: 1px solid #f0eef8;
+          background: #fefefe;
+        }
+
+        .gender-card-number {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          background: #0e8a66;
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .gender-card-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 14px;
+          font-weight: 600;
+          color: #1c1b2e;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .gender-card-body {
+          padding: 32px 28px;
+        }
+
+        /* Form elements */
+        .gender-group {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .gender-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: #6b6884;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .gender-label-required::after {
+          content: ' *';
+          color: #e74c3c;
+        }
+
+        .gender-input {
+          height: 56px;
+          padding: 0 18px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 12px;
+          font-size: 16px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          transition: all 0.15s;
+          width: 100%;
+        }
+
+        .gender-input:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 4px rgba(14, 138, 102, 0.1);
+        }
+
+        .gender-input::placeholder {
+          color: #b5b3c8;
+          font-size: 15px;
+        }
+
+        .gender-hint {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-top: 6px;
+        }
+
+        /* Error banner */
+        .gender-error {
+          background: #fdecea;
+          border-left: 4px solid #e74c3c;
+          border-radius: 12px;
+          padding: 14px 18px;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .gender-error-icon {
+          color: #e74c3c;
+          flex-shrink: 0;
+        }
+
+        .gender-error-text {
+          font-size: 13px;
+          color: #b02020;
+          font-weight: 500;
+        }
+
+        /* Info card */
+        .gender-info-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 28px;
+        }
+
+        .gender-info-body {
+          padding: 24px 28px;
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          background: linear-gradient(135deg, #faf9fd 0%, #fff 100%);
+        }
+
+        .gender-info-icon {
+          color: #0e8a66;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        .gender-info-text {
+          font-size: 14px;
+          color: #6b6884;
+          line-height: 1.6;
+        }
+
+        .gender-info-text strong {
+          color: #1c1b2e;
+          font-weight: 600;
+        }
+
+        /* Footer */
+        .gender-footer {
+          padding: 20px 32px;
+          border-top: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 14px;
+          flex-shrink: 0;
+        }
+
+        .gender-btn {
+          height: 48px;
+          padding: 0 32px;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
           border: none;
         }
 
-        .btn-reg-secondary {
-          background: white;
-          border: 2px solid #f1f5f9;
-          color: #64748b;
+        .gender-btn-secondary {
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          color: #6b6884;
         }
 
-        .btn-reg-secondary:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
-
-        .btn-reg-primary {
-          background: #4361ee;
-          color: white;
-          box-shadow: 0 12px 20px -5px rgba(67, 97, 238, 0.3);
+        .gender-btn-secondary:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+          color: #1c1b2e;
         }
 
-        .btn-reg-primary:hover:not(:disabled) {
-          background: #3651d1;
-          transform: translateY(-2px);
-          box-shadow: 0 20px 30px -10px rgba(67, 97, 238, 0.4);
+        .gender-btn-primary {
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          color: #fff;
+          font-family: 'Sora', sans-serif;
         }
 
-        .btn-reg-primary:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
-
-        .loader-s {
-          width: 24px; height: 24px; border: 3.5px solid rgba(255,255,255,0.3); border-top-color: white;
-          border-radius: 50%; animation: spin-r 0.8s linear infinite;
+        .gender-btn-primary:hover:not(:disabled) {
+          opacity: 0.92;
+          transform: translateY(-1px);
         }
-        @keyframes spin-r { to { transform: rotate(360deg); } }
+
+        .gender-btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .gender-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+          .gender-header {
+            padding: 0 20px;
+          }
+          .gender-body {
+            padding: 0 20px;
+          }
+          .gender-footer {
+            padding: 16px 20px;
+            flex-direction: column-reverse;
+          }
+          .gender-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .gender-container {
+            margin: 20px auto;
+          }
+          .gender-card-body {
+            padding: 24px 20px;
+          }
+          .gender-info-body {
+            padding: 20px;
+          }
+        }
       `}</style>
 
-      <div className="form-max-width">
-        <div className="dismiss-action" onClick={onCancel}>
-          <X size={22} />
-          <span>Discard Entry</span>
-        </div>
-
-        <div className="premium-header-group">
-          <h1>Identity Classification</h1>
-          <p>Define gender attributes to ensure inclusive and accurate profile management within your ecosystem.</p>
-        </div>
-
-        <div className="registration-glass-card">
-          <form onSubmit={handleSave}>
-            {error && (
-              <div className="error-toast-p">
-                <ShieldCheck size={22} />
-                <span>{error}</span>
+      <div className="gender-overlay" onClick={onClose}>
+        <div className="gender-modal" onClick={e => e.stopPropagation()}>
+          {/* Header */}
+          <div className="gender-header">
+            <div className="gender-header-left">
+              <div className="gender-header-icon">
+                <Users size={18} />
               </div>
-            )}
-
-            <div className="input-stack">
-              <label>Classification Label *</label>
-              <input
-                type="text"
-                className="premium-neat-input"
-                value={gender}
-                onChange={(e) => setGender(e.target.value)}
-                placeholder="e.g. Non-binary, Male, Female"
-                autoFocus
-                required
-              />
+              <h2 className="gender-title">
+                Add Identity Classification
+                <span className="gender-subtitle">· Define gender attributes</span>
+              </h2>
             </div>
+            <button className="gender-close" onClick={onClose}>×</button>
+          </div>
 
-            <div className="registration-tip">
-              <Zap size={28} color="#4361ee" style={{ flexShrink: 0 }} />
-              <div className="tip-content-p">
-                <h4>Data Governance</h4>
-                <p>
-                  Consistent classification labels improve demographic reporting and targeted campaign performance.
-                </p>
+          {/* Body - Vertically centered */}
+          <div className="gender-body">
+            <div className="gender-container">
+              {/* Error Banner */}
+              {error && (
+                <div className="gender-error">
+                  <div className="gender-error-icon">
+                    <ShieldCheck size={18} />
+                  </div>
+                  <div className="gender-error-text">{error}</div>
+                </div>
+              )}
+
+              {/* Card 1: Identity Details */}
+              <div className="gender-card">
+                <div className="gender-card-header">
+                  <div className="gender-card-number">1</div>
+                  <div className="gender-card-title">Identity Details</div>
+                </div>
+                <div className="gender-card-body">
+                  <div className="gender-group">
+                    <label className="gender-label gender-label-required">Classification Label</label>
+                    <input
+                      type="text"
+                      className="gender-input"
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      placeholder="e.g., Male, Female, Non-binary"
+                      autoFocus
+                    />
+                    <div className="gender-hint">Define gender attributes for inclusive demographic management</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Information */}
+              <div className="gender-info-card">
+                <div className="gender-info-body">
+                  <div className="gender-info-icon">
+                    <Zap size={20} />
+                  </div>
+                  <div className="gender-info-text">
+                    <strong>Data Governance</strong><br />
+                    Consistent classification labels improve demographic reporting and targeted campaign performance. These attributes will be available across all contact and lead profiles.
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="action-flex-row">
-              <button
-                type="button"
-                className="btn-reg-base btn-reg-secondary"
-                onClick={onCancel}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="btn-reg-base btn-reg-primary" 
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <div className="loader-s"></div>
-                    Syncing...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={22} />
-                    Confirm Label
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          {/* Footer */}
+          <div className="gender-footer">
+            <button 
+              type="button" 
+              className="gender-btn gender-btn-secondary" 
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button 
+              type="button" 
+              className="gender-btn gender-btn-primary" 
+              onClick={handleSave} 
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <div className="gender-spinner"></div>
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={16} />
+                  Create Identity
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

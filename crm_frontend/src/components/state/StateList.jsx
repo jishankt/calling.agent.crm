@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Plus, 
-  Search, 
-  Map, 
-  Trash2, 
-  ChevronRight, 
-  MapPin, 
-  RefreshCw, 
+import {
+  Plus,
+  Search,
+  Map,
+  Trash2,
+  ChevronRight,
+  MapPin,
+  RefreshCw,
   Globe,
   Filter,
   Download,
@@ -54,7 +54,7 @@ export default function StatesList() {
       const countriesRes = await fetch(`${API_BASE_URL}/countries`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      
+
       if (countriesRes.ok) {
         const countriesList = await countriesRes.json();
         const allStates = [];
@@ -87,7 +87,7 @@ export default function StatesList() {
   };
 
   const filteredStates = states.filter(state => {
-    const matchesSearch = 
+    const matchesSearch =
       state.state_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       state.country_name?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCountry = selectedCountry === "All" || state.country_name === selectedCountry;
@@ -392,14 +392,14 @@ export default function StatesList() {
       <div className="filter-bar-p">
         <div className="search-area-p">
           <Search className="search-icon-p" size={18} />
-          <input 
-            className="search-input-p" 
-            placeholder="Search jurisdiction..." 
+          <input
+            className="search-input-p"
+            placeholder="Search jurisdiction..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
         </div>
-        <select 
+        <select
           className="country-select-p"
           value={selectedCountry}
           onChange={(e) => { setSelectedCountry(e.target.value); setCurrentPage(1); }}
@@ -477,10 +477,15 @@ export default function StatesList() {
       </div>
 
       {showCreateModal && (
-        <StateCreatePage 
-          isEditing={isEditing} initialData={editData}
-          onSuccess={() => { setShowCreateModal(false); fetchAllStates(); }}
-          onCancel={() => setShowCreateModal(false)}
+        <StateCreatePage
+          isOpen={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          isEditing={isEditing}
+          initialData={editData}
+          onSuccess={() => {
+            setShowCreateModal(false);
+            fetchAllStates();
+          }}
         />
       )}
     </div>

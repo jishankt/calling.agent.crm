@@ -39,6 +39,14 @@ def get_db(request: Request = None):
                 # Decode token without verification to extract company_name
                 payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_signature": False})
                 company_name = payload.get("company_name")
+                user_role = payload.get("role")
+                
+                # If the user is a super_admin, they can view any company by passing X-Company-Name header
+                if user_role == "super_admin":
+                    override_company = request.headers.get("X-Company-Name")
+                    if override_company:
+                        company_name = override_company
+                
                 if company_name:
                     # Slugify company name safely for postgres database names
                     cleaned = re.sub(r'[^a-zA-Z0-9_]', '_', company_name.lower())

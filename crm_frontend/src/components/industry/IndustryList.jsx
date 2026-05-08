@@ -15,8 +15,10 @@ import {
     Briefcase
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import IndustryModal from "./IndustryModal";
 
 export default function IndustryList() {
+    const [showCreateModal, setShowCreateModal] = useState(false);
     const [industries, setIndustries] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -394,7 +396,7 @@ export default function IndustryList() {
                     </div>
                 </div>
                 {permissionsLoaded && canCreate && (
-                    <button className="premium-create-btn" onClick={() => navigate("/industries/new")}>
+                    <button className="premium-create-btn" onClick={() => setShowCreateModal(true)}>
                         <Plus size={22} strokeWidth={2.5} />
                         <span>Add Industry</span>
                     </button>
@@ -494,6 +496,13 @@ export default function IndustryList() {
                     </div>
                 )}
             </div>
+            <IndustryModal
+                isOpen={showCreateModal}
+                onClose={() => setShowCreateModal(false)}
+                onSuccess={() => {
+                    fetchIndustries(); // Refresh the list
+                }}
+            />
         </div>
     );
 }

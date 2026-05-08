@@ -2,7 +2,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from .models import RolePermission, User
 
-ADMIN_ROLES = ["super_admin", "admin", "System Admin", "Administrator"]
+ADMIN_ROLES = ["super_admin", "superadmin", "admin", "System Admin", "Administrator"]
 
 
 def get_user_roles(db: Session, user_email: str) -> list:

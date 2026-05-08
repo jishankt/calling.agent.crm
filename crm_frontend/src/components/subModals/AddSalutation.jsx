@@ -5,11 +5,12 @@ import {
   CheckCircle2, 
   ShieldCheck, 
   Zap,
-  Tag
+  Tag,
+  Info
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function AddSalutation({ onSuccess, onCancel }) {
+export default function AddSalutation({ isOpen, onClose, onSuccess }) {
   const [salutation, setSalutation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +42,7 @@ export default function AddSalutation({ onSuccess, onCancel }) {
       }
       
       if (onSuccess) onSuccess(salutation.trim());
+      onClose();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -48,264 +50,487 @@ export default function AddSalutation({ onSuccess, onCancel }) {
     }
   };
 
+  if (!isOpen) return null;
+
   return (
-    <div className="registration-overlay">
+    <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
-        .registration-overlay {
+        *, *::before, *::after { box-sizing: border-box; }
+
+        .salutation-overlay {
           position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: #f8fafc;
-          padding: 60px 40px;
-          font-family: 'Inter', sans-serif;
-          display: flex;
-          align-items: flex-start;
-          justify-content: center;
-          z-index: 2000;
-          overflow-y: auto;
-        }
-
-        .form-max-width {
-          width: 100%;
-          max-width: 580px;
-        }
-
-        .dismiss-action {
+          inset: 0;
+          background: rgba(15, 14, 30, 0.55);
           display: flex;
           align-items: center;
-          gap: 12px;
-          color: #64748b;
-          font-weight: 600;
-          font-size: 14px;
-          cursor: pointer;
-          margin-bottom: 40px;
-          transition: all 0.2s;
-          width: fit-content;
+          justify-content: center;
+          z-index: 1000;
+          backdrop-filter: blur(5px);
         }
 
-        .dismiss-action:hover { color: #e11d48; transform: translateX(-4px); }
-
-        .premium-header-group { margin-bottom: 48px; }
-
-        .premium-header-group h1 {
-          font-family: 'Outfit', sans-serif;
-          font-size: 36px;
-          font-weight: 800;
-          color: #0f172a;
-          margin: 0;
-          letter-spacing: -1.5px;
-        }
-
-        .premium-header-group p {
-          color: #64748b;
-          font-size: 16px;
-          margin-top: 12px;
-          font-weight: 500;
-          line-height: 1.6;
-        }
-
-        .registration-glass-card {
-          background: white;
-          border-radius: 32px;
-          border: 1px solid #e2e8f0;
-          padding: 48px;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-        }
-
-        .input-stack {
+        .salutation-modal {
+          background: #f5f4fb;
+          width: 100%;
+          height: 100%;
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          margin-bottom: 40px;
+          overflow: hidden;
+          font-family: 'DM Sans', sans-serif;
+          animation: salutationSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .input-stack label {
-          font-size: 14px;
-          font-weight: 700;
-          color: #475569;
-          letter-spacing: 0.02em;
+        @keyframes salutationSlide {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
-        .premium-neat-input {
-          height: 64px;
-          padding: 0 24px;
-          border-radius: 20px;
-          border: 2px solid #f1f5f9;
-          font-size: 16px;
-          font-weight: 600;
-          color: #0f172a;
-          outline: none;
-          transition: all 0.2s;
-          background: #f8fafc;
+        /* Header */
+        .salutation-header {
+          height: 68px;
+          padding: 0 32px;
+          border-bottom: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
         }
 
-        .premium-neat-input:focus {
-          border-color: #4361ee;
-          background: white;
-          box-shadow: 0 0 0 5px rgba(67, 97, 238, 0.1);
-        }
-
-        .error-toast-p {
-          background: #fff1f2;
-          color: #e11d48;
-          padding: 18px 24px;
-          border-radius: 20px;
-          font-size: 14px;
-          font-weight: 600;
-          margin-bottom: 32px;
+        .salutation-header-left {
           display: flex;
           align-items: center;
           gap: 14px;
-          border: 1.5px solid #fecdd3;
         }
 
-        .registration-tip {
-          display: flex;
-          gap: 20px;
-          padding: 24px;
-          background: #f0f9ff;
-          border-radius: 24px;
-          border: 1px solid #e0f2fe;
-          margin-bottom: 48px;
-        }
-
-        .tip-content-p h4 {
-          margin: 0 0 6px 0;
-          font-size: 15px;
-          font-weight: 700;
-          color: #0369a1;
-        }
-
-        .tip-content-p p {
-          margin: 0;
-          font-size: 14px;
-          color: #0c4a6e;
-          line-height: 1.6;
-        }
-
-        .action-flex-row {
-          display: flex;
-          gap: 20px;
-        }
-
-        .btn-reg-base {
-          height: 64px;
-          padding: 0 32px;
-          border-radius: 20px;
-          font-size: 16px;
-          font-weight: 700;
-          cursor: pointer;
+        .salutation-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 12px;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .salutation-header-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: #fff;
+          stroke-width: 2;
+        }
+
+        .salutation-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 18px;
+          font-weight: 600;
+          color: #1c1b2e;
+          margin: 0;
+        }
+
+        .salutation-subtitle {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-left: 8px;
+          font-weight: 400;
+        }
+
+        .salutation-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          background: #f5f4fb;
+          border: 1px solid #e4e2f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          font-size: 20px;
+          color: #7a788e;
+          transition: all 0.15s;
+        }
+
+        .salutation-close:hover {
+          background: #edeaf8;
+          color: #1c1b2e;
+          border-color: #c0bde0;
+        }
+
+        /* Body - Centered content */
+        .salutation-body {
           flex: 1;
+          overflow-y: auto;
+          padding: 0 32px;
+          scroll-behavior: smooth;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .salutation-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .salutation-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .salutation-body::-webkit-scrollbar-thumb {
+          background: #d0cde8;
+          border-radius: 10px;
+        }
+
+        /* Container */
+        .salutation-container {
+          max-width: 700px;
+          width: 100%;
+          margin: 40px auto;
+        }
+
+        /* Cards */
+        .salutation-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 28px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .salutation-card-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 22px 28px;
+          border-bottom: 1px solid #f0eef8;
+          background: #fefefe;
+        }
+
+        .salutation-card-number {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          background: #0e8a66;
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .salutation-card-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 14px;
+          font-weight: 600;
+          color: #1c1b2e;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .salutation-card-body {
+          padding: 32px 28px;
+        }
+
+        /* Form elements */
+        .salutation-group {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .salutation-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: #6b6884;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .salutation-label-required::after {
+          content: ' *';
+          color: #e74c3c;
+        }
+
+        .salutation-input {
+          height: 56px;
+          padding: 0 18px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 12px;
+          font-size: 16px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          transition: all 0.15s;
+          width: 100%;
+        }
+
+        .salutation-input:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 4px rgba(14, 138, 102, 0.1);
+        }
+
+        .salutation-input::placeholder {
+          color: #b5b3c8;
+          font-size: 15px;
+        }
+
+        .salutation-hint {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-top: 6px;
+        }
+
+        /* Error banner */
+        .salutation-error {
+          background: #fdecea;
+          border-left: 4px solid #e74c3c;
+          border-radius: 12px;
+          padding: 14px 18px;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .salutation-error-icon {
+          color: #e74c3c;
+          flex-shrink: 0;
+        }
+
+        .salutation-error-text {
+          font-size: 13px;
+          color: #b02020;
+          font-weight: 500;
+        }
+
+        /* Info card */
+        .salutation-info-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 28px;
+        }
+
+        .salutation-info-body {
+          padding: 24px 28px;
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          background: linear-gradient(135deg, #faf9fd 0%, #fff 100%);
+        }
+
+        .salutation-info-icon {
+          color: #0e8a66;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        .salutation-info-text {
+          font-size: 14px;
+          color: #6b6884;
+          line-height: 1.6;
+        }
+
+        .salutation-info-text strong {
+          color: #1c1b2e;
+          font-weight: 600;
+        }
+
+        /* Footer */
+        .salutation-footer {
+          padding: 20px 32px;
+          border-top: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 14px;
+          flex-shrink: 0;
+        }
+
+        .salutation-btn {
+          height: 48px;
+          padding: 0 32px;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
           border: none;
         }
 
-        .btn-reg-secondary {
-          background: white;
-          border: 2px solid #f1f5f9;
-          color: #64748b;
+        .salutation-btn-secondary {
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          color: #6b6884;
         }
 
-        .btn-reg-secondary:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
-
-        .btn-reg-primary {
-          background: #4361ee;
-          color: white;
-          box-shadow: 0 12px 20px -5px rgba(67, 97, 238, 0.3);
+        .salutation-btn-secondary:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+          color: #1c1b2e;
         }
 
-        .btn-reg-primary:hover:not(:disabled) {
-          background: #3651d1;
-          transform: translateY(-2px);
-          box-shadow: 0 20px 30px -10px rgba(67, 97, 238, 0.4);
+        .salutation-btn-primary {
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          color: #fff;
+          font-family: 'Sora', sans-serif;
         }
 
-        .btn-reg-primary:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
-
-        .loader-s {
-          width: 24px; height: 24px; border: 3.5px solid rgba(255,255,255,0.3); border-top-color: white;
-          border-radius: 50%; animation: spin-r 0.8s linear infinite;
+        .salutation-btn-primary:hover:not(:disabled) {
+          opacity: 0.92;
+          transform: translateY(-1px);
         }
-        @keyframes spin-r { to { transform: rotate(360deg); } }
+
+        .salutation-btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .salutation-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+          .salutation-header {
+            padding: 0 20px;
+          }
+          .salutation-body {
+            padding: 0 20px;
+          }
+          .salutation-footer {
+            padding: 16px 20px;
+            flex-direction: column-reverse;
+          }
+          .salutation-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .salutation-container {
+            margin: 20px auto;
+          }
+          .salutation-card-body {
+            padding: 24px 20px;
+          }
+          .salutation-info-body {
+            padding: 20px;
+          }
+        }
       `}</style>
 
-      <div className="form-max-width">
-        <div className="dismiss-action" onClick={onCancel}>
-          <X size={22} />
-          <span>Discard Entry</span>
-        </div>
-
-        <div className="premium-header-group">
-          <h1>Honorific Titles</h1>
-          <p>Configure official salutations and honorifics to maintain professional communication standards.</p>
-        </div>
-
-        <div className="registration-glass-card">
-          <form onSubmit={handleSave}>
-            {error && (
-              <div className="error-toast-p">
-                <ShieldCheck size={22} />
-                <span>{error}</span>
+      <div className="salutation-overlay" onClick={onClose}>
+        <div className="salutation-modal" onClick={e => e.stopPropagation()}>
+          {/* Header */}
+          <div className="salutation-header">
+            <div className="salutation-header-left">
+              <div className="salutation-header-icon">
+                <Type size={18} />
               </div>
-            )}
-
-            <div className="input-stack">
-              <label>Salutation Label *</label>
-              <input
-                type="text"
-                className="premium-neat-input"
-                value={salutation}
-                onChange={(e) => setSalutation(e.target.value)}
-                placeholder="e.g. Mr., Ms., Dr., Prof."
-                autoFocus
-                required
-              />
+              <h2 className="salutation-title">
+                Add Honorific Title
+                <span className="salutation-subtitle">· Configure official salutations</span>
+              </h2>
             </div>
+            <button className="salutation-close" onClick={onClose}>×</button>
+          </div>
 
-            <div className="registration-tip">
-              <Zap size={28} color="#0284c7" style={{ flexShrink: 0 }} />
-              <div className="tip-content-p">
-                <h4>Etiquette Tip</h4>
-                <p>
-                  Proper salutations are critical for high-conversion outreach and maintaining corporate integrity.
-                </p>
+          {/* Body - Vertically centered */}
+          <div className="salutation-body">
+            <div className="salutation-container">
+              {/* Error Banner */}
+              {error && (
+                <div className="salutation-error">
+                  <div className="salutation-error-icon">
+                    <ShieldCheck size={18} />
+                  </div>
+                  <div className="salutation-error-text">{error}</div>
+                </div>
+              )}
+
+              {/* Card 1: Salutation Details */}
+              <div className="salutation-card">
+                <div className="salutation-card-header">
+                  <div className="salutation-card-number">1</div>
+                  <div className="salutation-card-title">Salutation Details</div>
+                </div>
+                <div className="salutation-card-body">
+                  <div className="salutation-group">
+                    <label className="salutation-label salutation-label-required">Salutation Label</label>
+                    <input
+                      type="text"
+                      className="salutation-input"
+                      value={salutation}
+                      onChange={(e) => setSalutation(e.target.value)}
+                      placeholder="e.g., Mr., Ms., Dr., Prof."
+                      autoFocus
+                    />
+                    <div className="salutation-hint">Official honorific titles and professional forms of address</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Information */}
+              <div className="salutation-info-card">
+                <div className="salutation-info-body">
+                  <div className="salutation-info-icon">
+                    <Zap size={20} />
+                  </div>
+                  <div className="salutation-info-text">
+                    <strong>Etiquette Tip</strong><br />
+                    Proper salutations are critical for high-conversion outreach and maintaining corporate integrity. These titles will be available across all communication templates.
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="action-flex-row">
-              <button
-                type="button"
-                className="btn-reg-base btn-reg-secondary"
-                onClick={onCancel}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="btn-reg-base btn-reg-primary" 
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <div className="loader-s"></div>
-                    Syncing...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={22} />
-                    Confirm Title
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          {/* Footer */}
+          <div className="salutation-footer">
+            <button 
+              type="button" 
+              className="salutation-btn salutation-btn-secondary" 
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button 
+              type="button" 
+              className="salutation-btn salutation-btn-primary" 
+              onClick={handleSave} 
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <div className="salutation-spinner"></div>
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={16} />
+                  Create Salutation
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

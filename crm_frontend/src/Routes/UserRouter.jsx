@@ -69,37 +69,28 @@ function UserRouter() {
         <Route path="/users/:userId" element={<UserDetailPage />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/genders/new" element={<NewGenderPage />} />
-        <Route path="/salutations/new" element={<AddSalutation />} />
         <Route path="/salutations/:id" element={<SalutationDetailPage />} />
         <Route path="/salutations" element={<SalutationListPage />} />
         <Route path="/sources" element={<SourceListPage />} />
-        <Route path="/sources/new" element={<NewSourcePage />} />
         <Route path="/sources/:id" element={<SourceDetailsPage />} />
         <Route path="/companies" element={<CompanyCreationList />} />
         <Route path="/company/:id" element={<CompanyCreationDetails />} />
         <Route path="/countries" element={<CountryList />} />
-        <Route path="/countries/new" element={<CountryCreateForm />} />
         <Route path="/countries/:id" element={<CountryDetailsPage />} />
         <Route path="/genders" element={<GenderListPage />} />
         <Route path="/genders/:id" element={<GenderDetailPage />} />
         <Route path="/currencies" element={<CurrencyList />} />
-        <Route path="/currencies/new" element={<CurrencyCreateForm />} />
         <Route path="/currencies/:id" element={<CurrencyDetailsPage />} />
         <Route path="/territories" element={<TerritoryListPage />} />
-        <Route path="/territories/new" element={<NewTerritoryPage />} />
         <Route path="/territories/:id" element={<TerritoryDetailPage />} />
         <Route path="/market-segments" element={<MarketSegmentListPage />} />
-        <Route path="/market-segments/new" element={<NewMarketSegmentPage />} />
         <Route path="/market-segments/:id" element={<MarketSegmentDetailPage />} />
-        <Route path="/industries/new" element={<IndustryModal />} />
         <Route path="/industries" element={<IndustryList />} />
         <Route path="/industries/:id" element={<IndustryDetails />} />
         <Route path="/campaigns/new" element={<CampaignModal />} />
         <Route path="/campaigns" element={<CampaignList />} />
         <Route path="/campaigns/:id" element={<CampaignDetails />} />
         <Route path="/states" element={<StatesList />} />
-        <Route path="/states/new" element={<StateCreatePage />} />
         <Route path="/states/:id" element={<StateDetailsPage />} />
       </Routes>
     </>

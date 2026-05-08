@@ -15,8 +15,10 @@ import {
   Globe
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CurrencyCreateForm from "./CurrencyCreateForm";
 
 export default function CurrencyList() {
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const navigate = useNavigate();
   const [currencies, setCurrencies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -429,7 +431,10 @@ export default function CurrencyList() {
           </div>
         </div>
         {permissionsLoaded && canCreate && (
-          <button className="add-currency-btn" onClick={() => navigate('/currencies/new')}>
+          <button
+            className="add-currency-btn"
+            onClick={() => setShowCreateModal(true)}  // Open modal instead of navigate
+          >
             <Plus size={22} strokeWidth={2.5} />
             <span>Add Currency</span>
           </button>
@@ -520,6 +525,14 @@ export default function CurrencyList() {
           </div>
         )}
       </div>
+      <CurrencyCreateForm
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={() => {
+          fetchCurrencies(); // Refresh the list
+        }}
+      />
     </div>
+
   );
 }

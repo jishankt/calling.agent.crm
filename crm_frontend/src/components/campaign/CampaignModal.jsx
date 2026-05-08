@@ -83,297 +83,576 @@ const CampaignModal = () => {
   };
 
   return (
-    <div className="modal-overlay">
+    <>
       <style>{`
-        .modal-overlay {
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        /* Overlay - Full screen modal */
+        .campaign-overlay {
           position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(15, 23, 42, 0.6);
-          backdrop-filter: blur(8px);
+          inset: 0;
+          background: rgba(15, 14, 30, 0.55);
           display: flex;
           align-items: center;
           justify-content: center;
           z-index: 1000;
-          padding: 40px;
-          font-family: 'Inter', sans-serif;
+          backdrop-filter: blur(5px);
         }
-        .modal-container {
-          background: rgba(255, 255, 255, 0.95);
+
+        .campaign-modal {
+          background: #f5f4fb;
           width: 100%;
-          max-width: 900px;
-          max-height: 90vh;
-          border-radius: 24px;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+          height: 100%;
           display: flex;
           flex-direction: column;
           overflow: hidden;
-          border: 1px solid rgba(255, 255, 255, 0.3);
+          font-family: 'DM Sans', sans-serif;
+          animation: campaignSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .modal-header {
-          padding: 24px 32px;
-          background: white;
-          border-bottom: 1px solid #f1f5f9;
+
+        @keyframes campaignSlide {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .campaign-header {
+          height: 68px;
+          padding: 0 32px;
+          border-bottom: 1px solid #e4e2f0;
+          background: #fff;
           display: flex;
-          justify-content: space-between;
           align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
         }
-        .header-title-area h2 {
-          font-size: 20px;
-          font-weight: 800;
-          color: #1e293b;
+
+        .campaign-header-left {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+
+        .campaign-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .campaign-header-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: #fff;
+          stroke-width: 2;
+        }
+
+        .campaign-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 18px;
+          font-weight: 600;
+          color: #1c1b2e;
           margin: 0;
-          letter-spacing: -0.02em;
         }
-        .header-title-area p {
-          font-size: 13px;
-          color: #64748b;
-          margin: 4px 0 0 0;
+
+        .campaign-subtitle {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-left: 8px;
+          font-weight: 400;
         }
-        .close-btn {
-          width: 40px;
-          height: 40px;
-          border-radius: 12px;
-          border: 1px solid #e2e8f0;
-          background: white;
+
+        .campaign-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          background: #f5f4fb;
+          border: 1px solid #e4e2f0;
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          color: #64748b;
-          transition: all 0.2s;
+          font-size: 20px;
+          color: #7a788e;
+          transition: all 0.15s;
         }
-        .close-btn:hover {
-          background: #f1f5f9;
-          color: #1e293b;
-          transform: rotate(90deg);
+
+        .campaign-close:hover {
+          background: #edeaf8;
+          color: #1c1b2e;
+          border-color: #c0bde0;
         }
-        .modal-body {
-          padding: 32px;
-          overflow-y: auto;
-          background: #f8fafc;
+
+        /* Body */
+        .campaign-body {
           flex: 1;
+          overflow-y: auto;
+          padding: 28px 32px;
+          scroll-behavior: smooth;
         }
-        .form-section {
-          background: white;
+
+        .campaign-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .campaign-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .campaign-body::-webkit-scrollbar-thumb {
+          background: #d0cde8;
+          border-radius: 10px;
+        }
+
+        /* Cards */
+        .campaign-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
           border-radius: 16px;
-          border: 1px solid #e2e8f0;
-          padding: 24px;
+          overflow: hidden;
           margin-bottom: 24px;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
-        .section-label {
-          font-size: 14px;
-          font-weight: 700;
-          color: #1e293b;
-          margin-bottom: 20px;
+
+        .campaign-card-header {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 12px;
+          padding: 18px 24px;
+          border-bottom: 1px solid #f0eef8;
+          background: #fefefe;
         }
-        .field-group {
+
+        .campaign-card-number {
+          width: 28px;
+          height: 28px;
+          border-radius: 8px;
+          background: #0e8a66;
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+          font-size: 12px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .campaign-card-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 13px;
+          font-weight: 600;
+          color: #1c1b2e;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .campaign-card-body {
+          padding: 24px;
+        }
+
+        /* Form elements */
+        .campaign-field-group {
           display: flex;
           flex-direction: column;
           gap: 8px;
         }
-        .field-group label {
-          font-size: 12px;
+
+        .campaign-label {
+          font-size: 11.5px;
           font-weight: 600;
-          color: #64748b;
+          color: #6b6884;
           text-transform: uppercase;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.4px;
         }
-        .field-input {
-          padding: 12px 16px;
-          border-radius: 12px;
-          border: 1.5px solid #e2e8f0;
+
+        .campaign-label-required::after {
+          content: ' *';
+          color: #e74c3c;
+        }
+
+        .campaign-input,
+        .campaign-textarea {
+          height: 44px;
+          padding: 0 14px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 10px;
           font-size: 14px;
-          outline: none;
-          transition: all 0.2s;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
           background: #fff;
+          outline: none;
+          transition: all 0.15s;
+          width: 100%;
         }
-        .field-input:focus {
-          border-color: #4361ee;
-          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+
+        .campaign-textarea {
+          height: auto;
+          padding: 12px 14px;
+          resize: vertical;
+          min-height: 100px;
         }
-        .schedule-table {
+
+        .campaign-input:focus,
+        .campaign-textarea:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
+        }
+
+        .campaign-input::placeholder,
+        .campaign-textarea::placeholder {
+          color: #b5b3c8;
+        }
+
+        /* Schedule Table */
+        .campaign-table-wrapper {
+          overflow-x: auto;
+        }
+
+        .campaign-schedule-table {
           width: 100%;
           border-collapse: separate;
           border-spacing: 0 8px;
         }
-        .schedule-table th {
+
+        .campaign-schedule-table th {
           text-align: left;
           font-size: 11px;
           font-weight: 700;
-          color: #94a3b8;
+          color: #6b6884;
           text-transform: uppercase;
+          letter-spacing: 0.4px;
           padding: 0 12px 8px;
         }
-        .row-card td {
-          background: #f8fafc;
+
+        .campaign-row td {
+          background: #faf9fd;
           padding: 12px;
+          border-radius: 10px;
         }
-        .row-card td:first-child { border-radius: 12px 0 0 12px; }
-        .row-card td:last-child { border-radius: 0 12px 12px 0; }
-        
-        .add-row-btn {
+
+        .campaign-row td:first-child {
+          border-radius: 10px 0 0 10px;
+        }
+
+        .campaign-row td:last-child {
+          border-radius: 0 10px 10px 0;
+        }
+
+        .campaign-row-input {
+          width: 100%;
+          height: 40px;
+          padding: 0 12px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 8px;
+          font-size: 13px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          transition: all 0.15s;
+        }
+
+        .campaign-row-input:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
+        }
+
+        .campaign-delete-btn {
+          background: none;
+          border: none;
+          color: #c0bde0;
+          cursor: pointer;
+          padding: 8px;
+          border-radius: 6px;
+          transition: all 0.15s;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .campaign-delete-btn:hover {
+          color: #e74c3c;
+          background: #fdecea;
+        }
+
+        /* Add Row Button */
+        .campaign-add-btn {
           margin-top: 16px;
           padding: 10px 20px;
-          background: #f1f5f9;
-          color: #4361ee;
-          border: none;
+          background: #faf9fd;
+          border: 1.5px solid #e4e2f0;
           border-radius: 10px;
           font-size: 13px;
-          font-weight: 700;
+          font-weight: 600;
+          color: #0e8a66;
           cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          transition: all 0.2s;
-        }
-        .add-row-btn:hover {
-          background: #e2e8f0;
-        }
-        .modal-footer {
-          padding: 24px 32px;
-          background: white;
-          border-top: 1px solid #f1f5f9;
-          display: flex;
-          justify-content: flex-end;
-          gap: 12px;
-        }
-        .btn-cancel {
-          padding: 12px 24px;
-          border-radius: 12px;
-          border: 1px solid #e2e8f0;
-          background: white;
-          font-weight: 700;
-          color: #64748b;
-          cursor: pointer;
-        }
-        .btn-save {
-          padding: 12px 32px;
-          border-radius: 12px;
-          background: #4361ee;
-          color: white;
-          border: none;
-          font-weight: 700;
-          cursor: pointer;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           gap: 8px;
-          box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
         }
-        .btn-save:hover { background: #3a56d4; transform: translateY(-1px); }
-        .btn-save:disabled { background: #94a3b8; transform: none; cursor: not-allowed; }
+
+        .campaign-add-btn:hover {
+          background: #f5f4fb;
+          border-color: #0e8a66;
+        }
+
+        /* Empty State */
+        .campaign-empty-state {
+          text-align: center;
+          padding: 48px;
+          color: #9b98b8;
+          font-size: 13px;
+        }
+
+        /* Footer */
+        .campaign-footer {
+          padding: 18px 32px;
+          border-top: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 12px;
+          flex-shrink: 0;
+        }
+
+        .campaign-btn {
+          height: 44px;
+          padding: 0 28px;
+          border-radius: 10px;
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
+          border: none;
+        }
+
+        .campaign-btn-secondary {
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          color: #6b6884;
+        }
+
+        .campaign-btn-secondary:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+          color: #1c1b2e;
+        }
+
+        .campaign-btn-primary {
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+        }
+
+        .campaign-btn-primary:hover:not(:disabled) {
+          opacity: 0.92;
+          transform: translateY(-1px);
+        }
+
+        .campaign-btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .campaign-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+          .campaign-header {
+            padding: 0 20px;
+          }
+          .campaign-body {
+            padding: 20px;
+          }
+          .campaign-footer {
+            padding: 16px 20px;
+            flex-direction: column-reverse;
+          }
+          .campaign-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .campaign-schedule-table th,
+          .campaign-schedule-table td {
+            padding: 8px;
+          }
+        }
       `}</style>
 
-      <div className="modal-container">
-        <div className="modal-header">
-          <div className="header-title-area">
-            <h2>Create New Campaign</h2>
-            <p>Define your outreach stages and schedule</p>
+      <div className="campaign-overlay" onClick={() => navigate(-1)}>
+        <div className="campaign-modal" onClick={e => e.stopPropagation()}>
+          {/* Header */}
+          <div className="campaign-header">
+            <div className="campaign-header-left">
+              <div className="campaign-header-icon">
+                <Mail size={18} />
+              </div>
+              <h2 className="campaign-title">
+                Create New Campaign
+                <span className="campaign-subtitle">· Define outreach stages and schedule</span>
+              </h2>
+            </div>
+            <button className="campaign-close" onClick={() => navigate(-1)}>×</button>
           </div>
-          <button className="close-btn" onClick={() => navigate(-1)}><X size={20} /></button>
-        </div>
 
-        <div className="modal-body">
-          <div className="form-section">
-            <div className="section-label"><Layout size={18} color="#4361ee" /> Basic Information</div>
-            <div className="field-group">
-              <label>Campaign Name *</label>
-              <input
-                type="text"
-                className="field-input"
-                placeholder="e.g., Summer Outreach 2024"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
+          {/* Body */}
+          <div className="campaign-body">
+            {/* Card 1: Basic Information */}
+            <div className="campaign-card">
+              <div className="campaign-card-header">
+                <div className="campaign-card-number">1</div>
+                <div className="campaign-card-title">Basic Information</div>
+              </div>
+              <div className="campaign-card-body">
+                <div className="campaign-field-group">
+                  <label className="campaign-label campaign-label-required">Campaign Name</label>
+                  <input
+                    type="text"
+                    className="campaign-input"
+                    placeholder="e.g., Summer Outreach 2024"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Card 2: Campaign Schedule */}
+            <div className="campaign-card">
+              <div className="campaign-card-header">
+                <div className="campaign-card-number">2</div>
+                <div className="campaign-card-title">Campaign Schedule</div>
+              </div>
+              <div className="campaign-card-body">
+                <div className="campaign-table-wrapper">
+                  <table className="campaign-schedule-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '50px' }}>No.</th>
+                        <th>Email Template</th>
+                        <th style={{ width: '160px' }}>Wait (Days)</th>
+                        <th style={{ width: '50px' }}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {schedules.length === 0 ? (
+                        <tr>
+                          <td colSpan="4" className="campaign-empty-state">
+                            No stages added. Click "Add Stage" to begin.
+                          </td>
+                        </tr>
+                      ) : (
+                        schedules.map((row, index) => (
+                          <tr key={row.id} className="campaign-row">
+                            <td style={{ fontWeight: '600', color: '#9b98b8' }}>{index + 1}</td>
+                            <td>
+                              <input
+                                type="text"
+                                className="campaign-row-input"
+                                placeholder="Select template..."
+                                value={row.email_template}
+                                onChange={(e) => updateRow(row.id, 'email_template', e.target.value)}
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="number"
+                                className="campaign-row-input"
+                                placeholder="Days"
+                                value={row.send_after_days}
+                                onChange={(e) => updateRow(row.id, 'send_after_days', e.target.value)}
+                              />
+                            </td>
+                            <td>
+                              <button
+                                className="campaign-delete-btn"
+                                onClick={() => deleteRow(row.id)}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <button className="campaign-add-btn" onClick={addRow}>
+                  <Plus size={16} /> Add Stage
+                </button>
+              </div>
+            </div>
+
+            {/* Card 3: Description */}
+            <div className="campaign-card">
+              <div className="campaign-card-header">
+                <div className="campaign-card-number">3</div>
+                <div className="campaign-card-title">Description</div>
+              </div>
+              <div className="campaign-card-body">
+                <div className="campaign-field-group">
+                  <textarea
+                    className="campaign-textarea"
+                    placeholder="Notes about this campaign..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="form-section">
-            <div className="section-label"><Clock size={18} color="#4361ee" /> Campaign Schedule</div>
-            <table className="schedule-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '40px' }}>No.</th>
-                  <th>Email Template *</th>
-                  <th style={{ width: '150px' }}>Wait (Days) *</th>
-                  <th style={{ width: '50px' }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedules.length === 0 ? (
-                  <tr>
-                    <td colSpan="4" style={{ textAlign: 'center', padding: '40px', color: '#94a3b8', fontSize: '13px' }}>
-                      No stages added. Click "Add Stage" to begin.
-                    </td>
-                  </tr>
-                ) : (
-                  schedules.map((row, index) => (
-                    <tr key={row.id} className="row-card">
-                      <td style={{ fontWeight: '600', color: '#94a3b8' }}>{index + 1}</td>
-                      <td>
-                        <input
-                          type="text"
-                          className="field-input"
-                          style={{ width: '100%', background: '#fff' }}
-                          placeholder="Select template..."
-                          value={row.email_template}
-                          onChange={(e) => updateRow(row.id, 'email_template', e.target.value)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="number"
-                          className="field-input"
-                          style={{ width: '100%', background: '#fff' }}
-                          value={row.send_after_days}
-                          onChange={(e) => updateRow(row.id, 'send_after_days', e.target.value)}
-                        />
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          className="action-icon delete-btn"
-                          onClick={() => deleteRow(row.id)}
-                          style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-            <button className="add-row-btn" onClick={addRow}>
-              <Plus size={16} /> Add Stage
+          {/* Footer */}
+          <div className="campaign-footer">
+            <button 
+              type="button" 
+              className="campaign-btn campaign-btn-secondary" 
+              onClick={() => navigate(-1)}
+            >
+              Cancel
+            </button>
+            <button 
+              type="button" 
+              className="campaign-btn campaign-btn-primary" 
+              onClick={handleSave} 
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <div className="campaign-spinner"></div>
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <Save size={16} />
+                  Create Campaign
+                </>
+              )}
             </button>
           </div>
-
-          <div className="form-section">
-            <div className="section-label"><Info size={18} color="#4361ee" /> Description</div>
-            <textarea
-              className="field-input"
-              style={{ width: '100%', minHeight: '120px', resize: 'vertical' }}
-              placeholder="Notes about this campaign..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="modal-footer">
-          <button className="btn-cancel" onClick={() => navigate(-1)}>Cancel</button>
-          <button className="btn-save" onClick={handleSave} disabled={loading}>
-            {loading ? "Creating..." : <><Save size={18} /> Create Campaign</>}
-          </button>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

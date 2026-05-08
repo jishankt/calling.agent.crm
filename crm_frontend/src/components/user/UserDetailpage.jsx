@@ -4,45 +4,45 @@ import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 
 const EyeIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
-    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+    </svg>
 );
 
 const EyeOffIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
-    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-    <line x1="1" y1="1" x2="23" y2="23" />
-  </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
 );
 
 const COUNTRIES = [
-  { name: "India", code: "IN", dial_code: "+91" },
-  { name: "United States", code: "US", dial_code: "+1" },
-  { name: "United Kingdom", code: "GB", dial_code: "+44" },
-  { name: "United Arab Emirates", code: "AE", dial_code: "+971" },
-  { name: "Saudi Arabia", code: "SA", dial_code: "+966" },
-  { name: "Qatar", code: "QA", dial_code: "+974" },
-  { name: "Oman", code: "OM", dial_code: "+968" },
-  { name: "Kuwait", code: "KW", dial_code: "+965" },
-  { name: "Bahrain", code: "BH", dial_code: "+973" },
-  { name: "Canada", code: "CA", dial_code: "+1" },
-  { name: "Australia", code: "AU", dial_code: "+61" },
-  { name: "Singapore", code: "SG", dial_code: "+65" },
-  { name: "Malaysia", code: "MY", dial_code: "+60" },
-  { name: "Germany", code: "DE", dial_code: "+49" },
-  { name: "France", code: "FR", dial_code: "+33" },
-  { name: "Italy", code: "IT", dial_code: "+39" },
-  { name: "Spain", code: "ES", dial_code: "+34" },
-  { name: "Netherlands", code: "NL", dial_code: "+31" },
-  { name: "New Zealand", code: "NZ", dial_code: "+64" },
-  { name: "South Africa", code: "ZA", dial_code: "+27" },
-  { name: "Sri Lanka", code: "LK", dial_code: "+94" },
-  { name: "Pakistan", code: "PK", dial_code: "+92" },
-  { name: "Bangladesh", code: "BD", dial_code: "+880" },
-  { name: "Nepal", code: "NP", dial_code: "+977" },
-  { name: "Maldives", code: "MV", dial_code: "+960" },
+    { name: "India", code: "IN", dial_code: "+91" },
+    { name: "United States", code: "US", dial_code: "+1" },
+    { name: "United Kingdom", code: "GB", dial_code: "+44" },
+    { name: "United Arab Emirates", code: "AE", dial_code: "+971" },
+    { name: "Saudi Arabia", code: "SA", dial_code: "+966" },
+    { name: "Qatar", code: "QA", dial_code: "+974" },
+    { name: "Oman", code: "OM", dial_code: "+968" },
+    { name: "Kuwait", code: "KW", dial_code: "+965" },
+    { name: "Bahrain", code: "BH", dial_code: "+973" },
+    { name: "Canada", code: "CA", dial_code: "+1" },
+    { name: "Australia", code: "AU", dial_code: "+61" },
+    { name: "Singapore", code: "SG", dial_code: "+65" },
+    { name: "Malaysia", code: "MY", dial_code: "+60" },
+    { name: "Germany", code: "DE", dial_code: "+49" },
+    { name: "France", code: "FR", dial_code: "+33" },
+    { name: "Italy", code: "IT", dial_code: "+39" },
+    { name: "Spain", code: "ES", dial_code: "+34" },
+    { name: "Netherlands", code: "NL", dial_code: "+31" },
+    { name: "New Zealand", code: "NZ", dial_code: "+64" },
+    { name: "South Africa", code: "ZA", dial_code: "+27" },
+    { name: "Sri Lanka", code: "LK", dial_code: "+94" },
+    { name: "Pakistan", code: "PK", dial_code: "+92" },
+    { name: "Bangladesh", code: "BD", dial_code: "+880" },
+    { name: "Nepal", code: "NP", dial_code: "+977" },
+    { name: "Maldives", code: "MV", dial_code: "+960" },
 ];
 
 
@@ -698,7 +698,7 @@ export default function UserDetailPage({ currentModule }) {
         { value: "sales_manager", label: "Sales Manager", description: "Can manage leads & opportunities" },
         { value: "support_agent", label: "Support Agent", description: "Can view and update tickets" },
         { value: "admin", label: "Admin", description: "Full access except system settings" },
-        { value: "super_admin", label: "Super Admin", description: "Full system access" },
+        { value: "Administrator", label: "Administrator", description: "All system privileges" },
     ]);
 
     const token = () => localStorage.getItem('token') || localStorage.getItem('access_token');
@@ -716,23 +716,19 @@ export default function UserDetailPage({ currentModule }) {
                         role: decoded.role
                     });
 
-                    // Check if current user can edit this profile
-                    const isOwnProfile = decoded.user_id === parseInt(userId);
-                    const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin';
+                    const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin' || decoded.role === 'Administrator' || decoded.role === 'System Admin';
                     const isEditingAdmin = userId === "0";
 
-                    if (isOwnProfile) {
+                    // Fallback to true if editing admin, or if role is admin
+                    if (isEditingAdmin && decoded.sub === "admin") {
                         setCanEdit(true);
                     } else if (isAdminUser && !isEditingAdmin) {
                         setCanEdit(true);
-                    } else if (isAdminUser && isEditingAdmin && decoded.sub === "admin") {
-                        setCanEdit(true);
-                    } else {
+                    } else if (userId === "0") {
                         setCanEdit(false);
                     }
 
-                    // Roles can ONLY be edited by admins, never by regular users on their own profile
-                    setCanEditRoles(isAdminUser); // ← add this
+                    setCanEditRoles(isAdminUser);
                 }
             } catch (err) {
                 console.error('Error getting current user:', err);
@@ -809,6 +805,22 @@ export default function UserDetailPage({ currentModule }) {
                 employee_type: u.employee_type || '',
                 is_active: u.is_active !== false,
             });
+
+            // Set canEdit dynamically based on actual loaded user email
+            const tokenStr = localStorage.getItem('token');
+            if (tokenStr) {
+                const decoded = JSON.parse(atob(tokenStr.split('.')[1]));
+                const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin' || decoded.role === 'Administrator' || decoded.role === 'System Admin';
+                const isOwnProfile = decoded.sub === u.email;
+
+                if (isOwnProfile) {
+                    setCanEdit(true);
+                } else if (isAdminUser) {
+                    setCanEdit(true);
+                } else {
+                    setCanEdit(false);
+                }
+            }
         } catch (err) {
             setError(err.message);
         } finally {
@@ -852,12 +864,12 @@ export default function UserDetailPage({ currentModule }) {
         if (!canEdit) return;
         const selectedCountryName = e.target.value;
         const selectedCountryObj = COUNTRIES.find(c => c.name === selectedCountryName);
-        
+
         setFormData(prev => {
             let updatedMobile = prev.mobile || "";
             if (selectedCountryObj) {
                 const newDialCode = selectedCountryObj.dial_code;
-                
+
                 // Find if old country has a dial code
                 const oldCountryObj = COUNTRIES.find(c => c.name === prev.country);
                 if (oldCountryObj) {
@@ -880,7 +892,7 @@ export default function UserDetailPage({ currentModule }) {
                     }
                 }
             }
-            
+
             return {
                 ...prev,
                 country: selectedCountryName,
@@ -1268,7 +1280,7 @@ export default function UserDetailPage({ currentModule }) {
                                                     <option value="user">User</option>
                                                     <option value="admin">Admin</option>
                                                     <option value="manager">Manager</option>
-                                                    <option value="super_admin">Super Admin</option>
+                                                    <option value="Administrator">Administrator</option>
                                                 </select>
                                             </div>
                                             <div className="form-group">

@@ -682,7 +682,7 @@ export default function UserListScreen({ currentModule }) {
                     email: decoded.sub,
                     role: decoded.role
                 });
-                setIsAdmin(decoded.role === 'super_admin' || decoded.role === 'admin');
+                setIsAdmin(decoded.role === 'super_admin' || decoded.role === 'admin' || decoded.role === 'Administrator' || decoded.role === 'System Admin');
             } catch (err) {
                 console.error('Error decoding token:', err);
             }
@@ -864,7 +864,7 @@ export default function UserListScreen({ currentModule }) {
             try {
                 const decoded = JSON.parse(atob(token.split('.')[1]));
                 currentUserId = decoded.user_id;
-                isAdmin = decoded.role === 'super_admin' || decoded.role === 'admin';
+                isAdmin = decoded.role === 'super_admin' || decoded.role === 'admin' || decoded.role === 'Administrator' || decoded.role === 'System Admin';
             } catch (err) {
                 console.error('Error decoding token:', err);
             }

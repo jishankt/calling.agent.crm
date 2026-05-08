@@ -11,11 +11,12 @@ import {
   Layers,
   BarChart3,
   ChevronLeft,
-  Zap
+  Zap,
+  Info
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function NewTerritoryPage() {
+export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -28,8 +29,10 @@ export default function NewTerritoryPage() {
   const [allTerritories, setAllTerritories] = useState([]);
 
   useEffect(() => {
-    fetchTerritories();
-  }, []);
+    if (isOpen) {
+      fetchTerritories();
+    }
+  }, [isOpen]);
 
   const fetchTerritories = async () => {
     try {
@@ -82,8 +85,11 @@ export default function NewTerritoryPage() {
         }),
       });
 
-      if (response.ok) navigate("/territories");
-      else {
+      if (response.ok) {
+        if (onSuccess) onSuccess();
+        onClose();
+        navigate("/territories");
+      } else {
         const errData = await response.json();
         throw new Error(errData.detail || "Database collision");
       }
@@ -94,248 +100,651 @@ export default function NewTerritoryPage() {
     }
   };
 
+  const handleClose = () => {
+    setTerritoryName("");
+    setParentTerritory("");
+    setIsGroup(false);
+    setManager("");
+    setTargets([]);
+    setError("");
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
   return (
-    <div className="registration-overlay-p">
+    <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
-        .registration-overlay-p {
+        *, *::before, *::after { box-sizing: border-box; }
+
+        .territory-overlay {
           position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: #f8fafc;
-          padding: 60px 40px;
-          font-family: 'Inter', sans-serif;
+          inset: 0;
+          background: rgba(15, 14, 30, 0.55);
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           justify-content: center;
-          z-index: 2000;
-          overflow-y: auto;
+          z-index: 1000;
+          backdrop-filter: blur(5px);
         }
 
-        .form-max-container-p { width: 100%; max-width: 800px; }
+        .territory-modal {
+          background: #f5f4fb;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          font-family: 'DM Sans', sans-serif;
+          animation: territorySlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
 
-        .back-nav-p {
+        @keyframes territorySlide {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .territory-header {
+          height: 68px;
+          padding: 0 32px;
+          border-bottom: 1px solid #e4e2f0;
+          background: #fff;
           display: flex;
           align-items: center;
-          gap: 12px;
-          color: #64748b;
-          font-weight: 700;
-          font-size: 14px;
+          justify-content: space-between;
+          flex-shrink: 0;
+        }
+
+        .territory-header-left {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+
+        .territory-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .territory-header-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: #fff;
+          stroke-width: 2;
+        }
+
+        .territory-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 18px;
+          font-weight: 600;
+          color: #1c1b2e;
+          margin: 0;
+        }
+
+        .territory-subtitle {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-left: 8px;
+          font-weight: 400;
+        }
+
+        .territory-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          background: #f5f4fb;
+          border: 1px solid #e4e2f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
-          margin-bottom: 32px;
-          transition: 0.2s;
-          width: fit-content;
+          font-size: 20px;
+          color: #7a788e;
+          transition: all 0.15s;
         }
 
-        .back-nav-p:hover { color: #e11d48; transform: translateX(-4px); }
-
-        .form-header-p { margin-bottom: 40px; }
-        .form-header-p h1 { font-family: 'Outfit', sans-serif; font-size: 32px; font-weight: 800; color: #0f172a; margin: 0; }
-        .form-header-p p { color: #64748b; font-size: 16px; margin-top: 8px; font-weight: 500; }
-
-        .glass-card-p {
-          background: white;
-          border-radius: 32px;
-          border: 1px solid #e2e8f0;
-          padding: 48px;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-          margin-bottom: 32px;
+        .territory-close:hover {
+          background: #edeaf8;
+          color: #1c1b2e;
+          border-color: #c0bde0;
         }
 
-        .section-header-p {
+        /* Body */
+        .territory-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 28px 32px;
+          scroll-behavior: smooth;
+        }
+
+        .territory-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .territory-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .territory-body::-webkit-scrollbar-thumb {
+          background: #d0cde8;
+          border-radius: 10px;
+        }
+
+        /* Container */
+        .territory-container {
+          max-width: 900px;
+          margin: 0 auto;
+        }
+
+        /* Cards */
+        .territory-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 24px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .territory-card-header {
           display: flex;
           align-items: center;
           gap: 12px;
-          margin-bottom: 32px;
-          font-family: 'Outfit', sans-serif;
-          font-size: 15px;
-          font-weight: 700;
-          color: #1e293b;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
+          padding: 20px 28px;
+          border-bottom: 1px solid #f0eef8;
+          background: #fefefe;
         }
 
-        .input-grid-p {
+        .territory-card-number {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          background: #0e8a66;
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .territory-card-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 14px;
+          font-weight: 600;
+          color: #1c1b2e;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .territory-card-body {
+          padding: 28px;
+        }
+
+        /* Form elements */
+        .territory-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: 32px;
-          margin-bottom: 32px;
+          gap: 20px;
         }
 
-        .input-group-p { display: flex; flex-direction: column; gap: 10px; }
-        .input-group-p label { font-size: 13px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+        .territory-group {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
 
-        .premium-input-p {
-          height: 56px;
-          padding: 0 20px;
-          border-radius: 16px;
-          border: 2px solid #f1f5f9;
-          font-size: 15px;
+        .territory-group-full {
+          grid-column: span 2;
+        }
+
+        .territory-label {
+          font-size: 11.5px;
           font-weight: 600;
-          color: #1e293b;
-          outline: none;
-          transition: 0.2s;
-          background: #f8fafc;
+          color: #6b6884;
+          text-transform: uppercase;
+          letter-spacing: 0.4px;
         }
 
-        .premium-input-p:focus { border-color: #4361ee; background: white; box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1); }
+        .territory-label-required::after {
+          content: ' *';
+          color: #e74c3c;
+        }
 
-        .toggle-box-p {
-          padding: 24px;
-          border-radius: 20px;
-          background: #f1f5f9;
+        .territory-input,
+        .territory-select {
+          height: 48px;
+          padding: 0 16px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 12px;
+          font-size: 14px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          transition: all 0.15s;
+          width: 100%;
+        }
+
+        .territory-input:focus,
+        .territory-select:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
+        }
+
+        .territory-select {
+          appearance: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 14px center;
+          padding-right: 38px;
+          cursor: pointer;
+        }
+
+        /* Toggle */
+        .territory-toggle {
           display: flex;
           align-items: center;
           justify-content: space-between;
           cursor: pointer;
-          transition: 0.2s;
+          padding: 14px 20px;
+          border-radius: 12px;
+          border: 1.5px solid #e4e2f0;
+          background: #faf9fd;
+          transition: all 0.15s;
         }
 
-        .toggle-box-p.active { background: #eef2ff; border: 1.5px solid #4361ee; }
+        .territory-toggle:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+        }
 
-        .target-row-p {
+        .territory-toggle.active {
+          background: #e8f5f0;
+          border-color: #0e8a66;
+        }
+
+        .territory-toggle-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .territory-toggle-text {
+          font-size: 13px;
+          font-weight: 500;
+          color: #2d2a44;
+        }
+
+        /* Targets Section */
+        .territory-targets-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 20px;
+        }
+
+        .territory-add-btn {
+          padding: 8px 16px;
+          background: #faf9fd;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #0e8a66;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          transition: all 0.15s;
+        }
+
+        .territory-add-btn:hover {
+          background: #f5f4fb;
+          border-color: #0e8a66;
+        }
+
+        .territory-target-row {
           display: grid;
           grid-template-columns: 2fr 1fr 1fr 1fr auto;
-          gap: 16px;
-          margin-bottom: 16px;
+          gap: 12px;
           align-items: center;
-          padding: 20px;
-          background: #f8fafc;
-          border-radius: 20px;
-          border: 1px solid #f1f5f9;
+          padding: 16px;
+          background: #faf9fd;
+          border-radius: 12px;
+          margin-bottom: 12px;
+          border: 1px solid #e4e2f0;
         }
 
-        .btn-action-p {
-          height: 56px; padding: 0 32px; border-radius: 18px; font-size: 15px; font-weight: 700;
-          display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.3s;
+        .territory-target-input {
+          height: 40px;
+          padding: 0 12px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 8px;
+          font-size: 13px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          width: 100%;
+        }
+
+        .territory-target-input:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
+        }
+
+        .territory-remove-btn {
+          background: none;
+          border: none;
+          color: #c0bde0;
+          cursor: pointer;
+          padding: 8px;
+          border-radius: 6px;
+          transition: all 0.15s;
+        }
+
+        .territory-remove-btn:hover {
+          color: #e74c3c;
+          background: #fdecea;
+        }
+
+        .territory-empty-targets {
+          text-align: center;
+          padding: 48px;
+          background: #faf9fd;
+          border-radius: 12px;
+          border: 1.5px dashed #e4e2f0;
+        }
+
+        /* Error banner */
+        .territory-error {
+          background: #fdecea;
+          border-left: 4px solid #e74c3c;
+          border-radius: 12px;
+          padding: 14px 18px;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        /* Footer */
+        .territory-footer {
+          padding: 20px 32px;
+          border-top: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 14px;
+          flex-shrink: 0;
+        }
+
+        .territory-btn {
+          height: 48px;
+          padding: 0 32px;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
           border: none;
         }
 
-        .btn-confirm-p { background: #4361ee; color: white; flex: 1; box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3); }
-        .btn-confirm-p:hover:not(:disabled) { background: #3651d1; transform: translateY(-2px); }
-        .btn-cancel-p { background: white; color: #64748b; border: 1.5px solid #e2e8f0; flex: 1; }
-        .btn-cancel-p:hover { background: #f8fafc; color: #1e293b; }
-
-        .error-banner-p {
-          background: #fff1f2; color: #e11d48; padding: 16px; border-radius: 16px;
-          font-size: 14px; font-weight: 700; margin-bottom: 24px; display: flex; align-items: center; gap: 12px;
-          border: 1px solid #fecdd3;
+        .territory-btn-secondary {
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          color: #6b6884;
         }
 
-        .spinner-s { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        .territory-btn-secondary:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+          color: #1c1b2e;
+        }
+
+        .territory-btn-primary {
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+        }
+
+        .territory-btn-primary:hover:not(:disabled) {
+          opacity: 0.92;
+          transform: translateY(-1px);
+        }
+
+        .territory-btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        .territory-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+          .territory-header {
+            padding: 0 20px;
+          }
+          .territory-body {
+            padding: 20px;
+          }
+          .territory-footer {
+            padding: 16px 20px;
+            flex-direction: column-reverse;
+          }
+          .territory-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .territory-grid {
+            grid-template-columns: 1fr;
+          }
+          .territory-group-full {
+            grid-column: span 1;
+          }
+          .territory-target-row {
+            grid-template-columns: 1fr;
+            gap: 10px;
+          }
+          .territory-remove-btn {
+            justify-self: flex-end;
+          }
+        }
       `}</style>
 
-      <div className="form-max-container-p">
-        <div className="back-nav-p" onClick={() => navigate('/territories')}>
-          <X size={20} />
-          <span>Discard Creation</span>
-        </div>
-
-        <div className="form-header-p">
-          <h1>Establish New Territory</h1>
-          <p>Define geographic segments and operational sales boundaries</p>
-        </div>
-
-        <form onSubmit={handleSave}>
-          {error && <div className="error-banner-p"><ShieldCheck size={20} />{error}</div>}
-
-          <div className="glass-card-p">
-            <div className="section-header-p"><MapPin size={18} color="#4361ee" />Primary Specifications</div>
-            
-            <div className="input-grid-p">
-              <div className="input-group-p">
-                <label>Territory Identifier *</label>
-                <input 
-                  className="premium-input-p" 
-                  value={territoryName} 
-                  onChange={(e) => setTerritoryName(e.target.value)}
-                  placeholder="e.g. North America, Western Europe"
-                  autoFocus
-                  required
-                />
+      <div className="territory-overlay" onClick={handleClose}>
+        <div className="territory-modal" onClick={e => e.stopPropagation()}>
+          {/* Header */}
+          <div className="territory-header">
+            <div className="territory-header-left">
+              <div className="territory-header-icon">
+                <MapPin size={18} />
               </div>
-              <div className="input-group-p">
-                <label>Parent Hierarchy</label>
-                <select className="premium-input-p" value={parentTerritory} onChange={(e) => setParentTerritory(e.target.value)}>
-                  <option value="">Top Level (Global)</option>
-                  {allTerritories.map(t => <option key={t.id} value={t.territory_name}>{t.territory_name}</option>)}
-                </select>
-              </div>
+              <h2 className="territory-title">
+                Establish New Territory
+                <span className="territory-subtitle">· Define geographic segments</span>
+              </h2>
             </div>
+            <button className="territory-close" onClick={handleClose}>×</button>
+          </div>
 
-            <div className="input-grid-p">
-              <div className="input-group-p">
-                <label>Territory Manager</label>
-                <input 
-                  className="premium-input-p" 
-                  value={manager} 
-                  onChange={(e) => setManager(e.target.value)}
-                  placeholder="Employee Name / Email"
-                />
-              </div>
-              <div className="input-group-p">
-                <label>Classification</label>
-                <div className={`toggle-box-p ${isGroup ? 'active' : ''}`} onClick={() => setIsGroup(!isGroup)}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <Layers size={20} color={isGroup ? "#4361ee" : "#64748b"} />
-                    <span style={{ fontWeight: 700, fontSize: '14px' }}>{isGroup ? "Sector Group (Internal)" : "Operational Unit"}</span>
+          {/* Body */}
+          <div className="territory-body">
+            <div className="territory-container">
+              {/* Error Banner */}
+              {error && (
+                <div className="territory-error">
+                  <ShieldCheck size={18} color="#e74c3c" />
+                  <span style={{ fontSize: '13px', color: '#b02020', fontWeight: 500 }}>{error}</span>
+                </div>
+              )}
+
+              {/* Card 1: Primary Specifications */}
+              <div className="territory-card">
+                <div className="territory-card-header">
+                  <div className="territory-card-number">1</div>
+                  <div className="territory-card-title">Primary Specifications</div>
+                </div>
+                <div className="territory-card-body">
+                  <div className="territory-grid">
+                    <div className="territory-group territory-group-full">
+                      <label className="territory-label territory-label-required">Territory Identifier</label>
+                      <input
+                        type="text"
+                        className="territory-input"
+                        value={territoryName}
+                        onChange={(e) => setTerritoryName(e.target.value)}
+                        placeholder="e.g., North America, Western Europe"
+                        autoFocus
+                      />
+                    </div>
+                    <div className="territory-group">
+                      <label className="territory-label">Parent Hierarchy</label>
+                      <select className="territory-select" value={parentTerritory} onChange={(e) => setParentTerritory(e.target.value)}>
+                        <option value="">Top Level (Global)</option>
+                        {allTerritories.map(t => <option key={t.id} value={t.territory_name}>{t.territory_name}</option>)}
+                      </select>
+                    </div>
+                    <div className="territory-group">
+                      <label className="territory-label">Territory Manager</label>
+                      <input
+                        type="text"
+                        className="territory-input"
+                        value={manager}
+                        onChange={(e) => setManager(e.target.value)}
+                        placeholder="Employee Name / Email"
+                      />
+                    </div>
+                    <div className="territory-group">
+                      <label className="territory-label">Classification</label>
+                      <div className={`territory-toggle ${isGroup ? 'active' : ''}`} onClick={() => setIsGroup(!isGroup)}>
+                        <div className="territory-toggle-left">
+                          <Layers size={18} color={isGroup ? "#0e8a66" : "#9b98b8"} />
+                          <span className="territory-toggle-text">{isGroup ? "Sector Group (Internal)" : "Operational Unit"}</span>
+                        </div>
+                        {isGroup && <CheckCircle2 size={16} color="#0e8a66" />}
+                      </div>
+                    </div>
                   </div>
-                  {isGroup && <CheckCircle2 size={18} color="#4361ee" />}
                 </div>
               </div>
+
+              {/* Card 2: Performance Targets */}
+              <div className="territory-card">
+                <div className="territory-card-header">
+                  <div className="territory-card-number">2</div>
+                  <div className="territory-card-title">Performance Targets</div>
+                </div>
+                <div className="territory-card-body">
+                  <div className="territory-targets-header">
+                    <div className="territory-hint" style={{ fontSize: '11px', color: '#9b98b8' }}>Define sales targets for this territory</div>
+                    <button type="button" className="territory-add-btn" onClick={addTarget}>
+                      <Plus size={14} /> Add Target Row
+                    </button>
+                  </div>
+
+                  {targets.length > 0 ? (
+                    targets.map((target, idx) => (
+                      <div key={idx} className="territory-target-row">
+                        <div>
+                          <label className="territory-label" style={{ fontSize: '10px' }}>Item Group</label>
+                          <input
+                            className="territory-target-input"
+                            value={target.item_group}
+                            onChange={(e) => handleTargetChange(idx, 'item_group', e.target.value)}
+                            placeholder="e.g., Software"
+                          />
+                        </div>
+                        <div>
+                          <label className="territory-label" style={{ fontSize: '10px' }}>Fiscal Year</label>
+                          <input
+                            className="territory-target-input"
+                            value={target.fiscal_year}
+                            onChange={(e) => handleTargetChange(idx, 'fiscal_year', e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <label className="territory-label" style={{ fontSize: '10px' }}>Qty Target</label>
+                          <input
+                            type="number"
+                            className="territory-target-input"
+                            value={target.target_qty}
+                            onChange={(e) => handleTargetChange(idx, 'target_qty', e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <label className="territory-label" style={{ fontSize: '10px' }}>Amount (Val)</label>
+                          <input
+                            type="number"
+                            className="territory-target-input"
+                            value={target.target_amount}
+                            onChange={(e) => handleTargetChange(idx, 'target_amount', e.target.value)}
+                          />
+                        </div>
+                        <button type="button" className="territory-remove-btn" onClick={() => removeTarget(idx)}>
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="territory-empty-targets">
+                      <Zap size={32} color="#c0bde0" style={{ marginBottom: '12px' }} />
+                      <p style={{ color: '#9b98b8', fontSize: '13px', fontWeight: 500 }}>No performance targets established for this territory.</p>
+                      <p style={{ color: '#b5b3c8', fontSize: '11px', marginTop: '8px' }}>Click "Add Target Row" to set goals</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+
             </div>
           </div>
 
-          <div className="glass-card-p">
-            <div className="section-header-p" style={{ justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <BarChart3 size={18} color="#4361ee" />
-                Performance Targets
-              </div>
-              <button type="button" className="btn-action-p" style={{ height: '36px', padding: '0 16px', borderRadius: '10px' }} onClick={addTarget}>
-                <Plus size={16} />Add Target Row
-              </button>
-            </div>
-
-            {targets.length > 0 ? (
-              targets.map((target, idx) => (
-                <div key={idx} className="target-row-p">
-                  <div className="input-group-p">
-                    <label>Item Group</label>
-                    <input className="premium-input-p" value={target.item_group} onChange={(e) => handleTargetChange(idx, 'item_group', e.target.value)} placeholder="e.g. Software" />
-                  </div>
-                  <div className="input-group-p">
-                    <label>Fiscal Year</label>
-                    <input className="premium-input-p" value={target.fiscal_year} onChange={(e) => handleTargetChange(idx, 'fiscal_year', e.target.value)} />
-                  </div>
-                  <div className="input-group-p">
-                    <label>Qty Target</label>
-                    <input className="premium-input-p" type="number" value={target.target_qty} onChange={(e) => handleTargetChange(idx, 'target_qty', e.target.value)} />
-                  </div>
-                  <div className="input-group-p">
-                    <label>Amount (Val)</label>
-                    <input className="premium-input-p" type="number" value={target.target_amount} onChange={(e) => handleTargetChange(idx, 'target_amount', e.target.value)} />
-                  </div>
-                  <button type="button" className="icon-btn-p" style={{ marginTop: '22px', color: '#e11d48' }} onClick={() => removeTarget(idx)}><Trash2 size={20} /></button>
-                </div>
-              ))
-            ) : (
-              <div style={{ textAlign: 'center', padding: '40px', background: '#f8fafc', borderRadius: '24px', border: '1.5px dashed #e2e8f0' }}>
-                <Zap size={32} color="#94a3b8" style={{ marginBottom: '12px' }} />
-                <p style={{ color: '#64748b', fontWeight: 600 }}>No performance targets established for this territory.</p>
-              </div>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', gap: '20px' }}>
-            <button type="button" className="btn-action-p btn-cancel-p" onClick={() => navigate('/territories')}>Cancel</button>
-            <button type="submit" className="btn-action-p btn-confirm-p" disabled={loading}>
-              {loading ? <><div className="spinner-s"></div>Establishing...</> : <><CheckCircle2 size={18} />Confirm & Establish</>}
+          {/* Footer */}
+          <div className="territory-footer">
+            <button type="button" className="territory-btn territory-btn-secondary" onClick={handleClose}>
+              Cancel
+            </button>
+            <button type="button" className="territory-btn territory-btn-primary" onClick={handleSave} disabled={loading}>
+              {loading ? (
+                <>
+                  <div className="territory-spinner"></div>
+                  Establishing...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={16} />
+                  Confirm & Establish
+                </>
+              )}
             </button>
           </div>
-        </form>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

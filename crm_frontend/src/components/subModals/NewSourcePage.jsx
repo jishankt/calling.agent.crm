@@ -7,11 +7,12 @@ import {
   Magnet,
   Zap,
   Target,
-  ArrowLeft
+  ArrowLeft,
+  Info
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function NewSourcePage({ onSuccess, onCancel }) {
+export default function NewSourcePage({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
   const [sourceName, setSourceName] = useState("");
   const [description, setDescription] = useState("");
@@ -45,7 +46,7 @@ export default function NewSourcePage({ onSuccess, onCancel }) {
 
       if (res.ok) {
         if (onSuccess) onSuccess(sourceName.trim());
-        else navigate(-1);
+        onClose();
       } else {
         const errorData = await res.json();
         throw new Error(errorData.detail || "Source creation failed");
@@ -57,321 +58,517 @@ export default function NewSourcePage({ onSuccess, onCancel }) {
     }
   };
 
-  const handleCancelAction = () => {
-    if (onCancel) onCancel();
-    else navigate(-1);
-  };
+  if (!isOpen) return null;
 
   return (
-    <div className="source-registration-page">
+    <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
-        .source-registration-page {
+        *, *::before, *::after { box-sizing: border-box; }
+
+        .source-overlay {
           position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: #f8fafc;
-          padding: 60px 40px;
-          font-family: 'Inter', sans-serif;
+          inset: 0;
+          background: rgba(15, 14, 30, 0.55);
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           justify-content: center;
-          z-index: 2000;
-          overflow-y: auto;
+          z-index: 1000;
+          backdrop-filter: blur(5px);
         }
 
-        .form-max-width-p {
+        .source-modal {
+          background: #f5f4fb;
           width: 100%;
-          max-width: 620px;
-        }
-
-        .back-nav-p {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          color: #64748b;
-          font-weight: 600;
-          font-size: 14px;
-          cursor: pointer;
-          margin-bottom: 40px;
-          transition: all 0.2s;
-          width: fit-content;
-        }
-
-        .back-nav-p:hover { color: #e11d48; transform: translateX(-4px); }
-
-        .premium-form-header-p { margin-bottom: 48px; }
-
-        .premium-form-header-p h1 {
-          font-family: 'Outfit', sans-serif;
-          font-size: 36px;
-          font-weight: 800;
-          color: #0f172a;
-          margin: 0;
-          letter-spacing: -1.5px;
-        }
-
-        .premium-form-header-p p {
-          color: #64748b;
-          font-size: 16px;
-          margin-top: 12px;
-          font-weight: 500;
-          line-height: 1.6;
-        }
-
-        .registration-card-p {
-          background: white;
-          border-radius: 32px;
-          border: 1px solid #e2e8f0;
-          padding: 48px;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-        }
-
-        .section-tag-p {
-          font-family: 'Outfit', sans-serif;
-          font-size: 14px;
-          font-weight: 700;
-          color: #10b981;
-          margin-bottom: 32px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          text-transform: uppercase;
-          letter-spacing: 0.1em;
-          background: #ecfdf5;
-          padding: 8px 16px;
-          border-radius: 12px;
-          width: fit-content;
-        }
-
-        .input-stack-p {
+          height: 100%;
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          margin-bottom: 32px;
+          overflow: hidden;
+          font-family: 'DM Sans', sans-serif;
+          animation: sourceSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .input-stack-p label {
-          font-size: 14px;
-          font-weight: 700;
-          color: #475569;
-          letter-spacing: 0.02em;
+        @keyframes sourceSlide {
+          from { opacity: 0; transform: translateY(14px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
-        .premium-neat-input-p {
-          height: 60px;
-          padding: 0 24px;
-          border-radius: 18px;
-          border: 2px solid #f1f5f9;
-          font-size: 16px;
-          font-weight: 600;
-          color: #0f172a;
-          outline: none;
-          transition: all 0.2s;
-          background: #f8fafc;
+        /* Header */
+        .source-header {
+          height: 68px;
+          padding: 0 32px;
+          border-bottom: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-shrink: 0;
         }
 
-        .premium-neat-input-p:focus {
-          border-color: #10b981;
-          background: white;
-          box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.1);
-        }
-
-        .premium-textarea-p {
-          height: 120px;
-          padding: 20px 24px;
-          border-radius: 18px;
-          border: 2px solid #f1f5f9;
-          font-size: 16px;
-          font-weight: 600;
-          color: #0f172a;
-          outline: none;
-          transition: all 0.2s;
-          background: #f8fafc;
-          resize: none;
-        }
-
-        .premium-textarea-p:focus {
-          border-color: #10b981;
-          background: white;
-          box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.1);
-        }
-
-        .error-toast-p {
-          background: #fff1f2;
-          color: #e11d48;
-          padding: 18px 24px;
-          border-radius: 20px;
-          font-size: 14px;
-          font-weight: 600;
-          margin-bottom: 32px;
+        .source-header-left {
           display: flex;
           align-items: center;
           gap: 14px;
-          border: 1.5px solid #fecdd3;
         }
 
-        .info-card-p {
-          display: flex;
-          gap: 20px;
-          padding: 24px;
-          background: #f0fdfa;
-          border-radius: 24px;
-          border: 1px solid #ccfbf1;
-          margin-bottom: 40px;
-        }
-
-        .info-content-p h4 {
-          margin: 0 0 6px 0;
-          font-size: 15px;
-          font-weight: 700;
-          color: #0f766e;
-        }
-
-        .info-content-p p {
-          margin: 0;
-          font-size: 14px;
-          color: #134e4a;
-          line-height: 1.6;
-        }
-
-        .btn-flex-row-p {
-          display: flex;
-          gap: 20px;
-        }
-
-        .btn-reg-p {
-          height: 60px;
-          padding: 0 32px;
-          border-radius: 20px;
-          font-size: 16px;
-          font-weight: 700;
-          cursor: pointer;
+        .source-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 12px;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .source-header-icon svg {
+          width: 18px;
+          height: 18px;
+          stroke: #fff;
+          stroke-width: 2;
+        }
+
+        .source-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 18px;
+          font-weight: 600;
+          color: #1c1b2e;
+          margin: 0;
+        }
+
+        .source-subtitle {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-left: 8px;
+          font-weight: 400;
+        }
+
+        .source-close {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          background: #f5f4fb;
+          border: 1px solid #e4e2f0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          font-size: 20px;
+          color: #7a788e;
+          transition: all 0.15s;
+        }
+
+        .source-close:hover {
+          background: #edeaf8;
+          color: #1c1b2e;
+          border-color: #c0bde0;
+        }
+
+        /* Body - Centered content */
+        .source-body {
           flex: 1;
+          overflow-y: auto;
+          padding: 0 32px;
+          scroll-behavior: smooth;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .source-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .source-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .source-body::-webkit-scrollbar-thumb {
+          background: #d0cde8;
+          border-radius: 10px;
+        }
+
+        /* Container */
+        .source-container {
+          max-width: 700px;
+          width: 100%;
+          margin: 40px auto;
+        }
+
+        /* Cards */
+        .source-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 28px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .source-card-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 22px 28px;
+          border-bottom: 1px solid #f0eef8;
+          background: #fefefe;
+        }
+
+        .source-card-number {
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          background: #0e8a66;
+          color: #fff;
+          font-family: 'Sora', sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .source-card-title {
+          font-family: 'Sora', sans-serif;
+          font-size: 14px;
+          font-weight: 600;
+          color: #1c1b2e;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .source-card-body {
+          padding: 32px 28px;
+        }
+
+        /* Form elements */
+        .source-group {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .source-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: #6b6884;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .source-label-required::after {
+          content: ' *';
+          color: #e74c3c;
+        }
+
+        .source-input {
+          height: 56px;
+          padding: 0 18px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 12px;
+          font-size: 16px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          transition: all 0.15s;
+          width: 100%;
+        }
+
+        .source-textarea {
+          height: auto;
+          padding: 16px 18px;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 12px;
+          font-size: 16px;
+          font-family: 'DM Sans', sans-serif;
+          color: #1c1b2e;
+          background: #fff;
+          outline: none;
+          transition: all 0.15s;
+          width: 100%;
+          resize: vertical;
+          min-height: 100px;
+        }
+
+        .source-input:focus,
+        .source-textarea:focus {
+          border-color: #0e8a66;
+          box-shadow: 0 0 0 4px rgba(14, 138, 102, 0.1);
+        }
+
+        .source-input::placeholder,
+        .source-textarea::placeholder {
+          color: #b5b3c8;
+          font-size: 15px;
+        }
+
+        .source-hint {
+          font-size: 12px;
+          color: #9b98b8;
+          margin-top: 6px;
+        }
+
+        /* Error banner */
+        .source-error {
+          background: #fdecea;
+          border-left: 4px solid #e74c3c;
+          border-radius: 12px;
+          padding: 14px 18px;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .source-error-icon {
+          color: #e74c3c;
+          flex-shrink: 0;
+        }
+
+        .source-error-text {
+          font-size: 13px;
+          color: #b02020;
+          font-weight: 500;
+        }
+
+        /* Info card */
+        .source-info-card {
+          background: #fff;
+          border: 1px solid #e4e2f0;
+          border-radius: 20px;
+          overflow: hidden;
+          margin-bottom: 28px;
+        }
+
+        .source-info-body {
+          padding: 24px 28px;
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          background: linear-gradient(135deg, #faf9fd 0%, #fff 100%);
+        }
+
+        .source-info-icon {
+          color: #0e8a66;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        .source-info-text {
+          font-size: 14px;
+          color: #6b6884;
+          line-height: 1.6;
+        }
+
+        .source-info-text strong {
+          color: #1c1b2e;
+          font-weight: 600;
+        }
+
+        /* Footer */
+        .source-footer {
+          padding: 20px 32px;
+          border-top: 1px solid #e4e2f0;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 14px;
+          flex-shrink: 0;
+        }
+
+        .source-btn {
+          height: 48px;
+          padding: 0 32px;
+          border-radius: 12px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.15s;
+          font-family: 'DM Sans', sans-serif;
           border: none;
         }
 
-        .btn-reg-cancel-p {
-          background: white;
-          border: 2px solid #f1f5f9;
-          color: #64748b;
+        .source-btn-secondary {
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          color: #6b6884;
         }
 
-        .btn-reg-cancel-p:hover { background: #f8fafc; border-color: #e2e8f0; color: #1e293b; }
-
-        .btn-reg-save-p {
-          background: #10b981;
-          color: white;
-          box-shadow: 0 12px 20px -5px rgba(16, 185, 129, 0.3);
+        .source-btn-secondary:hover {
+          background: #f5f4fb;
+          border-color: #c0bde0;
+          color: #1c1b2e;
         }
 
-        .btn-reg-save-p:hover:not(:disabled) {
-          background: #059669;
-          transform: translateY(-2px);
-          box-shadow: 0 20px 30px -10px rgba(16, 185, 129, 0.4);
+        .source-btn-primary {
+          background: linear-gradient(135deg, #0e8a66, #0a6b50);
+          color: #fff;
+          font-family: 'Sora', sans-serif;
         }
 
-        .btn-reg-save-p:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; }
-
-        .loader-spin-p {
-          width: 24px; height: 24px; border: 3.5px solid rgba(255,255,255,0.3); border-top-color: white;
-          border-radius: 50%; animation: spin-r 0.8s linear infinite;
+        .source-btn-primary:hover:not(:disabled) {
+          opacity: 0.92;
+          transform: translateY(-1px);
         }
-        @keyframes spin-r { to { transform: rotate(360deg); } }
+
+        .source-btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+
+        .source-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top-color: white;
+          border-radius: 50%;
+          animation: spin 0.6s linear infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+          .source-header {
+            padding: 0 20px;
+          }
+          .source-body {
+            padding: 0 20px;
+          }
+          .source-footer {
+            padding: 16px 20px;
+            flex-direction: column-reverse;
+          }
+          .source-btn {
+            width: 100%;
+            justify-content: center;
+          }
+          .source-container {
+            margin: 20px auto;
+          }
+          .source-card-body {
+            padding: 24px 20px;
+          }
+          .source-info-body {
+            padding: 20px;
+          }
+        }
       `}</style>
 
-      <div className="form-max-width-p">
-        <div className="back-nav-p" onClick={handleCancelAction}>
-          <ArrowLeft size={22} />
-          <span>Back to Channels</span>
-        </div>
-
-        <div className="premium-form-header-p">
-          <h1>Configure Acquisition Channel</h1>
-          <p>Define new lead origins to refine your marketing attribution and sales intelligence.</p>
-        </div>
-
-        <div className="registration-card-p">
-          <div className="section-tag-p">
-            <Target size={18} />
-            <span>Channel Identity</span>
+      <div className="source-overlay" onClick={onClose}>
+        <div className="source-modal" onClick={e => e.stopPropagation()}>
+          {/* Header */}
+          <div className="source-header">
+            <div className="source-header-left">
+              <div className="source-header-icon">
+                <Magnet size={18} />
+              </div>
+              <h2 className="source-title">
+                Configure Acquisition Channel
+                <span className="source-subtitle">· Define new lead origins</span>
+              </h2>
+            </div>
+            <button className="source-close" onClick={onClose}>×</button>
           </div>
 
-          <form onSubmit={handleSave}>
-            {error && (
-              <div className="error-toast-p">
-                <ShieldCheck size={22} />
-                <span>{error}</span>
+          {/* Body - Vertically centered */}
+          <div className="source-body">
+            <div className="source-container">
+              {/* Error Banner */}
+              {error && (
+                <div className="source-error">
+                  <div className="source-error-icon">
+                    <ShieldCheck size={18} />
+                  </div>
+                  <div className="source-error-text">{error}</div>
+                </div>
+              )}
+
+              {/* Card 1: Channel Identity */}
+              <div className="source-card">
+                <div className="source-card-header">
+                  <div className="source-card-number">1</div>
+                  <div className="source-card-title">Channel Identity</div>
+                </div>
+                <div className="source-card-body">
+                  <div className="source-group" style={{ marginBottom: '24px' }}>
+                    <label className="source-label source-label-required">Channel Name (Origin)</label>
+                    <input
+                      type="text"
+                      className="source-input"
+                      value={sourceName}
+                      onChange={(e) => setSourceName(e.target.value)}
+                      placeholder="e.g., Google Search, LinkedIn Ads, Direct Mail"
+                      autoFocus
+                    />
+                    <div className="source-hint">Unique identifier for lead acquisition tracking</div>
+                  </div>
+
+                  <div className="source-group">
+                    <label className="source-label">Internal Description (Optional)</label>
+                    <textarea
+                      className="source-textarea"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Briefly describe how this channel is managed and its purpose..."
+                      rows={3}
+                    />
+                    <div className="source-hint">Add context for team members using this channel</div>
+                  </div>
+                </div>
               </div>
-            )}
 
-            <div className="input-stack-p">
-              <label>Channel Name (Origin) *</label>
-              <input
-                type="text"
-                className="premium-neat-input-p"
-                value={sourceName}
-                onChange={(e) => setSourceName(e.target.value)}
-                placeholder="e.g. Google Search, LinkedIn Ads, Direct Mail"
-                autoFocus
-                required
-              />
-            </div>
-
-            <div className="input-stack-p">
-              <label>Internal Description (Optional)</label>
-              <textarea
-                className="premium-textarea-p"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Briefly describe how this channel is managed..."
-              />
-            </div>
-
-            <div className="info-card-p">
-              <Magnet size={28} color="#10b981" style={{ flexShrink: 0 }} />
-              <div className="info-content-p">
-                <h4>Attribution Logic</h4>
-                <p>
-                  Precise channel naming ensures that lead conversion rates and ROI can be tracked accurately across your entire pipeline.
-                </p>
+              {/* Card 2: Information */}
+              <div className="source-info-card">
+                <div className="source-info-body">
+                  <div className="source-info-icon">
+                    <Target size={20} />
+                  </div>
+                  <div className="source-info-text">
+                    <strong>Attribution Logic</strong><br />
+                    Precise channel naming ensures that lead conversion rates and ROI can be tracked accurately across your entire pipeline. These origins will be available for lead source attribution.
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="btn-flex-row-p">
-              <button
-                type="button"
-                className="btn-reg-p btn-reg-cancel-p"
-                onClick={handleCancelAction}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit" 
-                className="btn-reg-p btn-reg-save-p" 
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <div className="loader-spin-p"></div>
-                    Establishing...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={22} />
-                    Create Channel
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          {/* Footer */}
+          <div className="source-footer">
+            <button 
+              type="button" 
+              className="source-btn source-btn-secondary" 
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button 
+              type="button" 
+              className="source-btn source-btn-primary" 
+              onClick={handleSave} 
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <div className="source-spinner"></div>
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={16} />
+                  Create Channel
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
