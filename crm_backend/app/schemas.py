@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List
 from datetime import date, datetime
@@ -110,6 +111,7 @@ class LeadBase(BaseModel):
     disabled: Optional[bool] = False
     unsubscribed: Optional[bool] = False
     blog_subscriber: Optional[bool] = False
+    custom_fields: Optional[dict] = {}
 
 
 class LeadCreate(LeadBase):
@@ -560,7 +562,6 @@ class OnboardingComplete(BaseModel):
     industry: str
     position: str
     primary_goal: str
-    
     # Default values required by the model
     first_name: str = "User"
     last_name: Optional[str] = ""
@@ -577,3 +578,521 @@ class LoginResponse(BaseModel):
 
 class GoogleLoginRequest(BaseModel):
     email: EmailStr
+
+class CustomFieldCreate(BaseModel):
+    doctype: str
+    section: str
+    label: str
+    fieldname: str
+    fieldtype: str
+    options: Optional[str] = None
+    idx: Optional[int] = 0
+
+class OpportunityTypeBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+    sort_order: Optional[int] = 0
+
+class OpportunityTypeCreate(OpportunityTypeBase):
+    pass
+
+class OpportunityTypeUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+class OpportunityTypeResponse(OpportunityTypeBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+# Sales Stage Schemas
+class SalesStageBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+    sort_order: Optional[int] = 0
+
+class SalesStageCreate(SalesStageBase):
+    pass
+
+class SalesStageUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+class SalesStageResponse(SalesStageBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+# Customer Address Schemas
+class CustomerAddressBase(BaseModel):
+    address_type: Optional[str] = "Billing"
+    address_title: Optional[str] = None
+    building_name: Optional[str] = None
+    street: Optional[str] = None
+    area: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    country: Optional[str] = "India"
+    postal_code: Optional[str] = None
+    landmark: Optional[str] = None
+    is_billing_address: Optional[bool] = False
+    is_shipping_address: Optional[bool] = False
+    is_primary_address: Optional[bool] = False
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+class CustomerAddressCreate(CustomerAddressBase):
+    pass
+
+class CustomerAddressResponse(CustomerAddressBase):
+    id: str
+    customer_id: str
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+# Customer Contact Schemas
+class CustomerContactBase(BaseModel):
+    salutation: Optional[str] = None
+    first_name: str
+    middle_name: Optional[str] = None
+    last_name: Optional[str] = None
+    designation: Optional[str] = None
+    department: Optional[str] = None
+    email_id: Optional[str] = None
+    mobile_no: Optional[str] = None
+    phone_no: Optional[str] = None
+    whatsapp_no: Optional[str] = None
+    is_primary_contact: Optional[bool] = False
+    is_billing_contact: Optional[bool] = False
+    is_technical_contact: Optional[bool] = False
+    status: Optional[str] = "Active"
+
+class CustomerContactCreate(CustomerContactBase):
+    pass
+
+class CustomerContactResponse(CustomerContactBase):
+    id: str
+    customer_id: str
+    full_name: Optional[str] = None
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+# Customer Document Schemas
+class CustomerDocumentBase(BaseModel):
+    document_type: str
+    document_number: Optional[str] = None
+    issuing_authority: Optional[str] = None
+    issue_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    attachment: Optional[str] = None
+    verification_status: Optional[str] = "Pending"
+    rejection_reason: Optional[str] = None
+
+class CustomerDocumentCreate(CustomerDocumentBase):
+    pass
+
+class CustomerDocumentResponse(CustomerDocumentBase):
+    id: str
+    customer_id: str
+    verified_by: Optional[str] = None
+    verification_date: Optional[datetime] = None
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+# Customer Bank Account Schemas
+class CustomerBankAccountBase(BaseModel):
+    bank_name: str
+    branch_name: Optional[str] = None
+    account_name: str
+    account_number: str
+    iban: Optional[str] = None
+    swift_code: Optional[str] = None
+    currency: Optional[str] = "INR"
+    is_primary_account: Optional[bool] = False
+
+class CustomerBankAccountCreate(CustomerBankAccountBase):
+    pass
+
+class CustomerBankAccountResponse(CustomerBankAccountBase):
+    id: str
+    customer_id: str
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+# Main Customer Schemas
+class CustomerBase(BaseModel):
+    customer_name: str
+    customer_type: Optional[str] = "Individual"
+    customer_group: Optional[str] = "All Customer Groups"
+    territory: Optional[str] = "All Territories"
+    industry: Optional[str] = None
+    market_segment: Optional[str] = None
+    salutation: Optional[str] = None
+    first_name: Optional[str] = None
+    middle_name: Optional[str] = None
+    last_name: Optional[str] = None
+    gender: Optional[str] = None
+    email_id: Optional[str] = None
+    mobile_no: Optional[str] = None
+    phone_no: Optional[str] = None
+    whatsapp_no: Optional[str] = None
+    website: Optional[str] = None
+    tax_registration_no: Optional[str] = None
+    tax_category: Optional[str] = None
+    trade_license_no: Optional[str] = None
+    trade_license_expiry: Optional[date] = None
+    legal_document: Optional[str] = None
+    lead_source: Optional[str] = None
+    sales_person: Optional[str] = None
+    account_manager: Optional[str] = None
+    currency: Optional[str] = "INR"
+    credit_limit: Optional[Decimal] = 0
+    payment_terms: Optional[str] = "Net 30"
+    price_list: Optional[str] = None
+    tax_template: Optional[str] = None
+    is_tax_payer: Optional[bool] = True
+    loyalty_program: Optional[str] = None
+    loyalty_tier: Optional[str] = None
+    campaign: Optional[str] = None
+    sales_stage: Optional[str] = None
+    customer_category: Optional[str] = None
+    annual_revenue: Optional[Decimal] = None
+    employee_count: Optional[int] = None
+    freeze_reason: Optional[str] = None
+    notes: Optional[str] = None
+    is_frozen: Optional[bool] = False
+    is_blacklisted: Optional[bool] = False
+    is_internal_customer: Optional[bool] = False
+    disabled: Optional[bool] = False
+
+class CustomerCreate(CustomerBase):
+    addresses: Optional[List[CustomerAddressCreate]] = []
+    contacts: Optional[List[CustomerContactCreate]] = []
+    documents: Optional[List[CustomerDocumentCreate]] = []
+    bank_accounts: Optional[List[CustomerBankAccountCreate]] = []
+
+class CustomerUpdate(BaseModel):
+    customer_name: Optional[str] = None
+    customer_type: Optional[str] = None
+    customer_group: Optional[str] = None
+    territory: Optional[str] = None
+    industry: Optional[str] = None
+    market_segment: Optional[str] = None
+    salutation: Optional[str] = None
+    first_name: Optional[str] = None
+    middle_name: Optional[str] = None
+    last_name: Optional[str] = None
+    gender: Optional[str] = None
+    email_id: Optional[str] = None
+    mobile_no: Optional[str] = None
+    phone_no: Optional[str] = None
+    whatsapp_no: Optional[str] = None
+    website: Optional[str] = None
+    tax_registration_no: Optional[str] = None
+    tax_category: Optional[str] = None
+    trade_license_no: Optional[str] = None
+    trade_license_expiry: Optional[date] = None
+    lead_source: Optional[str] = None
+    sales_person: Optional[str] = None
+    account_manager: Optional[str] = None
+    currency: Optional[str] = None
+    credit_limit: Optional[Decimal] = None
+    payment_terms: Optional[str] = None
+    price_list: Optional[str] = None
+    tax_template: Optional[str] = None
+    is_tax_payer: Optional[bool] = None
+    loyalty_program: Optional[str] = None
+    loyalty_tier: Optional[str] = None
+    campaign: Optional[str] = None
+    sales_stage: Optional[str] = None
+    customer_category: Optional[str] = None
+    annual_revenue: Optional[Decimal] = None
+    employee_count: Optional[int] = None
+    freeze_reason: Optional[str] = None
+    notes: Optional[str] = None
+    is_frozen: Optional[bool] = None
+    is_blacklisted: Optional[bool] = None
+    is_internal_customer: Optional[bool] = None
+    disabled: Optional[bool] = None
+
+    addresses: Optional[List[CustomerAddressCreate]] = None
+    contacts: Optional[List[CustomerContactCreate]] = None
+    documents: Optional[List[CustomerDocumentCreate]] = None
+    bank_accounts: Optional[List[CustomerBankAccountCreate]] = None
+
+class CustomerResponse(CustomerBase):
+    id: str
+    customer_code: str
+    customer_since: datetime
+    full_name: Optional[str] = None
+    status: str
+    kyc_status: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    updated_by: Optional[str] = None
+    addresses: List[CustomerAddressResponse] = []
+    contacts: List[CustomerContactResponse] = []
+    documents: List[CustomerDocumentResponse] = []
+    bank_accounts: List[CustomerBankAccountResponse] = []
+    
+    class Config:
+        from_attributes = True
+
+# Customer Dashboard Data Schema
+class CustomerDashboardData(BaseModel):
+    total_sales: float
+    outstanding_amount: float
+    last_invoice_date: Optional[datetime]
+    last_invoice_amount: float
+    open_orders_count: int
+    open_orders_amount: float
+    payment_delay_days: int
+    credit_used_percentage: float
+    loyalty_points: int
+
+class CustomerGroupCreditLimitBase(BaseModel):
+    company_id: str
+    credit_limit: Optional[Decimal] = 0.00
+    bypass_credit_limit_check: Optional[bool] = False
+
+class CustomerGroupCreditLimitCreate(CustomerGroupCreditLimitBase):
+    pass
+
+class CustomerGroupCreditLimitResponse(CustomerGroupCreditLimitBase):
+    id: int
+    group_id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class CustomerGroupBase(BaseModel):
+    group_name: str
+    parent_group_id: Optional[int] = None
+    is_group: Optional[bool] = False
+    default_price_list: Optional[str] = None
+    default_payment_terms: Optional[str] = None
+
+class CustomerGroupCreate(CustomerGroupBase):
+    credit_limits: Optional[List[CustomerGroupCreditLimitCreate]] = []
+
+class CustomerGroupUpdate(BaseModel):
+    group_name: Optional[str] = None
+    parent_group_id: Optional[int] = None
+    is_group: Optional[bool] = None
+    default_price_list: Optional[str] = None
+    default_payment_terms: Optional[str] = None
+    credit_limits: Optional[List[CustomerGroupCreditLimitCreate]] = None
+
+class CustomerGroupResponse(CustomerGroupBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    credit_limits: List[CustomerGroupCreditLimitResponse] = []
+    
+    # Helper to show hierarchy
+    parent_group_name: Optional[str] = None
+    children: List[int] = []  # IDs of child groups
+
+    model_config = ConfigDict(from_attributes=True)
+
+class PriceListBase(BaseModel):
+    price_list_name: str
+    currency: Optional[str] = "INR"
+    is_default: Optional[bool] = False
+    is_group: Optional[bool] = False
+    parent_price_list_id: Optional[int] = None
+    description: Optional[str] = None
+    enabled: Optional[bool] = True
+    buying: Optional[bool] = False
+    selling: Optional[bool] = False
+    price_not_uom_dependent: Optional[bool] = False
+    applicable_for_countries: Optional[List[str]] = []
+
+class PriceListCreate(PriceListBase):
+    pass
+
+class PriceListUpdate(PriceListBase):
+    pass
+
+class PriceListResponse(PriceListBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
+class TaxCategoryBase(BaseModel):
+    title: str
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+
+class TaxCategoryCreate(TaxCategoryBase):
+    pass
+
+class TaxCategoryUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+
+class TaxCategoryResponse(TaxCategoryBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
+class AccountMapping(BaseModel):
+    company_id: Optional[str] = None
+    company_name: Optional[str] = None
+    account_name: Optional[str] = None
+
+
+class ModeOfPaymentCreate(BaseModel):
+    mode_name: str
+    type: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+    account_mappings: Optional[List[AccountMapping]] = []
+
+
+class ModeOfPaymentUpdate(BaseModel):
+    mode_name: Optional[str] = None
+    type: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+    account_mappings: Optional[List[AccountMapping]] = None
+
+
+class ModeOfPaymentResponse(BaseModel):
+    id: int
+    mode_name: str
+    type: Optional[str] = None
+    description: Optional[str] = None
+    is_active: bool
+    account_mappings: Optional[List[AccountMapping]] = []
+    created_at: datetime
+    updated_at: datetime
+    
+    model_config = ConfigDict(from_attributes=True)
+
+class PaymentTermBase(BaseModel):
+    term_name: str = Field(..., max_length=100)
+    invoice_portion: Optional[Decimal] = Field(default=100.00, ge=0, le=100)
+    due_date_based_on: Optional[str] = "Days after invoice date"
+    credit_days: Optional[int] = Field(default=0, ge=0)
+    mode_of_payment_id: Optional[int] = None
+    
+    # Discount Settings
+    discount_type: Optional[str] = "percentage"  # "percentage" or "amount"
+    discount_value: Optional[Decimal] = Field(default=0.00, ge=0)
+    
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+
+
+class PaymentTermCreate(PaymentTermBase):
+    pass
+
+
+class PaymentTermUpdate(BaseModel):
+    term_name: Optional[str] = None
+    invoice_portion: Optional[Decimal] = Field(None, ge=0, le=100)
+    due_date_based_on: Optional[str] = None
+    credit_days: Optional[int] = Field(None, ge=0)
+    mode_of_payment_id: Optional[int] = None
+    discount_type: Optional[str] = None
+    discount_value: Optional[Decimal] = Field(None, ge=0)
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class PaymentTermResponse(PaymentTermBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    mode_of_payment: Optional[ModeOfPaymentResponse] = None  # Change from dict to ModeOfPaymentResponse
+    
+    model_config = ConfigDict(from_attributes=True)
+
+# ==================== PAYMENT TERMS TEMPLATE SCHEMAS ====================
+
+class PaymentTermsTemplateRowBase(BaseModel):
+    payment_term_id: int
+    invoice_portion: Decimal = Field(..., ge=0, le=100, description="Percentage of total invoice (must sum to 100%)")
+
+
+class PaymentTermsTemplateRowCreate(PaymentTermsTemplateRowBase):
+    pass
+
+
+class PaymentTermsTemplateRowResponse(PaymentTermsTemplateRowBase):
+    id: int
+    idx: int
+    payment_term: Optional[PaymentTermResponse] = None  # Full payment term details
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PaymentTermsTemplateBase(BaseModel):
+    template_name: str = Field(..., max_length=100, description="Name of the payment template")
+    allocate_payment_based_on_terms: Optional[bool] = Field(default=False, description="Allocate payments according to terms")
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+
+
+class PaymentTermsTemplateCreate(PaymentTermsTemplateBase):
+    rows: List[PaymentTermsTemplateRowCreate] = Field(..., min_length=1, description="At least one payment term row")
+
+
+class PaymentTermsTemplateUpdate(BaseModel):
+    template_name: Optional[str] = Field(None, max_length=100)
+    allocate_payment_based_on_terms: Optional[bool] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+    rows: Optional[List[PaymentTermsTemplateRowCreate]] = None
+
+
+class PaymentTermsTemplateResponse(PaymentTermsTemplateBase):
+    id: int
+    rows: List[PaymentTermsTemplateRowResponse] = []
+    created_at: datetime
+    updated_at: datetime
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ==================== VALIDATION HELPER ====================
+
+class PortionValidationResponse(BaseModel):
+    total: float
+    is_valid: bool
+    remaining: float
+    excess: float

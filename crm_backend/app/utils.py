@@ -1,0 +1,129 @@
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+import os
+from sqlalchemy import text
+from app.database import SessionLocal
+from app.models import User
+
+ADMIN_ROLES = ["admin", "super_admin", "superadmin", "System Admin", "Administrator"]
+
+UPLOAD_DIR = "uploads"
+LEADS_UPLOAD_DIR = os.path.join(UPLOAD_DIR, "leads")
+
+def get_utc_now():
+    """Return current UTC datetime"""
+    return datetime.now(timezone.utc)
+
+def convert_to_utc(dt_str, user_timezone="Asia/Kolkata"):
+    """Convert datetime string from user's timezone to UTC"""
+    if not dt_str:
+        return None
+    
+    try:
+        # Parse the datetime string (handles both 'T' and space formats)
+        if 'T' in dt_str:
+            naive_dt = datetime.fromisoformat(dt_str)
+        else:
+            naive_dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M:%S")
+        
+        # Make it timezone-aware using user's timezone
+        user_tz = ZoneInfo(user_timezone)
+        aware_dt = naive_dt.replace(tzinfo=user_tz)
+        
+        # Convert to UTC
+        return aware_dt.astimezone(timezone.utc)
+    except Exception as e:
+        print(f"Date conversion error: {e}")
+        return None
+
+def sync_user_to_master(db_user, action="create", company_name=None):
+    """Sync user record to the master database for replication"""
+    master_db = SessionLocal()
+    try:
+        master_user = master_db.query(User).filter(User.email == db_user.email).first()
+        if action == "delete":
+            if master_user:
+                master_db.delete(master_user)
+                master_db.commit()
+                print(f"User {db_user.email} deleted from master database")
+        elif action == "create":
+            if not master_user:
+                # Copy/insert user to the master database
+                master_user = User(
+                    id=db_user.id,
+                    email=db_user.email,
+                    hashed_password=db_user.hashed_password,
+                    first_name=db_user.first_name,
+                    middle_name=db_user.middle_name,
+                    last_name=db_user.last_name,
+                    mobile=db_user.mobile,
+                    phone=db_user.phone,
+                    gender=db_user.gender,
+                    birth_date=db_user.birth_date,
+                    location=db_user.location,
+                    language=db_user.language,
+                    timezone=db_user.timezone,
+                    role=db_user.role,
+                    designation=db_user.designation,
+                    employee_type=db_user.employee_type,
+                    company_name=company_name,
+                    custom_fields=db_user.custom_fields,
+                    is_recording=db_user.is_recording
+                )
+                master_db.add(master_user)
+                master_db.commit()
+                try:
+                    master_db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE((SELECT MAX(id) FROM users), 1))"))
+                    master_db.commit()
+                except Exception as seq_err:
+                    print(f"Failed to reset master users sequence: {seq_err}")
+                print(f"User {db_user.email} replicated to master database for company {company_name}")
+        elif action == "update":
+            if master_user:
+                master_user.first_name = db_user.first_name
+                master_user.middle_name = db_user.middle_name
+                master_user.last_name = db_user.last_name
+                master_user.mobile = db_user.mobile
+                master_user.phone = db_user.phone
+                master_user.gender = db_user.gender
+                master_user.birth_date = db_user.birth_date
+                master_user.location = db_user.location
+                master_user.language = db_user.language
+                master_user.timezone = db_user.timezone
+                master_user.role = db_user.role
+                master_user.designation = db_user.designation
+                master_user.employee_type = db_user.employee_type
+                master_user.hashed_password = db_user.hashed_password
+                master_user.temp_password = db_user.temp_password
+                master_user.custom_fields = db_user.custom_fields
+                master_user.is_recording = db_user.is_recording
+                master_db.commit()
+                print(f"User {db_user.email} updated in master database")
+    except Exception as e:
+        master_db.rollback()
+        print(f"Error syncing user {db_user.email} to master: {e}")
+    finally:
+        master_db.close()
+
+def log_activity(
+    db,
+    entity_type: str,
+    entity_id: str,
+    action: str,
+    description: str,
+    user_email: str
+):
+    """Helper function to log activities"""
+    from app.models import ActivityLog
+    
+    activity = ActivityLog(
+        entity_type=entity_type,
+        entity_id=entity_id,
+        action=action,
+        description=description,
+        user_email=user_email,
+        created_at=datetime.now()
+    )
+    db.add(activity)
+    db.commit()
+

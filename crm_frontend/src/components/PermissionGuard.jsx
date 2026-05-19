@@ -34,3 +34,4 @@ export function PermissionGuard({ permissions, fallback = null, children }) {
   
   return children;
 }
+

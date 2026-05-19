@@ -45,6 +45,24 @@ import StateDetailsPage from '../components/state/StateDetailPage'
 import CalendarPage from '../components/calendar/CalendarPage'
 import EmailLogin from '../components/login/EmailLogin'
 import Onboarding from '../components/login/Onboarding'
+import OpportunityTypeListScreen from '../components/opportunity/OpportunityTypeListScreen'
+import OpportunityTypeDetailPage from '../components/opportunity/OpportunityTypeDetailPage'
+import SalesStageDetailScreen from '../components/salesStage/SalesStageDetailScreen'
+import SalesStageListScreen from '../components/salesStage/SalesStageListScreen'
+import CustomerListScreen from '../components/customer/CustomerListScreen'
+import CustomerDetailScreen from '../components/customer/CustomerDetailScreen'
+import CustomerGroupList from '../components/customer/CustomerGroupList'
+import CustomerGroupDetail from '../components/customer/CustomerGroupDetail'
+import PriceListList from '../components/priceList/PriceListList'
+import PriceListDetail from '../components/priceList/PriceListDetail'
+import TaxCategoryList from '../components/tax/TaxCategoryList'
+import TaxCategoryDetail from '../components/tax/TaxCategoryDetail'
+import ModeOfPaymentList from '../components/modeOfPayment/ModeOfPaymentList'
+import ModeOfPaymentDetails from '../components/modeOfPayment/ModeOfPaymentDetails'
+import PaymentTermList from '../components/modeOfPayment/PaymentTermList'
+import PaymentTermDetail from '../components/modeOfPayment/PaymentTermDetail'
+import PaymentTermsTemplateList from '../components/modeOfPayment/PaymentTermsTemplateList'
+import PaymentTermsTemplateDetail from '../components/modeOfPayment/PaymentTermsTemplateDetail'
 
 function UserRouter() {
   const location = useLocation();
@@ -92,6 +110,24 @@ function UserRouter() {
         <Route path="/campaigns/:id" element={<CampaignDetails />} />
         <Route path="/states" element={<StatesList />} />
         <Route path="/states/:id" element={<StateDetailsPage />} />
+        <Route path="/opportunity-types" element={<OpportunityTypeListScreen />} />
+        <Route path="/opportunity-types/:id" element={<OpportunityTypeDetailPage />} />
+        <Route path="/sales-stages/:id" element={<SalesStageDetailScreen />} />
+        <Route path="/sales-stages" element={<SalesStageListScreen />} />
+        <Route path="/customers" element={<CustomerListScreen />} />
+        <Route path="/customers/:id" element={<CustomerDetailScreen />} />
+        <Route path="/customer-groups" element={<CustomerGroupList />} />
+        <Route path="/customer-groups/:id" element={<CustomerGroupDetail />} />
+        <Route path="/price-lists" element={<PriceListList />} />
+        <Route path="/price-lists/:id" element={<PriceListDetail />} />
+        <Route path="/tax-categories" element={<TaxCategoryList />} />
+        <Route path="/tax-categories/:id" element={<TaxCategoryDetail />} />
+        <Route path="/mode-of-payment" element={<ModeOfPaymentList />} />
+        <Route path="/mode-of-payment/:id" element={<ModeOfPaymentDetails/>} />
+        <Route path="/payment-terms" element={<PaymentTermList />} />
+        <Route path="/payment-terms/:id" element={<PaymentTermDetail />} />
+        <Route path="/payment-terms-templates" element={<PaymentTermsTemplateList />} />
+        <Route path="/payment-terms-templates/:id" element={<PaymentTermsTemplateDetail />} />
       </Routes>
     </>
   )

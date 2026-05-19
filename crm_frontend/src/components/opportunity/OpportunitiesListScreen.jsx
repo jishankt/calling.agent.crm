@@ -1,131 +1,8 @@
 import { useEffect, useState } from "react";
 import CreateOpportunityModal from "./CreateOpportunityModal";
-import { useNavigate } from "react-router-dom";
+import { useParams, useNavigate,useSearchParams } from "react-router-dom";
 import Sidebar from "../Sidebar";
 import { API_BASE_URL } from "../../config";
-
-const opportunitiesData = [
-  {
-    id: "OPP-2024-0001",
-    name: "NovaTech ERP Implementation",
-    leadName: "Arjun Mehta",
-    leadInitials: "AM",
-    company: "NovaTech Solutions",
-    amount: "₹18,50,000",
-    currency: "INR",
-    stage: "Qualification",
-    probability: 60,
-    expectedClose: "2025-06-30",
-    assignedTo: "Priya Nair",
-    assignedInitials: "PN",
-    priority: "High",
-    status: "Active",
-    createdAt: "2025-04-01",
-    lastActivity: "2025-04-13T10:30:00",
-    products: ["ERP Suite", "Implementation Services"],
-    tags: ["Enterprise", "High Value"],
-  },
-  {
-    id: "OPP-2024-0002",
-    name: "Sharma Enterprises Supply Chain",
-    leadName: "Neha Sharma",
-    leadInitials: "NS",
-    company: "Sharma Enterprises",
-    amount: "₹42,00,000",
-    currency: "INR",
-    stage: "Proposal",
-    probability: 75,
-    expectedClose: "2025-08-15",
-    assignedTo: "Priya Nair",
-    assignedInitials: "PN",
-    priority: "Medium",
-    status: "Active",
-    createdAt: "2025-04-02",
-    lastActivity: "2025-04-12T14:20:00",
-    products: ["Supply Chain Module", "Inventory Management"],
-    tags: ["Manufacturing", "Medium Priority"],
-  },
-  {
-    id: "OPP-2024-0003",
-    name: "Verma Group CRM Integration",
-    leadName: "Rahul Verma",
-    leadInitials: "RV",
-    company: "Verma Group",
-    amount: "₹27,50,000",
-    currency: "INR",
-    stage: "Negotiation",
-    probability: 85,
-    expectedClose: "2025-07-10",
-    assignedTo: "Rohan Das",
-    assignedInitials: "RD",
-    priority: "High",
-    status: "Active",
-    createdAt: "2025-03-28",
-    lastActivity: "2025-04-13T09:15:00",
-    products: ["CRM Module", "Analytics Dashboard"],
-    tags: ["Retail", "Quick Win"],
-  },
-  {
-    id: "OPP-2024-0004",
-    name: "Singh Industries ERP Upgrade",
-    leadName: "Priya Singh",
-    leadInitials: "PS",
-    company: "Singh Industries",
-    amount: "₹12,00,000",
-    currency: "INR",
-    stage: "Closed Won",
-    probability: 100,
-    expectedClose: "2025-09-30",
-    assignedTo: "Priya Nair",
-    assignedInitials: "PN",
-    priority: "Low",
-    status: "Closed",
-    createdAt: "2025-03-25",
-    lastActivity: "2025-04-10T11:00:00",
-    products: ["ERP Upgrade Package"],
-    tags: ["Manufacturing", "Closed"],
-  },
-  {
-    id: "OPP-2024-0005",
-    name: "Malhotra Tech Cloud Migration",
-    leadName: "Vikram Malhotra",
-    leadInitials: "VM",
-    company: "Malhotra Tech",
-    amount: "₹35,00,000",
-    currency: "INR",
-    stage: "Qualification",
-    probability: 50,
-    expectedClose: "2025-08-20",
-    assignedTo: "Rohan Das",
-    assignedInitials: "RD",
-    priority: "Medium",
-    status: "Active",
-    createdAt: "2025-03-30",
-    lastActivity: "2025-04-12T16:45:00",
-    products: ["Cloud Migration Services", "DevOps Tools"],
-    tags: ["IT", "Cloud"],
-  },
-  {
-    id: "OPP-2024-0006",
-    name: "Nair Financials ERP Solution",
-    leadName: "Anjali Nair",
-    leadInitials: "AN",
-    company: "Nair Financials",
-    amount: "₹52,00,000",
-    currency: "INR",
-    stage: "Proposal",
-    probability: 70,
-    expectedClose: "2025-09-05",
-    assignedTo: "Priya Nair",
-    assignedInitials: "PN",
-    priority: "High",
-    status: "Active",
-    createdAt: "2025-03-27",
-    lastActivity: "2025-04-13T08:30:00",
-    products: ["Financial Suite", "Compliance Module"],
-    tags: ["Finance", "High Priority"],
-  },
-];
 
 const css = `
   * {
@@ -619,31 +496,53 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
+  const { id } = useParams();
+  
+
 
   // Fetch Opportunities from Backend
   const fetchOpportunities = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${API_BASE_URL}/opportunities`);
-      if (!response.ok) throw new Error("Failed to fetch data");
-      const data = await response.json();
+      const token = localStorage.getItem('access_token');
 
-      // Map backend data to frontend format
-      const formattedData = data.map(opp => ({
+      let isSuperAdmin = false;
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        isSuperAdmin = payload.role === 'super_admin';
+      } catch (e) {
+        console.error("Error decoding token", e);
+      }
+
+      const endpoint = isSuperAdmin
+        ? `${API_BASE_URL}/admin/master/opportunities`
+        : `${API_BASE_URL}/opportunities`;
+
+      const response = await fetch(endpoint, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (!response.ok) throw new Error("Failed to fetch data");
+      const responseData = await response.json();
+
+      const rawData = responseData.data || responseData;
+
+      const formattedData = rawData.map(opp => ({
         id: opp.id,
         name: opp.title,
         company: opp.party || "Unknown",
         leadName: opp.opportunity_owner || "Unknown",
-        amount: `₹${opp.opportunity_amount || 0}`, // Formatted for UI
+        amount: `₹${Number(opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
         rawAmount: opp.opportunity_amount || 0,
         currency: opp.currency || "INR",
         stage: opp.stage || "Qualification",
         probability: opp.probability || 0,
         expectedClose: opp.expected_closing_date,
         assignedTo: opp.opportunity_owner || "Unassigned",
-        priority: "Medium", // Backend doesn't have priority yet
+        priority: "Medium",
         status: opp.status || "Open",
         createdAt: opp.created_at,
+        company_schema: opp.company_schema || null
       }));
 
       setOpportunities(formattedData);
@@ -653,6 +552,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
       setIsLoading(false);
     }
   };
+
+
 
   useEffect(() => {
     fetchOpportunities();
@@ -677,10 +578,20 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         opportunity_amount: parseFloat(formData.dealValue || 0),
         loss_reason: formData.lossReason || null
       };
+      const token = localStorage.getItem('access_token');
+      const searchParams = new URLSearchParams(window.location.search);
+      const schemaParam = searchParams.get('schema');
+      let url = `${API_BASE_URL}/opportunities`;
+      if (schemaParam) {
+        url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
+      }
 
-      const response = await fetch(`${API_BASE_URL}/opportunities`, {
+      const response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : ""
+        },
         body: JSON.stringify(payload),
       });
 
@@ -699,9 +610,12 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   };
 
   const filteredOpportunities = opportunities.filter(opp => {
-    const matchesSearch = opp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      opp.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      opp.leadName.toLowerCase().includes(searchTerm.toLowerCase());
+    const oppName = opp.name || '';
+    const oppCompany = opp.company || '';
+    const oppLeadName = opp.leadName || '';
+    const matchesSearch = oppName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      oppCompany.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      oppLeadName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
     const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
     return matchesSearch && matchesStage && matchesPriority;
@@ -724,17 +638,35 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     return 0;
   });
 
+  // SEVENTEEN
+
 
   const handleDeleteOpportunity = async (e, id) => {
     e.stopPropagation();
+    const oppToDelete = opportunities.find(o => o.id === id);
+    if (!oppToDelete) return;
+
     const confirmDelete = window.confirm("Are you sure you want to delete this opportunity?");
     if (!confirmDelete) return;
+
     try {
-      const response = await fetch(`${API_BASE_URL}/opportunities/${id}`, {
+      const token = localStorage.getItem('access_token');
+      const isSuperAdmin = JSON.parse(atob(token.split('.')[1])).role === 'super_admin';
+
+      let url = `${API_BASE_URL}/opportunities/${id}`;
+      if (isSuperAdmin && oppToDelete.company_schema) {
+        url = `${API_BASE_URL}/admin/master/opportunities/${id}?company_schema=${oppToDelete.company_schema}`;
+      }
+
+      const response = await fetch(url, {
         method: "DELETE",
+        headers: { 'Authorization': `Bearer ${token}` }
       });
+
       if (!response.ok) throw new Error("Failed to delete");
       fetchOpportunities();
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
 
     } catch (error) {
       console.error("Error deleting opportunity:", error);
@@ -858,17 +790,41 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                 </thead>
                 <tbody>
                   {paginatedOpportunities.map((opp) => (
-                    <tr key={opp.id} onClick={() => navigate(`/opportunity/${opp.id}`)}>
+                    <tr
+                      key={opp.id}
+                      onClick={() => {
+                        const targetUrl = opp.company_schema
+                          ? `/opportunity/${opp.id}?schema=${opp.company_schema}`
+                          : `/opportunity/${opp.id}`;
+                        navigate(targetUrl);
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <td>
                         <div>
                           <div style={{ fontWeight: 500 }}>{opp.name}</div>
-                          <div style={{ fontSize: 11, color: '#64748b' }}>{opp.company}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ fontSize: 11, color: '#64748b' }}>{opp.company}</span>
+                            {opp.company_schema && (
+                              <span style={{
+                                fontSize: '9px',
+                                background: '#f1f5f9',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                color: '#475569',
+                                fontWeight: 'bold',
+                                textTransform: 'uppercase'
+                              }}>
+                                {opp.company_schema}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td><span className={`stage-badge ${getStageClass(opp.stage)}`}>{opp.stage}</span></td>
                       <td style={{ fontWeight: 600 }}>{opp.amount}</td>
                       <td><span className="probability-percent">{opp.probability}%</span></td>
-                      <td>{formatDate(opp.expectedClose)}</td>
+                      <td>{opp.expectedClose ? formatDate(opp.expectedClose) : 'N/A'}</td>
                       <td className={getPriorityClass(opp.priority)}>{opp.priority}</td>
                       <td>{opp.assignedTo}</td>
                       <td>

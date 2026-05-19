@@ -2347,7 +2347,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
   // ─── Submit ───────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    if (loading) return;
 
     // Required field validation
     if (!formData.firstName || !formData.status || !formData.organizationName) {

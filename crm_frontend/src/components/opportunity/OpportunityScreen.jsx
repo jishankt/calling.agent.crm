@@ -78,7 +78,18 @@ export default function OpportunityScreen() {
   useEffect(() => {
     const fetchOpportunityDetails = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/opportunities`);
+        const token = localStorage.getItem('access_token');
+        const searchParams = new URLSearchParams(window.location.search);
+        const schemaParam = searchParams.get('schema');
+
+        let url = `${API_BASE_URL}/opportunities`;
+        if (schemaParam) {
+          url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
+        }
+
+        const response = await fetch(url, {
+          headers: { 'Authorization': token ? `Bearer ${token}` : '' }
+        });
         const data = await response.json();
 
         // Find the specific opportunity by ID
@@ -130,9 +141,21 @@ export default function OpportunityScreen() {
         // Add other fields as per your schema
       };
 
-      const response = await fetch(`${API_BASE_URL}/opportunities/${id}`, {
+      const token = localStorage.getItem('access_token');
+      const searchParams = new URLSearchParams(window.location.search);
+      const schemaParam = searchParams.get('schema');
+
+      let url = `${API_BASE_URL}/opportunities/${id}`;
+      if (schemaParam) {
+        url = `${API_BASE_URL}/opportunities/${id}?company_schema=${schemaParam}`;
+      }
+
+      const response = await fetch(url, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : ''
+        },
         body: JSON.stringify(payload),
       });
 
@@ -167,8 +190,20 @@ export default function OpportunityScreen() {
     if (!confirmDelete) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/opportunities/${id}`, {
+      const token = localStorage.getItem('access_token');
+      const searchParams = new URLSearchParams(window.location.search);
+      const schemaParam = searchParams.get('schema');
+
+      let url = `${API_BASE_URL}/opportunities/${id}`;
+      if (schemaParam) {
+        url = `${API_BASE_URL}/opportunities/${id}?company_schema=${schemaParam}`;
+      }
+
+      const response = await fetch(url, {
         method: "DELETE",
+        headers: {
+          "Authorization": token ? `Bearer ${token}` : ''
+        }
       });
 
       if (!response.ok) {

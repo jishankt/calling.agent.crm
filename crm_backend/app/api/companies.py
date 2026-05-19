@@ -1,0 +1,139 @@
+from app.permissions import has_permission
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy.orm import Session
+from sqlalchemy import func, text, create_engine
+from typing import Optional, List, Annotated
+from uuid import UUID
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
+import os
+import shutil
+import json
+
+from app.database import get_db
+from app import database, models, schemas
+from app.schemas import *
+from app.models import *
+from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
+from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
+
+router = APIRouter()
+DOCTYPES = [
+        'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
+        'Salutation', 'Source', 'Territory', 'Industry',
+        'MarketSegment', 'Gender', 'Country', 'Currency', 'Customer', 'PriceList','CustomerGroup','ModeOfPayment','PaymentTerm','PaymentTermsTemplate'
+    ]
+
+
+@router.post("/api/companies", response_model=schemas.CompanyResponse)
+def create_company(
+    company_data: schemas.CompanyCreate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Check if company with same name already exists
+    if not has_permission(db, current_user["role"], "Company", "create"):
+        raise HTTPException(403, "No permission to create companies")
+    existing_company = db.query(Company).filter(Company.company_name == company_data.company_name).first()
+    if existing_company:
+        raise HTTPException(status_code=400, detail="Company with this name already exists")
+    
+    # Create new company instance
+    new_company = Company(**company_data.model_dump())
+    
+    db.add(new_company)
+    db.commit()
+    db.refresh(new_company)
+    
+    return new_company
+
+
+
+@router.get("/api/companies", response_model=list[schemas.CompanyResponse])
+def get_all_companies(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Company", "read"):
+        raise HTTPException(403, "No permission to view companies")
+    companies = db.query(Company).all()
+    return companies
+
+
+
+@router.get("/api/companies/{company_id}", response_model=schemas.CompanyResponse)
+def get_company(
+    company_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Company", "read"):
+        raise HTTPException(403, "No permission to view companies")
+    company = db.query(Company).filter(Company.id == company_id).first()
+    
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+        
+    return company
+
+
+
+@router.put("/api/companies/{company_id}", response_model=schemas.CompanyResponse)
+def update_company(
+    company_id: str, 
+    company_update: schemas.CompanyUpdate, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Company", "write"):
+        raise HTTPException(403, "No permission to edit companies")
+    db_company = db.query(Company).filter(Company.id == company_id).first()
+    
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Company not found")
+
+    # Check if updating name to an existing one
+    if company_update.company_name:
+        name_check = db.query(Company).filter(
+            Company.company_name == company_update.company_name,
+            Company.id != company_id
+        ).first()
+        if name_check:
+            raise HTTPException(status_code=400, detail="Another company with this name already exists")
+
+    # Update only the provided fields
+    update_data = company_update.model_dump(exclude_unset=True)
+    
+    for key, value in update_data.items():
+        setattr(db_company, key, value)
+        
+    db.commit()
+    db.refresh(db_company)
+    
+    return db_company
+
+
+
+@router.delete("/api/companies/{company_id}")
+def delete_company(
+    company_id: str, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Optional: Restrict deletion to admins only
+    if not has_permission(db, current_user["role"], "Company", "delete"):
+        raise HTTPException(403, "No permission to delete companies")
+
+    db_company = db.query(Company).filter(Company.id == company_id).first()
+    
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Company not found")
+        
+    company_name = db_company.company_name
+    
+    db.delete(db_company)
+    db.commit()
+    
+    return {"message": f"Company '{company_name}' has been successfully deleted"}
+

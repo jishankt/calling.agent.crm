@@ -549,7 +549,16 @@ const PAGES = [
   { title: "Market Segments", path: "/market-segments", icon: "M", keywords: ["market", "segment", "income", "lower income", "middle income", "upper income"] },
   { title: "Industries", path: "/industries", icon: "I", keywords: ["industry", "sectors", "business", "master"] },
   { title: "Campaigns", path: "/campaigns", icon: "C", keywords: ["campaign", "marketing", "promotion"] },
-  { title: "States", path: "/states", icon: "S", keywords: ["state", "province", "master"] }
+  { title: "States", path: "/states", icon: "S", keywords: ["state", "province", "master"] },
+  { title: "Opportunity Types",path: "/opportunity-types",icon: "OT",keywords: ["opportunity type", "opportunity types", "opp type", "opp types", "deal type", "sales type", "classification", "category"]},
+  { title: "Sales Stages",path: "/sales-stages",icon: "SS",keywords: ["sales stage", "sales stages", "pipeline stage", "deal stage", "sales pipeline", "prospecting", "qualification", "negotiation", "closing"]},
+  { title: "Customer List", path: "/customers", icon: "C", keywords: ["customer", "customers", "client", "clients", "buyer", "consumer", "accounts"] },
+  { title: "Customer Groups", path: "/customer-groups", icon: "CG", keywords: ["customer group", "customer groups", "group", "segment", "category", "classification", "hierarchy", "folder", "leaf"] },
+  { title: "Price Lists", path: "/price-lists", icon: "P", keywords: ["price", "pricing", "list", "price list"] },
+  { title: "Tax Categories", path: "/tax-categories", icon: "TC", keywords: ["tax", "category", "tax category", "gst", "vat"] },
+  { title: "Mode of Payment", path: "/mode-of-payment", icon: "MP", keywords: ["mode of payment", "payment method", "payment term"] },
+  { title: "Payment Terms", path: "/payment-terms", icon: "PT", keywords: ["payment term", "payment terms", "due date", "credit period"] },
+  { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template", "payment terms templates", "template", "templates"] }
 ];
 
 const STORAGE_KEY = "search_history";
@@ -577,6 +586,12 @@ const getPageTitle = (pathname) => {
   if (pathname === "/market-segments") return "Market Segments";
   if (pathname === "/industries") return "Industries";
   if (pathname === "/campaigns/new") return "New Campaign";
+  if (pathname === "/opportunity-types") return "Opportunity Types";  
+  if (pathname === "/sales-stages") return "Sales Stages";  
+  if (pathname === "/customer-groups") return "Customer Groups";
+  if (pathname === "/mode-of-payment") return "Mode of Payment";
+  if (pathname === "/payment-terms") return "Payment Terms";
+  if (pathname === "/payment-terms-templates") return "Payment Terms Templates";
 
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
@@ -585,7 +600,12 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/salutations/") && pathname !== "/salutations" && pathname !== "/salutations/new") return "Salutation Details";
   if (pathname.includes("/sources/") && pathname !== "/sources" && pathname !== "/sources") return "Source Details";
   if (pathname.includes("/currencies/") && pathname !== "/currencies" && pathname !== "/currencies/new") return "Currency Details";
-
+  if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return "Opportunity Type Details";  
+  if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return "Sales Stage Details";  
+  if (pathname.includes("/customer-groups/") && pathname !== "/customer-groups") return "Customer Group Details";
+  if (pathname.includes("/mode-of-payment/") && pathname !== "/mode-of-payment") return "Mode of Payment Details";
+  if (pathname.includes("/payment-terms/") && pathname !== "/payment-terms") return "Payment Term Details";
+  if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return "Payment Terms Template Details";
   return "";
 };
 
@@ -608,51 +628,45 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const publicPaths = ["/", "/onboarding", "/login", "/forgot-password", "/reset-password"];
-        if (publicPaths.includes(location.pathname)) return;
+  const fetchUser = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
 
-        const token = localStorage.getItem("token");
-        if (!token) {
-          navigate("/login");
-          return;
-        }
-        const usersRes = await axios.get(`${API_BASE_URL}/users`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+      const decodedToken = JSON.parse(atob(token.split('.')[1]));
+const currentUserEmail = decodedToken.sub;
 
-        const decodedToken = JSON.parse(atob(token.split('.')[1]));
-        const currentUserEmail = decodedToken.sub;
+let currentUser;
 
-        let currentUser;
-        if (currentUserEmail === "admin") {
-          currentUser = {
-            id: 0,
-            email: "admin@example.com",
-            first_name: "Admin",
-            last_name: "User",
-            role: "super_admin",
-            full_name: "Admin User"
-          };
-        } else {
-          currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
-          if (!currentUser) {
-            const adminFromList = usersRes.data.users?.find(u => u.email === "admin@example.com");
-            if (adminFromList) currentUser = adminFromList;
-          }
-        }
-        setUser(currentUser);
-      } catch (err) {
-        console.error(err);
-        if (err.response?.status === 401) {
-          localStorage.removeItem("token");
-          navigate("/");
-        }
-      }
+if (currentUserEmail === "admin") {
+    currentUser = { first_name: "Super", role: "super_admin", id: "0" };
+} else {
+    const usersRes = await axios.get(`${API_BASE_URL}/users`, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
+}
+
+if (!currentUser) {
+    currentUser = {
+        first_name: "User",
+        role: decodedToken.role || "admin", 
+        email: currentUserEmail,
+        id: decodedToken.user_id
     };
-    fetchUser();
-  }, [navigate]);
+} else {
+    currentUser.id = currentUser.id || decodedToken.user_id;
+}
+
+setUser(currentUser);
+
+    } catch (err) {
+      console.error("User fetch error:", err);
+    }
+  };
+  fetchUser();
+}, [navigate]);
+
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -816,14 +830,20 @@ export default function Navbar() {
                 </div>
               )}
             </div>
-
+              
             {/* User Profile */}
             {user && (
-              <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
-                <div className="user-avatar">{getUserInitials()}</div>
-                <div className="user-info-text">
-                  <div className="user-name">{user.first_name}</div>
-                  <div className="user-role">{user.role === "super_admin" ? "Administrator" : (user.role || "User")}</div>
+  <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
+    <div className="user-avatar">{getUserInitials()}</div>
+    <div className="user-info-text">
+      <div className="user-name">{user.first_name}</div>
+      <div className="user-role">
+        {user.role === "super_admin" ? "Super User" : 
+         user.role === "admin" ? "Admin" : 
+         (user.role || "User")}
+      </div>
+
+
                 </div>
                 <span className={`dropdown-arrow ${showUserMenu ? "open" : ""}`}>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

@@ -4,7 +4,7 @@ import uuid
 from pydantic import BaseModel
 from sqlalchemy import (
     Column, String, Integer, DateTime, ForeignKey, Boolean, 
-    Float, Date, Text, JSON, Numeric, UniqueConstraint, Table
+    Float, Date, Text, JSON, Numeric, UniqueConstraint, Table, Index
 )
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -389,3 +389,334 @@ class LeadAttachment(Base):
     file_size = Column(Integer, nullable=True) # in bytes
     uploaded_by = Column(String, nullable=True) # user email
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class OpportunityType(Base):
+    __tablename__ = "opportunity_types"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+class SalesStage(Base):
+    __tablename__ = "sales_stages"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+class Customer(Base):
+    __tablename__ = "customers"
+    # Basic Information
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    customer_code = Column(String(50), unique=True, nullable=False, index=True)
+    customer_name = Column(String(255), nullable=False, index=True)
+    customer_since = Column(DateTime, server_default=func.now())
+    # Customer Classification
+    customer_type = Column(String(50), default="Individual")  # Individual, Company, Government, Non-Profit
+    customer_group = Column(String(100), default="All Customer Groups")
+    territory = Column(String(100), default="All Territories")
+    industry = Column(String(100), nullable=True)
+    market_segment = Column(String(100), nullable=True)
+    # Contact Information
+    salutation = Column(String(50), nullable=True)
+    first_name = Column(String(100), nullable=True)
+    middle_name = Column(String(100), nullable=True)
+    last_name = Column(String(100), nullable=True)
+    full_name = Column(String(300), nullable=True)
+    gender = Column(String(20), nullable=True)
+    # Communication
+    email_id = Column(String(255), index=True, nullable=True)
+    mobile_no = Column(String(20), index=True, nullable=True)
+    phone_no = Column(String(20), nullable=True)
+    whatsapp_no = Column(String(20), nullable=True)
+    website = Column(String(255), nullable=True)
+    # Tax & Legal
+    tax_registration_no = Column(String(100), index=True, nullable=True)  # TRN/VAT/GST
+    tax_category = Column(String(100), nullable=True)
+    trade_license_no = Column(String(100), nullable=True)
+    trade_license_expiry = Column(Date, nullable=True)
+    legal_document = Column(String(500), nullable=True)  # File path or URL
+    # Sales Ownership
+    lead_source = Column(String(100), nullable=True)
+    sales_person = Column(String(100), nullable=True)
+    account_manager = Column(String(100), nullable=True)
+    # Financial Settings
+    currency = Column(String(10), default="INR")
+    credit_limit = Column(Numeric(15, 2), default=0)
+    credit_used = Column(Numeric(15, 2), default=0)
+    credit_available = Column(Numeric(15, 2), default=0)
+    payment_terms = Column(String(100), default="Net 30")
+    price_list = Column(String(100), nullable=True)
+    tax_template = Column(String(100), nullable=True)
+    is_tax_payer = Column(Boolean, default=True)
+    # Loyalty & Rewards
+    loyalty_program = Column(String(100), nullable=True)
+    loyalty_tier = Column(String(50), nullable=True)
+    loyalty_points = Column(Integer, default=0)
+    # CRM & Sales
+    lead_source = Column(String(100), nullable=True)
+    campaign = Column(String(100), nullable=True)
+    sales_stage = Column(String(50), nullable=True)
+    customer_category = Column(String(50), nullable=True)
+    annual_revenue = Column(Numeric(15, 2), nullable=True)
+    employee_count = Column(Integer, nullable=True)
+    # Workflow Status
+    status = Column(String(50), default="Draft")  # Draft, Pending Verification, Pending Approval, Active, On Hold, Blacklisted
+    approval_date = Column(DateTime, nullable=True)
+    verified_by = Column(String(100), nullable=True)
+    verification_date = Column(DateTime, nullable=True)
+    freeze_reason = Column(Text, nullable=True)
+    notes = Column(Text, nullable=True)
+    # Internal Controls
+    is_frozen = Column(Boolean, default=False)
+    is_blacklisted = Column(Boolean, default=False)
+    is_internal_customer = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+    # KYC Verification
+    kyc_status = Column(String(50), default="Pending")
+    kyc_submitted_on = Column(DateTime, nullable=True)
+    kyc_verified_on = Column(DateTime, nullable=True)
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+    updated_by = Column(String(100), nullable=True)
+    customer_group_id = Column(Integer, ForeignKey("customer_groups.id"), nullable=True)  
+    # Relationships
+    addresses = relationship("CustomerAddress", back_populates="customer", cascade="all, delete-orphan")
+    contacts = relationship("CustomerContact", back_populates="customer", cascade="all, delete-orphan")
+    documents = relationship("CustomerDocument", back_populates="customer", cascade="all, delete-orphan")
+    bank_accounts = relationship("CustomerBankAccount", back_populates="customer", cascade="all, delete-orphan")   
+    # Indexes for performance
+    __table_args__ = (
+        Index('idx_customer_name', 'customer_name'),
+        Index('idx_customer_code', 'customer_code'),
+        Index('idx_mobile_no', 'mobile_no'),
+        Index('idx_email', 'email_id'),
+        Index('idx_tax_reg', 'tax_registration_no'),
+        Index('idx_status', 'status'),
+        Index('idx_customer_type', 'customer_type'),
+        Index('idx_territory', 'territory'),
+    )
+
+
+class CustomerAddress(Base):
+    __tablename__ = "customer_addresses"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    customer_id = Column(String, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False)
+    # Address Details
+    address_type = Column(String(50), default="Billing")  # Billing, Shipping, Office, Home
+    address_title = Column(String(255), nullable=True)
+    building_name = Column(String(255), nullable=True)
+    street = Column(String(255), nullable=True)
+    area = Column(String(255), nullable=True)
+    city = Column(String(100), nullable=True)
+    state = Column(String(100), nullable=True)
+    country = Column(String(100), default="India")
+    postal_code = Column(String(20), nullable=True)
+    landmark = Column(String(255), nullable=True)
+    # Default Flags
+    is_billing_address = Column(Boolean, default=False)
+    is_shipping_address = Column(Boolean, default=False)
+    is_primary_address = Column(Boolean, default=False)
+    # GPS Coordinates (Future Use)
+    latitude = Column(Numeric(10, 8), nullable=True)
+    longitude = Column(Numeric(11, 8), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    customer = relationship("Customer", back_populates="addresses")
+
+
+class CustomerContact(Base):
+    __tablename__ = "customer_contacts"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    customer_id = Column(String, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False)
+    # Contact Person Details
+    salutation = Column(String(50), nullable=True)
+    first_name = Column(String(100), nullable=False)
+    middle_name = Column(String(100), nullable=True)
+    last_name = Column(String(100), nullable=True)
+    full_name = Column(String(300), nullable=True)
+    designation = Column(String(100), nullable=True)
+    department = Column(String(100), nullable=True)
+    # Communication
+    email_id = Column(String(255), index=True, nullable=True)
+    mobile_no = Column(String(20), index=True, nullable=True)
+    phone_no = Column(String(20), nullable=True)
+    whatsapp_no = Column(String(20), nullable=True)
+    # Flags
+    is_primary_contact = Column(Boolean, default=False)
+    is_billing_contact = Column(Boolean, default=False)
+    is_technical_contact = Column(Boolean, default=False)
+    # Status
+    status = Column(String(50), default="Active")  # Active, Inactive
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    customer = relationship("Customer", back_populates="contacts")
+
+
+class CustomerDocument(Base):
+    __tablename__ = "customer_documents"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    customer_id = Column(String, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False)
+    # Document Details
+    document_type = Column(String(100), nullable=False)  # Trade License, Passport, Emirates ID, VAT Certificate, etc.
+    document_number = Column(String(100), nullable=True)
+    issuing_authority = Column(String(255), nullable=True)
+    issue_date = Column(Date, nullable=True)
+    expiry_date = Column(Date, nullable=True)
+    attachment = Column(String(500), nullable=True)  # File path
+    # Verification
+    verification_status = Column(String(50), default="Pending")  # Pending, Verified, Rejected
+    verified_by = Column(String(100), nullable=True)
+    verification_date = Column(DateTime, nullable=True)
+    rejection_reason = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    customer = relationship("Customer", back_populates="documents")
+
+
+class CustomerBankAccount(Base):
+    __tablename__ = "customer_bank_accounts"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    customer_id = Column(String, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False) 
+    # Bank Details
+    bank_name = Column(String(255), nullable=False)
+    branch_name = Column(String(255), nullable=True)
+    account_name = Column(String(255), nullable=False)
+    account_number = Column(String(100), nullable=False, index=True)
+    iban = Column(String(100), nullable=True)
+    swift_code = Column(String(20), nullable=True)
+    currency = Column(String(10), default="INR")
+    # Default Flags
+    is_primary_account = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    customer = relationship("Customer", back_populates="bank_accounts")
+
+# --- CUSTOMER GROUP MODEL ---
+class CustomerGroup(Base):
+    __tablename__ = "customer_groups"
+    id = Column(Integer, primary_key=True, index=True)
+    group_name = Column(String(255), unique=True, nullable=False, index=True)
+    parent_group_id = Column(Integer, ForeignKey("customer_groups.id"), nullable=True)
+    is_group = Column(Boolean, default=False)
+    default_price_list = Column(String(100), nullable=True)
+    default_payment_terms = Column(String(100), nullable=True)
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+    # Relationships
+    parent = relationship("CustomerGroup", remote_side=[id], backref="children")
+    credit_limits = relationship("CustomerGroupCreditLimit", back_populates="group", cascade="all, delete-orphan")
+
+class CustomerGroupCreditLimit(Base):
+    __tablename__ = "customer_group_credit_limits"
+    id = Column(Integer, primary_key=True, index=True)
+    group_id = Column(Integer, ForeignKey("customer_groups.id", ondelete="CASCADE"), nullable=False)
+    company_id = Column(String, nullable=False)  # UUID reference to your Company table
+    credit_limit = Column(Numeric(15, 2), default=0.00)
+    bypass_credit_limit_check = Column(Boolean, default=False)
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    group = relationship("CustomerGroup", back_populates="credit_limits")
+
+class PriceList(Base):
+    __tablename__ = "price_lists"
+    id = Column(Integer, primary_key=True, index=True)
+    price_list_name = Column(String(255), unique=True, nullable=False, index=True)
+    currency = Column(String(10), default="INR")
+    is_default = Column(Boolean, default=False)
+    is_group = Column(Boolean, default=False)
+    parent_price_list_id = Column(Integer, ForeignKey("price_lists.id"), nullable=True)
+    description = Column(Text, nullable=True)
+    # Checkbox fields
+    enabled = Column(Boolean, default=True)
+    buying = Column(Boolean, default=False)
+    selling = Column(Boolean, default=False)
+    price_not_uom_dependent = Column(Boolean, default=False)
+    applicable_for_countries = Column(JSON, default=list)  # List of country IDs
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+    # Relationships
+    parent = relationship("PriceList", remote_side=[id], backref="children")
+
+class TaxCategory(Base):
+    __tablename__ = "tax_categories"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(255), unique=True, nullable=False, index=True)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+
+class ModeOfPayment(Base):
+    __tablename__ = "mode_of_payment"
+    id = Column(Integer, primary_key=True, index=True)
+    mode_name = Column(String(100), unique=True, nullable=False, index=True)
+    type = Column(String(50), nullable=True)  # Cash, Bank, Card, UPI, Wallet
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    account_mappings = Column(JSON, nullable=True, default=list)
+
+class PaymentTerm(Base):
+    __tablename__ = "payment_terms"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    term_name = Column(String(100), unique=True, nullable=False, index=True)
+    # Payment Term Details
+    invoice_portion = Column(Numeric(5, 2), default=100.00)  # Percentage (0-100)
+    due_date_based_on = Column(String(50), default="Days after invoice date")
+    credit_days = Column(Integer, default=0)  # Number of days/months
+    mode_of_payment_id = Column(Integer, ForeignKey("mode_of_payment.id"), nullable=True)
+    # Discount Settings
+    discount_type = Column(String(20), default="percentage")  # "percentage" or "amount"
+    discount_value = Column(Numeric(10, 2), default=0.00)  # Discount percentage or amount
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    # Relationships
+    mode_of_payment = relationship("ModeOfPayment", backref="payment_terms")
+
+class PaymentTermsTemplate(Base):
+    __tablename__ = "payment_terms_templates"
+    id = Column(Integer, primary_key=True, index=True)
+    template_name = Column(String(100), unique=True, nullable=False, index=True)
+    allocate_payment_based_on_terms = Column(Boolean, default=False)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    # Relationships
+    rows = relationship(
+        "PaymentTermsTemplateRow",
+        back_populates="template",
+        cascade="all, delete-orphan"
+    )
+
+
+class PaymentTermsTemplateRow(Base):
+    __tablename__ = "payment_terms_template_rows"
+
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey("payment_terms_templates.id", ondelete="CASCADE"), nullable=False)
+    payment_term_id = Column(Integer, ForeignKey("payment_terms.id"), nullable=False)
+    invoice_portion = Column(Numeric(5, 2), nullable=False)  # Percentage of total invoice
+    idx = Column(Integer, default=0)  # Sort order
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    template = relationship("PaymentTermsTemplate", back_populates="rows")
+    payment_term = relationship("PaymentTerm")  # Read due_date_based_on, credit_days from here

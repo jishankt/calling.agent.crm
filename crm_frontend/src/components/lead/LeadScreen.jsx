@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
 import NewSourcePage from "../subModals/NewSourcePage";
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
+import CreateOpportunityModal from "../opportunity/CreateOpportunityModal";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -1967,6 +1968,9 @@ const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
 
 export default function LeadScreen() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const companySchema = searchParams.get("schema");
+
   const navigate = useNavigate();
   const location = useLocation();
   const [lead, setLead] = useState(null);
@@ -2081,6 +2085,11 @@ export default function LeadScreen() {
   const [stateOptions, setStateOptions] = useState([]);
   const [statesLoading, setStatesLoading] = useState(false);
   const [showCreateStateModal, setShowCreateStateModal] = useState(false);
+  const [showCreateOpportunityModal, setShowCreateOpportunityModal] = useState(false);
+  const [showCreateDropdown, setShowCreateDropdown] = useState(false);
+  const [convertModalData, setConvertModalData] = useState(null);
+  const [opportunityCount, setOpportunityCount] = useState(0);
+  const [recentOpportunities, setRecentOpportunities] = useState([]);
 
   const getUserTimezone = () => {
     // Get from localStorage if stored
@@ -3069,12 +3078,19 @@ export default function LeadScreen() {
   }, [id]);
 
 
+
   const fetchLead = async () => {
     setLoading(true);
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/leads/${id}`, {
+
+      let url = `${API_BASE_URL}/leads/${id}`;
+      if (companySchema) {
+        url = `${API_BASE_URL}/admin/master/leads/${id}?company_schema=${companySchema}`;
+      }
+
+      const res = await fetch(url, {
         headers: { 'Authorization': token ? `Bearer ${token}` : {} }
       });
       if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`);
@@ -3239,7 +3255,6 @@ export default function LeadScreen() {
         unsubscribed: form.unsubscribed,
         blog_subscriber: form.blogSubscriber,
         custom_fields: form.custom_fields,
-        // B12
         mobile_no: form.mobileNo
           ? (form.countryCode || "") + form.mobileNo
           : null,
@@ -3251,7 +3266,13 @@ export default function LeadScreen() {
         address_type: form.addressType || "Office",
       };
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/leads/${id}`, {
+
+      let url = `${API_BASE_URL}/leads/${id}`;
+      if (companySchema) {
+        url = `${API_BASE_URL}/admin/master/leads/${id}?company_schema=${companySchema}`;
+      }
+
+      const res = await fetch(url, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -3271,6 +3292,55 @@ export default function LeadScreen() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleConvertToOpportunity = () => {
+    // Save current lead data to session storage for restoration
+    sessionStorage.setItem('leadModalFormData', JSON.stringify(form));
+    sessionStorage.setItem('leadModalOpen', 'true');
+    sessionStorage.setItem('navigatingFromModal', 'true');
+
+    const partyName = fullName || form?.organizationName || form?.firstName;
+
+    // Prepare the data for the opportunity modal
+    const opportunityData = {
+      title: "",
+      party: partyName,  // This should be the lead's name
+      leadName: partyName,
+      party_id: id,  // Store the lead ID
+      company: form?.organizationName || form?.company,  // This will use organizationName
+      source: form?.source,
+      leadSource: form?.source,
+      opportunityOwner: form?.leadOwner,
+      assignedTo: form?.leadOwner,
+      assigned_to: form?.leadOwner,
+      lead_id: id,
+      industry: form?.industry,
+      marketSegment: form?.marketSegment,  // Make sure this is correctly mapped
+      territory: form?.territory,
+      country: form?.country,
+      stateProvince: form?.stateProvince,
+      city: form?.city,
+      website: form?.website,
+      annualRevenue: form?.annualRevenue,
+      noOfEmployees: form?.noOfEmployees,
+      opportunity_from: "Lead",
+      status: "Open",
+      probability: 50,
+      email: form?.email,
+      contactEmail: form?.email,
+      phone: form?.phone || form?.mobileNo,
+      contactPhone: form?.phone || form?.mobileNo,
+      contactPerson: partyName,
+      // Add these for better mapping
+      market_segment: form?.marketSegment,  // Alternative field name
+      organization_name: form?.organizationName  // For company fallback
+    };
+
+    console.log("Converting lead with data:", opportunityData);
+
+    setConvertModalData(opportunityData);
+    setIsConvertModalOpen(true);
   };
 
   useEffect(() => {
@@ -4406,17 +4476,55 @@ export default function LeadScreen() {
             {isDirty && <span className="not-saved-badge">Not Saved</span>}
           </div>
           <div className="topbar-right">
-            <div style={{ position: 'relative' }}>
-              <button className="tb-btn" onClick={() => setShowActionDropdown(!showActionDropdown)}>
-                Action <ChevronDown />
-              </button>
-              {showActionDropdown && (
-                <div style={{ position: 'absolute', top: '100%', right: 0, background: 'white', border: '1px solid #eee', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100, minWidth: '150px', padding: '8px 0', marginTop: '4px' }}>
-                  <div onClick={() => { setShowCustomizeModal(true); setShowActionDropdown(false); }} style={{ padding: '8px 16px', cursor: 'pointer', fontSize: '14px' }}>Customize Form</div>
-                  <div style={{ borderTop: '1px solid #eee', margin: '4px 0' }} />
-                  <div style={{ padding: '8px 16px', cursor: 'pointer', fontSize: '14px', color: 'red' }}>Delete</div>
-                </div>
-              )}
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              {/* Create Button with Dropdown */}
+              <div style={{ position: 'relative' }}>
+                <button
+                  className="tb-btn"
+                  onClick={() => setShowCreateDropdown(!showCreateDropdown)}
+                  style={{ background: '#099268', color: 'white', border: 'none' }}
+                >
+                  Create <ChevronDown />
+                </button>
+                {showCreateDropdown && (
+                  <div style={{
+                    position: 'absolute', top: '100%', right: 0, background: 'white',
+                    border: '1px solid #e2e8f0', borderRadius: '10px',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
+                    minWidth: '180px', padding: '8px 0', marginTop: '6px'
+                  }}>
+                    <div
+                      onClick={() => {
+                        setShowCreateDropdown(false);
+                        handleConvertToOpportunity();
+                      }}
+                      style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      Opportunity
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Button (Existing) */}
+              <div style={{ position: 'relative' }}>
+                <button className="tb-btn" onClick={() => setShowActionDropdown(!showActionDropdown)}>
+                  Action <ChevronDown />
+                </button>
+                {showActionDropdown && (
+                  <div style={{ position: 'absolute', top: '100%', right: 0, background: 'white', border: '1px solid #e2e8f0', borderRadius: '10px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100, minWidth: '150px', padding: '8px 0', marginTop: '6px' }}>
+                    <div onClick={() => { setShowCustomizeModal(true); setShowActionDropdown(false); }} style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px' }}>Customize Form</div>
+                    <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                    <div style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', color: 'red' }}>Delete</div>
+                  </div>
+                )}
+              </div>
             </div>
             <button className="tb-btn-icon" onClick={() => navigate(-1)}><ChevronLeft /></button>
             <button className="tb-btn-icon" onClick={() => navigate(1)}><ChevronRight /></button>
@@ -5266,6 +5374,7 @@ export default function LeadScreen() {
           </div>
         </div>
       )}
+      
       {showCreateUserModal && (
         <div className="modal-overlay" onClick={() => {
           setShowCreateUserModal(false);
@@ -5285,6 +5394,204 @@ export default function LeadScreen() {
             />
           </div>
         </div>
+      )}
+
+      {showCreateOpportunityModal && (
+        <CreateOpportunityModal
+          isOpen={showCreateOpportunityModal}
+          onClose={() => {
+            console.log("Closing opportunity modal from + button");
+            setShowCreateOpportunityModal(false);
+            // Clear any saved state
+            sessionStorage.removeItem('opportunityModalFormData');
+            sessionStorage.removeItem('opportunityModalOpen');
+          }}
+          onSubmit={async (formData) => {
+            console.log("Saving new opportunity from lead:", formData);
+            try {
+              const payload = {
+                title: formData.title,
+                opportunity_from: "Lead",
+                party: formData.company || formData.leadName,
+                status: formData.stage === "Closed Lost" ? "Closed" : "Open",
+                opportunity_type: formData.opportunityType || "Sales",
+                source: formData.leadSource,
+                opportunity_owner: formData.assignedTo,
+                stage: formData.stage,
+                probability: parseFloat(formData.probability || 0),
+                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
+                currency: formData.currency,
+                opportunity_amount: parseFloat(formData.dealValue || 0),
+                loss_reason: formData.lossReason || null,
+                lead_id: id
+              };
+
+              const token = localStorage.getItem('access_token');
+              const searchParams = new URLSearchParams(window.location.search);
+              const schemaParam = searchParams.get('schema');
+              let url = `${API_BASE_URL}/opportunities`;
+              if (schemaParam) {
+                url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
+              }
+
+              const response = await fetch(url, {
+                method: "POST",
+                headers: { 
+                  "Content-Type": "application/json",
+                  "Authorization": token ? `Bearer ${token}` : ""
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!response.ok) throw new Error("Failed to create opportunity");
+              const savedOpportunity = await response.json();
+              console.log("Opportunity successfully saved:", savedOpportunity);
+
+              // Immediately update count & recent opportunities
+              setOpportunityCount(prev => prev + 1);
+              setRecentOpportunities(prev => [savedOpportunity, ...prev]);
+
+            } catch (error) {
+              console.error("Failed to create opportunity:", error);
+              alert("Failed to create opportunity: " + error.message);
+            }
+
+            // Close the modal after successful submission
+            setShowCreateOpportunityModal(false);
+          }}
+          initialData={{
+            title: "",
+            party: fullName || form?.organizationName || form?.firstName,
+            leadName: fullName || form?.organizationName || form?.firstName,
+            company: form?.organizationName || form?.company,
+            source: form?.source,
+            opportunityOwner: form?.leadOwner,
+            assignedTo: form?.leadOwner,
+            assigned_to: form?.leadOwner,
+            lead_id: id,
+            industry: form?.industry,
+            marketSegment: form?.marketSegment,
+            territory: form?.territory,
+            country: form?.country,
+            stateProvince: form?.stateProvince,
+            city: form?.city,
+            website: form?.website,
+            annualRevenue: form?.annualRevenue,
+            noOfEmployees: form?.noOfEmployees,
+            opportunity_from: "Lead",
+            status: "Open",
+            probability: 50,
+            email: form?.email,
+            contactEmail: form?.email,
+            phone: form?.phone || form?.mobileNo,
+            contactPhone: form?.phone || form?.mobileNo,
+            contactPerson: fullName || form?.firstName,
+          }}
+          isEditing={false}
+        />
+      )}
+
+      {isConvertModalOpen && (
+        <CreateOpportunityModal
+          isOpen={isConvertModalOpen}
+          onClose={() => {
+            setIsConvertModalOpen(false);
+            setConvertModalData(null);
+            sessionStorage.removeItem('leadModalFormData');
+            sessionStorage.removeItem('leadModalOpen');
+            sessionStorage.removeItem('navigatingFromModal');
+          }}
+          onSubmit={async (formData) => {
+            console.log("Converting lead to opportunity with data:", formData);
+            try {
+              const payload = {
+                title: formData.title,
+                opportunity_from: "Lead",
+                party: formData.company || formData.leadName,
+                status: formData.stage === "Closed Lost" ? "Closed" : "Open",
+                opportunity_type: formData.opportunityType || "Sales",
+                source: formData.leadSource,
+                opportunity_owner: formData.assignedTo,
+                stage: formData.stage,
+                probability: parseFloat(formData.probability || 0),
+                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
+                currency: formData.currency,
+                opportunity_amount: parseFloat(formData.dealValue || 0),
+                loss_reason: formData.lossReason || null,
+                lead_id: id
+              };
+
+              const token = localStorage.getItem('access_token');
+              const searchParams = new URLSearchParams(window.location.search);
+              const schemaParam = searchParams.get('schema');
+              let url = `${API_BASE_URL}/opportunities`;
+              if (schemaParam) {
+                url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
+              }
+
+              const response = await fetch(url, {
+                method: "POST",
+                headers: { 
+                  "Content-Type": "application/json",
+                  "Authorization": token ? `Bearer ${token}` : ""
+                },
+                body: JSON.stringify(payload),
+              });
+
+              if (!response.ok) throw new Error("Failed to create opportunity");
+              const savedOpportunity = await response.json();
+              console.log("Opportunity successfully saved from conversion:", savedOpportunity);
+
+              // Immediately update count & recent opportunities
+              setOpportunityCount(prev => prev + 1);
+              setRecentOpportunities(prev => [savedOpportunity, ...prev]);
+
+            } catch (error) {
+              console.error("Failed to create opportunity on conversion:", error);
+              alert("Failed to create opportunity: " + error.message);
+            }
+
+            // Close the modal
+            setIsConvertModalOpen(false);
+            setConvertModalData(null);
+
+            // Clear session storage
+            sessionStorage.removeItem('leadModalFormData');
+            sessionStorage.removeItem('leadModalOpen');
+            sessionStorage.removeItem('navigatingFromModal');
+          }}
+          initialData={convertModalData || {
+            title: "",
+            party: fullName || form?.organizationName || form?.firstName,
+            leadName: fullName || form?.organizationName || form?.firstName,
+            company: form?.organizationName || form?.company,
+            source: form?.source,
+            opportunityOwner: form?.leadOwner,
+            assignedTo: form?.leadOwner,
+            assigned_to: form?.leadOwner,
+            lead_id: id,
+            industry: form?.industry,
+            marketSegment: form?.marketSegment,
+            market_segment: form?.marketSegment,
+            territory: form?.territory,
+            country: form?.country,
+            stateProvince: form?.stateProvince,
+            city: form?.city,
+            website: form?.website,
+            annualRevenue: form?.annualRevenue,
+            noOfEmployees: form?.noOfEmployees,
+            opportunity_from: "Lead",
+            status: "Open",
+            probability: 50,
+            organization_name: form?.organizationName,
+            email: form?.email,
+            contactEmail: form?.email,
+            phone: form?.phone || form?.mobileNo,
+            contactPhone: form?.phone || form?.mobileNo,
+            contactPerson: fullName || form?.firstName,
+          }}
+          isEditing={false}
+        />
       )}
       {/* Advanced Search Modal - Gender */}
       {showGenderAdvSearch && (
@@ -5611,15 +5918,6 @@ export default function LeadScreen() {
         </div>
       )}
 
-
-      {isConvertModalOpen && (
-        <CreateOpportunityModal
-          isOpen={isConvertModalOpen}
-          onClose={() => setIsConvertModalOpen(false)}
-          onSubmit={() => { setIsConvertModalOpen(false); navigate('/opportunity'); }}
-          initialData={{ company: form?.organizationName || form?.company || '', source: form?.source }}
-        />
-      )}
 
       {showCreateTerritoryModal && (
         <div className="modal-overlay" onClick={() => {

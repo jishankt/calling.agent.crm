@@ -700,27 +700,60 @@ export default function UserListScreen({ currentModule }) {
         }
     };
 
+
     const fetchUsers = async () => {
         setLoading(true);
         setError(null);
         try {
-            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-            const response = await fetch(`${API_BASE_URL}/users`, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+
+            if (!token) {
+                throw new Error("No token found. Please login again.");
+            }
+
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            const isSuperAdmin = payload.role === 'super_admin';
+
+            const endpoint = isSuperAdmin
+                ? `${API_BASE_URL}/admin/master/users`
+                : `${API_BASE_URL}/users`;
+
+            const response = await fetch(endpoint, {
+                headers: { 'Authorization': `Bearer ${token}` }
             });
+
             if (!response.ok) throw new Error(`Failed to fetch users: ${response.status}`);
-            const data = await response.json();
+            const result = await response.json();
 
-            const raw = data.users || data.data || data;
-            let mappedUsers = Array.isArray(raw) ? raw.map(mapUser) : [];
+            let rawUsers = [];
+            if (isSuperAdmin) {
+                rawUsers = result.data || result.users || result;
+            } else {
+                rawUsers = result.users || result.data || result;
+            }
 
-            // Always add virtual admin to the list (for admins only)
-            const adminExists = mappedUsers.some(u => u.email === "admin@example.com" || u.id === 0);
-            if (!adminExists && isAdmin) {
+            if (!Array.isArray(rawUsers) && typeof rawUsers === 'object') {
+                rawUsers = rawUsers.users || rawUsers.data || [];
+            }
+
+            let mappedUsers = Array.isArray(rawUsers) ? rawUsers.map(mapUser) : [];
+
+            mappedUsers = mappedUsers.map((u, index) => {
+                const schema = isSuperAdmin ? (rawUsers[index].company_schema || 'public') : 'tenant';
+                return {
+                    ...u,
+                    company_schema: isSuperAdmin ? schema : null,
+
+                    uniqueKey: `${schema}-${u.id}`
+                };
+            });
+            const currentUserEmailInToken = payload.sub;
+            const currentUserExists = mappedUsers.some(u => u.email === currentUserEmailInToken);
+            const systemAdminExists = mappedUsers.some(u => u.email === "admin@example.com" || u.id === 0);
+            if (!systemAdminExists && isAdmin && currentUserEmailInToken === 'admin') {
                 const adminUser = {
                     id: 0,
+                    uniqueKey: 'system-admin-0',
                     email: "admin@example.com",
                     full_name: "Admin User",
                     username: "admin",
@@ -735,8 +768,29 @@ export default function UserListScreen({ currentModule }) {
                 mappedUsers = [adminUser, ...mappedUsers];
             }
 
+            if (!currentUserExists && currentUserEmailInToken !== 'admin') {
+                const nameFromEmail = currentUserEmailInToken.split('@')[0]
+                    .split(/[._]/)
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ');
+                const loggedInUser = {
+                    id: payload.user_id || 'admin-01',
+                    uniqueKey: `logged-in-${payload.user_id}`,
+                    email: currentUserEmailInToken,
+                    full_name: payload.name || nameFromEmail || "Admin User",
+                    username: currentUserEmailInToken.split('@')[0],
+                    user_type: "Admin",
+                    role: "admin",
+                    status: "Active",
+                    modified: new Date().toISOString(),
+                    modified_raw: Date.now(),
+                    timeElapsed: "Just now",
+                    commentCount: 0,
+                };
+                mappedUsers = [loggedInUser, ...mappedUsers];
+            }
+
             setUsers(mappedUsers);
-            console.log('Users with admin:', mappedUsers);
         } catch (err) {
             console.error('Error fetching users:', err);
             setError(err.message);
@@ -1202,7 +1256,7 @@ export default function UserListScreen({ currentModule }) {
                                         </tr>
                                     ) : (
                                         paginatedUsers.map((user) => (
-                                            <tr key={user.id}>
+                                            <tr key={user.uniqueKey}>
                                                 {isAdmin && (
                                                     <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
                                                         <input

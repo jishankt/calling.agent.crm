@@ -63,7 +63,8 @@ const EmailLogin = () => {
             }
         } catch (error) {
             console.error('Error:', error);
-            alert('Something went wrong!');
+            const errorMsg = error.response?.data?.detail || 'Something went wrong!';
+    alert(errorMsg);
         } finally {
             setLoading(false);
         }

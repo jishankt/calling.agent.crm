@@ -1,0 +1,1872 @@
+from app.utils import log_activity
+from app.permissions import has_permission
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy.orm import Session
+from sqlalchemy import func, text, create_engine
+from typing import Optional, List, Annotated
+from uuid import UUID
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
+import os
+import shutil
+import json
+
+from app.database import get_db
+from app import database, models, schemas
+from app.schemas import *
+from app.models import *
+from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
+from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
+
+router = APIRouter()
+
+DOCTYPES = [
+        'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
+        'Salutation', 'Source', 'Territory', 'Industry',
+        'MarketSegment', 'Gender', 'Country', 'Currency', 'Customer', 'PriceList','CustomerGroup','ModeOfPayment','PaymentTerm','PaymentTermsTemplate'
+    ]
+
+
+@router.get("/api/genders", response_model=list[str])
+def get_genders(
+    is_active: bool = True,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Gender", "read"):
+        raise HTTPException(403, "No permission to view genders")
+    genders = db.query(GenderMaster).filter(
+        GenderMaster.is_active == is_active
+    ).order_by(GenderMaster.sort_order, GenderMaster.id).all()
+
+    return [g.name for g in genders]
+
+
+
+@router.get("/api/genders/details", response_model=list[schemas.GenderResponse])
+def get_genders_details(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Gender", "read"):
+        raise HTTPException(403, "No permission to view genders")
+    query = db.query(GenderMaster)
+
+    if is_active is not None:
+        query = query.filter(GenderMaster.is_active == is_active)
+
+    return query.order_by(GenderMaster.sort_order, GenderMaster.id).all()
+
+
+
+@router.get("/api/genders/{gender_id}", response_model=schemas.GenderResponse)
+def get_gender(
+    gender_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Gender", "read"):
+        raise HTTPException(403, "No permission to view genders")
+    gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
+    if not gender:
+        raise HTTPException(status_code=404, detail="Gender not found")
+    return gender
+
+
+
+@router.post("/api/genders", response_model=schemas.GenderResponse)
+def create_gender(
+    gender_data: schemas.GenderCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Gender", "create"):
+        raise HTTPException(403, "No permission to create genders")
+    existing = db.query(GenderMaster).filter(
+        GenderMaster.name == gender_data.name
+    ).first()
+
+    if existing:
+        raise HTTPException(status_code=400, detail="Gender already exists")
+
+    max_sort = db.query(func.max(GenderMaster.sort_order)).scalar() or -1
+
+    new_gender = GenderMaster(
+        name=gender_data.name,
+        is_active=gender_data.is_active,
+        sort_order=max_sort + 1
+    )
+
+    db.add(new_gender)
+    db.commit()
+    db.refresh(new_gender)
+
+    return new_gender
+
+
+
+@router.put("/api/genders/{gender_id}")
+def update_gender(
+    gender_id: int,
+    gender_data: schemas.GenderUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Gender", "write"):
+        raise HTTPException(403, "No permission to edit genders")
+    gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
+
+    if not gender:
+        raise HTTPException(status_code=404, detail="Gender not found")
+
+    if gender_data.name:
+        gender.name = gender_data.name
+    if gender_data.is_active is not None:
+        gender.is_active = gender_data.is_active
+    if gender_data.sort_order is not None:
+        gender.sort_order = gender_data.sort_order
+
+    db.commit()
+    return {"success": True}
+
+
+
+@router.delete("/api/genders/{gender_id}")
+def delete_gender(
+    gender_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Gender", "delete"):
+        raise HTTPException(403, "No permission to delete genders")
+    gender = db.query(GenderMaster).filter(GenderMaster.id == gender_id).first()
+
+    if not gender:
+        raise HTTPException(status_code=404, detail="Gender not found")
+
+    db.delete(gender)
+    db.commit()
+
+    return {"success": True}
+
+
+
+@router.delete("/api/genders/{gender_id}/hard")
+async def hard_delete_gender(
+    gender_id: int,
+    current_user: dict = Depends(get_current_user)
+):
+    """Permanently delete a gender option (Admin only)"""
+    if current_user.get("role") not in ["admin", "super_admin"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    query = GenderMaster.__table__.delete().where(GenderMaster.__table__.c.id == gender_id)
+    await database.execute(query)
+    return {"success": True, "detail": "Gender permanently deleted"}
+
+
+
+@router.get("/api/salutations", response_model=list[SalutationResponse])
+def get_salutations(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Salutation", "read"):
+        raise HTTPException(403, "No permission to view salutations")
+    return db.query(SalutationMaster).all()
+
+
+
+@router.get("/api/salutations/{salutation_id}", response_model=schemas.SalutationResponse)
+def get_salutation(
+    salutation_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Salutation", "read"):
+        raise HTTPException(403, "No permission to view salutations")
+    salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
+    if not salutation:
+        raise HTTPException(status_code=404, detail="Salutation not found")
+    return salutation
+
+
+
+@router.post("/api/salutations", response_model=SalutationResponse)
+def create_salutation(salutation: SalutationCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Salutation", "create"):
+        raise HTTPException(403, "No permission to create salutations")
+    existing = db.query(SalutationMaster).filter(SalutationMaster.name == salutation.name).first()
+    if existing:
+        raise HTTPException(400, "Salutation already exists")
+    new_sol = SalutationMaster(name=salutation.name)
+    db.add(new_sol)
+    db.commit()
+    db.refresh(new_sol)
+    return new_sol
+
+
+
+@router.put("/api/salutations/{salutation_id}", response_model=schemas.SalutationResponse)
+def update_salutation(
+    salutation_id: int,
+    salutation: schemas.SalutationCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+
+):
+    if not has_permission(db, current_user["role"], "Salutation", "write"):
+        raise HTTPException(403, "No permission to edit salutations")
+    db_salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
+    
+    if not db_salutation:
+        raise HTTPException(status_code=404, detail="Salutation not found")
+    
+    # Check if name already exists (excluding current record)
+    existing = db.query(SalutationMaster).filter(
+        SalutationMaster.name == salutation.name,
+        SalutationMaster.id != salutation_id
+    ).first()
+    
+    if existing:
+        raise HTTPException(status_code=400, detail="Salutation already exists")
+    
+    db_salutation.name = salutation.name
+    db.commit()
+    db.refresh(db_salutation)
+    
+    return {"id": db_salutation.id, "name": db_salutation.name}
+
+
+
+@router.delete("/api/salutations/{salutation_id}")
+def delete_salutation(
+    salutation_id: int, 
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+
+):
+    if not has_permission(db, current_user["role"], "Salutation", "delete"):
+        raise HTTPException(403, "No permission to delete salutations")
+    salutation = db.query(SalutationMaster).filter(SalutationMaster.id == salutation_id).first()
+    
+    if not salutation:
+        raise HTTPException(status_code=404, detail="Salutation not found")
+    
+    db.delete(salutation)
+    db.commit()
+    
+    return {"message": f"Salutation '{salutation.name}' deleted successfully"}
+
+
+
+@router.get("/api/sources", response_model=list[str])
+async def get_sources(
+    is_active: bool = True,
+    db: Session = Depends(get_db),  # ✅ CORRECT - Add db as parameter
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    
+    if not has_permission(db, current_user["role"], "Source", "read"):
+        raise HTTPException(403, "No permission to view sources")
+    
+    sources = db.query(SourceMaster).filter(
+        SourceMaster.is_active == is_active
+    ).order_by(SourceMaster.sort_order).all()
+    
+    return [s.name for s in sources]
+
+
+
+@router.get("/api/sources/details", response_model=list[schemas.SourceResponse])
+async def get_sources_details(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),  # ✅ Add db as parameter
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    
+    if not has_permission(db, current_user["role"], "Source", "read"):
+        raise HTTPException(403, "No permission to view sources")
+    
+    query = db.query(SourceMaster)
+    if is_active is not None:
+        query = query.filter(SourceMaster.is_active == is_active)
+    
+    return query.order_by(SourceMaster.sort_order).all()
+
+
+
+@router.get("/api/sources/{source_name}", response_model=schemas.SourceResponse)
+def get_source(
+    source_name: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    if not has_permission(db, current_user["role"], "Source", "read"):
+        raise HTTPException(403, "No permission to view sources")
+    source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Source not found")
+    return source
+
+
+
+@router.put("/api/sources/{source_name}", response_model=schemas.SourceResponse)
+def update_source(
+    source_name: str,
+    source_data: schemas.SourceCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    if not has_permission(db, current_user["role"], "Source", "write"):
+        raise HTTPException(403, "No permission to edit sources")
+    source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Source not found")
+    
+    source.name = source_data.name
+    source.is_active = source_data.is_active
+    db.commit()
+    db.refresh(source)
+    return source
+
+
+
+@router.delete("/api/sources/{source_name}")
+def delete_source(
+    source_name: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    if not has_permission(db, current_user["role"], "Source", "delete"):
+        raise HTTPException(403, "No permission to delete sources")
+    source = db.query(SourceMaster).filter(SourceMaster.name == source_name).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Source not found")
+    
+    db.delete(source)
+    db.commit()
+    return {"status": "deleted"}
+
+
+
+@router.post("/api/sources", response_model=schemas.SourceResponse)
+async def create_source(
+    source_data: schemas.SourceCreate,
+    db: Session = Depends(get_db),  # ✅ Add db as parameter
+    current_user: dict = Depends(get_current_user)
+):
+    from app.models import SourceMaster
+    
+    if not has_permission(db, current_user["role"], "Source", "create"):
+        raise HTTPException(403, "No permission to create sources")
+    
+    existing = db.query(SourceMaster).filter(SourceMaster.name == source_data.name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Source '{source_data.name}' already exists")
+    
+    max_sort = db.query(func.max(SourceMaster.sort_order)).scalar() or -1
+    
+    new_source = SourceMaster(
+        name=source_data.name,
+        description=source_data.description,  
+        is_active=source_data.is_active,
+        sort_order=max_sort + 1
+    )
+    db.add(new_source)
+    db.commit()
+    db.refresh(new_source)
+    return new_source
+
+
+
+@router.get("/api/countries", response_model=list[schemas.CountryResponse])
+def get_countries(db: Session = Depends(get_db)):
+    return db.query(CountryMaster).order_by(CountryMaster.country_name).all()
+
+@router.post("/api/countries", response_model=schemas.CountryResponse)
+def create_country(
+    country_data: schemas.CountryCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user) 
+):
+    if not has_permission(db, current_user["role"], "Country", "create"):
+        raise HTTPException(403, "No permission to create countries")
+    
+    existing = db.query(CountryMaster).filter(CountryMaster.country_name == country_data.country_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Country '{country_data.country_name}' already exists")
+    
+    new_country = CountryMaster(**country_data.model_dump())
+    db.add(new_country)
+    db.commit()
+    db.refresh(new_country)
+    return new_country
+
+@router.put("/api/countries/{country_id}", response_model=schemas.CountryResponse)
+def update_country(
+    country_id: int,
+    country_data: schemas.CountryUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  
+):
+    if not has_permission(db, current_user["role"], "Country", "write"):
+        raise HTTPException(403, "No permission to edit countries")
+    
+    db_country = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+        
+    if country_data.country_name:
+        existing = db.query(CountryMaster).filter(
+            CountryMaster.country_name == country_data.country_name,
+            CountryMaster.id != country_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Country name already exists")
+
+    update_data = country_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_country, key, value)
+        
+    db.commit()
+    db.refresh(db_country)
+    return db_country
+
+
+
+@router.delete("/api/countries/{country_id}")
+def delete_country(
+    country_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # ← ADD THIS
+):
+    if not has_permission(db, current_user["role"], "Country", "delete"):
+        raise HTTPException(403, "No permission to delete countries")
+    
+    db_country = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+        
+    country_name = db_country.country_name
+    db.delete(db_country)
+    db.commit()
+    return {"message": f"Country '{country_name}' deleted successfully"}
+
+
+
+@router.get("/api/currencies", response_model=list[schemas.CurrencyResponse])
+def get_currencies(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    if not has_permission(db, current_user["role"], "Currency", "read"):
+        raise HTTPException(403, "No permission to view currencies")
+    
+    return db.query(CurrencyMaster).order_by(CurrencyMaster.currency_name).all()
+
+
+
+@router.post("/api/currencies", response_model=schemas.CurrencyResponse)
+def create_currency(
+    currency_data: schemas.CurrencyCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    if not has_permission(db, current_user["role"], "Currency", "create"):
+        raise HTTPException(403, "No permission to create currencies")
+    
+    existing = db.query(CurrencyMaster).filter(CurrencyMaster.currency_name == currency_data.currency_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Currency '{currency_data.currency_name}' already exists")
+    
+    new_currency = CurrencyMaster(**currency_data.model_dump())
+    db.add(new_currency)
+    db.commit()
+    db.refresh(new_currency)
+    return new_currency
+
+
+
+@router.put("/api/currencies/{currency_id}", response_model=schemas.CurrencyResponse)
+def update_currency(
+    currency_id: int,
+    currency_data: schemas.CurrencyUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    if not has_permission(db, current_user["role"], "Currency", "write"):
+        raise HTTPException(403, "No permission to edit currencies")
+    
+    db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
+    if not db_currency:
+        raise HTTPException(status_code=404, detail="Currency not found")
+        
+    if currency_data.currency_name:
+        existing = db.query(CurrencyMaster).filter(
+            CurrencyMaster.currency_name == currency_data.currency_name,
+            CurrencyMaster.id != currency_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Currency name already exists")
+
+    update_data = currency_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_currency, key, value)
+        
+    db.commit()
+    db.refresh(db_currency)
+    return db_currency
+
+
+
+@router.delete("/api/currencies/{currency_id}")
+def delete_currency(
+    currency_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    if not has_permission(db, current_user["role"], "Currency", "delete"):
+        raise HTTPException(403, "No permission to delete currencies")
+    
+    db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
+    if not db_currency:
+        raise HTTPException(status_code=404, detail="Currency not found")
+        
+    curr_name = db_currency.currency_name
+    db.delete(db_currency)
+    db.commit()
+    return {"message": f"Currency '{curr_name}' deleted successfully"}
+
+
+
+@router.get("/api/territories", response_model=list[schemas.TerritoryResponse])
+def get_territories(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Territory", "read"):
+        raise HTTPException(403, "No permission to view territories")
+    territories = db.query(Territory).order_by(Territory.territory_name).all()
+    result = []
+    for t in territories:
+        targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == t.id).all()
+        t_dict = {
+            "id": t.id,
+            "territory_name": t.territory_name,
+            "parent_territory": t.parent_territory,
+            "is_group": t.is_group,
+            "territory_manager": t.territory_manager,
+            "created_at": t.created_at,
+            "updated_at": t.updated_at,
+            "targets": targets
+        }
+        result.append(t_dict)
+    return result
+
+
+
+@router.get("/api/territories/{territory_id}", response_model=schemas.TerritoryResponse)
+def get_territory(territory_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Territory", "read"):
+        raise HTTPException(403, "No permission to view territories")
+    t = db.query(Territory).filter(Territory.id == territory_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="Territory not found")
+    targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
+    return {**t.__dict__, "targets": targets}
+
+
+
+@router.post("/api/territories", response_model=schemas.TerritoryResponse)
+def create_territory(
+    data: schemas.TerritoryCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Check for duplicate territory name
+    if not has_permission(db, current_user["role"], "Territory", "create"):
+        raise HTTPException(403, "No permission to create territories")
+    existing = db.query(Territory).filter(Territory.territory_name == data.territory_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Territory already exists")
+    
+    # Create new territory
+    new_territory = Territory(
+        territory_name=data.territory_name,
+        parent_territory=data.parent_territory,
+        is_group=data.is_group,
+        territory_manager=data.territory_manager
+    )
+    db.add(new_territory)
+    db.flush()  # Get the ID without committing
+    
+    # Add targets if provided
+    targets = []
+    for target in (data.targets or []):
+        new_target = TerritoryTarget(
+            territory_id=new_territory.id,
+            item_group=target.item_group,
+            fiscal_year=target.fiscal_year,
+            target_qty=target.target_qty,
+            target_amount=target.target_amount,
+            target_distribution=target.target_distribution
+        )
+        db.add(new_target)
+        targets.append(new_target)
+    
+    db.commit()
+    db.refresh(new_territory)
+    
+    # Build the response dictionary manually
+    targets_response = []
+    for t in targets:
+        targets_response.append({
+            "id": t.id,
+            "territory_id": t.territory_id,
+            "item_group": t.item_group,
+            "fiscal_year": t.fiscal_year,
+            "target_qty": t.target_qty,
+            "target_amount": float(t.target_amount) if t.target_amount else 0,
+            "target_distribution": t.target_distribution
+        })
+    
+    # Return a dictionary that matches schemas.TerritoryResponse schema
+    return {
+        "id": new_territory.id,
+        "territory_name": new_territory.territory_name,
+        "parent_territory": new_territory.parent_territory,
+        "is_group": new_territory.is_group,
+        "territory_manager": new_territory.territory_manager,
+        "created_at": new_territory.created_at,
+        "updated_at": new_territory.updated_at,
+        "targets": targets_response
+    }
+
+
+
+@router.put("/api/territories/{territory_id}", response_model=schemas.TerritoryResponse)
+def update_territory(
+    territory_id: int,
+    data: schemas.TerritoryUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Territory", "write"):
+        raise HTTPException(403, "No permission to edit territories")
+    t = db.query(Territory).filter(Territory.id == territory_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="Territory not found")
+    
+    if data.territory_name is not None: t.territory_name = data.territory_name
+    if data.parent_territory is not None: t.parent_territory = data.parent_territory
+    if data.is_group is not None: t.is_group = data.is_group
+    if data.territory_manager is not None: t.territory_manager = data.territory_manager
+    
+    # Replace targets if provided
+    if data.targets is not None:
+        db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).delete()
+        for target in data.targets:
+            db.add(TerritoryTarget(territory_id=territory_id, **target.dict()))
+    
+    db.commit()
+    db.refresh(t)
+    targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
+    return {**t.__dict__, "targets": targets}
+
+
+
+@router.delete("/api/territories/{territory_id}")
+def delete_territory(
+    territory_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Territory", "delete"):
+        raise HTTPException(403, "No permission to delete territories")
+    t = db.query(Territory).filter(Territory.id == territory_id).first()
+    if not t:
+        raise HTTPException(status_code=404, detail="Territory not found")
+    
+    db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).delete()
+    db.delete(t)
+    db.commit()
+    return {"message": f"Territory '{t.territory_name}' deleted successfully"}
+
+
+
+@router.get("/api/market-segments", response_model=list[str])
+async def get_market_segments(
+    is_active: bool = True,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "MarketSegment", "read"):
+        raise HTTPException(403, "No permission to view market segments")
+    segments = db.query(MarketSegment).filter(
+        MarketSegment.is_active == is_active
+    ).order_by(MarketSegment.sort_order).all()
+    return [s.name for s in segments]
+
+
+
+@router.get("/api/market-segments/details", response_model=list[schemas.MarketSegmentResponse])
+async def get_market_segments_details(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "MarketSegment", "read"):
+        raise HTTPException(403, "No permission to view market segments")
+    query = db.query(MarketSegment)
+    if is_active is not None:
+        query = query.filter(MarketSegment.is_active == is_active)
+    return query.order_by(MarketSegment.sort_order).all()
+
+
+
+@router.post("/api/market-segments", response_model=schemas.MarketSegmentResponse)
+async def create_market_segment(
+    segment_data: schemas.MarketSegmentCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "MarketSegment", "create"):
+        raise HTTPException(403, "No permission to create market segments")
+    existing = db.query(MarketSegment).filter(MarketSegment.name == segment_data.name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Market segment '{segment_data.name}' already exists")
+    
+    max_sort = db.query(func.max(MarketSegment.sort_order)).scalar() or -1
+    
+    new_segment = MarketSegment(
+        name=segment_data.name,
+        is_active=segment_data.is_active,
+        sort_order=max_sort + 1
+    )
+    db.add(new_segment)
+    db.commit()
+    db.refresh(new_segment)  # This populates created_at and updated_at
+    
+    return new_segment  # Make sure your response model includes created_at
+
+
+
+@router.put("/api/market-segments/{segment_id}", response_model=schemas.MarketSegmentResponse)
+async def update_market_segment(
+    segment_id: int,
+    segment_data: schemas.MarketSegmentUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "MarketSegment", "write"):
+        raise HTTPException(403, "No permission to edit market segments")
+    segment = db.query(MarketSegment).filter(MarketSegment.id == segment_id).first()
+    if not segment:
+        raise HTTPException(status_code=404, detail="Market segment not found")
+    
+    if segment_data.name is not None:
+        # Check if new name already exists
+        existing = db.query(MarketSegment).filter(
+            MarketSegment.name == segment_data.name,
+            MarketSegment.id != segment_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Market segment '{segment_data.name}' already exists")
+        segment.name = segment_data.name
+    
+    if segment_data.is_active is not None:
+        segment.is_active = segment_data.is_active
+    if segment_data.sort_order is not None:
+        segment.sort_order = segment_data.sort_order
+    
+    db.commit()
+    db.refresh(segment)
+    return segment
+
+
+
+@router.delete("/api/market-segments/{segment_id}")
+async def delete_market_segment(
+    segment_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "MarketSegment", "delete"):
+        raise HTTPException(403, "No permission to delete market segments")
+    segment = db.query(MarketSegment).filter(MarketSegment.id == segment_id).first()
+    if not segment:
+        raise HTTPException(status_code=404, detail="Market segment not found")
+    
+    # Hard delete - permanently remove from database
+    db.delete(segment)
+    db.commit()
+    return {"success": True, "detail": "Market segment deleted successfully"}
+
+
+
+@router.get("/api/custom-fields/{doctype}")
+def get_custom_fields(doctype: str, db: Session = Depends(get_db)):
+    fields = db.query(CustomField).filter(CustomField.doctype == doctype).order_by(CustomField.idx).all()
+    return fields
+
+
+
+@router.post("/api/custom-fields")
+def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    new_field = CustomField(**field.model_dump())
+    db.add(new_field)
+    
+    # Log this activity
+    log = ActivityLog(
+        entity_type="DocType", entity_id=field.doctype, 
+        action="Field Added", description=f"Added custom field '{field.label}' in section '{field.section}'",
+        user_email=current_user.get("email", "System")
+    )
+    db.add(log)
+    db.commit()
+    return new_field
+
+
+
+@router.put("/api/custom-fields/{field_id}")
+def update_custom_field(field_id: int, field_data: CustomFieldCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    existing_field = db.query(CustomField).filter(CustomField.id == field_id).first()
+    if not existing_field:
+        raise HTTPException(status_code=404, detail="Custom field not found")
+    
+    for key, value in field_data.model_dump().items():
+        setattr(existing_field, key, value)
+        
+    db.commit()
+    db.refresh(existing_field)
+    return existing_field
+
+
+
+@router.delete("/api/custom-fields/{field_id}")
+def delete_custom_field(field_id: int, db: Session = Depends(get_db)):
+    field = db.query(CustomField).filter(CustomField.id == field_id).first()
+    if field:
+        db.delete(field)
+        db.commit()
+    return {"status": "success"}
+
+
+
+@router.post("/api/industries", response_model=schemas.IndustryResponse)
+def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Industry", "create"):
+        raise HTTPException(403, "No permission to create industries")
+    db_industry = db.query(models.Industry).filter(models.Industry.industry_name == industry.industry_name).first()
+    if db_industry:
+        raise HTTPException(status_code=400, detail="Industry name already exists")
+    
+    new_ind = models.Industry(industry_name=industry.industry_name)
+    db.add(new_ind)
+    db.commit()
+    db.refresh(new_ind)
+    return new_ind
+
+
+
+@router.get("/api/industries", response_model=List[schemas.IndustryResponse])
+def get_industries(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Industry", "read"):
+        raise HTTPException(403, "No permission to view industries")
+    return db.query(models.Industry).all()
+
+
+
+@router.get("/api/industries/{industry_id}", response_model=schemas.IndustryResponse)
+def get_industry(industry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Industry", "read"):
+        raise HTTPException(403, "No permission to view industries")
+    db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
+    if not db_industry:
+        raise HTTPException(status_code=404, detail="Industry not found")
+    return db_industry
+
+
+
+@router.put("/api/industries/{industry_id}", response_model=schemas.IndustryResponse)
+def update_industry(industry_id: int, updated_industry: schemas.IndustryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Industry", "write"):
+        raise HTTPException(403, "No permission to edit industries")
+    db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
+    
+    if not db_industry:
+        raise HTTPException(status_code=404, detail="Industry not found")
+    
+    db_industry.industry_name = updated_industry.industry_name
+    db.commit()
+    db.refresh(db_industry)
+    return db_industry
+
+
+
+@router.delete("/api/industries/{industry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_industry(industry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if not has_permission(db, current_user["role"], "Industry", "delete"):
+        raise HTTPException(403, "No permission to delete industries")
+    db_industry = db.query(models.Industry).filter(models.Industry.id == industry_id).first()
+    
+    if not db_industry:
+        raise HTTPException(status_code=404, detail="Industry not found")
+    
+    db.delete(db_industry)
+    db.commit()
+    return None
+
+
+
+@router.post("/api/campaigns", response_model=schemas.CampaignResponse, status_code=status.HTTP_201_CREATED)
+def create_campaign(
+    campaign: schemas.CampaignCreate, 
+    db: Session = Depends(database.get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    # ✅ ADD PERMISSION CHECK
+    if not has_permission(db, current_user["role"], "Campaign", "create"):
+        raise HTTPException(403, "No permission to create campaigns")
+    
+    db_campaign = db.query(models.Campaign).filter(models.Campaign.campaign_name == campaign.campaign_name).first()
+    if db_campaign:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Campaign name already exists")
+    
+    new_campaign = models.Campaign(**campaign.dict())
+    db.add(new_campaign)
+    db.commit()
+    db.refresh(new_campaign)
+    return new_campaign
+
+
+
+@router.get("/api/campaigns", response_model=List[schemas.CampaignResponse])
+def get_all_campaigns(
+    db: Session = Depends(database.get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    # ✅ ADD PERMISSION CHECK
+    if not has_permission(db, current_user["role"], "Campaign", "read"):
+        raise HTTPException(403, "No permission to view campaigns")
+    
+    return db.query(models.Campaign).all()
+
+
+
+@router.get("/api/campaigns/{id}", response_model=schemas.CampaignResponse)
+def get_campaign(
+    id: int, 
+    db: Session = Depends(database.get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    # ✅ ADD PERMISSION CHECK
+    if not has_permission(db, current_user["role"], "Campaign", "read"):
+        raise HTTPException(403, "No permission to view campaigns")
+    
+    campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
+    if not campaign:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    return campaign
+
+
+
+@router.put("/api/campaigns/{id}", response_model=schemas.CampaignResponse)
+def update_campaign(
+    id: int, 
+    campaign_update: schemas.CampaignCreate, 
+    db: Session = Depends(database.get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    # ✅ ADD PERMISSION CHECK
+    if not has_permission(db, current_user["role"], "Campaign", "write"):
+        raise HTTPException(403, "No permission to edit campaigns")
+    
+    db_campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
+    if not db_campaign:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    
+    db_campaign.campaign_name = campaign_update.campaign_name
+    db_campaign.description = campaign_update.description
+    db_campaign.status = campaign_update.status
+    
+    db.commit()
+    db.refresh(db_campaign)
+    return db_campaign
+
+
+
+@router.delete("/api/campaigns/{id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_campaign(
+    id: int, 
+    db: Session = Depends(database.get_db),
+    current_user: dict = Depends(get_current_user)  # ✅ ADD THIS
+):
+    # ✅ ADD PERMISSION CHECK
+    if not has_permission(db, current_user["role"], "Campaign", "delete"):
+        raise HTTPException(403, "No permission to delete campaigns")
+    
+    db_campaign = db.query(models.Campaign).filter(models.Campaign.id == id).first()
+    if not db_campaign:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
+    
+    db.delete(db_campaign)
+    db.commit()
+    return None
+
+
+
+@router.get("/api/states", response_model=List[schemas.StateResponse])
+async def get_states_by_country(country: str, db: Session = Depends(get_db)):
+
+    db_country = db.query(models.CountryMaster).filter(
+        models.CountryMaster.country_name.ilike(country)
+    ).first()
+    
+    if not db_country:
+        return [] 
+    states = db.query(models.State).filter(
+        models.State.country_id == db_country.id
+    ).order_by(models.State.state_name).all()
+    
+    return states
+
+
+
+@router.post("/api/states", response_model=schemas.StateResponse)
+async def create_state(state: schemas.StateCreate, db: Session = Depends(get_db)):
+    db_country = db.query(models.CountryMaster).filter(
+        models.CountryMaster.id == state.country_id
+    ).first()
+    
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+        
+    new_state = models.State(
+        state_name=state.state_name,
+        country_id=state.country_id
+    )
+    db.add(new_state)
+    db.commit()
+    db.refresh(new_state)
+    return new_state
+
+
+
+@router.get("/api/states/{state_id}", response_model=schemas.StateResponse)
+async def get_state_by_id(state_id: str, db: Session = Depends(get_db)):
+    state = db.query(models.State).filter(models.State.id == state_id).first()
+    
+    if not state:
+        raise HTTPException(status_code=404, detail="State not found")
+        
+    return state
+
+
+
+@router.delete("/api/states/{state_id}")
+async def delete_state(state_id: str, db: Session = Depends(get_db)):
+    state = db.query(models.State).filter(models.State.id == state_id).first()
+    
+    if not state:
+        raise HTTPException(status_code=404, detail="State not found")
+        
+    db.delete(state)
+    db.commit()
+    return {"message": "State deleted successfully"}
+
+
+
+@router.put("/api/states/{state_id}", response_model=schemas.StateResponse)
+async def update_state(
+    state_id: int, 
+    updated_state: schemas.StateCreate, 
+    db: Session = Depends(get_db)
+):
+    db_state = db.query(models.State).filter(models.State.id == state_id).first()
+    
+    if not db_state:
+        raise HTTPException(status_code=404, detail="State not found")
+    
+    db_country = db.query(models.CountryMaster).filter(
+        models.CountryMaster.id == updated_state.country_id
+    ).first()
+    
+    if not db_country:
+        raise HTTPException(status_code=404, detail="Country not found")
+
+    db_state.state_name = updated_state.state_name
+    db_state.country_id = updated_state.country_id
+    
+    db.commit()
+    db.refresh(db_state)
+    
+    return db_state
+
+# ==================== PRICE LIST ENDPOINTS ====================
+from app.models import PriceList
+from app.schemas import PriceListCreate, PriceListUpdate, PriceListResponse
+
+@router.get("/api/price-lists", response_model=List[PriceListResponse])
+def get_price_lists(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PriceList", "read"):
+        raise HTTPException(403, "No permission to view price lists")
+    
+    return db.query(PriceList).order_by(PriceList.price_list_name).all()
+
+@router.get("/api/price-lists/{price_list_id}", response_model=PriceListResponse)
+def get_price_list(
+    price_list_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PriceList", "read"):
+        raise HTTPException(403, "No permission to view price lists")
+    
+    price_list = db.query(PriceList).filter(PriceList.id == price_list_id).first()
+    if not price_list:
+        raise HTTPException(status_code=404, detail="Price list not found")
+    
+    return price_list
+
+@router.post("/api/price-lists", response_model=PriceListResponse)
+def create_price_list(
+    price_list_data: PriceListCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PriceList", "create"):
+        raise HTTPException(403, "No permission to create price lists")
+    
+    existing = db.query(PriceList).filter(PriceList.price_list_name == price_list_data.price_list_name).first()
+    if existing:
+        raise HTTPException(400, f"Price list '{price_list_data.price_list_name}' already exists")
+    
+    price_list_dict = price_list_data.model_dump()
+    price_list_dict['created_by'] = current_user.get("email")
+    
+    new_price_list = PriceList(**price_list_dict)
+    db.add(new_price_list)
+    db.commit()
+    db.refresh(new_price_list)
+    
+    log_activity(
+        db=db,
+        entity_type="PriceList",
+        entity_id=str(new_price_list.id),
+        action="CREATE",
+        description=f"created price list: {new_price_list.price_list_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return new_price_list
+
+@router.put("/api/price-lists/{price_list_id}", response_model=PriceListResponse)
+def update_price_list(
+    price_list_id: int,
+    price_list_data: PriceListUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PriceList", "write"):
+        raise HTTPException(403, "No permission to edit price lists")
+    
+    price_list = db.query(PriceList).filter(PriceList.id == price_list_id).first()
+    if not price_list:
+        raise HTTPException(status_code=404, detail="Price list not found")
+    
+    update_data = price_list_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(price_list, key, value)
+    
+    db.commit()
+    db.refresh(price_list)
+    
+    log_activity(
+        db=db,
+        entity_type="PriceList",
+        entity_id=str(price_list_id),
+        action="UPDATE",
+        description=f"updated price list: {price_list.price_list_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return price_list
+
+@router.delete("/api/price-lists/{price_list_id}")
+def delete_price_list(
+    price_list_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PriceList", "delete"):
+        raise HTTPException(403, "No permission to delete price lists")
+    
+    price_list = db.query(PriceList).filter(PriceList.id == price_list_id).first()
+    if not price_list:
+        raise HTTPException(status_code=404, detail="Price list not found")
+    
+    db.delete(price_list)
+    db.commit()
+    
+    return {"message": f"Price list '{price_list.price_list_name}' deleted successfully"}
+
+
+# ==================== TAX CATEGORY ENDPOINTS ====================
+from app.models import TaxCategory
+from app.schemas import TaxCategoryCreate, TaxCategoryUpdate, TaxCategoryResponse
+
+@router.get("/api/tax-categories", response_model=List[TaxCategoryResponse])
+def get_tax_categories(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "TaxCategory", "read"):
+        raise HTTPException(403, "No permission to view tax categories")
+    
+    query = db.query(TaxCategory)
+    if is_active is not None:
+        query = query.filter(TaxCategory.is_active == is_active)
+    
+    return query.order_by(TaxCategory.title).all()
+
+@router.get("/api/tax-categories/{tax_category_id}", response_model=TaxCategoryResponse)
+def get_tax_category(
+    tax_category_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "TaxCategory", "read"):
+        raise HTTPException(403, "No permission to view tax categories")
+    
+    tax_category = db.query(TaxCategory).filter(TaxCategory.id == tax_category_id).first()
+    if not tax_category:
+        raise HTTPException(status_code=404, detail="Tax category not found")
+    
+    return tax_category
+
+@router.post("/api/tax-categories", response_model=TaxCategoryResponse)
+def create_tax_category(
+    tax_category_data: TaxCategoryCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "TaxCategory", "create"):
+        raise HTTPException(403, "No permission to create tax categories")
+    
+    existing = db.query(TaxCategory).filter(TaxCategory.title == tax_category_data.title).first()
+    if existing:
+        raise HTTPException(400, f"Tax category '{tax_category_data.title}' already exists")
+    
+    tax_category_dict = tax_category_data.model_dump()
+    tax_category_dict['created_by'] = current_user.get("email")
+    
+    new_tax_category = TaxCategory(**tax_category_dict)
+    db.add(new_tax_category)
+    db.commit()
+    db.refresh(new_tax_category)
+    
+    log_activity(
+        db=db,
+        entity_type="TaxCategory",
+        entity_id=str(new_tax_category.id),
+        action="CREATE",
+        description=f"created tax category: {new_tax_category.title}",
+        user_email=current_user.get("email")
+    )
+    
+    return new_tax_category
+
+@router.put("/api/tax-categories/{tax_category_id}", response_model=TaxCategoryResponse)
+def update_tax_category(
+    tax_category_id: int,
+    tax_category_data: TaxCategoryUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "TaxCategory", "write"):
+        raise HTTPException(403, "No permission to edit tax categories")
+    
+    tax_category = db.query(TaxCategory).filter(TaxCategory.id == tax_category_id).first()
+    if not tax_category:
+        raise HTTPException(status_code=404, detail="Tax category not found")
+    
+    update_data = tax_category_data.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(tax_category, key, value)
+    
+    db.commit()
+    db.refresh(tax_category)
+    
+    log_activity(
+        db=db,
+        entity_type="TaxCategory",
+        entity_id=str(tax_category_id),
+        action="UPDATE",
+        description=f"updated tax category: {tax_category.title}",
+        user_email=current_user.get("email")
+    )
+    
+    return tax_category
+
+@router.delete("/api/tax-categories/{tax_category_id}")
+def delete_tax_category(
+    tax_category_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "TaxCategory", "delete"):
+        raise HTTPException(403, "No permission to delete tax categories")
+    
+    tax_category = db.query(TaxCategory).filter(TaxCategory.id == tax_category_id).first()
+    if not tax_category:
+        raise HTTPException(status_code=404, detail="Tax category not found")
+    
+    db.delete(tax_category)
+    db.commit()
+    
+    return {"message": f"Tax category '{tax_category.title}' deleted successfully"}
+
+# ==================== MODE OF PAYMENT ENDPOINTS ====================
+
+@router.get("/api/mode-of-payment", response_model=List[schemas.ModeOfPaymentResponse])
+def get_modes_of_payment(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "ModeOfPayment", "read"):
+        raise HTTPException(403, "No permission to view modes of payment")
+    query = db.query(models.ModeOfPayment)
+    if is_active is not None:
+        query = query.filter(models.ModeOfPayment.is_active == is_active)
+    return query.order_by(models.ModeOfPayment.mode_name).all()
+
+
+@router.get("/api/mode-of-payment/{mode_id}", response_model=schemas.ModeOfPaymentResponse)
+def get_mode_of_payment(
+    mode_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "ModeOfPayment", "read"):
+        raise HTTPException(403, "No permission to view modes of payment")
+    mode = db.query(models.ModeOfPayment).filter(models.ModeOfPayment.id == mode_id).first()
+    if not mode:
+        raise HTTPException(404, "Mode of Payment not found")
+    return mode
+
+
+@router.post("/api/mode-of-payment", response_model=schemas.ModeOfPaymentResponse)
+def create_mode_of_payment(
+    payload: schemas.ModeOfPaymentCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "ModeOfPayment", "create"):
+        raise HTTPException(403, "No permission to create modes of payment")
+    
+    existing = db.query(models.ModeOfPayment).filter(
+        models.ModeOfPayment.mode_name == payload.mode_name
+    ).first()
+    if existing:
+        raise HTTPException(400, f"Mode of Payment '{payload.mode_name}' already exists")
+    
+    # Convert AccountMapping objects to dictionaries for JSON storage
+    account_mappings_dict = []
+    if payload.account_mappings:
+        for mapping in payload.account_mappings:
+            # If it's a Pydantic model, convert to dict
+            if hasattr(mapping, 'model_dump'):
+                account_mappings_dict.append(mapping.model_dump())
+            elif hasattr(mapping, 'dict'):
+                account_mappings_dict.append(mapping.dict())
+            else:
+                account_mappings_dict.append(mapping)
+    
+    new_mode = models.ModeOfPayment(
+        mode_name=payload.mode_name,
+        type=payload.type,
+        description=payload.description,
+        is_active=payload.is_active,
+        account_mappings=account_mappings_dict  # Use the converted dict
+    )
+    
+    db.add(new_mode)
+    db.commit()
+    db.refresh(new_mode)
+    
+    log_activity(db=db, entity_type="ModeOfPayment", entity_id=str(new_mode.id),
+                 action="CREATE", description=f"created mode of payment: {new_mode.mode_name}",
+                 user_email=current_user.get("email"))
+    return new_mode
+
+
+@router.put("/api/mode-of-payment/{mode_id}", response_model=schemas.ModeOfPaymentResponse)
+def update_mode_of_payment(
+    mode_id: int,
+    payload: schemas.ModeOfPaymentUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "ModeOfPayment", "write"):
+        raise HTTPException(403, "No permission to edit modes of payment")
+    
+    mode = db.query(models.ModeOfPayment).filter(models.ModeOfPayment.id == mode_id).first()
+    if not mode:
+        raise HTTPException(404, "Mode of Payment not found")
+    
+    # Check for duplicate name if changing
+    if payload.mode_name and payload.mode_name != mode.mode_name:
+        existing = db.query(models.ModeOfPayment).filter(
+            models.ModeOfPayment.mode_name == payload.mode_name,
+            models.ModeOfPayment.id != mode_id
+        ).first()
+        if existing:
+            raise HTTPException(400, f"Mode of Payment '{payload.mode_name}' already exists")
+    
+    # Convert AccountMapping objects to dictionaries for JSON storage
+    if payload.account_mappings is not None:
+        account_mappings_dict = []
+        for mapping in payload.account_mappings:
+            # If it's a Pydantic model, convert to dict
+            if hasattr(mapping, 'model_dump'):
+                account_mappings_dict.append(mapping.model_dump())
+            elif hasattr(mapping, 'dict'):
+                account_mappings_dict.append(mapping.dict())
+            else:
+                account_mappings_dict.append(mapping)
+        mode.account_mappings = account_mappings_dict
+    
+    # Update other fields
+    if payload.mode_name is not None:
+        mode.mode_name = payload.mode_name
+    if payload.type is not None:
+        mode.type = payload.type
+    if payload.description is not None:
+        mode.description = payload.description
+    if payload.is_active is not None:
+        mode.is_active = payload.is_active
+    
+    db.commit()
+    db.refresh(mode)
+    
+    log_activity(db=db, entity_type="ModeOfPayment", entity_id=str(mode_id),
+                 action="UPDATE", description=f"updated mode of payment: {mode.mode_name}",
+                 user_email=current_user.get("email"))
+    return mode
+
+
+@router.delete("/api/mode-of-payment/{mode_id}")
+def delete_mode_of_payment(
+    mode_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "ModeOfPayment", "delete"):
+        raise HTTPException(403, "No permission to delete modes of payment")
+    
+    mode = db.query(models.ModeOfPayment).filter(models.ModeOfPayment.id == mode_id).first()
+    if not mode:
+        raise HTTPException(404, "Mode of Payment not found")
+    
+    mode_name = mode.mode_name
+    db.delete(mode)
+    db.commit()
+    
+    return {"message": f"Mode of Payment '{mode_name}' deleted successfully"}
+
+# ==================== PAYMENT TERMS ENDPOINTS ====================
+
+@router.get("/api/payment-terms", response_model=List[schemas.PaymentTermResponse])
+def get_payment_terms(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTerm", "read"):
+        raise HTTPException(403, "No permission to view payment terms")
+    
+    query = db.query(models.PaymentTerm)
+    if is_active is not None:
+        query = query.filter(models.PaymentTerm.is_active == is_active)
+    
+    return query.order_by(models.PaymentTerm.term_name).all()
+
+
+@router.get("/api/payment-terms/{term_id}", response_model=schemas.PaymentTermResponse)
+def get_payment_term(
+    term_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTerm", "read"):
+        raise HTTPException(403, "No permission to view payment terms")
+    
+    term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == term_id).first()
+    if not term:
+        raise HTTPException(404, "Payment term not found")
+    
+    return term
+
+
+@router.post("/api/payment-terms", response_model=schemas.PaymentTermResponse)
+def create_payment_term(
+    payload: schemas.PaymentTermCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTerm", "create"):
+        raise HTTPException(403, "No permission to create payment terms")
+    
+    # Check for duplicate term name
+    existing = db.query(models.PaymentTerm).filter(
+        models.PaymentTerm.term_name == payload.term_name
+    ).first()
+    if existing:
+        raise HTTPException(400, f"Payment term '{payload.term_name}' already exists")
+    
+    # Validate mode of payment if provided
+    if payload.mode_of_payment_id:
+        mode = db.query(models.ModeOfPayment).filter(
+            models.ModeOfPayment.id == payload.mode_of_payment_id
+        ).first()
+        if not mode:
+            raise HTTPException(404, "Mode of payment not found")
+    
+    new_term = models.PaymentTerm(**payload.model_dump())
+    db.add(new_term)
+    db.commit()
+    db.refresh(new_term)
+    
+    log_activity(
+        db=db,
+        entity_type="PaymentTerm",
+        entity_id=str(new_term.id),
+        action="CREATE",
+        description=f"created payment term: {new_term.term_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return new_term
+
+
+@router.put("/api/payment-terms/{term_id}", response_model=schemas.PaymentTermResponse)
+def update_payment_term(
+    term_id: int,
+    payload: schemas.PaymentTermUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTerm", "write"):
+        raise HTTPException(403, "No permission to edit payment terms")
+    
+    term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == term_id).first()
+    if not term:
+        raise HTTPException(404, "Payment term not found")
+    
+    # Check for duplicate name if changing
+    if payload.term_name and payload.term_name != term.term_name:
+        existing = db.query(models.PaymentTerm).filter(
+            models.PaymentTerm.term_name == payload.term_name,
+            models.PaymentTerm.id != term_id
+        ).first()
+        if existing:
+            raise HTTPException(400, f"Payment term '{payload.term_name}' already exists")
+    
+    # Validate mode of payment if provided
+    if payload.mode_of_payment_id:
+        mode = db.query(models.ModeOfPayment).filter(
+            models.ModeOfPayment.id == payload.mode_of_payment_id
+        ).first()
+        if not mode:
+            raise HTTPException(404, "Mode of payment not found")
+    
+    update_data = payload.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(term, key, value)
+    
+    db.commit()
+    db.refresh(term)
+    
+    log_activity(
+        db=db,
+        entity_type="PaymentTerm",
+        entity_id=str(term_id),
+        action="UPDATE",
+        description=f"updated payment term: {term.term_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return term
+
+
+@router.delete("/api/payment-terms/{term_id}")
+def delete_payment_term(
+    term_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTerm", "delete"):
+        raise HTTPException(403, "No permission to delete payment terms")
+    
+    term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == term_id).first()
+    if not term:
+        raise HTTPException(404, "Payment term not found")
+    
+    term_name = term.term_name
+    db.delete(term)
+    db.commit()
+    
+    log_activity(
+        db=db,
+        entity_type="PaymentTerm",
+        entity_id=str(term_id),
+        action="DELETE",
+        description=f"deleted payment term: {term_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return {"message": f"Payment term '{term_name}' deleted successfully"}
+
+
+from sqlalchemy.orm import joinedload
+from decimal import Decimal
+
+# ==================== PAYMENT TERMS TEMPLATE ENDPOINTS ====================
+
+@router.get("/api/payment-terms-templates", response_model=List[schemas.PaymentTermsTemplateResponse])
+def get_payment_templates(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "read"):
+        raise HTTPException(403, "No permission to view payment templates")
+    
+    query = db.query(models.PaymentTermsTemplate).options(
+        joinedload(models.PaymentTermsTemplate.rows).joinedload(models.PaymentTermsTemplateRow.payment_term)
+    )
+    if is_active is not None:
+        query = query.filter(models.PaymentTermsTemplate.is_active == is_active)
+    
+    return query.order_by(models.PaymentTermsTemplate.template_name).all()
+
+
+@router.get("/api/payment-terms-templates/{template_id}", response_model=schemas.PaymentTermsTemplateResponse)
+def get_payment_template(
+    template_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "read"):
+        raise HTTPException(403, "No permission to view payment templates")
+    
+    template = db.query(models.PaymentTermsTemplate).options(
+        joinedload(models.PaymentTermsTemplate.rows).joinedload(models.PaymentTermsTemplateRow.payment_term)
+    ).filter(models.PaymentTermsTemplate.id == template_id).first()
+    
+    if not template:
+        raise HTTPException(404, "Payment template not found")
+    
+    return template
+
+
+@router.post("/api/payment-terms-templates", response_model=schemas.PaymentTermsTemplateResponse)
+def create_payment_template(
+    payload: schemas.PaymentTermsTemplateCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "create"):
+        raise HTTPException(403, "No permission to create payment templates")
+    
+    # Check for duplicate template name
+    existing = db.query(models.PaymentTermsTemplate).filter(
+        models.PaymentTermsTemplate.template_name == payload.template_name
+    ).first()
+    if existing:
+        raise HTTPException(400, f"Template '{payload.template_name}' already exists")
+    
+    # Validate total invoice portion = 100
+    total_portion = sum(row.invoice_portion for row in payload.rows)
+    if total_portion != 100:
+        raise HTTPException(400, f"Invoice portions must sum to 100%. Current total: {total_portion}%")
+    
+    # Validate payment terms exist
+    for row in payload.rows:
+        term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == row.payment_term_id).first()
+        if not term:
+            raise HTTPException(404, f"Payment term with id {row.payment_term_id} not found")
+    
+    # Create template
+    template = models.PaymentTermsTemplate(
+        template_name=payload.template_name,
+        allocate_payment_based_on_terms=payload.allocate_payment_based_on_terms,
+        description=payload.description,
+        is_active=payload.is_active
+    )
+    db.add(template)
+    db.flush()
+    
+    # Create rows
+    for idx, row in enumerate(payload.rows):
+        template_row = models.PaymentTermsTemplateRow(
+            template_id=template.id,
+            payment_term_id=row.payment_term_id,
+            invoice_portion=row.invoice_portion,
+            idx=idx
+        )
+        db.add(template_row)
+    
+    db.commit()
+    db.refresh(template)
+    
+    log_activity(
+        db=db,
+        entity_type="PaymentTermsTemplate",
+        entity_id=str(template.id),
+        action="CREATE",
+        description=f"created payment template: {template.template_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return template
+
+
+@router.put("/api/payment-terms-templates/{template_id}", response_model=schemas.PaymentTermsTemplateResponse)
+def update_payment_template(
+    template_id: int,
+    payload: schemas.PaymentTermsTemplateUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "write"):
+        raise HTTPException(403, "No permission to edit payment templates")
+    
+    template = db.query(models.PaymentTermsTemplate).filter(
+        models.PaymentTermsTemplate.id == template_id
+    ).first()
+    
+    if not template:
+        raise HTTPException(404, "Payment template not found")
+    
+    # Check for duplicate name
+    if payload.template_name and payload.template_name != template.template_name:
+        existing = db.query(models.PaymentTermsTemplate).filter(
+            models.PaymentTermsTemplate.template_name == payload.template_name,
+            models.PaymentTermsTemplate.id != template_id
+        ).first()
+        if existing:
+            raise HTTPException(400, f"Template '{payload.template_name}' already exists")
+    
+    # Update basic fields
+    if payload.template_name is not None:
+        template.template_name = payload.template_name
+    if payload.allocate_payment_based_on_terms is not None:
+        template.allocate_payment_based_on_terms = payload.allocate_payment_based_on_terms
+    if payload.description is not None:
+        template.description = payload.description
+    if payload.is_active is not None:
+        template.is_active = payload.is_active
+    
+    # Update rows if provided
+    if payload.rows is not None:
+        # Validate total portion
+        total_portion = sum(row.invoice_portion for row in payload.rows)
+        if total_portion != 100:
+            raise HTTPException(400, f"Invoice portions must sum to 100%. Current total: {total_portion}%")
+        
+        # Validate payment terms exist
+        for row in payload.rows:
+            term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == row.payment_term_id).first()
+            if not term:
+                raise HTTPException(404, f"Payment term with id {row.payment_term_id} not found")
+        
+        # Delete existing rows
+        db.query(models.PaymentTermsTemplateRow).filter(
+            models.PaymentTermsTemplateRow.template_id == template_id
+        ).delete()
+        
+        # Create new rows
+        for idx, row in enumerate(payload.rows):
+            template_row = models.PaymentTermsTemplateRow(
+                template_id=template_id,
+                payment_term_id=row.payment_term_id,
+                invoice_portion=row.invoice_portion,
+                idx=idx
+            )
+            db.add(template_row)
+    
+    db.commit()
+    db.refresh(template)
+    
+    log_activity(
+        db=db,
+        entity_type="PaymentTermsTemplate",
+        entity_id=str(template_id),
+        action="UPDATE",
+        description=f"updated payment template: {template.template_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return template
+
+
+@router.delete("/api/payment-terms-templates/{template_id}")
+def delete_payment_template(
+    template_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "PaymentTermsTemplate", "delete"):
+        raise HTTPException(403, "No permission to delete payment templates")
+    
+    template = db.query(models.PaymentTermsTemplate).filter(
+        models.PaymentTermsTemplate.id == template_id
+    ).first()
+    
+    if not template:
+        raise HTTPException(404, "Payment template not found")
+    
+    template_name = template.template_name
+    db.delete(template)
+    db.commit()
+    
+    log_activity(
+        db=db,
+        entity_type="PaymentTermsTemplate",
+        entity_id=str(template_id),
+        action="DELETE",
+        description=f"deleted payment template: {template_name}",
+        user_email=current_user.get("email")
+    )
+    
+    return {"message": f"Payment template '{template_name}' deleted successfully"}
+
+
+@router.get("/api/payment-terms-templates/validate-portion")
+def validate_portion(
+    rows: str,  # JSON string of rows
+    db: Session = Depends(get_db)
+):
+    """Helper endpoint to validate invoice portion total before saving"""
+    import json
+    try:
+        rows_data = json.loads(rows)
+        total = sum(row.get('invoice_portion', 0) for row in rows_data)
+        return {
+            "total": float(total),
+            "is_valid": total == 100,
+            "remaining": 100 - total if total < 100 else 0,
+            "excess": total - 100 if total > 100 else 0
+        }
+    except:
+        return {"total": 0, "is_valid": False, "remaining": 100, "excess": 0}
+

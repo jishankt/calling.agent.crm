@@ -754,8 +754,18 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
     setError("");
     if (!validate()) { setLoading(false); return; }
 
-    const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-    if (!token) { setError("Not logged in. Please login again."); setLoading(false); return; }
+   const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+
+if (!token) {
+    setError("Login session is finished");
+    setLoading(false);
+    
+    setTimeout(() => {
+        window.location.href = "/login"; 
+    }, 2000);
+    
+    return;
+}
 
     try {
       const payload = {
@@ -778,15 +788,35 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
         if (payload[k] === null || payload[k] === "") delete payload[k];
       });
 
+      // THREE
+
       const url = isEditing && initialData?.id
         ? `${API_BASE_URL}/users/${initialData.id}`
         : `${API_BASE_URL}/create-user`;
 
-      const res = await fetch(url, {
-        method: isEditing ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify(payload),
-      });
+     
+        try {
+          const res = await fetch(url, { 
+            method: isEditing ? "PUT" : "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify(payload),
+          });
+
+          if (!res.ok) {
+            const errorData = await res.json();
+            console.log("❌ Error:", errorData);
+            return;
+          }
+
+          const result = await res.json();
+          console.log("✅ Success:", result);
+          
+          onSubmit(result); 
+          onClose();
+
+        } catch (err) {
+          console.error("🌐 Network Error:", err);
+        }
 
       if (!res.ok) {
         const errData = await res.json();
@@ -809,6 +839,8 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
       setLoading(false);
     }
   };
+
+  if (!isOpen) return null;
 
   if (!isOpen) return null;
 

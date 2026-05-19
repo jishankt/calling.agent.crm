@@ -1429,6 +1429,7 @@ const calculateTimeElapsed = (createdAt) => {
 export default function LeadListScreen({ onLeadCreated, currentModule }) {
   const permissions = usePermissions();
   const [leads, setLeads] = useState([]);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('table');
@@ -1463,8 +1464,13 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
   const isNavigating = sessionStorage.getItem('navigatingFromModal') === 'true';
 
+
   const handleLeadClick = (lead) => {
-    navigate(`/lead/${lead.id}`);
+    if (lead.company_schema) {
+      navigate(`/lead/${lead.id}?schema=${lead.company_schema}`);
+    } else {
+      navigate(`/lead/${lead.id}`);
+    }
   };
 
   const handleSelectAll = (e) => {
@@ -1538,32 +1544,34 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
   const handleDeleteLead = async (leadId, event) => {
     if (event) event.stopPropagation();
+
+    const leadToDelete = leads.find(l => l.id === leadId);
+    if (!leadToDelete) return;
+
     if (window.confirm('Are you sure you want to delete this lead?')) {
       setDeleteLoading(true);
       try {
         const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/leads/${leadId}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
+        const isSuperAdmin = permissions.role === 'super_admin';
 
-        if (response.status === 403) {
-          const err = await response.json();
-          setSuccessMessage(err.detail || 'You are not authorized to delete this lead');
-          setShowSuccess(true);
-          setTimeout(() => setShowSuccess(false), 3000);
-          return;
+        let url = `${API_BASE_URL}/leads/${leadId}`;
+        if (isSuperAdmin && leadToDelete.company_schema) {
+          url = `${API_BASE_URL}/admin/master/leads/${leadId}?company_schema=${leadToDelete.company_schema}`;
         }
 
-        if (!response.ok) throw new Error(`Failed to delete lead: ${response.status}`);
-        setLeads(prevLeads => prevLeads.filter(lead => lead.id !== leadId));
+        const response = await fetch(url, {
+          method: 'DELETE',
+          headers: { 'Authorization': Bearer`${token}` }
+        });
+
+        if (!response.ok) throw new Error("Failed to delete");
+
+        setLeads(prev => prev.filter(l => l.id !== leadId));
         setSuccessMessage('Lead deleted successfully');
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 3000);
       } catch (err) {
-        console.error('Error deleting lead:', err);
+        console.error('Delete error:', err);
         setError(err.message);
       } finally {
         setDeleteLoading(false);
@@ -1576,7 +1584,26 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/leads`, {
+
+      if (!token) {
+        console.error("Token is missing! User might need to login again.");
+        return;
+      }
+
+      let adminCheck = false;
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        adminCheck = payload.role === 'super_admin';
+        setIsSuperAdmin(adminCheck);
+      } catch (e) {
+        console.error("Error decoding token", e);
+      }
+
+      const endpoint = adminCheck
+        ? `${API_BASE_URL}/admin/all-leads`
+        : `${API_BASE_URL}/leads`;
+
+      const response = await fetch(endpoint, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -1584,9 +1611,11 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
       if (response.status === 403) throw new Error('403');
       if (!response.ok) throw new Error(`Failed to fetch leads: ${response.status}`);
+
       const data = await response.json();
       const raw = data.data || data;
       setLeads(Array.isArray(raw) ? raw.map(mapLead) : [mapLead(raw)]);
+
     } catch (err) {
       console.error('Error fetching leads:', err);
       setError(err.message);
@@ -1965,12 +1994,16 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                         onChange={handleSelectAll}
                         checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
                       />
+                      {/* five */}
                     </th>
                     <th onClick={() => handleSort('name')}>Title</th>
                     <th onClick={() => handleSort('status')}>Status</th>
                     <th onClick={() => handleSort('title')}>Job Title</th>
                     <th onClick={() => handleSort('series')}>ID</th>
-                    <th>Actions</th>
+                    {isSuperAdmin && (
+                      <th onClick={() => handleSort('companySchema')}>Workspace</th>
+                    )}
+                    <th onClick={() => handleSort('name')}>Title</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1983,6 +2016,22 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                           onChange={(e) => handleSelectLead(lead.id, e)}
                         />
                       </td>
+                      {/* six  */}
+
+                      {isSuperAdmin && (
+                        <td onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
+                          <span style={{
+                            background: 'var(--primary-light)',
+                            color: 'var(--primary)',
+                            padding: '4px 8px',
+                            borderRadius: '4px',
+                            fontSize: '12px',
+                            fontWeight: '600'
+                          }}>
+                            {lead.companySchema}
+                          </span>
+                        </td>
+                      )}
                       <td onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
                         <div style={{ fontWeight: 500 }}>{lead.name}</div>
                         <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{lead.company}</div>

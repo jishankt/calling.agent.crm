@@ -1,0 +1,425 @@
+from app.permissions import has_permission
+from jose import jwt
+from fastapi import APIRouter, Depends, HTTPException, File, Request
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy.orm import Session
+from sqlalchemy import func, text, create_engine
+from typing import Optional, List, Annotated
+from uuid import UUID
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+from app.database import get_db
+from app import models, schemas
+from app.schemas import *
+from app.models import *
+from app.auth import get_current_user, SECRET_KEY, ALGORITHM
+
+router = APIRouter()
+DOCTYPES = [
+        'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
+        'Salutation', 'Source', 'Territory', 'Industry',
+        'MarketSegment', 'Gender', 'Country', 'Currency', 'Customer', 'PriceList','CustomerGroup','ModeOfPayment','PaymentTerm','PaymentTermsTemplate'
+    ]
+
+
+@router.post("/api/opportunities", response_model=schemas.OpportunityResponse)
+def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Depends(get_db)):
+    db_opportunity = models.Opportunity(**opportunity.dict())
+    db.add(db_opportunity)
+    db.commit()
+    db.refresh(db_opportunity)
+    return db_opportunity
+
+
+
+@router.get("/api/opportunities", response_model=list[schemas.OpportunityResponse])
+def get_opportunities(db: Session = Depends(get_db)):
+    return db.query(models.Opportunity).all()
+
+
+
+@router.put("/api/opportunities/{opp_id}", response_model=schemas.OpportunityResponse)
+async def update_opportunity(
+    opp_id: str, 
+    opp_update: schemas.OpportunityCreate, 
+    db: Session = Depends(get_db)
+):
+    db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+    
+    if not db_opp:
+        raise HTTPException(status_code=404, detail="Opportunity not found")
+
+    update_data = opp_update.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_opp, key, value)
+
+    db.commit()
+    db.refresh(db_opp)
+    return db_opp
+
+
+
+@router.delete("/api/opportunities/{opp_id}")
+async def delete_opportunity(opp_id: str, db: Session = Depends(get_db)):
+    db_opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+    
+    if not db_opp:
+        raise HTTPException(status_code=404, detail="Opportunity not found")
+        
+    opp_title = db_opp.title 
+    
+    db.delete(db_opp)
+    db.commit()   
+    
+    return {"message": f"Opportunity '{opp_title}' has been successfully deleted"}
+
+
+
+@router.get("/api/admin/master/opportunities")
+def get_all_tenant_opportunities(request: Request, db: Session = Depends(get_db)):
+    auth_header = request.headers.get("Authorization")
+    if not auth_header: raise HTTPException(status_code=401, detail="Unauthorized")
+    
+    try:
+        token = auth_header.split(" ")[1]
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_signature": False})
+        if payload.get("role") != "super_admin":
+            raise HTTPException(status_code=403, detail="Super Admin only.")
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    all_opps = []
+    try:
+        # First, try to query public opportunities (created by super admin or default tenantless actions)
+        try:
+            public_opps_query = text("SELECT 'public' AS company_schema, * FROM public.opportunities ORDER BY created_at DESC")
+            public_opps = db.execute(public_opps_query).mappings().all()
+            all_opps.extend([dict(row) for row in public_opps])
+        except Exception as e:
+            # Table might not exist or be empty
+            pass
+
+        schema_query = text("SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%'")
+        schemas = db.execute(schema_query).scalars().all()
+
+        for schema in schemas:
+            # SELECT *, '{schema}' AS company_schema
+            opps_query = text(f"SELECT '{schema}' AS company_schema, * FROM {schema}.opportunities ORDER BY created_at DESC")
+            try:
+                schema_opps = db.execute(opps_query).mappings().all()
+                all_opps.extend([dict(row) for row in schema_opps])
+            except Exception as e:
+                continue
+
+        all_opps.sort(key=lambda x: str(x.get('created_at', '')), reverse=True)
+        return {"status": "success", "data": all_opps}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/api/admin/master/opportunities/{opp_id}")
+def get_opportunity_as_admin(opp_id: str, company_schema: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "super_admin": raise HTTPException(status_code=403, detail="Access denied")
+    try:
+        db.execute(text(f"SET search_path TO {company_schema}, public"))
+        opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+        if not opp: raise HTTPException(status_code=404, detail="Opportunity not found")
+        return opp
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.put("/api/admin/master/opportunities/{opp_id}")
+def update_opportunity_as_admin(opp_id: str, company_schema: str, data: dict, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "super_admin": raise HTTPException(status_code=403, detail="Access denied")
+    try:
+        db.execute(text(f"SET search_path TO {company_schema}, public"))
+        opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+        if not opp: raise HTTPException(status_code=404, detail="Opportunity not found")
+        
+        for key, value in data.items():
+            if hasattr(opp, key):
+                setattr(opp, key, value)
+                
+        db.commit()
+        return {"status": "success", "message": "Updated successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.delete("/api/admin/master/opportunities/{opp_id}")
+def delete_opportunity_as_admin(opp_id: str, company_schema: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") != "super_admin": raise HTTPException(status_code=403, detail="Access denied")
+    try:
+        query = text(f"DELETE FROM {company_schema}.opportunities WHERE id = :id")
+        db.execute(query, {"id": opp_id})
+        db.commit()
+        return {"status": "success", "message": "Deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/opportunities/{opp_id}", response_model=schemas.OpportunityBase)
+def get_opportunity(opp_id: str, db: Session = Depends(get_db)):
+    opportunity = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+    if not opportunity:
+        raise HTTPException(status_code=404, detail="Opportunity not found")
+    return opportunity
+
+# ==================== OPPORTUNITY TYPE ENDPOINTS ====================
+from app.models import OpportunityType
+from app.schemas import OpportunityTypeCreate, OpportunityTypeUpdate, OpportunityTypeResponse
+
+@router.get("/api/opportunity-types", response_model=list[schemas.OpportunityTypeResponse])
+def get_opportunity_types(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get all opportunity types"""
+    if not has_permission(db, current_user["role"], "OpportunityType", "read"):
+        raise HTTPException(403, "No permission to view opportunity types")
+    
+    query = db.query(OpportunityType)
+    if is_active is not None:
+        query = query.filter(OpportunityType.is_active == is_active)
+    
+    return query.order_by(OpportunityType.sort_order, OpportunityType.name).all()
+
+@router.get("/api/opportunity-types/{type_id}", response_model=schemas.OpportunityTypeResponse)
+def get_opportunity_type(
+    type_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get a single opportunity type by ID"""
+    if not has_permission(db, current_user["role"], "OpportunityType", "read"):
+        raise HTTPException(403, "No permission to view opportunity types")
+    
+    opp_type = db.query(OpportunityType).filter(OpportunityType.id == type_id).first()
+    if not opp_type:
+        raise HTTPException(status_code=404, detail="Opportunity type not found")
+    return opp_type
+
+@router.post("/api/opportunity-types", response_model=schemas.OpportunityTypeResponse)
+def create_opportunity_type(
+    type_data: schemas.OpportunityTypeCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Create a new opportunity type"""
+    if not has_permission(db, current_user["role"], "OpportunityType", "create"):
+        raise HTTPException(403, "No permission to create opportunity types")
+    
+    # Check if name already exists
+    existing = db.query(OpportunityType).filter(OpportunityType.name == type_data.name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Opportunity type '{type_data.name}' already exists")
+    
+    # Get max sort order
+    max_sort = db.query(func.max(OpportunityType.sort_order)).scalar() or -1
+    
+    new_type = OpportunityType(
+        name=type_data.name,
+        description=type_data.description,
+        is_active=type_data.is_active,
+        sort_order=max_sort + 1
+    )
+    
+    db.add(new_type)
+    db.commit()
+    db.refresh(new_type)
+    
+    return new_type
+
+@router.put("/api/opportunity-types/{type_id}", response_model=schemas.OpportunityTypeResponse)
+def update_opportunity_type(
+    type_id: int,
+    type_data: schemas.OpportunityTypeUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Update an existing opportunity type"""
+    if not has_permission(db, current_user["role"], "OpportunityType", "write"):
+        raise HTTPException(403, "No permission to edit opportunity types")
+    
+    db_type = db.query(OpportunityType).filter(OpportunityType.id == type_id).first()
+    if not db_type:
+        raise HTTPException(status_code=404, detail="Opportunity type not found")
+    
+    # Check if updating name to an existing one
+    if type_data.name is not None and type_data.name != db_type.name:
+        existing = db.query(OpportunityType).filter(
+            OpportunityType.name == type_data.name,
+            OpportunityType.id != type_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Opportunity type '{type_data.name}' already exists")
+        db_type.name = type_data.name
+    
+    # Handle description - IMPORTANT: This must update even if description is None/empty
+    # Always update description if it's provided in the request (including null)
+    if 'description' in type_data._fields_:
+        # Check if description was actually sent in the request
+        if type_data.description is None:
+            db_type.description = None
+        else:
+            db_type.description = type_data.description if type_data.description else None
+    
+    if type_data.is_active is not None:
+        db_type.is_active = type_data.is_active
+    if type_data.sort_order is not None:
+        db_type.sort_order = type_data.sort_order
+    
+    db.commit()
+    db.refresh(db_type)
+    
+    return db_type
+
+@router.delete("/api/opportunity-types/{type_id}")
+def delete_opportunity_type(
+    type_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Delete an opportunity type"""
+    if not has_permission(db, current_user["role"], "OpportunityType", "delete"):
+        raise HTTPException(403, "No permission to delete opportunity types")
+    
+    db_type = db.query(OpportunityType).filter(OpportunityType.id == type_id).first()
+    if not db_type:
+        raise HTTPException(status_code=404, detail="Opportunity type not found")
+    
+    type_name = db_type.name
+    db.delete(db_type)
+    db.commit()
+    
+    return {"message": f"Opportunity type '{type_name}' deleted successfully"}
+
+
+# ==================== SALES STAGE ENDPOINTS ====================
+from app.models import SalesStage
+from app.schemas import SalesStageCreate, SalesStageUpdate, SalesStageResponse
+
+@router.get("/api/sales-stages", response_model=list[schemas.SalesStageResponse])
+def get_sales_stages(
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get all sales stages"""
+    if not has_permission(db, current_user["role"], "SalesStage", "read"):
+        raise HTTPException(403, "No permission to view sales stages")
+    
+    query = db.query(SalesStage)
+    if is_active is not None:
+        query = query.filter(SalesStage.is_active == is_active)
+    
+    return query.order_by(SalesStage.sort_order, SalesStage.name).all()
+
+@router.get("/api/sales-stages/{stage_id}", response_model=schemas.SalesStageResponse)
+def get_sales_stage(
+    stage_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get a single sales stage by ID"""
+    if not has_permission(db, current_user["role"], "SalesStage", "read"):
+        raise HTTPException(403, "No permission to view sales stages")
+    
+    stage = db.query(SalesStage).filter(SalesStage.id == stage_id).first()
+    if not stage:
+        raise HTTPException(status_code=404, detail="Sales stage not found")
+    return stage
+
+@router.post("/api/sales-stages", response_model=schemas.SalesStageResponse)
+def create_sales_stage(
+    stage_data: schemas.SalesStageCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Create a new sales stage"""
+    if not has_permission(db, current_user["role"], "SalesStage", "create"):
+        raise HTTPException(403, "No permission to create sales stages")
+    
+    # Check if name already exists
+    existing = db.query(SalesStage).filter(SalesStage.name == stage_data.name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Sales stage '{stage_data.name}' already exists")
+    
+    # Get max sort order
+    max_sort = db.query(func.max(SalesStage.sort_order)).scalar() or -1
+    
+    new_stage = SalesStage(
+        name=stage_data.name,
+        description=stage_data.description,
+        is_active=stage_data.is_active,
+        sort_order=max_sort + 1
+    )
+    
+    db.add(new_stage)
+    db.commit()
+    db.refresh(new_stage)
+    
+    return new_stage
+
+@router.put("/api/sales-stages/{stage_id}", response_model=schemas.SalesStageResponse)
+def update_sales_stage(
+    stage_id: int,
+    stage_data: schemas.SalesStageUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Update an existing sales stage"""
+    if not has_permission(db, current_user["role"], "SalesStage", "write"):
+        raise HTTPException(403, "No permission to edit sales stages")
+    
+    db_stage = db.query(SalesStage).filter(SalesStage.id == stage_id).first()
+    if not db_stage:
+        raise HTTPException(status_code=404, detail="Sales stage not found")
+    
+    # Check if updating name to an existing one
+    if stage_data.name is not None and stage_data.name != db_stage.name:
+        existing = db.query(SalesStage).filter(
+            SalesStage.name == stage_data.name,
+            SalesStage.id != stage_id
+        ).first()
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Sales stage '{stage_data.name}' already exists")
+        db_stage.name = stage_data.name
+    
+    # Handle description - allow setting to None/empty
+    if 'description' in stage_data._fields_:
+        if stage_data.description is None:
+            db_stage.description = None
+        else:
+            db_stage.description = stage_data.description if stage_data.description else None
+    
+    if stage_data.is_active is not None:
+        db_stage.is_active = stage_data.is_active
+    if stage_data.sort_order is not None:
+        db_stage.sort_order = stage_data.sort_order
+    
+    db.commit()
+    db.refresh(db_stage)
+    
+    return db_stage
+
+@router.delete("/api/sales-stages/{stage_id}")
+def delete_sales_stage(
+    stage_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Delete a sales stage"""
+    if not has_permission(db, current_user["role"], "SalesStage", "delete"):
+        raise HTTPException(403, "No permission to delete sales stages")
+    
+    db_stage = db.query(SalesStage).filter(SalesStage.id == stage_id).first()
+    if not db_stage:
+        raise HTTPException(status_code=404, detail="Sales stage not found")
+    
+    stage_name = db_stage.name
+    db.delete(db_stage)
+    db.commit()
+    
+    return {"message": f"Sales stage '{stage_name}' deleted successfully"}
