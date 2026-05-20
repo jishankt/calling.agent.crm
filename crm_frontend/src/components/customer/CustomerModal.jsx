@@ -9,19 +9,19 @@ import {
   Edit2, Save, Eye, Download
 } from "lucide-react";
 
+
+
 import NewSourcePage from "../subModals/NewSourcePage";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CountryCreateForm from "../country/CountryCreateForm";
+import SalesStageModal from "../salesstage/SalesStageModal";
 import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
-import SalesStageModal from "../salesStage/SalesStageModal";
-import TaxCategoryModal from "../tax/TaxCategoryModal";
-import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModal";
-import CustomerGroupModal from "./CustomerGroupModal";
+import CustomerGroupModal from "../customergroup/CustomerGroupModal";
+import TaxCategoryModal from "../taxcategory/TaxCategoryModal";
 import PriceListModal from "../pricelist/PriceListModal";
-
-
+import PaymentTermsTemplateModal from "../paymenttermstemplate/PaymentTermsTemplateModal";
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');

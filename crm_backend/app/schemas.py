@@ -742,9 +742,10 @@ class CustomerBankAccountResponse(CustomerBankAccountBase):
 # Main Customer Schemas
 class CustomerBase(BaseModel):
     customer_name: str
-    customer_type: Optional[str] = "Individual"
-    customer_group: Optional[str] = "All Customer Groups"
-    territory: Optional[str] = "All Territories"
+    customer_type: Optional[str] = None
+    customer_group: Optional[str] = None
+    territory: Optional[str] = None
+    status: Optional[str] = None
     industry: Optional[str] = None
     market_segment: Optional[str] = None
     salutation: Optional[str] = None
@@ -761,16 +762,15 @@ class CustomerBase(BaseModel):
     tax_category: Optional[str] = None
     trade_license_no: Optional[str] = None
     trade_license_expiry: Optional[date] = None
-    legal_document: Optional[str] = None
     lead_source: Optional[str] = None
     sales_person: Optional[str] = None
     account_manager: Optional[str] = None
-    currency: Optional[str] = "INR"
-    credit_limit: Optional[Decimal] = 0
-    payment_terms: Optional[str] = "Net 30"
+    currency: Optional[str] = None
+    credit_limit: Optional[Decimal] = None
+    payment_terms: Optional[str] = None
     price_list: Optional[str] = None
     tax_template: Optional[str] = None
-    is_tax_payer: Optional[bool] = True
+    is_tax_payer: Optional[bool] = None
     loyalty_program: Optional[str] = None
     loyalty_tier: Optional[str] = None
     campaign: Optional[str] = None
@@ -780,11 +780,11 @@ class CustomerBase(BaseModel):
     employee_count: Optional[int] = None
     freeze_reason: Optional[str] = None
     notes: Optional[str] = None
-    is_frozen: Optional[bool] = False
-    is_blacklisted: Optional[bool] = False
-    is_internal_customer: Optional[bool] = False
-    disabled: Optional[bool] = False
-
+    is_frozen: Optional[bool] = None
+    is_blacklisted: Optional[bool] = None
+    is_internal_customer: Optional[bool] = None
+    disabled: Optional[bool] = None
+    
 class CustomerCreate(CustomerBase):
     addresses: Optional[List[CustomerAddressCreate]] = []
     contacts: Optional[List[CustomerContactCreate]] = []

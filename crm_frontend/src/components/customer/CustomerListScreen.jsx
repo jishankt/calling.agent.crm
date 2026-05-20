@@ -34,6 +34,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
   const [filterType, setFilterType] = useState("all"); // all, individual, company
   const [filterStatus, setFilterStatus] = useState("all"); // all, active, disabled
+  const [filterWorkflow, setFilterWorkflow] = useState("all");
 
   useEffect(() => {
     fetchCustomers();
@@ -89,14 +90,18 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
     const matchesSearch =
       customer.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.email_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.mobile_no?.toLowerCase().includes(searchTerm.toLowerCase());
+      customer.mobile_no?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.customer_code?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesType = filterType === "all" || customer.customer_type === filterType;
+
     const matchesStatus = filterStatus === "all" ||
       (filterStatus === "active" && !customer.disabled) ||
       (filterStatus === "disabled" && customer.disabled);
 
-    return matchesSearch && matchesType && matchesStatus;
+    const matchesWorkflow = filterWorkflow === "all" || customer.status === filterWorkflow;
+
+    return matchesSearch && matchesType && matchesStatus && matchesWorkflow;
   });
 
   const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage);
@@ -592,35 +597,41 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
                   <h4>Total Customers</h4>
                   <div className="stat-number">{customers.length}</div>
                 </div>
-                <div className="stat-icon">
-                  <Building2 size={24} />
-                </div>
+                <div className="stat-icon"><Building2 size={24} /></div>
               </div>
               <div className="stat-card">
                 <div className="stat-info">
                   <h4>Active</h4>
-                  <div className="stat-number">{customers.filter(c => !c.disabled).length}</div>
+                  <div className="stat-number" style={{ color: '#16a34a' }}>
+                    {customers.filter(c => c.status === 'Active').length}
+                  </div>
                 </div>
-                <div className="stat-icon">
+                <div className="stat-icon" style={{ background: '#f0fdf4', color: '#16a34a' }}>
                   <User size={24} />
                 </div>
               </div>
               <div className="stat-card">
                 <div className="stat-info">
-                  <h4>Companies</h4>
-                  <div className="stat-number">{customers.filter(c => c.customer_type === 'Company').length}</div>
+                  <h4>Pending</h4>
+                  <div className="stat-number" style={{ color: '#d97706' }}>
+                    {customers.filter(c =>
+                      c.status === 'Pending Verification' || c.status === 'Pending Approval'
+                    ).length}
+                  </div>
                 </div>
-                <div className="stat-icon">
-                  <Building2 size={24} />
+                <div className="stat-icon" style={{ background: '#fffbeb', color: '#d97706' }}>
+                  <SlidersHorizontal size={24} />
                 </div>
               </div>
               <div className="stat-card">
                 <div className="stat-info">
-                  <h4>Individuals</h4>
-                  <div className="stat-number">{customers.filter(c => c.customer_type === 'Individual').length}</div>
+                  <h4>Blacklisted</h4>
+                  <div className="stat-number" style={{ color: '#dc2626' }}>
+                    {customers.filter(c => c.status === 'Blacklisted').length}
+                  </div>
                 </div>
-                <div className="stat-icon">
-                  <User size={24} />
+                <div className="stat-icon" style={{ background: '#fef2f2', color: '#dc2626' }}>
+                  <Filter size={24} />
                 </div>
               </div>
             </div>
@@ -651,9 +662,13 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
                 value={filterStatus}
                 onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }}
               >
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="disabled">Disabled</option>
+                <option value="all">All Workflow</option>
+                <option value="Draft">Draft</option>
+                <option value="Pending Verification">Pending Verification</option>
+                <option value="Pending Approval">Pending Approval</option>
+                <option value="Active">Active</option>
+                <option value="On Hold">On Hold</option>
+                <option value="Blacklisted">Blacklisted</option>
               </select>
 
               <button className="btn-premium btn-outline" onClick={handleExport} style={{ marginLeft: 'auto' }}>
@@ -729,8 +744,29 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
                             </span>
                           </td>
                           <td>
-                            <span className={`badge ${customer.disabled ? 'badge-disabled' : 'badge-active'}`}>
-                              {customer.disabled ? 'Disabled' : 'Active'}
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '4px 10px',
+                              borderRadius: 8,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              background:
+                                customer.disabled ? '#fef2f2' :
+                                  customer.status === 'Active' ? '#f0fdf4' :
+                                    customer.status === 'Pending Verification' ? '#fffbeb' :
+                                      customer.status === 'Pending Approval' ? '#eff6ff' :
+                                        customer.status === 'On Hold' ? '#fff7ed' :
+                                          customer.status === 'Blacklisted' ? '#fef2f2' : '#f1f5f9',
+                              color:
+                                customer.disabled ? '#dc2626' :
+                                  customer.status === 'Active' ? '#16a34a' :
+                                    customer.status === 'Pending Verification' ? '#d97706' :
+                                      customer.status === 'Pending Approval' ? '#2563eb' :
+                                        customer.status === 'On Hold' ? '#ea580c' :
+                                          customer.status === 'Blacklisted' ? '#991b1b' : '#475569',
+                            }}>
+                              {customer.disabled ? 'Disabled' : (customer.status || 'Draft')}
                             </span>
                           </td>
                           <td>{formatDate(customer.created_at)}</td>

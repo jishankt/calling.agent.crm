@@ -74,3 +74,165 @@ async def dashboard(
         "revenue": float(total_revenue or 0)
     }
 
+
+# ==================== CUSTOMER DASHBOARD ENDPOINT ====================
+# Uses ONLY existing data from Customer, ActivityLog, and CustomerDocument tables
+
+from datetime import datetime, timedelta
+from sqlalchemy import func
+
+@router.get("/api/customers/{customer_id}/dashboard")
+def get_customer_dashboard(
+    customer_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get customer dashboard using existing data (no invoices/orders required)"""
+    
+    customer = db.query(Customer).filter(Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(404, "Customer not found")
+    
+    # ========== 1. TOTAL SALES ==========
+    # For now, use Annual Revenue from customer record
+    total_sales = float(customer.annual_revenue) if customer.annual_revenue else 0
+    
+    # ========== 2. OUTSTANDING AMOUNT ==========
+    # Use Credit Used / Credit Limit as proxy
+    outstanding = float(customer.credit_used) if customer.credit_used else 0
+    credit_limit = float(customer.credit_limit) if customer.credit_limit else 0
+    
+    # ========== 3. LAST INVOICE ==========
+    # Check documents for invoices
+    last_invoice_doc = db.query(CustomerDocument).filter(
+        CustomerDocument.customer_id == customer_id,
+        CustomerDocument.document_type.ilike("%invoice%")
+    ).order_by(CustomerDocument.created_at.desc()).first()
+    
+    last_invoice = {
+        "date": last_invoice_doc.created_at.isoformat() if last_invoice_doc else None,
+        "number": last_invoice_doc.document_number if last_invoice_doc else None,
+        "amount": 0,  # Can't determine from document alone
+    }
+    
+    # ========== 4. OPEN ORDERS ==========
+    # No orders table yet - use 0
+    open_orders = {
+        "count": 0,
+        "amount": 0
+    }
+    
+    # ========== 5. LAST COMMUNICATION ==========
+    # Use Activity Logs (you have this table!)
+    last_communication = db.query(ActivityLog).filter(
+        ActivityLog.entity_type == "Customer",
+        ActivityLog.entity_id == customer_id
+    ).order_by(ActivityLog.created_at.desc()).first()
+    
+    last_communication_data = {
+        "date": last_communication.created_at.isoformat() if last_communication else customer.created_at.isoformat(),
+        "type": last_communication.action if last_communication else "CUSTOMER_CREATED",
+        "description": last_communication.description if last_communication else "Customer was created",
+        "user": last_communication.user_email if last_communication else customer.created_by
+    }
+    
+    # ========== 6. PAYMENT DELAY ==========
+    # Check for overdue documents (expired trade license, expired KYC)
+    today = datetime.now().date()
+    
+    # Find expired documents
+    expired_docs = db.query(CustomerDocument).filter(
+        CustomerDocument.customer_id == customer_id,
+        CustomerDocument.expiry_date < today,
+        CustomerDocument.expiry_date.isnot(None)
+    ).count()
+    
+    # Check if trade license is expired
+    trade_license_expired = False
+    if customer.trade_license_expiry:
+        trade_license_expired = customer.trade_license_expiry < today
+    
+    payment_delay_days = 0
+    if trade_license_expired or expired_docs > 0:
+        payment_delay_days = 15  # Default warning
+        if trade_license_expired:
+            payment_delay_days = (today - customer.trade_license_expiry).days
+    
+    # ========== EXTRA: KYC Status ==========
+    kyc_completed = customer.kyc_status == "Verified"
+    
+    # ========== EXTRA: Credit Status ==========
+    credit_used_percentage = 0
+    if credit_limit > 0:
+        credit_used_percentage = (outstanding / credit_limit) * 100
+    
+    # ========== RETURN DASHBOARD ==========
+    return {
+        "customer_id": customer_id,
+        "customer_name": customer.customer_name,
+        "customer_code": customer.customer_code,
+        "status": customer.status,
+        "kyc_status": customer.kyc_status,
+        
+        # Widget 1: Total Sales (from Annual Revenue)
+        "total_sales": {
+            "amount": total_sales,
+            "currency": customer.currency or "INR",
+            "formatted": f"{customer.currency or 'INR'} {total_sales:,.2f}",
+            "note": "Based on annual revenue" if total_sales > 0 else "No sales data yet"
+        },
+        
+        # Widget 2: Outstanding Amount (from Credit Used)
+        "outstanding_amount": {
+            "amount": outstanding,
+            "currency": customer.currency or "INR",
+            "formatted": f"{customer.currency or 'INR'} {outstanding:,.2f}",
+            "credit_limit": credit_limit,
+            "credit_limit_formatted": f"{customer.currency or 'INR'} {credit_limit:,.2f}",
+            "credit_used_percentage": round(credit_used_percentage, 1),
+            "is_high": credit_used_percentage > 80,
+            "note": "Based on credit usage" if outstanding > 0 else "No outstanding amount"
+        },
+        
+        # Widget 3: Last Invoice (from Documents)
+        "last_invoice": {
+            "date": last_invoice["date"],
+            "number": last_invoice["number"],
+            "amount": last_invoice["amount"],
+            "has_invoice": last_invoice["date"] is not None,
+            "days_ago": (datetime.now().date() - datetime.fromisoformat(last_invoice["date"]).date()).days if last_invoice["date"] else None,
+            "message": f"Last invoice was {last_invoice['number']}" if last_invoice["number"] else "No invoices found in documents"
+        },
+        
+        # Widget 4: Open Orders
+        "open_orders": {
+            "count": open_orders["count"],
+            "amount": open_orders["amount"],
+            "has_orders": False,
+            "message": "Orders module coming soon"
+        },
+        
+        # Widget 5: Last Communication
+        "last_communication": {
+            "date": last_communication_data["date"],
+            "type": last_communication_data["type"],
+            "description": last_communication_data["description"],
+            "user": last_communication_data["user"],
+            "days_ago": (datetime.now().date() - datetime.fromisoformat(last_communication_data["date"]).date()).days if last_communication_data["date"] else 0,
+            "has_communication": True
+        },
+        
+        # Widget 6: Payment Delay / Risk Assessment
+        "payment_delay": {
+            "average_days": payment_delay_days,
+            "has_delay": payment_delay_days > 0,
+            "expired_documents_count": expired_docs,
+            "trade_license_expired": trade_license_expired,
+            "trade_license_expiry": customer.trade_license_expiry.isoformat() if customer.trade_license_expiry else None,
+            "risk_level": "High" if payment_delay_days > 30 else "Medium" if payment_delay_days > 7 else "Low",
+            "message": f"Trade license expired {payment_delay_days} days ago" if trade_license_expired else "No payment delays detected"
+        },
+        
+        
+       
+    }

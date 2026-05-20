@@ -220,7 +220,7 @@ def create_customer(
     return new_customer
 
 # Update customer
-# In update_customer function, after fetching the customer
+# Update customer
 @router.put("/api/customers/{customer_id}", response_model=CustomerResponse)
 def update_customer(
     customer_id: str,
@@ -228,7 +228,7 @@ def update_customer(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    """Update an existing customer"""
+    """Update an existing customer and all child records"""
     if not has_permission(db, current_user["role"], "Customer", "write"):
         raise HTTPException(403, "No permission to edit customers")
     
@@ -236,7 +236,7 @@ def update_customer(
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
     
-    # Add this in update_customer after fetching the customer
+    # Check for duplicate customer name
     if customer_data.customer_name and customer_data.customer_name != customer.customer_name:
         existing_customer = db.query(Customer).filter(
             func.lower(Customer.customer_name) == func.lower(customer_data.customer_name),
@@ -246,61 +246,84 @@ def update_customer(
             raise HTTPException(400, f"Customer with name '{customer_data.customer_name}' already exists")
     
     # ========== WORKFLOW STATE GUARD ==========
-    # Prevent invalid status transitions
     if customer_data.status and customer_data.status != customer.status:
-        allowed_transitions = {
-            "Draft": "Pending Verification",
-            "Pending Verification": "Pending Approval",
-            "Pending Approval": "Active",
-            "Active": "On Hold",
-            "On Hold": "Active",  # Allow reactivation from On Hold
-        }
-        
-        # Check if transition is allowed
-        if allowed_transitions.get(customer.status) != customer_data.status:
-            raise HTTPException(
-                400, 
-                f"Cannot transition from '{customer.status}' to '{customer_data.status}'. "
-                f"Allowed transitions: {allowed_transitions.get(customer.status, 'None')}"
-            )
-        
-        # Log status change
-        log_activity(
-            db=db,
-            entity_type="Customer",
-            entity_id=customer_id,
-            action="STATUS_CHANGE",
-            description=f"changed status from '{customer.status}' to '{customer_data.status}'",
-            user_email=current_user.get("email")
+        raise HTTPException(
+            400,
+            "Use POST /api/customers/{id}/workflow to change status. "
+            "Direct status updates via PUT are not allowed."
         )
     
-    # ========== ADD LOGGING FOR OTHER UPDATES ==========
-    update_data = customer_data.dict(exclude_unset=True)
+    # ========== UPDATE MAIN CUSTOMER FIELDS ==========
+    # Convert customer_data to dict, excluding fields we handle separately
+    update_data = customer_data.dict(exclude_unset=True, exclude={
+        'addresses', 'contacts', 'documents', 'bank_accounts', 'status'
+    })
     update_data['updated_by'] = current_user.get("email")
     
-    # Track what changed for activity log
-    changes = []
+    # Update main customer fields
     for key, value in update_data.items():
-        if hasattr(customer, key) and getattr(customer, key) != value:
-            changes.append(f"{key}: {getattr(customer, key)} → {value}")
-        setattr(customer, key, value)
+        if hasattr(customer, key):
+            setattr(customer, key, value)
     
+    # ========== UPDATE ADDRESSES ==========
+    if customer_data.addresses is not None:
+        # Delete existing addresses
+        db.query(CustomerAddress).filter(CustomerAddress.customer_id == customer_id).delete()
+        # Add new addresses
+        for addr in customer_data.addresses:
+            address_dict = addr.dict()
+            new_address = CustomerAddress(customer_id=customer_id, **address_dict)
+            db.add(new_address)
+    
+    # ========== UPDATE CONTACTS ==========
+    if customer_data.contacts is not None:
+        # Delete existing contacts
+        db.query(CustomerContact).filter(CustomerContact.customer_id == customer_id).delete()
+        # Add new contacts
+        for contact in customer_data.contacts:
+            contact_dict = contact.dict()
+            # Build full name
+            first = contact_dict.get('first_name', '')
+            middle = contact_dict.get('middle_name', '')
+            last = contact_dict.get('last_name', '')
+            contact_dict['full_name'] = f"{first} {middle} {last}".strip()
+            new_contact = CustomerContact(customer_id=customer_id, **contact_dict)
+            db.add(new_contact)
+    
+    # ========== UPDATE DOCUMENTS ==========
+    if customer_data.documents is not None:
+        # Delete existing documents
+        db.query(CustomerDocument).filter(CustomerDocument.customer_id == customer_id).delete()
+        # Add new documents
+        for doc in customer_data.documents:
+            doc_dict = doc.dict()
+            new_doc = CustomerDocument(customer_id=customer_id, **doc_dict)
+            db.add(new_doc)
+
+    # ========== UPDATE BANK ACCOUNTS ==========
+    if customer_data.bank_accounts is not None:
+        # Delete existing bank accounts
+        db.query(CustomerBankAccount).filter(CustomerBankAccount.customer_id == customer_id).delete()
+        # Add new bank accounts
+        for bank in customer_data.bank_accounts:
+            bank_dict = bank.dict()
+            new_bank = CustomerBankAccount(customer_id=customer_id, **bank_dict)
+            db.add(new_bank)
     db.commit()
     db.refresh(customer)
     
-    # Log general update if there were changes
-    if changes:
-        log_activity(
-            db=db,
-            entity_type="Customer",
-            entity_id=customer_id,
-            action="UPDATE",
-            description=f"updated: {', '.join(changes[:3])}" + ("..." if len(changes) > 3 else ""),
-            user_email=current_user.get("email")
-        )
+    # Log activity
+    log_activity(
+        db=db,
+        entity_type="Customer",
+        entity_id=customer_id,
+        action="UPDATE",
+        description=f"Customer record updated",
+        user_email=current_user.get("email")
+    )
     
     return customer
-
+    
 # Delete customer
 @router.delete("/api/customers/{customer_id}")
 def delete_customer(
@@ -656,3 +679,139 @@ def init_customer_group_data():
         db.rollback()
     finally:
         db.close()
+
+
+# ── Workflow permission table ──────────────────────────────────────────────
+WORKFLOW_TRANSITIONS = {
+    "Draft":                "Pending Verification",
+    "Pending Verification": "Pending Approval",
+    "Pending Approval":     "Active",
+    "Active":               "On Hold",
+    "On Hold":              "Active",   # reactivation
+}
+
+# Who may trigger each transition (target state → allowed roles)
+TRANSITION_ROLES = {
+    "Pending Verification": ["Sales User", "Sales Manager", "Admin", "super_admin"],
+    "Pending Approval":     ["Compliance", "Admin", "super_admin"],
+    "Active":               ["Management", "Admin", "System", "super_admin"],
+    "On Hold":              ["Admin", "Management", "super_admin"],
+    "Blacklisted":          ["Admin", "super_admin"],
+}
+
+# ── Dedicated workflow endpoint ────────────────────────────────────────────
+@router.post("/api/customers/{customer_id}/workflow")
+def advance_workflow(
+    customer_id: str,
+    body: dict,          # { "action": "submit" | "verify" | "approve" | "hold" }
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    customer = db.query(Customer).filter(Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(404, "Customer not found")
+
+    action = body.get("action", "").lower()
+
+    # Map action → target state
+    ACTION_MAP = {
+        "submit":   "Pending Verification",
+        "verify":   "Pending Approval",
+        "approve":  "Active",
+        "hold":     "On Hold",
+        "activate": "Active",
+    }
+
+    target = ACTION_MAP.get(action)
+    if not target:
+        raise HTTPException(400, f"Unknown action '{action}'")
+
+    # Guard: must be a valid transition from current state
+    allowed_next = WORKFLOW_TRANSITIONS.get(customer.status)
+    # "activate" is special: On Hold → Active
+    if action == "activate" and customer.status != "On Hold":
+        raise HTTPException(400, f"Can only activate from 'On Hold', not '{customer.status}'")
+    elif action != "activate" and allowed_next != target:
+        raise HTTPException(
+            400,
+            f"Cannot move from '{customer.status}' to '{target}'. "
+            f"Next allowed state is '{allowed_next}'."
+        )
+
+    # Guard: role must be permitted for this target state
+    user_role = current_user.get("role", "")
+    allowed_roles = TRANSITION_ROLES.get(target, [])
+    if user_role not in allowed_roles:
+        raise HTTPException(
+            403,
+            f"Role '{user_role}' cannot move customer to '{target}'. "
+            f"Allowed roles: {', '.join(allowed_roles)}"
+        )
+
+    # Apply state change
+    old_status = customer.status
+    customer.status = target
+
+    # Auto-fill audit fields on approval
+    if target == "Active":
+        customer.approval_date = datetime.utcnow()
+        customer.verified_by = current_user.get("email")
+        customer.verification_date = datetime.utcnow()
+        customer.kyc_status = "Verified"
+
+    db.commit()
+    db.refresh(customer)
+
+    log_activity(
+        db=db,
+        entity_type="Customer",
+        entity_id=customer_id,
+        action="WORKFLOW",
+        description=f"moved from '{old_status}' → '{target}' via action '{action}'",
+        user_email=current_user.get("email")
+    )
+
+    return {
+        "customer_id": customer_id,
+        "previous_status": old_status,
+        "current_status": customer.status,
+        "message": f"Customer moved to '{target}' successfully"
+    }
+
+
+# ── Blacklist endpoint (separate, Admin only) ──────────────────────────────
+@router.post("/api/customers/{customer_id}/blacklist")
+def blacklist_customer(
+    customer_id: str,
+    body: dict,   # { "reason": "..." }
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if current_user.get("role") != "Admin":
+        raise HTTPException(403, "Only Admin can blacklist customers")
+
+    customer = db.query(Customer).filter(Customer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(404, "Customer not found")
+
+    if customer.status == "Blacklisted":
+        raise HTTPException(400, "Customer is already blacklisted")
+
+    old_status = customer.status
+    customer.status = "Blacklisted"
+    customer.is_blacklisted = True
+    customer.freeze_reason = body.get("reason", "Blacklisted by Admin")
+    customer.is_frozen = True
+
+    db.commit()
+
+    log_activity(
+        db=db,
+        entity_type="Customer",
+        entity_id=customer_id,
+        action="BLACKLIST",
+        description=f"blacklisted from '{old_status}'. Reason: {customer.freeze_reason}",
+        user_email=current_user.get("email")
+    )
+
+    return {"message": f"Customer blacklisted. Previous status: {old_status}"}
