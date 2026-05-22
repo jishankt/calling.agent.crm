@@ -1,23 +1,10 @@
-import sys
-import os
+from sqlalchemy import create_engine, text
 
-# Add parent directory to sys.path
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"
+engine = create_engine(SQLALCHEMY_DATABASE_URL)
 
-from app.database import SessionLocal
-from app import models
-from sqlalchemy import text
-
-def inspect_users():
-    db = SessionLocal()
-    try:
-        db.execute(text("SET search_path TO public"))
-        users = db.query(models.User).all()
-        print(f"Total users in public: {len(users)}")
-        for u in users:
-            print(f"ID={u.id}, Email={u.email}, Role={u.role}, CompanyName={u.company_name}")
-    finally:
-        db.close()
-
-if __name__ == "__main__":
-    inspect_users()
+with engine.connect() as conn:
+    print("=== USERS IN PUBLIC SCHEMA ===")
+    res = conn.execute(text("SELECT id, email, company_name, role FROM public.users")).all()
+    for row in res:
+        print(f"ID: {row[0]} | Email: {row[1]} | Company: {row[2]} | Role: {row[3]}")

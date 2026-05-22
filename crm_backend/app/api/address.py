@@ -1,0 +1,308 @@
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session, joinedload
+
+from app.database import get_db
+from app.models import Address, AddressLink          # your models file
+from app.schemas import (                             # your schemas file
+    AddressCreate,
+    AddressUpdate,
+    AddressResponse,
+    AddressLinkCreate,
+    AddressLinkResponse,
+)
+
+router = APIRouter(prefix="/api/addresses", tags=["Addresses"])
+
+
+# ══════════════════════════════════════════════
+#  HELPERS
+# ══════════════════════════════════════════════
+
+def get_address_or_404(address_id: str, db: Session) -> Address:
+    address = (
+        db.query(Address)
+        .options(joinedload(Address.links))
+        .filter(Address.id == address_id)
+        .first()
+    )
+    if not address:
+        raise HTTPException(status_code=404, detail="Address not found")
+    return address
+
+
+def sync_links(address: Address, new_links: List[AddressLinkCreate], db: Session):
+    """Replace all existing links with the incoming list."""
+    # Delete old links
+    db.query(AddressLink).filter(AddressLink.address_id == address.id).delete()
+    # Insert new links
+    for link in new_links:
+        db.add(AddressLink(
+            address_id=address.id,
+            link_doctype=link.link_doctype,
+            link_name=link.link_name,
+            link_title=link.link_title,
+        ))
+
+
+# ══════════════════════════════════════════════
+#  1. CREATE ADDRESS
+#  POST /addresses
+# ══════════════════════════════════════════════
+
+@router.post("/", response_model=AddressResponse, status_code=status.HTTP_201_CREATED)
+def create_address(
+    payload: AddressCreate,
+    db: Session = Depends(get_db),
+    # current_user = Depends(get_current_user),   ← uncomment when auth is wired
+):
+    """
+    Create a new standalone address.
+    Pass a `links` list to immediately attach it to one or more entities.
+
+    Example body:
+    {
+        "address_title": "Acme HQ",
+        "address_type": "Billing",
+        "address_line1": "123 Main Street",
+        "city": "Mumbai",
+        "country": "India",
+        "postal_code": "400001",
+        "is_primary_address": true,
+        "links": [
+            {"link_doctype": "Customer", "link_name": "CUST-0001"}
+        ]
+    }
+    """
+    address = Address(
+        address_title       = payload.address_title,
+        address_type        = payload.address_type,
+        address_line1       = payload.address_line1,
+        address_line2       = payload.address_line2,
+        city                = payload.city,
+        county              = payload.county,
+        state               = payload.state,
+        emirate             = payload.emirate,
+        country             = payload.country,
+        postal_code         = payload.postal_code,
+        email_id            = payload.email_id,
+        phone               = payload.phone,
+        fax                 = payload.fax,
+        tax_category        = payload.tax_category,
+        is_primary_address  = payload.is_primary_address,
+        is_shipping_address = payload.is_shipping_address,
+        is_company_address  = payload.is_company_address,
+        disabled            = payload.disabled,
+        # created_by        = current_user.email,   ← uncomment when auth is wired
+    )
+    db.add(address)
+    db.flush()   # get address.id before inserting links
+
+    for link in (payload.links or []):
+        db.add(AddressLink(
+            address_id   = address.id,
+            link_doctype = link.link_doctype,
+            link_name    = link.link_name,
+            link_title   = link.link_title,
+        ))
+
+    db.commit()
+    db.refresh(address)
+    return address
+
+
+# ══════════════════════════════════════════════
+#  2. LIST ADDRESSES
+#  GET /addresses
+#  Optional filters: link_doctype, link_name, address_type, disabled
+# ══════════════════════════════════════════════
+
+@router.get("/", response_model=List[AddressResponse])
+def list_addresses(
+    link_doctype: Optional[str] = Query(None, description="Entity type e.g. Customer, Lead"),
+    link_name:    Optional[str] = Query(None, description="Entity id/name e.g. CUST-0001"),
+    address_type: Optional[str] = Query(None, description="Billing, Shipping, etc."),
+    disabled:     Optional[bool] = Query(False),
+    skip:         int = Query(0, ge=0),
+    limit:        int = Query(50, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+    """
+    List addresses, optionally filtered by the entity they are linked to.
+
+    Common use-cases:
+      GET /addresses?link_doctype=Customer&link_name=CUST-0001
+      GET /addresses?link_doctype=Lead&link_name=CRM-LEAD-2026-00001
+      GET /addresses?address_type=Billing&disabled=false
+    """
+    query = db.query(Address).options(joinedload(Address.links))
+
+    if disabled is not None:
+        query = query.filter(Address.disabled == disabled)
+
+    if address_type:
+        query = query.filter(Address.address_type == address_type)
+
+    # Filter by linked entity — join through AddressLink
+    if link_doctype or link_name:
+        query = query.join(Address.links)
+        if link_doctype:
+            query = query.filter(AddressLink.link_doctype == link_doctype)
+        if link_name:
+            query = query.filter(AddressLink.link_name == link_name)
+
+    return query.offset(skip).limit(limit).all()
+
+
+# ══════════════════════════════════════════════
+#  3. GET SINGLE ADDRESS
+#  GET /addresses/{address_id}
+# ══════════════════════════════════════════════
+
+@router.get("/{address_id}", response_model=AddressResponse)
+def get_address(address_id: str, db: Session = Depends(get_db)):
+    return get_address_or_404(address_id, db)
+
+
+# ══════════════════════════════════════════════
+#  4. UPDATE ADDRESS
+#  PUT /addresses/{address_id}
+# ══════════════════════════════════════════════
+
+@router.put("/{address_id}", response_model=AddressResponse)
+def update_address(
+    address_id: str,
+    payload: AddressUpdate,
+    db: Session = Depends(get_db),
+):
+    address = get_address_or_404(address_id, db)
+
+    update_data = payload.model_dump(exclude_unset=True, exclude={"links"})
+    for field, value in update_data.items():
+        setattr(address, field, value)
+
+    # Replace links if provided
+    if payload.links is not None:
+        sync_links(address, payload.links, db)
+
+    db.commit()
+    db.refresh(address)
+    return address
+
+
+# ══════════════════════════════════════════════
+#  5. DELETE ADDRESS
+#  DELETE /addresses/{address_id}
+# ══════════════════════════════════════════════
+
+@router.delete("/{address_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_address(address_id: str, db: Session = Depends(get_db)):
+    address = get_address_or_404(address_id, db)
+    db.delete(address)   # cascade deletes links
+    db.commit()
+
+
+# ══════════════════════════════════════════════
+#  6. MANAGE LINKS INDEPENDENTLY
+# ══════════════════════════════════════════════
+
+@router.post("/{address_id}/links", response_model=AddressLinkResponse, status_code=201)
+def add_link(
+    address_id: str,
+    payload: AddressLinkCreate,
+    db: Session = Depends(get_db),
+):
+    """Attach an address to an additional entity without replacing existing links."""
+    get_address_or_404(address_id, db)   # ensure address exists
+
+    # Prevent duplicate links
+    existing = db.query(AddressLink).filter(
+        AddressLink.address_id   == address_id,
+        AddressLink.link_doctype == payload.link_doctype,
+        AddressLink.link_name    == payload.link_name,
+    ).first()
+    if existing:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Address already linked to {payload.link_doctype} '{payload.link_name}'"
+        )
+
+    link = AddressLink(
+        address_id   = address_id,
+        link_doctype = payload.link_doctype,
+        link_name    = payload.link_name,
+        link_title   = payload.link_title,
+    )
+    db.add(link)
+    db.commit()
+    db.refresh(link)
+    return link
+
+
+@router.delete("/{address_id}/links/{link_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_link(
+    address_id: str,
+    link_id: int,
+    db: Session = Depends(get_db),
+):
+    """Remove a single link row without deleting the address itself."""
+    link = db.query(AddressLink).filter(
+        AddressLink.id         == link_id,
+        AddressLink.address_id == address_id,
+    ).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Link not found")
+    db.delete(link)
+    db.commit()
+
+
+# ══════════════════════════════════════════════
+#  7. GET PRIMARY / SHIPPING ADDRESS FOR ENTITY
+#  Convenience endpoints used by transactions
+# ══════════════════════════════════════════════
+
+@router.get("/primary/{link_doctype}/{link_name}", response_model=Optional[AddressResponse])
+def get_primary_address(
+    link_doctype: str,
+    link_name:    str,
+    db: Session = Depends(get_db),
+):
+    """
+    Returns the preferred billing address for an entity.
+    Used by Sales Orders, Invoices, etc. to auto-fill address fields.
+    """
+    address = (
+        db.query(Address)
+        .options(joinedload(Address.links))
+        .join(Address.links)
+        .filter(
+            AddressLink.link_doctype   == link_doctype,
+            AddressLink.link_name      == link_name,
+            Address.is_primary_address == True,
+            Address.disabled           == False,
+        )
+        .first()
+    )
+    return address   # returns null (200) if not found — caller decides
+
+
+@router.get("/shipping/{link_doctype}/{link_name}", response_model=Optional[AddressResponse])
+def get_shipping_address(
+    link_doctype: str,
+    link_name:    str,
+    db: Session = Depends(get_db),
+):
+    """Returns the preferred shipping address for an entity."""
+    address = (
+        db.query(Address)
+        .options(joinedload(Address.links))
+        .join(Address.links)
+        .filter(
+            AddressLink.link_doctype    == link_doctype,
+            AddressLink.link_name       == link_name,
+            Address.is_shipping_address == True,
+            Address.disabled            == False,
+        )
+        .first()
+    )
+    return address

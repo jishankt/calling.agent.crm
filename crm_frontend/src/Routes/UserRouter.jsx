@@ -63,6 +63,8 @@ import PaymentTermList from '../components/modeOfPayment/PaymentTermList'
 import PaymentTermDetail from '../components/modeOfPayment/PaymentTermDetail'
 import PaymentTermsTemplateList from '../components/modeOfPayment/PaymentTermsTemplateList'
 import PaymentTermsTemplateDetail from '../components/modeOfPayment/PaymentTermsTemplateDetail'
+import AddressList from '../components/addressList/AddressList'
+import AddressDetail from '../components/addressList/AddressDetail'
 
 function UserRouter() {
   const location = useLocation();
@@ -128,6 +130,8 @@ function UserRouter() {
         <Route path="/payment-terms/:id" element={<PaymentTermDetail />} />
         <Route path="/payment-terms-templates" element={<PaymentTermsTemplateList />} />
         <Route path="/payment-terms-templates/:id" element={<PaymentTermsTemplateDetail />} />
+        <Route path="/addresses" element={<AddressList />} />
+        <Route path="/addresses/:id" element={<AddressDetail />} />
       </Routes>
     </>
   )

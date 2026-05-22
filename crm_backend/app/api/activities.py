@@ -1,3 +1,6 @@
+from fastapi_mail import MessageSchema
+from fastapi_mail import FastMail
+from fastapi_mail import MessageType
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session

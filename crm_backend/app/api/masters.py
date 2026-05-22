@@ -807,7 +807,7 @@ async def delete_market_segment(
 
 
 @router.get("/api/custom-fields/{doctype}")
-def get_custom_fields(doctype: str, db: Session = Depends(get_db)):
+def get_custom_fields(doctype: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     fields = db.query(CustomField).filter(CustomField.doctype == doctype).order_by(CustomField.idx).all()
     return fields
 
@@ -846,7 +846,7 @@ def update_custom_field(field_id: int, field_data: CustomFieldCreate, db: Sessio
 
 
 @router.delete("/api/custom-fields/{field_id}")
-def delete_custom_field(field_id: int, db: Session = Depends(get_db)):
+def delete_custom_field(field_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     field = db.query(CustomField).filter(CustomField.id == field_id).first()
     if field:
         db.delete(field)

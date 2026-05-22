@@ -20,6 +20,8 @@ from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_mas
 router = APIRouter()
 
 
+
+
 @router.get("/api/users/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     user_id = current_user.get("user_id")
@@ -57,6 +59,8 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
                     "role": user.role,
                     "first_name": user.first_name,
                     "last_name": user.last_name,
+                    "designation": user.designation,
+        "position": user.position,
                 }
             }
     except Exception as e:
@@ -74,21 +78,38 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     }
 
 
-
 def sync_user_to_master(db_user, action="create", company_name=None):
     from app.database import SessionLocal
     from app.models import User
     from sqlalchemy import text
+    import traceback
     
+    with open("sync_debug.log", "a") as f:
+        f.write(f"\n--- Sync started for {db_user.email} (action={action}) ---\n")
+        
     master_db = SessionLocal()
     try:
+        path_before = master_db.execute(text("SHOW search_path")).scalar()
+        master_db.execute(text("SET search_path TO public"))
+        path_after = master_db.execute(text("SHOW search_path")).scalar()
+        
+        with open("sync_debug.log", "a") as f:
+            f.write(f"Search path before reset: {path_before}\n")
+            f.write(f"Search path after reset: {path_after}\n")
+            
         master_user = master_db.query(User).filter(User.email == db_user.email).first()
+        
+        with open("sync_debug.log", "a") as f:
+            f.write(f"Master user found: {master_user is not None}\n")
+            if master_user:
+                f.write(f"Master user email: {master_user.email}, hash before: {master_user.hashed_password}\n")
 
         if action == "delete":
             if master_user:
                 master_db.delete(master_user)
                 master_db.commit()
-                print(f"User {db_user.email} deleted from master database")
+                with open("sync_debug.log", "a") as f:
+                    f.write("User deleted from master database\n")
 
         elif action == "create":
             if not master_user:
@@ -115,7 +136,8 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                 )
                 master_db.add(master_user)
                 master_db.commit()
-                print(f"User {db_user.email} replicated to master database")
+                with open("sync_debug.log", "a") as f:
+                    f.write("User replicated to master database\n")
             else:
                 action = "update"
 
@@ -141,11 +163,14 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                 master_user.company_name = company_name or master_user.company_name
                 
                 master_db.commit()
-                print(f"User {db_user.email} updated in master database")
+                with open("sync_debug.log", "a") as f:
+                    f.write(f"User updated in master database, new hash: {master_user.hashed_password}\n")
 
     except Exception as e:
         master_db.rollback()
-        print(f"Error syncing user {db_user.email} to master: {e}")
+        with open("sync_debug.log", "a") as f:
+            f.write(f"EXCEPTION: {e}\n")
+            f.write(traceback.format_exc() + "\n")
     finally:
         master_db.close()
         
@@ -204,6 +229,8 @@ async def create_user(
             role=user_data.role,
             designation=user_data.designation or "Employee",
             employee_type=user_data.employee_type,
+         company_id=current_user.get("company_id"),
+            
             custom_fields=custom_fields_data
         )
         
@@ -247,7 +274,7 @@ async def create_user(
         db.refresh(new_user)
         
         try:
-            sync_user_to_master(new_user, action="create", company_name=current_user.get("company_name"))
+            sync_user_to_master(new_user, action="create")
         except Exception as sync_error:
             logger.error(f"Sync Error: {str(sync_error)}")
 
@@ -265,8 +292,6 @@ async def create_user(
         db.rollback()
         logger.error(f"CRITICAL ERROR IN CREATE_USER: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Internal Server Error: {str(e)}")
-
-
 
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -315,10 +340,10 @@ def get_all_users(
     users = query.order_by(models.User.id.desc()).offset(skip).limit(limit).all()
 
     users_list = []
+        # USER FIVE
 
     for user in users:
         full_name = f"{user.first_name or ''} {user.last_name or ''}".strip().title()
-
         user_dict = {
             "id": user.id,
             "email": user.email,
@@ -327,8 +352,10 @@ def get_all_users(
             "last_name": user.last_name,
             "full_name": full_name,
             "role": user.role,
-            "roles": user.roles or ([user.role] if user.role else []),  # ← add this
+            "roles": user.roles or ([user.role] if user.role else []),
+            "app_password": user.app_password if current_role in ["super_admin", "superadmin", "admin", "System Admin", "Administrator"] else None,
             "designation": user.designation,
+            "position": user.position,
             "mobile": user.mobile,
             "phone": user.phone,
             "gender": user.gender,
@@ -408,6 +435,7 @@ def get_all_users(
             "role": user.role,
             "roles": user.roles or ([user.role] if user.role else []),  # ← add this
             "designation": user.designation,
+            "position": user.position,
             "mobile": user.mobile,
             "phone": user.phone,
             "gender": user.gender,
@@ -492,6 +520,17 @@ async def update_user_details(
         existing_user.language = data.language
     if data.timezone is not None:
         existing_user.timezone = data.timezone
+
+        # USER FOUR
+
+
+    if data.app_password is not None:
+        if not is_admin:
+            raise HTTPException(status_code=403, detail="Only admins can set/change App Password")
+        
+        from passlib.context import CryptContext
+        pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+        existing_user.app_password = pwd_context.hash(data.app_password)
     
     # Date handling
     if data.birth_date is not None:
@@ -515,7 +554,6 @@ async def update_user_details(
     sync_user_to_master(existing_user, action="update")
     
     return {"success": True, "detail": "User updated successfully"}
-
 
 
 @router.delete("/api/users/{user_id}")
@@ -675,23 +713,43 @@ async def change_password(
     if current_user["user_id"] != user_id and current_user["role"] not in ADMIN_ROLES:
         raise HTTPException(status_code=403, detail="Not authorized")
     
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    
-    # Verify current password - removed to allow setting/changing password directly without current password
-    # current_password = request.get("current_password")
-    # if not verify_password(current_password, user.hashed_password):
-    #     raise HTTPException(status_code=400, detail="Current password is incorrect")
-    new_password = request.get("new_password")
-    user.hashed_password = get_password_hash(new_password)
-    db.commit()
-    db.refresh(user)
-    
-    # Sync password update to master DB
-    sync_user_to_master(user, action="update")
-    
-    return {"success": True, "message": "Password updated successfully"}
+    with open("sync_debug.log", "a") as f:
+        f.write(f"\n=== change_password called for user_id={user_id} ===\n")
+        
+    try:
+        path = db.execute(text("SHOW search_path")).scalar()
+        with open("sync_debug.log", "a") as f:
+            f.write(f"Endpoint search_path: {path}\n")
+            
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            with open("sync_debug.log", "a") as f:
+                f.write("User not found in current schema!\n")
+            raise HTTPException(status_code=404, detail="User not found")
+            
+        with open("sync_debug.log", "a") as f:
+            f.write(f"Loaded user email: {user.email}, company: {user.company_name}, hashed_pwd before: {user.hashed_password}\n")
+            
+        new_password = request.get("new_password")
+        hashed = get_password_hash(new_password)
+        with open("sync_debug.log", "a") as f:
+            f.write(f"Generated new hash for update: {hashed}\n")
+            
+        user.hashed_password = hashed
+        db.commit()
+        db.refresh(user)
+        
+        with open("sync_debug.log", "a") as f:
+            f.write(f"User after commit & refresh email: {user.email}, hashed_pwd: {user.hashed_password}\n")
+            
+        # Sync password update to master DB
+        sync_user_to_master(user, action="update")
+        
+        return {"success": True, "message": "Password updated successfully"}
+    except Exception as e:
+        with open("sync_debug.log", "a") as f:
+            f.write(f"Endpoint EXCEPTION: {e}\n")
+        raise e
 
 
 
@@ -864,3 +922,80 @@ def get_all_tenant_users(db: Session = Depends(get_db), current_user: dict = Dep
     except Exception as e:
         print(f"Master API Loop Error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def sync_user_to_master(db_user, action="create"): 
+    from app.database import SessionLocal
+    from app.models import User
+    from sqlalchemy import text
+    
+    master_db = SessionLocal()
+    try:
+        master_user = master_db.query(User).filter(User.email == db_user.email).first()
+
+        if action == "delete":
+            if master_user:
+                master_db.delete(master_user)
+                master_db.commit()
+                print(f"User {db_user.email} deleted from master database")
+
+        elif action == "create":
+            if not master_user:
+                master_user = User(
+                    email=db_user.email,
+                    hashed_password=db_user.hashed_password,
+                    first_name=db_user.first_name,
+                    middle_name=db_user.middle_name,
+                    last_name=db_user.last_name,
+                    mobile=db_user.mobile,
+                    phone=db_user.phone,
+                    gender=db_user.gender,
+                    birth_date=db_user.birth_date,
+                    location=db_user.location,
+                    language=db_user.language,
+                    timezone=db_user.timezone,
+                    role=db_user.role,
+                    designation=db_user.designation,
+                    employee_type=db_user.employee_type,
+                    
+                    company_id=db_user.company_id, 
+                    
+                    custom_fields=db_user.custom_fields,
+                    is_recording=db_user.is_recording
+                )
+                master_db.add(master_user)
+                master_db.commit()
+                print(f"User {db_user.email} replicated to master database")
+            else:
+                action = "update"
+
+        if action == "update":
+            if master_user:
+                master_user.first_name = db_user.first_name
+                master_user.middle_name = db_user.middle_name
+                master_user.last_name = db_user.last_name
+                master_user.mobile = db_user.mobile
+                master_user.phone = db_user.phone
+                master_user.gender = db_user.gender
+                master_user.birth_date = db_user.birth_date
+                master_user.location = db_user.location
+                master_user.language = db_user.language
+                master_user.timezone = db_user.timezone
+                master_user.role = db_user.role
+                master_user.designation = db_user.designation
+                master_user.employee_type = db_user.employee_type
+                master_user.hashed_password = db_user.hashed_password
+                master_user.temp_password = getattr(db_user, 'temp_password', None)
+                master_user.custom_fields = db_user.custom_fields
+                master_user.is_recording = db_user.is_recording
+                
+                master_user.company_id = db_user.company_id 
+                
+                master_db.commit()
+                print(f"User {db_user.email} updated in master database")
+
+    except Exception as e:
+        master_db.rollback()
+        print(f"Error syncing user {db_user.email} to master: {e}")
+    finally:
+        master_db.close()

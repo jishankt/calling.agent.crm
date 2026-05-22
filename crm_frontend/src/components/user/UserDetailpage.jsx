@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
 
@@ -577,6 +577,16 @@ const css = `
 
   .badge-active { background: #e6f9f0; color: #0f6e56; }
   .badge-inactive { background: #fce8e6; color: #c5221f; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes scaleIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
 `;
 
 const TABS = ['User Details', 'Roles & Permissions', 'More Information', 'Settings', 'Connections'];
@@ -663,6 +673,17 @@ const AttachmentIcon = () => (
 export default function UserDetailPage({ currentModule }) {
     const { userId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    const [showPasswordPromptModal, setShowPasswordPromptModal] = useState(false);
+
+    useEffect(() => {
+        if (location.state?.showPasswordPrompt) {
+            setShowPasswordPromptModal(true);
+            // Clear location.state so it doesn't trigger again on page refreshes
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state, navigate, location.pathname]);
 
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -686,6 +707,7 @@ export default function UserDetailPage({ currentModule }) {
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [selectedPermissionRole, setSelectedPermissionRole] = useState(null);
+    const [showAppPassword, setShowAppPassword] = useState(false);
 
     // Permission states
     const [currentUser, setCurrentUser] = useState(null);
@@ -702,6 +724,14 @@ export default function UserDetailPage({ currentModule }) {
     ]);
 
     const token = () => localStorage.getItem('token') || localStorage.getItem('access_token');
+
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
+    };
 
     // Get current user info and check permissions
     useEffect(() => {
@@ -743,7 +773,7 @@ export default function UserDetailPage({ currentModule }) {
 
     const fetchUser = async () => {
         setLoading(true);
-        setError('');
+        setError("");
         try {
             // Handle virtual admin user (ID 0)
             if (userId === "0") {
@@ -753,7 +783,7 @@ export default function UserDetailPage({ currentModule }) {
                     first_name: "Admin",
                     last_name: "User",
                     role: "super_admin",
-                    roles: ["super_admin"],  // ← add this
+                    roles: ["super_admin"],
                 });
                 setFormData({
                     email: "admin@example.com",
@@ -768,6 +798,7 @@ export default function UserDetailPage({ currentModule }) {
                     mobile: "9999999999",
                     birth_date: "",
                     location: "",
+                    country: "",
                     role: "super_admin",
                     designation: "System Administrator",
                     employee_type: "Full-time",
@@ -779,7 +810,7 @@ export default function UserDetailPage({ currentModule }) {
 
             // Fetch regular user from API
             const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
-                headers: { 'Authorization': `Bearer ${token()}` }
+                headers: { Authorization: `Bearer ${token()}` },
             });
             if (!res.ok) throw new Error(`Failed to load user: ${res.status}`);
             const data = await res.json();
@@ -787,30 +818,39 @@ export default function UserDetailPage({ currentModule }) {
 
             setUser(u);
             setFormData({
-                email: u.email || '',
-                first_name: u.first_name || '',
-                middle_name: u.middle_name || '',
-                last_name: u.last_name || '',
-                full_name: u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim(),
-                language: u.language || 'English',
-                timezone: u.timezone || 'Asia/Kolkata',
-                gender: u.gender || '',
-                phone: u.phone || '',
-                mobile: u.mobile || '',
-                birth_date: u.birth_date || '',
-                location: u.location || '',
-                role: u.role || 'user',
-                roles: u.roles || (u.role ? [u.role] : ['user']),  // ← add this
-                designation: u.designation || '',
-                employee_type: u.employee_type || '',
+                email: u.email || "",
+                first_name: u.first_name || "",
+                middle_name: u.middle_name || "",
+                last_name: u.last_name || "",
+                full_name:
+                    u.full_name || `${u.first_name || ""} ${u.last_name || ""}`.trim(),
+                language: u.language || "English",
+                timezone: u.timezone || "Asia/Kolkata",
+                gender: u.gender || "",
+                phone: u.phone || "",
+                mobile: u.mobile || "",
+                birth_date: u.birth_date || "",
+                location: u.location || "",
+
+                country: u.country || "",
+
+                role: u.role || "user",
+                roles: u.roles || (u.role ? [u.role] : ["user"]),
+                designation: u.designation || u.position || "",
+                position: u.position || "",
+                employee_type: u.employee_type || "",
                 is_active: u.is_active !== false,
             });
 
             // Set canEdit dynamically based on actual loaded user email
-            const tokenStr = localStorage.getItem('token');
+            const tokenStr = localStorage.getItem("token");
             if (tokenStr) {
-                const decoded = JSON.parse(atob(tokenStr.split('.')[1]));
-                const isAdminUser = decoded.role === 'super_admin' || decoded.role === 'admin' || decoded.role === 'Administrator' || decoded.role === 'System Admin';
+                const decoded = JSON.parse(atob(tokenStr.split(".")[1]));
+                const isAdminUser =
+                    decoded.role === "super_admin" ||
+                    decoded.role === "admin" ||
+                    decoded.role === "Administrator" ||
+                    decoded.role === "System Admin";
                 const isOwnProfile = decoded.sub === u.email;
 
                 if (isOwnProfile) {
@@ -907,11 +947,11 @@ export default function UserDetailPage({ currentModule }) {
             return;
         }
         setSaving(true);
-        setError('');
+        setError("");
         try {
             const payload = {
                 firstName: formData.first_name,
-                lastName: formData.last_name,
+                lastName: formData.last_name ? formData.last_name : null,
                 middleName: formData.middle_name,
                 email: formData.email,
                 mobile: formData.mobile,
@@ -924,6 +964,7 @@ export default function UserDetailPage({ currentModule }) {
                 employee_type: formData.employee_type,
                 language: formData.language,
                 timezone: formData.timezone,
+                app_password: formData.appPassword,
             };
 
             // Only send role if current user is admin
@@ -933,19 +974,19 @@ export default function UserDetailPage({ currentModule }) {
             }
 
             const res = await fetch(`${API_BASE_URL}/users/${userId}`, {
-                method: 'PUT',
+                method: "PUT",
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token()}`
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token()}`,
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
             });
             if (!res.ok) {
                 const err = await res.json();
-                throw new Error(err.detail || 'Failed to save');
+                throw new Error(err.detail || "Failed to save");
             }
-            setSuccess('User updated successfully');
-            setTimeout(() => setSuccess(''), 3000);
+            setSuccess("User updated successfully");
+            setTimeout(() => setSuccess(""), 3000);
             fetchUser();
         } catch (err) {
             setError(err.message);
@@ -1169,7 +1210,7 @@ export default function UserDetailPage({ currentModule }) {
                             </div>
 
                             {/* Tab content */}
-                            {activeTab === 'User Details' && (
+                            {activeTab === "User Details" && (
                                 <div className="tab-content">
                                     <div className="form-section">
                                         <div className="section-title">Basic Information</div>
@@ -1181,7 +1222,7 @@ export default function UserDetailPage({ currentModule }) {
                                                     name="email"
                                                     value={formData.email}
                                                     onChange={handleChange}
-                                                    readOnly
+                                                    readOnly={true}
                                                 />
                                             </div>
                                             <div className="form-group">
@@ -1253,7 +1294,7 @@ export default function UserDetailPage({ currentModule }) {
                                                 <input
                                                     className="form-input"
                                                     name="last_name"
-                                                    value={formData.last_name}
+                                                    value={formData.last_name || ""}
                                                     onChange={handleChange}
                                                     readOnly={!canEdit}
                                                 />
@@ -1284,7 +1325,7 @@ export default function UserDetailPage({ currentModule }) {
                                                 <input
                                                     className="form-input"
                                                     name="designation"
-                                                    value={formData.designation}
+                                                    value={formData.designation || formData.position || ""}
                                                     onChange={handleChange}
                                                     readOnly={!canEditRoles}
                                                 />
@@ -1768,6 +1809,49 @@ export default function UserDetailPage({ currentModule }) {
                                 </div>
                             )}
 
+                            {activeTab === "Security" && (
+                                <div className="tab-content">
+                                    <div className="form-section">
+                                        <div className="section-title">Email & Password Settings</div>
+                                        <div className="form-grid">
+
+                                            {/* Email Address */}
+                                            <div className="form-group span-2">
+                                                <label className="form-label">Email Address</label>
+                                                <input
+                                                    className="form-input"
+                                                    name="email"
+                                                    value={formData.email}
+                                                    onChange={handleChange}
+                                                    readOnly={!canEditRoles}
+                                                    style={{ backgroundColor: !canEditRoles ? "#f8fafc" : "white" }}
+                                                />
+                                            </div>
+
+                                            {canEditRoles && (
+                                                <div className="form-group span-2">
+                                                    <label className="form-label">Reset Password</label>
+                                                    <button
+                                                        className="action-btn"
+                                                        onClick={() => setShowChangePassword(true)}
+                                                    >
+                                                        Send Password Reset Link
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {!canEditRoles && (
+                                                <div className="form-group span-2">
+                                                    <p style={{ fontSize: "13px", color: "#64748b" }}>
+                                                        * Only administrators can change email or reset passwords.
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Comments */}
                             <div className="comments-section">
                                 <div className="comments-title">Comments</div>
@@ -1807,6 +1891,120 @@ export default function UserDetailPage({ currentModule }) {
                     </div>
                 </div>
             </div>
+
+            {showPasswordPromptModal && (
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(13, 13, 20, 0.75)',
+                    backdropFilter: 'blur(8px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 10000,
+                    animation: 'fadeIn 0.25s ease-out'
+                }}>
+                    <div style={{
+                        background: 'linear-gradient(145deg, #ffffff 0%, #f5f7fa 100%)',
+                        borderRadius: '20px',
+                        width: '90%',
+                        maxWidth: '440px',
+                        padding: '36px',
+                        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)',
+                        textAlign: 'center',
+                        border: '1px solid rgba(255, 255, 255, 0.6)',
+                        animation: 'scaleIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                    }}>
+                        <div style={{
+                            width: '72px',
+                            height: '72px',
+                            borderRadius: '50%',
+                            background: 'linear-gradient(135deg, rgba(99,85,220,0.1) 0%, rgba(32,201,151,0.1) 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            margin: '0 auto 24px',
+                            border: '1px solid rgba(99,85,220,0.2)'
+                        }}>
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#6355dc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                        </div>
+
+                        <h2 style={{
+                            fontFamily: 'Sora, sans-serif',
+                            fontSize: '22px',
+                            fontWeight: '600',
+                            color: '#1a1830',
+                            marginBottom: '12px'
+                        }}>
+                            Set Your Password
+                        </h2>
+
+                        <p style={{
+                            fontSize: '14.5px',
+                            color: '#5e5c72',
+                            lineHeight: '1.6',
+                            marginBottom: '32px',
+                            fontFamily: 'DM Sans, sans-serif'
+                        }}>
+                            Please set a secure password for your account to ensure your CRM space is fully protected.
+                        </p>
+
+                        <div style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '12px'
+                        }}>
+                            <button
+                                onClick={() => {
+                                    setShowPasswordPromptModal(false);
+                                    setActiveTab('Settings');
+                                    setShowChangePassword(true);
+                                }}
+                                style={{
+                                    background: 'linear-gradient(135deg, #6355dc, #4f3fc0)',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '12px',
+                                    padding: '14px',
+                                    fontSize: '15px',
+                                    fontWeight: '600',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 8px 16px rgba(99,85,220,0.25)',
+                                    transition: 'transform 0.15s, opacity 0.15s',
+                                    fontFamily: 'Sora, sans-serif'
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.95'}
+                                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                            >
+                                Set Password Now
+                            </button>
+
+                            <button
+                                onClick={() => setShowPasswordPromptModal(false)}
+                                style={{
+                                    background: 'transparent',
+                                    color: '#7a788e',
+                                    border: 'none',
+                                    borderRadius: '12px',
+                                    padding: '12px',
+                                    fontSize: '14.5px',
+                                    fontWeight: '500',
+                                    cursor: 'pointer',
+                                    transition: 'color 0.15s',
+                                    fontFamily: 'DM Sans, sans-serif'
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.color = '#1a1830'}
+                                onMouseLeave={(e) => e.currentTarget.style.color = '#7a788e'}
+                            >
+                                Skip for Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {success && <div className="success-toast">{success}</div>}
         </>

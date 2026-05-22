@@ -35,7 +35,7 @@ def get_db(request: Request = None):
                     payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_signature": False})
                     user_id = payload.get("user_id")
                     role = payload.get("role")
-                    company_name = payload.get("company_name")
+                    company_name = payload.get("company_name") 
                     
                     schema_name = None
                     
@@ -43,22 +43,23 @@ def get_db(request: Request = None):
                     if role == "super_admin" and schema_override:
                         schema_name = schema_override
                     
-                    # 2. Try to find schema by company_name if present in the token
                     if not schema_name and company_name:
                         db.execute(text("SET search_path TO public"))
                         creator = db.execute(
-                            text("SELECT id FROM users WHERE company_name = :company_name ORDER BY id ASC LIMIT 1"),
+                            text("SELECT owner_id FROM companies WHERE company_name = :company_name ORDER BY created_at ASC LIMIT 1"),
                             {"company_name": company_name}
                         ).first()
-                        if creator:
+                        
+                        if creator and creator[0]:
                             schema_name = f"comp_{creator[0]}"
+                        elif user_id:
+                            schema_name = f"comp_{user_id}"
                     
                     # 3. Fallback to f"comp_{user_id}" if still not resolved
                     if not schema_name and user_id:
                         schema_name = f"comp_{user_id}"
                         
-                    # 4. If we have a UUID in the path and we are super_admin or schema not resolved yet,
-                    # scan schemas to locate the entity (Lead, Opportunity, Company, etc.)
+                    # 4. Entity-based schema scanning (UUID check)
                     if not schema_name or role == "super_admin":
                         uuid_match = re.search(r"[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}", request.url.path)
                         if uuid_match:
@@ -69,21 +70,13 @@ def get_db(request: Request = None):
                                 sch = row[0]
                                 try:
                                     db.execute(text(f"SET search_path TO {sch}, public"))
-                                    # Check in leads
-                                    lead_exists = db.execute(text("SELECT 1 FROM leads WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar()
-                                    if lead_exists:
-                                        schema_name = sch
-                                        break
-                                    # Check in opportunities
-                                    opp_exists = db.execute(text("SELECT 1 FROM opportunities WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar()
-                                    if opp_exists:
-                                        schema_name = sch
-                                        break
-                                    # Check in companies
-                                    comp_exists = db.execute(text("SELECT 1 FROM companies WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar()
-                                    if comp_exists:
-                                        schema_name = sch
-                                        break
+                                    # Check in leads, opportunities, companies
+                                    if db.execute(text("SELECT 1 FROM leads WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
+                                        schema_name = sch; break
+                                    if db.execute(text("SELECT 1 FROM opportunities WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
+                                        schema_name = sch; break
+                                    if db.execute(text("SELECT 1 FROM companies WHERE id = :id LIMIT 1"), {"id": entity_id}).scalar():
+                                        schema_name = sch; break
                                 except Exception:
                                     db.rollback()
                     
@@ -97,8 +90,7 @@ def get_db(request: Request = None):
                         if not exists:
                             schema_name = None
                             
-                    # 5. Ultimate fallback if schema_name is still not resolved or invalid:
-                    # use the first comp_% schema that exists to prevent relation does not exist errors
+                    # 5. Ultimate fallback
                     if not schema_name:
                         db.execute(text("SET search_path TO public"))
                         first_schema = db.execute(
@@ -118,5 +110,9 @@ def get_db(request: Request = None):
                     except:
                         pass
         yield db
+        
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()

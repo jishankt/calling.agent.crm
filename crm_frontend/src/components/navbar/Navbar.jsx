@@ -558,7 +558,8 @@ const PAGES = [
   { title: "Tax Categories", path: "/tax-categories", icon: "TC", keywords: ["tax", "category", "tax category", "gst", "vat"] },
   { title: "Mode of Payment", path: "/mode-of-payment", icon: "MP", keywords: ["mode of payment", "payment method", "payment term"] },
   { title: "Payment Terms", path: "/payment-terms", icon: "PT", keywords: ["payment term", "payment terms", "due date", "credit period"] },
-  { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template", "payment terms templates", "template", "templates"] }
+  { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template", "payment terms templates", "template", "templates"] },
+  { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "addresses", "location", "geo"] }
 ];
 
 const STORAGE_KEY = "search_history";
@@ -592,6 +593,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/mode-of-payment") return "Mode of Payment";
   if (pathname === "/payment-terms") return "Payment Terms";
   if (pathname === "/payment-terms-templates") return "Payment Terms Templates";
+  if (pathname === "/addresses") return "Addresses";
+
 
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
@@ -606,6 +609,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/mode-of-payment/") && pathname !== "/mode-of-payment") return "Mode of Payment Details";
   if (pathname.includes("/payment-terms/") && pathname !== "/payment-terms") return "Payment Term Details";
   if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return "Payment Terms Template Details";
+  if (pathname.includes("/addresses/") && pathname !== "/addresses") return "Address Details";
   return "";
 };
 

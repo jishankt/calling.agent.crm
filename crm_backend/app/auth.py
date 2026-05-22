@@ -1,3 +1,4 @@
+from sqlalchemy import text
 from fastapi import HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
@@ -47,3 +48,746 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
         }
     except JWTError:
         raise credentials_exception
+
+from sqlalchemy.orm import Session
+
+def setup_tenant_database(db: Session, schema_name: str):
+    try:
+        db.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema_name}"))
+        db.commit()
+
+        # ==========================================
+        # 1. 22 NEW TABLES (FROM migrate_db.py)
+        # ==========================================
+
+        # 1. gender_master
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.gender_master (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR UNIQUE NOT NULL,
+                is_active BOOLEAN DEFAULT TRUE,
+                sort_order INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 2. salutation_master
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.salutation_master (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(50) UNIQUE NOT NULL,
+                is_active BOOLEAN DEFAULT TRUE,
+                sort_order INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 3. country_master
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.country_master (
+                id SERIAL PRIMARY KEY,
+                country_name VARCHAR(100) UNIQUE NOT NULL,
+                date_format VARCHAR(50) DEFAULT 'dd-mm-yyyy',
+                time_format VARCHAR(50) DEFAULT 'HH:mm:ss',
+                time_zones TEXT,
+                code VARCHAR(10),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE,
+                phone_code VARCHAR(10)
+            );
+        """))
+
+        # 4. states
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.states (
+                id VARCHAR(36) PRIMARY KEY,
+                state_name VARCHAR(255) NOT NULL,
+                country_id INTEGER REFERENCES {schema_name}.country_master(id) ON DELETE CASCADE
+            );
+        """))
+
+        # 5. currency_master
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.currency_master (
+                id SERIAL PRIMARY KEY,
+                currency_name VARCHAR(100) UNIQUE NOT NULL,
+                enabled BOOLEAN DEFAULT TRUE,
+                fraction VARCHAR(50),
+                fraction_units INTEGER,
+                smallest_fraction_value NUMERIC(10, 4),
+                symbol VARCHAR(10),
+                symbol_on_right BOOLEAN DEFAULT FALSE,
+                number_format VARCHAR(50),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 6. opportunity_types
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.opportunity_types (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(100) UNIQUE NOT NULL,
+                description TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                sort_order INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 7. sales_stages
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_stages (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(100) UNIQUE NOT NULL,
+                description TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                sort_order INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 8. customer_groups
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.customer_groups (
+                id SERIAL PRIMARY KEY,
+                group_name VARCHAR(255) UNIQUE NOT NULL,
+                parent_group_id INTEGER REFERENCES {schema_name}.customer_groups(id) ON DELETE SET NULL,
+                is_group BOOLEAN DEFAULT FALSE,
+                default_price_list VARCHAR(100),
+                default_payment_terms VARCHAR(100),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE,
+                created_by VARCHAR(100)
+            );
+        """))
+
+        # 9. customers
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.customers (
+                id VARCHAR PRIMARY KEY,
+                customer_code VARCHAR(50) UNIQUE NOT NULL,
+                customer_name VARCHAR(255) NOT NULL,
+                customer_since TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                customer_type VARCHAR(50) DEFAULT 'Individual',
+                customer_group VARCHAR(100) DEFAULT 'All Customer Groups',
+                territory VARCHAR(100) DEFAULT 'All Territories',
+                industry VARCHAR(100),
+                market_segment VARCHAR(100),
+                salutation VARCHAR(50),
+                first_name VARCHAR(100),
+                middle_name VARCHAR(100),
+                last_name VARCHAR(100),
+                full_name VARCHAR(300),
+                gender VARCHAR(20),
+                email_id VARCHAR(255),
+                mobile_no VARCHAR(20),
+                phone_no VARCHAR(20),
+                whatsapp_no VARCHAR(20),
+                website VARCHAR(255),
+                tax_registration_no VARCHAR(100),
+                tax_category VARCHAR(100),
+                trade_license_no VARCHAR(100),
+                trade_license_expiry DATE,
+                legal_document VARCHAR(500),
+                lead_source VARCHAR(100),
+                sales_person VARCHAR(100),
+                account_manager VARCHAR(100),
+                currency VARCHAR(10) DEFAULT 'INR',
+                credit_limit NUMERIC(15, 2) DEFAULT 0,
+                credit_used NUMERIC(15, 2) DEFAULT 0,
+                credit_available NUMERIC(15, 2) DEFAULT 0,
+                payment_terms VARCHAR(100) DEFAULT 'Net 30',
+                price_list VARCHAR(100),
+                tax_template VARCHAR(100),
+                is_tax_payer BOOLEAN DEFAULT TRUE,
+                loyalty_program VARCHAR(100),
+                loyalty_tier VARCHAR(50),
+                loyalty_points INTEGER DEFAULT 0,
+                campaign VARCHAR(100),
+                sales_stage VARCHAR(50),
+                customer_category VARCHAR(50),
+                annual_revenue NUMERIC(15, 2),
+                employee_count INTEGER,
+                status VARCHAR(50) DEFAULT 'Draft',
+                approval_date TIMESTAMP WITHOUT TIME ZONE,
+                verified_by VARCHAR(100),
+                verification_date TIMESTAMP WITHOUT TIME ZONE,
+                freeze_reason TEXT,
+                notes TEXT,
+                is_frozen BOOLEAN DEFAULT FALSE,
+                is_blacklisted BOOLEAN DEFAULT FALSE,
+                is_internal_customer BOOLEAN DEFAULT FALSE,
+                disabled BOOLEAN DEFAULT FALSE,
+                kyc_status VARCHAR(50) DEFAULT 'Pending',
+                kyc_submitted_on TIMESTAMP WITHOUT TIME ZONE,
+                kyc_verified_on TIMESTAMP WITHOUT TIME ZONE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE,
+                created_by VARCHAR(100),
+                updated_by VARCHAR(100),
+                customer_group_id INTEGER REFERENCES {schema_name}.customer_groups(id) ON DELETE SET NULL
+            );
+        """))
+
+        # 10. customer_addresses
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.customer_addresses (
+                id VARCHAR PRIMARY KEY,
+                customer_id VARCHAR REFERENCES {schema_name}.customers(id) ON DELETE CASCADE,
+                address_type VARCHAR(50) DEFAULT 'Billing',
+                address_title VARCHAR(255),
+                building_name VARCHAR(255),
+                street VARCHAR(255),
+                area VARCHAR(255),
+                city VARCHAR(100),
+                state VARCHAR(100),
+                country VARCHAR(100) DEFAULT 'India',
+                postal_code VARCHAR(20),
+                landmark VARCHAR(255),
+                is_billing_address BOOLEAN DEFAULT FALSE,
+                is_shipping_address BOOLEAN DEFAULT FALSE,
+                is_primary_address BOOLEAN DEFAULT FALSE,
+                latitude NUMERIC(10, 8),
+                longitude NUMERIC(11, 8),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # 11. customer_contacts
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.customer_contacts (
+                id VARCHAR PRIMARY KEY,
+                customer_id VARCHAR REFERENCES {schema_name}.customers(id) ON DELETE CASCADE,
+                salutation VARCHAR(50),
+                first_name VARCHAR(100) NOT NULL,
+                middle_name VARCHAR(100),
+                last_name VARCHAR(100),
+                full_name VARCHAR(300),
+                designation VARCHAR(100),
+                department VARCHAR(100),
+                email_id VARCHAR(255),
+                mobile_no VARCHAR(20),
+                phone_no VARCHAR(20),
+                whatsapp_no VARCHAR(20),
+                is_primary_contact BOOLEAN DEFAULT FALSE,
+                is_billing_contact BOOLEAN DEFAULT FALSE,
+                is_technical_contact BOOLEAN DEFAULT FALSE,
+                status VARCHAR(50) DEFAULT 'Active',
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # 12. customer_documents
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.customer_documents (
+                id VARCHAR PRIMARY KEY,
+                customer_id VARCHAR REFERENCES {schema_name}.customers(id) ON DELETE CASCADE,
+                document_type VARCHAR(100) NOT NULL,
+                document_number VARCHAR(100),
+                issuing_authority VARCHAR(255),
+                issue_date DATE,
+                expiry_date DATE,
+                attachment VARCHAR(500),
+                verification_status VARCHAR(50) DEFAULT 'Pending',
+                verified_by VARCHAR(100),
+                verification_date TIMESTAMP WITHOUT TIME ZONE,
+                rejection_reason TEXT,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # 13. customer_bank_accounts
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.customer_bank_accounts (
+                id VARCHAR PRIMARY KEY,
+                customer_id VARCHAR REFERENCES {schema_name}.customers(id) ON DELETE CASCADE,
+                bank_name VARCHAR(255) NOT NULL,
+                branch_name VARCHAR(255),
+                account_name VARCHAR(255) NOT NULL,
+                account_number VARCHAR(100) NOT NULL,
+                iban VARCHAR(100),
+                swift_code VARCHAR(20),
+                currency VARCHAR(10) DEFAULT 'INR',
+                is_primary_account BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # 14. customer_group_credit_limits
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.customer_group_credit_limits (
+                id SERIAL PRIMARY KEY,
+                group_id INTEGER REFERENCES {schema_name}.customer_groups(id) ON DELETE CASCADE,
+                company_id VARCHAR NOT NULL,
+                credit_limit NUMERIC(15, 2) DEFAULT 0.00,
+                bypass_credit_limit_check BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 15. price_lists
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.price_lists (
+                id SERIAL PRIMARY KEY,
+                price_list_name VARCHAR(255) UNIQUE NOT NULL,
+                currency VARCHAR(10) DEFAULT 'INR',
+                is_default BOOLEAN DEFAULT FALSE,
+                is_group BOOLEAN DEFAULT FALSE,
+                parent_price_list_id INTEGER REFERENCES {schema_name}.price_lists(id) ON DELETE SET NULL,
+                description TEXT,
+                enabled BOOLEAN DEFAULT TRUE,
+                buying BOOLEAN DEFAULT FALSE,
+                selling BOOLEAN DEFAULT FALSE,
+                price_not_uom_dependent BOOLEAN DEFAULT FALSE,
+                applicable_for_countries JSON DEFAULT '[]'::json,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE,
+                created_by VARCHAR(100)
+            );
+        """))
+
+        # 16. tax_categories
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.tax_categories (
+                id SERIAL PRIMARY KEY,
+                description TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE,
+                created_by VARCHAR(100),
+                title VARCHAR(255) UNIQUE NOT NULL
+            );
+        """))
+
+        # 17. mode_of_payment
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.mode_of_payment (
+                id SERIAL PRIMARY KEY,
+                mode_name VARCHAR(100) UNIQUE NOT NULL,
+                type VARCHAR(50),
+                description TEXT,
+                is_active BOOLEAN DEFAULT TRUE NOT NULL,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                account_mappings JSON DEFAULT '[]'::json
+            );
+        """))
+
+        # 18. payment_terms
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.payment_terms (
+                id SERIAL PRIMARY KEY,
+                term_name VARCHAR(100) UNIQUE NOT NULL,
+                invoice_portion NUMERIC(5, 2) DEFAULT 100.00,
+                due_date_based_on VARCHAR(50) DEFAULT 'Days after invoice date',
+                credit_days INTEGER DEFAULT 0,
+                mode_of_payment_id INTEGER REFERENCES {schema_name}.mode_of_payment(id) ON DELETE SET NULL,
+                discount_type VARCHAR(20) DEFAULT 'percentage',
+                discount_value NUMERIC(10, 2) DEFAULT 0.00,
+                description TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # 19. payment_terms_templates
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.payment_terms_templates (
+                id SERIAL PRIMARY KEY,
+                template_name VARCHAR(100) UNIQUE NOT NULL,
+                allocate_payment_based_on_terms BOOLEAN DEFAULT FALSE,
+                description TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # 20. payment_terms_template_rows
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.payment_terms_template_rows (
+                id SERIAL PRIMARY KEY,
+                template_id INTEGER REFERENCES {schema_name}.payment_terms_templates(id) ON DELETE CASCADE,
+                payment_term_id INTEGER REFERENCES {schema_name}.payment_terms(id) ON DELETE CASCADE,
+                invoice_portion NUMERIC(5, 2) NOT NULL,
+                idx INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # 21. addresses
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.addresses (
+                id VARCHAR PRIMARY KEY,
+                address_title VARCHAR(255),
+                address_type VARCHAR(50) DEFAULT 'Billing',
+                address_line1 VARCHAR(255) NOT NULL,
+                address_line2 VARCHAR(255),
+                city VARCHAR(100) NOT NULL,
+                county VARCHAR(100),
+                state VARCHAR(100),
+                emirate VARCHAR(100),
+                country VARCHAR(100) NOT NULL DEFAULT 'India',
+                postal_code VARCHAR(20),
+                email_id VARCHAR(255),
+                phone VARCHAR(20),
+                fax VARCHAR(20),
+                tax_category VARCHAR(100),
+                is_primary_address BOOLEAN DEFAULT FALSE,
+                is_shipping_address BOOLEAN DEFAULT FALSE,
+                is_company_address BOOLEAN DEFAULT FALSE,
+                disabled BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE,
+                created_by VARCHAR(100)
+            );
+        """))
+
+        # 22. address_links
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.address_links (
+                id SERIAL PRIMARY KEY,
+                address_id VARCHAR REFERENCES {schema_name}.addresses(id) ON DELETE CASCADE,
+                link_doctype VARCHAR(100) NOT NULL,
+                link_name VARCHAR(255) NOT NULL,
+                link_title VARCHAR(255),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        # ==========================================
+        # 2. ORIGINAL 17 TABLES
+        # ==========================================
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.source_master (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(100) UNIQUE NOT NULL,
+                description VARCHAR(255),
+                is_active BOOLEAN DEFAULT TRUE,
+                sort_order INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.territories (
+                id SERIAL PRIMARY KEY,
+                territory_name VARCHAR(100) UNIQUE NOT NULL,
+                parent_territory VARCHAR(100),
+                is_group BOOLEAN DEFAULT FALSE,
+                territory_manager VARCHAR(100),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.market_segments (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR UNIQUE NOT NULL,
+                is_active BOOLEAN DEFAULT TRUE,
+                sort_order INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.industries (
+                id SERIAL PRIMARY KEY,
+                industry_name VARCHAR(100) UNIQUE NOT NULL
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.campaigns (
+                id SERIAL PRIMARY KEY,
+                campaign_name VARCHAR(255) UNIQUE NOT NULL,
+                description TEXT,
+                status VARCHAR(50) DEFAULT 'Active',
+                created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.custom_fields (
+                id SERIAL PRIMARY KEY,
+                doctype VARCHAR,
+                section VARCHAR,
+                label VARCHAR NOT NULL,
+                fieldname VARCHAR NOT NULL,
+                fieldtype VARCHAR NOT NULL,
+                options TEXT,
+                idx INTEGER DEFAULT 0
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.activity_logs (
+                id SERIAL PRIMARY KEY,
+                entity_type VARCHAR,
+                entity_id VARCHAR,
+                action VARCHAR,
+                description TEXT,
+                user_email VARCHAR,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.contacts (
+                id VARCHAR PRIMARY KEY,
+                first_name VARCHAR(100) NOT NULL,
+                last_name VARCHAR(100),
+                email VARCHAR UNIQUE,
+                phone VARCHAR(20),
+                mobile_no VARCHAR(20),
+                organization_name VARCHAR(255),
+                designation VARCHAR(100),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.role_permissions (
+                id SERIAL PRIMARY KEY,
+                role_name VARCHAR(100) NOT NULL,
+                doctype VARCHAR(100) NOT NULL,
+                can_create BOOLEAN DEFAULT FALSE,
+                can_read BOOLEAN DEFAULT FALSE,
+                can_write BOOLEAN DEFAULT FALSE,
+                can_delete BOOLEAN DEFAULT FALSE,
+                can_submit BOOLEAN DEFAULT FALSE,
+                can_cancel BOOLEAN DEFAULT FALSE,
+                create_if_owner BOOLEAN DEFAULT FALSE,
+                read_if_owner BOOLEAN DEFAULT FALSE,
+                write_if_owner BOOLEAN DEFAULT FALSE,
+                delete_if_owner BOOLEAN DEFAULT FALSE,
+                submit_if_owner BOOLEAN DEFAULT FALSE,
+                cancel_if_owner BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT uix_role_doctype UNIQUE (role_name, doctype)
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.companies (
+                id VARCHAR PRIMARY KEY,
+                company_name VARCHAR(255) NOT NULL,
+                abbr VARCHAR(50) NOT NULL,
+                default_currency VARCHAR(10) NOT NULL,
+                country VARCHAR(100) DEFAULT 'India',
+                company_size VARCHAR,
+                industry VARCHAR,
+                business_model VARCHAR,
+                company_website VARCHAR,
+                is_group BOOLEAN DEFAULT FALSE,
+                default_holiday_list VARCHAR(255),
+                default_letter_head VARCHAR(255),
+                tax_id VARCHAR(100),
+                domain VARCHAR(100),
+                date_of_establishment DATE,
+                parent_company_id VARCHAR REFERENCES {schema_name}.companies(id),
+                owner_id INTEGER,
+                registration_details TEXT,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+        db.commit() 
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.users (
+                id SERIAL PRIMARY KEY,
+                email VARCHAR UNIQUE NOT NULL,
+                hashed_password VARCHAR,
+                app_password VARCHAR,
+                first_name VARCHAR,
+                middle_name VARCHAR,
+                last_name VARCHAR,
+                temp_password VARCHAR,
+                language VARCHAR DEFAULT 'English',
+                timezone VARCHAR DEFAULT 'Asia/Kolkata',
+                gender VARCHAR,
+                phone VARCHAR,
+                mobile VARCHAR,
+                birth_date DATE,
+                location VARCHAR,
+                country VARCHAR,
+                designation VARCHAR DEFAULT 'Employee',
+                employee_type VARCHAR,
+                position VARCHAR,
+                primary_goal VARCHAR,
+                current_workflow VARCHAR,
+                team_structure VARCHAR,
+                custom_fields JSON,
+                is_recording BOOLEAN DEFAULT FALSE,
+                role VARCHAR DEFAULT 'user',
+                roles JSON DEFAULT '[]'::json,
+                company_id VARCHAR REFERENCES {schema_name}.companies(id) ON DELETE SET NULL
+            );
+        """))
+        db.commit()
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.leads (
+                id VARCHAR PRIMARY KEY,
+                series VARCHAR(50) UNIQUE NOT NULL,
+                salutation VARCHAR(10),
+                first_name VARCHAR(100) NOT NULL,
+                middle_name VARCHAR(100),
+                last_name VARCHAR(100),
+                full_name VARCHAR(210),
+                gender VARCHAR(20),
+                status VARCHAR DEFAULT 'Lead',
+                job_title VARCHAR(100),
+                lead_owner VARCHAR(100),
+                lead_type VARCHAR(50),
+                request_type VARCHAR(100),
+                source VARCHAR,
+                email VARCHAR UNIQUE,
+                mobile_no VARCHAR(20),
+                phone VARCHAR(20),
+                phone_ext VARCHAR(10),
+                whatsapp VARCHAR(20),
+                website VARCHAR(255),
+                organization_name VARCHAR(255),
+                annual_revenue VARCHAR(100),
+                territory VARCHAR(100),
+                no_of_employees VARCHAR(50),
+                industry VARCHAR(100),
+                fax VARCHAR(20),
+                market_segment VARCHAR(100),
+                address_line_1 VARCHAR(255),
+                address_line_2 VARCHAR(255),
+                landmark VARCHAR(255),
+                city VARCHAR(100),
+                state_province VARCHAR(100),
+                country VARCHAR(100) DEFAULT 'India',
+                postal_code VARCHAR(20),
+                address_type VARCHAR(50) DEFAULT 'Office',
+                qualification_status VARCHAR(50) DEFAULT 'Unqualified',
+                qualified_by VARCHAR(100),
+                qualified_on DATE,
+                company VARCHAR(255),
+                campaign_name VARCHAR(100),
+                print_language VARCHAR(50) DEFAULT 'English',
+                disabled BOOLEAN DEFAULT FALSE,
+                unsubscribed BOOLEAN DEFAULT FALSE,
+                blog_subscriber BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE,
+                custom_fields JSON DEFAULT '{{}}'
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.territory_targets (
+                id SERIAL PRIMARY KEY,
+                territory_id INTEGER REFERENCES {schema_name}.territories(id) ON DELETE CASCADE,
+                item_group VARCHAR(100),
+                fiscal_year VARCHAR(20) NOT NULL,
+                target_qty FLOAT DEFAULT 0,
+                target_amount NUMERIC(15, 2) DEFAULT 0,
+                target_distribution VARCHAR(100),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.opportunities (
+                id VARCHAR PRIMARY KEY,
+                deal_value NUMERIC(10, 2),
+                closing_date TIMESTAMP WITHOUT TIME ZONE,
+                series VARCHAR DEFAULT 'CRM-OPP-.YYYY.-',
+                opportunity_from VARCHAR NOT NULL,
+                party VARCHAR NOT NULL,
+                status VARCHAR DEFAULT 'Open',
+                opportunity_type VARCHAR DEFAULT 'Sales',
+                source VARCHAR,
+                opportunity_owner VARCHAR,
+                title VARCHAR NOT NULL,
+                lead_id VARCHAR REFERENCES {schema_name}.leads(id),
+                stage VARCHAR DEFAULT 'Prospecting',
+                expected_closing_date TIMESTAMP WITHOUT TIME ZONE,
+                probability FLOAT DEFAULT 0.0,
+                no_of_employees VARCHAR,
+                annual_revenue NUMERIC(15, 2),
+                industry VARCHAR,
+                market_segment VARCHAR,
+                website VARCHAR,
+                city VARCHAR,
+                state_province VARCHAR,
+                country VARCHAR DEFAULT 'India',
+                territory VARCHAR,
+                currency VARCHAR(10) DEFAULT 'INR',
+                exchange_rate FLOAT DEFAULT 1.0,
+                opportunity_amount NUMERIC(15, 2),
+                base_opportunity_amount NUMERIC(15, 2),
+                loss_reason TEXT,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.lead_tasks (
+                id SERIAL PRIMARY KEY,
+                lead_id VARCHAR NOT NULL,
+                title VARCHAR NOT NULL,
+                description TEXT,
+                due_date TIMESTAMP WITHOUT TIME ZONE,
+                assigned_to VARCHAR,
+                status VARCHAR DEFAULT 'Pending',
+                attachments VARCHAR,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.lead_events (
+                id SERIAL PRIMARY KEY,
+                lead_id VARCHAR REFERENCES {schema_name}.leads(id),
+                category VARCHAR DEFAULT 'Event',
+                summary VARCHAR NOT NULL,
+                description VARCHAR,
+                date TIMESTAMP WITH TIME ZONE,
+                timezone VARCHAR,
+                assigned_to VARCHAR,
+                attachments VARCHAR,
+                is_public BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.lead_attachments (
+                id SERIAL PRIMARY KEY,
+                lead_id VARCHAR REFERENCES {schema_name}.leads(id),
+                file_name VARCHAR NOT NULL,
+                file_path VARCHAR NOT NULL,
+                file_type VARCHAR,
+                file_size INTEGER,
+                uploaded_by VARCHAR,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        db.commit()
+        return True
+    except Exception as e:
+        db.rollback()
+        print(f"Error Initializing Tenant: {e}")
+        return False

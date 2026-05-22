@@ -40,6 +40,7 @@ def sync_user_to_master(db_user, action="create", company_name=None):
     """Sync user record to the master database for replication"""
     master_db = SessionLocal()
     try:
+        master_db.execute(text("SET search_path TO public"))
         master_user = master_db.query(User).filter(User.email == db_user.email).first()
         if action == "delete":
             if master_user:

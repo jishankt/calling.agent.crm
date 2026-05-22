@@ -14,11 +14,12 @@ class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
+    app_password = Column(String, nullable=True)
+    temp_password = Column(String, nullable=True)
     hashed_password = Column(String, nullable=True)  
     first_name = Column(String, nullable=True)
     middle_name = Column(String, nullable=True)
-    last_name = Column(String, nullable=True)   
-    temp_password = Column(String, nullable=True)
+    last_name = Column(String, nullable=True, default=None)  
     language = Column(String, default="English")
     timezone = Column(String, default="Asia/Kolkata")   
     gender = Column(String, nullable=True)
@@ -27,21 +28,27 @@ class User(Base):
     birth_date = Column(Date, nullable=True)
     location = Column(String, nullable=True) 
     country = Column(String, nullable=True) 
-    designation = Column(String, default="Employee")
+    designation = Column(String, nullable=True)
     employee_type = Column(String, nullable=True) 
-    company_size = Column(String, nullable=True)
-    industry = Column(String, nullable=True)
     position = Column(String, nullable=True)
     primary_goal = Column(String, nullable=True)
-    company_name = Column(String, nullable=True)
-    business_model = Column(String, nullable=True)
     current_workflow = Column(String, nullable=True)
     team_structure = Column(String, nullable=True)
-    company_website = Column(String, nullable=True)
     custom_fields = Column(JSON, nullable=True) 
     is_recording = Column(Boolean, default=False)
     role = Column(String, default="user")
-    roles = Column(JSON, nullable=True, default=list) 
+    roles = Column(JSON, nullable=True, default=list)
+    company_id = Column(String, ForeignKey("companies.id"), nullable=True)
+    company = relationship("Company", back_populates="users", foreign_keys=[company_id])
+
+    @property
+    def company_name(self):
+        return self.company.company_name if self.company else None
+
+    @company_name.setter
+    def company_name(self, value):
+        pass
+
 
 class Lead(Base):
     __tablename__ = "leads"
@@ -196,16 +203,22 @@ class Company(Base):
     company_name = Column(String(255), nullable=False)      # Company *
     abbr = Column(String(50), nullable=False)               # Abbr *
     default_currency = Column(String(10), nullable=False)   # Default Currency *
-    country = Column(String(100), nullable=False, default="India") # Country *
+    country = Column(String(100), nullable=False, default="India") # Country * 
+    company_size = Column(String, nullable=True)            # Moved from User
+    industry = Column(String, nullable=True)                # Moved from User
+    business_model = Column(String, nullable=True)          # Moved from User
+    company_website = Column(String, nullable=True)         # Moved from User
     is_group = Column(Boolean, default=False)               # Is Group Checkbox
     default_holiday_list = Column(String(255), nullable=True) # Default Holiday List
-    # --- Details Section (Right Column) ---
     default_letter_head = Column(String(255), nullable=True) # Default Letter Head
     tax_id = Column(String(100), nullable=True)             # Tax ID
     domain = Column(String(100), nullable=True)             # Domain
     date_of_establishment = Column(Date, nullable=True)     # Date of Establishment
-    parent_company_id = Column(String, ForeignKey("companies.id"), nullable=True)
     registration_details = Column(Text, nullable=True) 
+
+    parent_company_id = Column(String, ForeignKey("companies.id"), nullable=True)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    users = relationship("User", back_populates="company", foreign_keys=[User.company_id])
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -720,3 +733,58 @@ class PaymentTermsTemplateRow(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     template = relationship("PaymentTermsTemplate", back_populates="rows")
     payment_term = relationship("PaymentTerm")  # Read due_date_based_on, credit_days from here
+
+
+class Address(Base):
+    __tablename__ = "addresses"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    # ── Core Fields ──────────────────────────────────────────────
+    address_title    = Column(String(255), nullable=True)
+    address_type     = Column(String(50),  default="Billing")   # Billing / Shipping / Office / Personal / Plant / Postal / Shop / Subsidiary / Warehouse / Current / Permanent / Other
+    # ── Address Lines ────────────────────────────────────────────
+    address_line1    = Column(String(255), nullable=False)       # required
+    address_line2    = Column(String(255), nullable=True)
+    city             = Column(String(100), nullable=False)       # required (City/Town)
+    county           = Column(String(100), nullable=True)        # District / County
+    state            = Column(String(100), nullable=True)        # State / Province
+    emirate          = Column(String(100), nullable=True)        # UAE-specific
+    country          = Column(String(100), nullable=False, default="India")  # required
+    postal_code      = Column(String(20),  nullable=True)
+ 
+    # ── Contact Info ─────────────────────────────────────────────
+    email_id         = Column(String(255), nullable=True)
+    phone            = Column(String(20),  nullable=True)
+    fax              = Column(String(20),  nullable=True)
+ 
+    # ── Tax ──────────────────────────────────────────────────────
+    tax_category     = Column(String(100), nullable=True)        # Link → TaxCategory
+ 
+    # ── Flags ────────────────────────────────────────────────────
+    is_primary_address   = Column(Boolean, default=False)        # Preferred Billing Address
+    is_shipping_address  = Column(Boolean, default=False)        # Preferred Shipping Address
+    is_company_address   = Column(Boolean, default=False)        # Is Your Company Address
+    disabled             = Column(Boolean, default=False)
+ 
+    # ── Timestamps ───────────────────────────────────────────────
+    created_at  = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at  = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by  = Column(String(100), nullable=True)
+ 
+    # ── Relationships ────────────────────────────────────────────
+    links = relationship(
+        "AddressLink",
+        back_populates="address",
+        cascade="all, delete-orphan"
+    )
+ 
+ 
+class AddressLink(Base):
+    __tablename__ = "address_links"
+    id           = Column(Integer, primary_key=True, index=True)
+    address_id   = Column(String, ForeignKey("addresses.id", ondelete="CASCADE"), nullable=False)
+    link_doctype = Column(String(100), nullable=False)   # e.g. "Customer"
+    link_name    = Column(String(255), nullable=False)   # e.g. "CUST-0001"
+    link_title   = Column(String(255), nullable=True)    # auto-fetched display label
+    created_at   = Column(DateTime(timezone=True), server_default=func.now())
+    # ── Relationship back to parent ──────────────────────────────
+    address = relationship("Address", back_populates="links")

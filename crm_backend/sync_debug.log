@@ -1,0 +1,72 @@
+
+--- Sync started for jlkshmikv@gmail.com (action=update) ---
+Search path before reset: public
+Search path after reset: public
+Master user found: True
+Master user email: jlkshmikv@gmail.com, hash before: $2b$12$Wd6pltmZJ9YCK6BuAhV4du3AVN9Lap67zosM46krJON7i8NEsH6gO
+User updated in master database, new hash: $2b$12$Wd6pltmZJ9YCK6BuAhV4du3AVN9Lap67zosM46krJON7i8NEsH6gO
+
+=== change_password called for user_id=42 ===
+Endpoint search_path: comp_42, public
+Loaded user email: jlkshmikv@gmail.com, company: Kyle, hashed_pwd before: $2b$12$MLIGXhI97x0ow8NIyMemZeEBxH9c.r6qdmc/el7gjAju4N.ZEr5Im
+Generated new hash for update: $2b$12$hu6t7.LpsFMlSCevy9b8W.T95M9lS4dEDBKdBWGHuyG3D6gItWA5W
+User after commit & refresh email: jlkshmikv@gmail.com, hashed_pwd: $2b$12$Wd6pltmZJ9YCK6BuAhV4du3AVN9Lap67zosM46krJON7i8NEsH6gO
+
+--- Sync started for jlkshmikv@gmail.com (action=update) ---
+Search path before reset: public
+Search path after reset: public
+Master user found: True
+Master user email: jlkshmikv@gmail.com, hash before: $2b$12$Wd6pltmZJ9YCK6BuAhV4du3AVN9Lap67zosM46krJON7i8NEsH6gO
+User updated in master database, new hash: $2b$12$Wd6pltmZJ9YCK6BuAhV4du3AVN9Lap67zosM46krJON7i8NEsH6gO
+
+=== change_password called for user_id=42 ===
+Endpoint search_path: comp_42, public
+Loaded user email: jlkshmikv@gmail.com, company: Kyle, hashed_pwd before: $2b$12$hu6t7.LpsFMlSCevy9b8W.T95M9lS4dEDBKdBWGHuyG3D6gItWA5W
+Generated new hash for update: $2b$12$yg9WwwCiZwGL.Z.zWdWnaOCvK.sOEQk5MTKduwmootV4lEC4b8/fO
+User after commit & refresh email: jlkshmikv@gmail.com, hashed_pwd: $2b$12$yg9WwwCiZwGL.Z.zWdWnaOCvK.sOEQk5MTKduwmootV4lEC4b8/fO
+
+--- Sync started for jlkshmikv@gmail.com (action=update) ---
+Search path before reset: public, public
+Search path after reset: public
+Master user found: True
+Master user email: jlkshmikv@gmail.com, hash before: $2b$12$Wd6pltmZJ9YCK6BuAhV4du3AVN9Lap67zosM46krJON7i8NEsH6gO
+User updated in master database, new hash: $2b$12$yg9WwwCiZwGL.Z.zWdWnaOCvK.sOEQk5MTKduwmootV4lEC4b8/fO
+
+=== change_password called for user_id=43 ===
+Endpoint search_path: comp_43, public
+Loaded user email: nivedkyle5234@gmail.com, company: Kepler, hashed_pwd before: $2b$12$WU3myqpFTdwm9l.ilKE6cOnSeQCAo1Rm6LBrRKcifHUIZGD0Lwz0K
+Generated new hash for update: $2b$12$dc9D8KfH3oUQ8OjCgFxEKO.2fn4qmqZ0blDi4ErpVpdCSUhKDpNFS
+User after commit & refresh email: nivedkyle5234@gmail.com, hashed_pwd: $2b$12$dc9D8KfH3oUQ8OjCgFxEKO.2fn4qmqZ0blDi4ErpVpdCSUhKDpNFS
+
+--- Sync started for nivedkyle5234@gmail.com (action=update) ---
+Search path before reset: public, public
+Search path after reset: public
+Master user found: True
+Master user email: nivedkyle5234@gmail.com, hash before: $2b$12$WU3myqpFTdwm9l.ilKE6cOnSeQCAo1Rm6LBrRKcifHUIZGD0Lwz0K
+User updated in master database, new hash: $2b$12$dc9D8KfH3oUQ8OjCgFxEKO.2fn4qmqZ0blDi4ErpVpdCSUhKDpNFS
+
+=== change_password called for user_id=44 ===
+Endpoint search_path: comp_44, public
+Loaded user email: jlkshmikv@gmail.com, company: Kyle, hashed_pwd before: $2b$12$emwy3oF9Fg4LL4FNC3au4ua4JVL7DvGxXDNEpo/mCYU9deCPppNg.
+Generated new hash for update: $2b$12$BeU/NQugDWnDdk./ItkD9OynecBDn1eT30GKvZF4CwvYWXHHv25my
+User after commit & refresh email: jlkshmikv@gmail.com, hashed_pwd: $2b$12$BeU/NQugDWnDdk./ItkD9OynecBDn1eT30GKvZF4CwvYWXHHv25my
+
+--- Sync started for jlkshmikv@gmail.com (action=update) ---
+Search path before reset: public, public
+Search path after reset: public
+Master user found: True
+Master user email: jlkshmikv@gmail.com, hash before: $2b$12$emwy3oF9Fg4LL4FNC3au4ua4JVL7DvGxXDNEpo/mCYU9deCPppNg.
+User updated in master database, new hash: $2b$12$BeU/NQugDWnDdk./ItkD9OynecBDn1eT30GKvZF4CwvYWXHHv25my
+
+=== change_password called for user_id=45 ===
+Endpoint search_path: comp_45, public
+Loaded user email: nivedkyle5234@gmail.com, company: Kepler, hashed_pwd before: $2b$12$Prlt4xgklCKY5cL4kYudb.HNxqzlPKZcUsA4B3c.fy2vis0FycccC
+Generated new hash for update: $2b$12$l8QXGnsN89zehFig8ZKEM.pVmTtGT2FNh2v2ATp7wqh2i6qTB1mRC
+User after commit & refresh email: nivedkyle5234@gmail.com, hashed_pwd: $2b$12$l8QXGnsN89zehFig8ZKEM.pVmTtGT2FNh2v2ATp7wqh2i6qTB1mRC
+
+--- Sync started for nivedkyle5234@gmail.com (action=update) ---
+Search path before reset: public, public
+Search path after reset: public
+Master user found: True
+Master user email: nivedkyle5234@gmail.com, hash before: $2b$12$Prlt4xgklCKY5cL4kYudb.HNxqzlPKZcUsA4B3c.fy2vis0FycccC
+User updated in master database, new hash: $2b$12$l8QXGnsN89zehFig8ZKEM.pVmTtGT2FNh2v2ATp7wqh2i6qTB1mRC

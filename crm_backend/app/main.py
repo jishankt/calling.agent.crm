@@ -47,6 +47,7 @@ from fastapi import Depends, HTTPException
 from app.models import LeadEvent, LeadTask
 from app.schemas import LeadEventCreate, LeadEventUpdate, LeadEventResponse, LeadTaskResponse
 from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer
+from app.api import address
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -137,9 +138,11 @@ from app.utils import log_activity
 def sync_user_to_master(db_user, action="create", company_name=None):
     from app.database import SessionLocal
     from app.models import User
+    from sqlalchemy import text
     
     master_db = SessionLocal()
     try:
+        master_db.execute(text("SET search_path TO public"))
         master_user = master_db.query(User).filter(User.email == db_user.email).first()
         if action == "delete":
             if master_user:
@@ -253,4 +256,82 @@ app.include_router(companies.router)
 app.include_router(activities.router)
 app.include_router(masters.router)
 app.include_router(customer.router)
+app.include_router(address.router)
+
+
+models.Base.metadata.create_all(bind=engine)
+
+# ==================== AUTOMATIC MIGRATIONS ====================
+try:
+    with engine.begin() as conn:
+        res = conn.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"))
+        schemas = [row[0] for row in res.fetchall()]
+        for schema in schemas:
+            table_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'users'
+                )
+            """), {"schema": schema}).scalar()
+            
+            if table_exists:
+                col_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'users' AND column_name = 'app_password'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not col_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.users ADD COLUMN app_password VARCHAR"))
+                    print(f"✅ Added app_password column to {schema}.users successfully")
+except Exception as migration_err:
+    print(f"⚠️ Startup Migration Warning: {migration_err}")
+
+
+# ==================== SEED ADDRESS PERMISSIONS ====================
+def seed_address_permissions(db: Session):
+    """Seed permissions for Address doctype"""
+    try:
+        # Check if permissions exist for Address
+        exists = db.execute(text("""
+            SELECT 1 FROM role_permissions 
+            WHERE role_name = 'Administrator' AND doctype = 'Address'
+        """)).fetchone()
+        
+        if not exists:
+            # Insert full permissions for Administrator
+            db.execute(text("""
+                INSERT INTO role_permissions 
+                (role_name, doctype, can_create, can_read, can_write, can_delete)
+                VALUES ('Administrator', 'Address', TRUE, TRUE, TRUE, TRUE)
+            """))
+            print("✅ Address permissions seeded for Administrator")
+        
+        # Add for other roles
+        for role in ['Admin', 'super_admin']:
+            exists = db.execute(text(f"""
+                SELECT 1 FROM role_permissions 
+                WHERE role_name = '{role}' AND doctype = 'Address'
+            """)).fetchone()
+            
+            if not exists:
+                db.execute(text(f"""
+                    INSERT INTO role_permissions 
+                    (role_name, doctype, can_create, can_read, can_write, can_delete)
+                    VALUES ('{role}', 'Address', TRUE, TRUE, TRUE, TRUE)
+                """))
+                print(f"✅ Address permissions seeded for {role}")
+        
+        db.commit()
+        print("✅ All Address permissions seeded successfully")
+        
+    except Exception as e:
+        db.rollback()
+        print(f"❌ Error seeding Address permissions: {e}")
+
+# Call the function
+with Session(engine) as db:
+    seed_address_permissions(db)
+# ================================================================
 

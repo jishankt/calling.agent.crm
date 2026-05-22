@@ -73,13 +73,30 @@ const Onboarding = () => {
 
     useEffect(() => {
         const fetchCountries = async () => {
+            const fallbackCountries = [
+                { id: 1, country_name: "India", phone_code: "+91" },
+                { id: 2, country_name: "United States", phone_code: "+1" },
+                { id: 3, country_name: "United Arab Emirates", phone_code: "+971" },
+                { id: 4, country_name: "United Kingdom", phone_code: "+44" },
+                { id: 5, country_name: "Australia", phone_code: "+61" },
+                { id: 6, country_name: "Canada", phone_code: "+1" }
+            ];
+
             try {
                 const token = localStorage.getItem('access_token');
                 const headers = token ? { Authorization: `Bearer ${token}` } : {};
+                
                 const response = await axios.get(`${API_BASE_URL}/countries`, { headers });
-                setCountries(response.data);
+                
+                if (Array.isArray(response.data) && response.data.length > 0) {
+                    setCountries(response.data);
+                } else {
+                    console.warn("Countries list is empty in database. Using fallback data.");
+                    setCountries(fallbackCountries);
+                }
             } catch (error) { 
-                console.error(error); 
+                console.error("Error fetching countries API:", error); 
+                setCountries(fallbackCountries);
             }
         };
         fetchCountries();
@@ -478,6 +495,8 @@ const Onboarding = () => {
                                                     onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
                                                 />
                                             </div>
+
+                                           
                                             
                                             <div>
                                                 <label style={{ fontWeight: 500, marginBottom: '8px', display: 'block', color: '#475569' }}>
@@ -640,41 +659,44 @@ const Onboarding = () => {
                                 )}
 
                                 {/* 🌟 SHIFTED STEP 6: ROLE 🌟 */}
-                                {step === 6 && (
-                                    <div>
-                                        <div style={{ marginBottom: '32px' }}>
-                                            <div style={{
-                                                width: '48px', height: '48px',
-                                                background: 'linear-gradient(135deg, #667eea, #764ba2)',
-                                                borderRadius: '16px', display: 'flex',
-                                                alignItems: 'center', justifyContent: 'center', marginBottom: '20px'
-                                            }}>
-                                                <FiUser size={24} color="white" />
-                                            </div>
-                                            <h2 style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '8px' }}>Your role</h2>
-                                            <p style={{ color: '#64748b', fontSize: '0.75rem' }}>What's your position in the company?</p>
-                                        </div>
-                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-                                            {positions.map((pos, idx) => (
-                                                <motion.div
-                                                    key={idx}
-                                                    whileHover={{ scale: 1.02 }}
-                                                    whileTap={{ scale: 0.98 }}
-                                                    onClick={() => setFormData({ ...formData, position: pos })}
-                                                    style={{
-                                                        padding: '12px', textAlign: 'center', borderRadius: '12px',
-                                                        border: formData.position === pos ? '2px solid #667eea' : '1px solid #e2e8f0',
-                                                        background: formData.position === pos ? '#f0f4ff' : 'white',
-                                                        cursor: 'pointer', fontWeight: formData.position === pos ? 600 : 500,
-                                                        color: formData.position === pos ? '#667eea' : '#475569'
-                                                    }}
-                                                >
-                                                    {pos}
-                                                </motion.div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
+                               {/* 🌟 SHIFTED STEP 6: ROLE (Cleaned Up) 🌟 */}
+{step === 6 && (
+    <div>
+        <div style={{ marginBottom: '32px' }}>
+            <div style={{
+                width: '48px', height: '48px',
+                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                borderRadius: '16px', display: 'flex',
+                alignItems: 'center', justifyContent: 'center', marginBottom: '20px'
+            }}>
+                <FiUser size={24} color="white" />
+            </div>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', marginBottom: '8px' }}>Your role</h2>
+            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '24px' }}>What's your position in the company?</p>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+            {positions.map((pos, idx) => (
+                <motion.button
+                    key={idx}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setFormData({ ...formData, position: pos, designation: pos })}
+                    style={{
+                        padding: '12px', textAlign: 'center', borderRadius: '8px',
+                        border: formData.position === pos ? '2px solid #764ba2' : '1px solid #e2e8f0',
+                        background: formData.position === pos ? '#f3e8ff' : 'white',
+                        cursor: 'pointer', fontWeight: 600,
+                        color: formData.position === pos ? '#764ba2' : '#475569',
+                        transition: 'all 0.2s'
+                    }}
+                >
+                    {pos}
+                </motion.button>
+            ))}
+        </div>
+    </div>
+)}
 
                                 {/* 🌟 SHIFTED STEP 7: GOAL 🌟 */}
                                 {step === 7 && (

@@ -1,9 +1,9 @@
 from fastapi_mail import ConnectionConfig
 
 conf = ConnectionConfig(
-    MAIL_USERNAME="jlkshmikv@gmail.com",
-    MAIL_PASSWORD="fmtr rvha vaju cavx",
-    MAIL_FROM="jlkshmikv@gmail.com",
+    MAIL_USERNAME="dev@kylesolutions.in",
+    MAIL_PASSWORD="doem ocec ovaf urni",
+    MAIL_FROM="dev@kylesolutions.in",
     MAIL_PORT=587,
     MAIL_SERVER="smtp.gmail.com",
     MAIL_STARTTLS=True,

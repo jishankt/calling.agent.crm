@@ -437,7 +437,14 @@ export default function Login() {
           localStorage.setItem("access_token", data.access_token);
           localStorage.setItem("user_email", data.email);
           setSuccess(true);
-          navigate("/dashboard");
+          try {
+            const decoded = JSON.parse(atob(data.access_token.split('.')[1]));
+            const userId = decoded.user_id !== undefined ? decoded.user_id : "0";
+            navigate(`/users/${userId}`, { state: { showPasswordPrompt: true } });
+          } catch (err) {
+            console.error("Token decoding error:", err);
+            navigate("/dashboard");
+          }
         } else if (data.status === "onboarding") {
           navigate("/onboarding", { state: { email: data.email, user_id: data.user_id } });
         }
@@ -497,7 +504,14 @@ export default function Login() {
 
 
       setSuccess(true);
-      navigate("/dashboard");
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const userId = decoded.user_id !== undefined ? decoded.user_id : "0";
+        navigate(`/users/${userId}`, { state: { showPasswordPrompt: true } });
+      } catch (err) {
+        console.error("Token decoding error:", err);
+        navigate("/dashboard");
+      }
 
 
     } catch (err) {

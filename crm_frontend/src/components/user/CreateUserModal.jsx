@@ -560,7 +560,7 @@ function LanguageSelector({ value, onChange }) {
       <select
         className="ls-box"
         value={value}
-        onChange={() => {}}
+        onChange={() => { }}
         onMouseDown={(e) => { e.preventDefault(); setOpen(o => !o); }}
       >
         <option value={value}>{value || "Select Language"}</option>
@@ -695,12 +695,12 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
   const handleCountryChange = (e) => {
     const selectedCountryName = e.target.value;
     const selectedCountryObj = COUNTRIES.find(c => c.name === selectedCountryName);
-    
+
     setFormData(prev => {
       let updatedMobile = prev.mobile || "";
       if (selectedCountryObj) {
         const newDialCode = selectedCountryObj.dial_code;
-        
+
         // Find if old country has a dial code
         const oldCountryObj = COUNTRIES.find(c => c.name === prev.country);
         if (oldCountryObj) {
@@ -723,7 +723,7 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
           }
         }
       }
-      
+
       return {
         ...prev,
         country: selectedCountryName,
@@ -754,25 +754,25 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
     setError("");
     if (!validate()) { setLoading(false); return; }
 
-   const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+    const token = localStorage.getItem("token") || localStorage.getItem("access_token");
 
-if (!token) {
-    setError("Login session is finished");
-    setLoading(false);
-    
-    setTimeout(() => {
-        window.location.href = "/login"; 
-    }, 2000);
-    
-    return;
-}
+    if (!token) {
+      setError("Login session is finished");
+      setLoading(false);
+
+      setTimeout(() => {
+        window.location.href = "/login";
+      }, 2000);
+
+      return;
+    }
 
     try {
       const payload = {
         email: formData.email,
         password: formData.password,
         firstName: formData.firstName,
-        lastName: formData.lastName,
+        lastName: formData.lastName || null,
         middleName: formData.middleName || null,
         mobile: formData.mobile,
         language: formData.language || "English",
@@ -834,6 +834,8 @@ if (!token) {
       onSubmit(saved);
       onClose();
     } catch (err) {
+
+      
       setError(err.message);
     } finally {
       setLoading(false);
@@ -916,8 +918,15 @@ if (!token) {
                   <input className="fu-input" type="text" name="middleName" value={formData.middleName} onChange={handleChange} placeholder="Optional" />
                 </div>
                 <div className="fu-field">
-                  <label className="fu-label req">Last Name</label>
-                  <input className={`fu-input ${fieldErrors.lastName ? "err" : ""}`} type="text" name="lastName" value={formData.lastName} onChange={handleChange} placeholder="Doe" />
+                  <label className="fu-label">Last Name</label>
+                  <input
+                    className={`fu-input ${fieldErrors.lastName ? "err" : ""}`}
+                    type="text"
+                    name="lastName"
+                    value={formData.lastName || ""}
+                    onChange={handleChange}
+                    placeholder="Doe"
+                  />
                   {fieldErrors.lastName && <div className="fu-err-msg">{fieldErrors.lastName}</div>}
                 </div>
               </div>

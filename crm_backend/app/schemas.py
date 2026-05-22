@@ -9,12 +9,18 @@ from datetime import date
 
 # USER MNAGEMENT
 
+# USER MNAGEMENT
+
+from pydantic import BaseModel, EmailStr, ConfigDict
+from typing import Optional, List
+from datetime import date
+
 class UserCreate(BaseModel):
     model_config = ConfigDict(extra='allow')
     email: EmailStr
     password: str
     firstName: str
-    lastName: str
+    lastName: Optional[str] = None
     middleName: Optional[str] = None
     language: Optional[str] = "English"
     timezone: Optional[str] = "Asia/Kolkata"
@@ -28,6 +34,8 @@ class UserCreate(BaseModel):
     role: str = "user"
     designation: Optional[str] = "Employee"
     employee_type: str
+    
+    company_id: Optional[str] = None
 
 class UserUpdate(BaseModel):
     model_config = ConfigDict(extra='allow')
@@ -40,21 +48,26 @@ class UserUpdate(BaseModel):
     country: Optional[str] = None
     designation: Optional[str] = None
     role: Optional[str] = None
-    roles: Optional[List[str]] = None  # ← add this
+    roles: Optional[List[str]] = None  
     employee_type: Optional[str] = None
     gender: Optional[str] = None
     birth_date: Optional[str] = None
     language: Optional[str] = None
-    timezone: Optional[str] = None     
+    timezone: Optional[str] = None
+    app_password: Optional[str] = None
+    company_id: Optional[str] = None
 
 class UserResponse(BaseModel):
     id: int
     email: str
     first_name: str
-    last_name: str
+    last_name: Optional[str] = None
     role: str
-
+    company_id: Optional[str] = None
+    company: Optional["CompanyResponse"] = None 
     model_config = ConfigDict(from_attributes=True)
+    designation: Optional[str]
+    position: Optional[str]
 
 class LeadBase(BaseModel):
     # Main Information
@@ -250,6 +263,10 @@ class SourceResponse(BaseModel):
         from_attributes = True
         
 
+from pydantic import BaseModel
+from typing import Optional
+from datetime import date, datetime
+
 class CompanyBase(BaseModel):
     company_name: str
     abbr: str
@@ -263,10 +280,16 @@ class CompanyBase(BaseModel):
     date_of_establishment: Optional[date] = None
     parent_company_id: Optional[str] = None
     registration_details: Optional[str] = None
+    
+    company_size: Optional[str] = None
+    industry: Optional[str] = None
+    business_model: Optional[str] = None
+    company_website: Optional[str] = None
 
 
 class CompanyCreate(CompanyBase):
     pass
+
 
 class CompanyUpdate(BaseModel):
     company_name: Optional[str] = None
@@ -281,10 +304,16 @@ class CompanyUpdate(BaseModel):
     date_of_establishment: Optional[date] = None
     parent_company_id: Optional[str] = None
     registration_details: Optional[str] = None
+    
+    company_size: Optional[str] = None
+    industry: Optional[str] = None
+    business_model: Optional[str] = None
+    company_website: Optional[str] = None
 
 
 class CompanyResponse(CompanyBase):
     id: str
+    owner_id: Optional[int] = None 
     created_at: datetime
     updated_at: Optional[datetime] = None
 
@@ -545,16 +574,17 @@ class StateResponse(StateBase):
 
 from pydantic import BaseModel, EmailStr, ConfigDict
 from typing import Optional
+
 class EmailCheckRequest(BaseModel):
     email: EmailStr
-
 
 class OnboardingComplete(BaseModel):
     user_id: int
     company_name: str
     location: str
-    business_model: str
-    current_workflow: str
+    designation: Optional[str] = None
+    business_model: str 
+    current_workflow: Optional[str] = None
     team_structure: Optional[str] = None
     company_website: Optional[str] = None
     mobile: str
@@ -562,14 +592,14 @@ class OnboardingComplete(BaseModel):
     industry: str
     position: str
     primary_goal: str
+    
     # Default values required by the model
     first_name: str = "User"
     last_name: Optional[str] = ""
     password: str = "defaultPassword123"
-    employee_type: str = "Full-time"
-
-    class Config:
-        from_attributes = True  
+    employee_type: str = "Full-time"  
+    role: Optional[str] = "admin"
+    model_config = ConfigDict(from_attributes=True, extra='ignore')
 
 class LoginResponse(BaseModel):
     access_token: str
@@ -1096,3 +1126,114 @@ class PortionValidationResponse(BaseModel):
     is_valid: bool
     remaining: float
     excess: float
+
+class AddressLinkBase(BaseModel):
+    link_doctype: str               # e.g. "Customer", "Lead", "Contact"
+    link_name:    str               # e.g. "CUST-0001"
+    link_title:   Optional[str] = None  # read-only display label
+ 
+ 
+class AddressLinkCreate(AddressLinkBase):
+    pass
+ 
+ 
+class AddressLinkResponse(AddressLinkBase):
+    id:         int
+    address_id: str
+    created_at: datetime
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════
+#  ADDRESS BASE
+# ══════════════════════════════════════════════
+ 
+class AddressBase(BaseModel):
+    # Core
+    address_title:  Optional[str] = None
+    address_type:   Optional[str] = "Billing"   # Billing/Shipping/Office/Personal/Plant/Postal/Shop/Subsidiary/Warehouse/Current/Permanent/Other
+ 
+    # Address lines
+    address_line1:  str                          # required
+    address_line2:  Optional[str] = None
+    city:           str                          # required
+    county:         Optional[str] = None         # District / County
+    state:          Optional[str] = None         # State / Province
+    emirate:        Optional[str] = None         # UAE-specific
+    country:        Optional[str] = "India"      # required
+    postal_code:    Optional[str] = None
+ 
+    # Contact info
+    email_id:       Optional[str] = None
+    phone:          Optional[str] = None
+    fax:            Optional[str] = None
+ 
+    # Tax
+    tax_category:   Optional[str] = None
+ 
+    # Flags
+    is_primary_address:   Optional[bool] = False
+    is_shipping_address:  Optional[bool] = False
+    is_company_address:   Optional[bool] = False
+    disabled:             Optional[bool] = False
+ 
+ 
+# ══════════════════════════════════════════════
+#  CREATE
+# ══════════════════════════════════════════════
+ 
+class AddressCreate(AddressBase):
+    links: Optional[List[AddressLinkCreate]] = []
+ 
+ 
+# ══════════════════════════════════════════════
+#  UPDATE  (all fields optional)
+# ══════════════════════════════════════════════
+ 
+class AddressUpdate(BaseModel):
+    address_title:  Optional[str] = None
+    address_type:   Optional[str] = None
+    address_line1:  Optional[str] = None
+    address_line2:  Optional[str] = None
+    city:           Optional[str] = None
+    county:         Optional[str] = None
+    state:          Optional[str] = None
+    emirate:        Optional[str] = None
+    country:        Optional[str] = None
+    postal_code:    Optional[str] = None
+    email_id:       Optional[str] = None
+    phone:          Optional[str] = None
+    fax:            Optional[str] = None
+    tax_category:   Optional[str] = None
+    is_primary_address:   Optional[bool] = None
+    is_shipping_address:  Optional[bool] = None
+    is_company_address:   Optional[bool] = None
+    disabled:             Optional[bool] = None
+    links:          Optional[List[AddressLinkCreate]] = None
+ 
+ 
+# ══════════════════════════════════════════════
+#  RESPONSE
+# ══════════════════════════════════════════════
+ 
+class AddressResponse(AddressBase):
+    id:         str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    links:      List[AddressLinkResponse] = []
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════
+#  HELPER — fetch addresses by entity
+#  Used in GET /addresses?link_doctype=Customer&link_name=CUST-001
+# ══════════════════════════════════════════════
+ 
+class AddressFilterParams(BaseModel):
+    link_doctype: Optional[str] = None     # filter by entity type
+    link_name:    Optional[str] = None     # filter by entity id/name
+    address_type: Optional[str] = None     # Billing / Shipping / etc.
+    disabled:     Optional[bool] = False
