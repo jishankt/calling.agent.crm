@@ -1,3 +1,6 @@
+from enum import Enum
+from pydantic import field_validator
+from pydantic import model_validator
 from pydantic import Field
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List
@@ -148,6 +151,11 @@ from typing import Optional
 from datetime import datetime
 from decimal import Decimal
 
+from pydantic import BaseModel
+from typing import Optional
+from datetime import datetime
+from decimal import Decimal
+
 class OpportunityBase(BaseModel):
     # --- Details Section ---
     series: Optional[str] = "CRM-OPP-.YYYY.-"
@@ -184,6 +192,42 @@ class OpportunityBase(BaseModel):
 
     # --- Metadata ---
     loss_reason: Optional[str] = None
+
+from decimal import Decimal
+from pydantic import BaseModel
+from typing import Optional
+
+from pydantic import BaseModel, Field
+from typing import Optional
+from decimal import Decimal
+from datetime import datetime
+
+class OpportunityCreate(BaseModel):
+    party: str 
+    title: str
+    
+    opportunity_from: Optional[str] = None
+    opportunity_owner: Optional[str] = None
+    
+    annual_revenue: Optional[Decimal] = Field(default=Decimal('0.0'))
+    base_opportunity_amount: Optional[Decimal] = Field(default=Decimal('0.0'))
+    
+    status: Optional[str] = "Open"
+    opportunity_type: Optional[str] = "Sales"
+    stage: Optional[str] = "Prospecting"
+    country: Optional[str] = "India"
+    probability: Optional[float] = 0.0
+    
+    class Config:
+        from_attributes = True
+
+class OpportunityResponse(OpportunityBase):
+    id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 class OpportunityCreate(OpportunityBase):
     pass
@@ -1237,3 +1281,339 @@ class AddressFilterParams(BaseModel):
     link_name:    Optional[str] = None     # filter by entity id/name
     address_type: Optional[str] = None     # Billing / Shipping / etc.
     disabled:     Optional[bool] = False
+
+class RootType(str, Enum):
+    asset     = "Asset"
+    liability = "Liability"
+    income    = "Income"
+    expense   = "Expense"
+    equity    = "Equity"
+
+class ReportType(str, Enum):
+    balance_sheet    = "Balance Sheet"
+    profit_and_loss  = "Profit and Loss"
+
+ACCOUNT_TYPE_OPTIONS = [
+    "Accumulated Depreciation", "Asset Received But Not Billed", "Bank", "Cash",
+    "Chargeable", "Capital Work in Progress", "Cost of Goods Sold", "Current Asset",
+    "Current Liability", "Depreciation", "Direct Expense", "Direct Income", "Equity",
+    "Expense Account", "Expenses Included In Asset Valuation", "Expenses Included In Valuation",
+    "Fixed Asset", "Income Account", "Indirect Expense", "Indirect Income", "Liability",
+    "Payable", "Receivable", "Round Off", "Stock", "Stock Adjustment",
+    "Stock Received But Not Billed", "Stock Delivered But Not Billed",
+    "Service Received But Not Billed", "Tax", "Temporary"
+]
+
+class AccountBase(BaseModel):
+    account_name:     str
+    account_number:   Optional[str]  = None
+    is_group:         Optional[bool] = False
+    disabled:         Optional[bool] = False
+    company:          str
+    parent_account:   Optional[str]  = None
+    root_type:        Optional[RootType] = None
+    report_type:      Optional[ReportType] = None
+    account_type:     Optional[str]  = None
+    account_category: Optional[str]  = None
+    account_currency: Optional[str]  = None
+    tax_rate:         Optional[float] = None
+    freeze_account:   Optional[str]  = "No"
+    balance_must_be:  Optional[str]  = None
+    include_in_gross: Optional[bool] = False
+
+    @field_validator("account_type")
+    @classmethod
+    def validate_account_type(cls, v):
+        if v and v not in ACCOUNT_TYPE_OPTIONS:
+            raise ValueError(f"Invalid account_type: {v}")
+        return v
+
+    @field_validator("balance_must_be")
+    @classmethod
+    def validate_balance_must_be(cls, v):
+        if v and v not in ("Debit", "Credit"):
+            raise ValueError("balance_must_be must be Debit or Credit")
+        return v
+
+    @model_validator(mode="after")
+    def set_report_type(self):
+        if self.root_type and not self.report_type:
+            if self.root_type in (RootType.asset, RootType.liability, RootType.equity):
+                self.report_type = ReportType.balance_sheet
+            else:
+                self.report_type = ReportType.profit_and_loss
+        return self
+
+    @model_validator(mode="after")
+    def validate_group_rules(self):
+        if self.parent_account is None and self.is_group is not True:
+            raise ValueError("Root account must be a group (is_group=True)")
+        return self
+
+
+class AccountCreate(AccountBase):
+    pass
+
+
+class AccountUpdate(BaseModel):
+    account_name:     Optional[str]  = None
+    account_number:   Optional[str]  = None
+    is_group:         Optional[bool] = None
+    disabled:         Optional[bool] = None
+    company:          Optional[str]  = None
+    parent_account:   Optional[str]  = None
+    root_type:        Optional[RootType] = None
+    report_type:      Optional[ReportType] = None
+    account_type:     Optional[str]  = None
+    account_category: Optional[str]  = None
+    account_currency: Optional[str]  = None
+    tax_rate:         Optional[float] = None
+    freeze_account:   Optional[str]  = None
+    balance_must_be:  Optional[str]  = None
+    include_in_gross: Optional[bool] = None
+
+
+class AccountResponse(AccountBase):
+    id:         str
+    lft:        Optional[int] = None
+    rgt:        Optional[int] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str]      = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AccountTreeResponse(AccountResponse):
+    children: List["AccountTreeResponse"] = []
+    model_config = ConfigDict(from_attributes=True)
+
+AccountTreeResponse.model_rebuild()
+class WarehouseTypeCreate(BaseModel):
+    warehouse_type_name: str
+    description:         Optional[str] = None
+
+class WarehouseTypeUpdate(BaseModel):
+    warehouse_type_name: Optional[str] = None
+    description:         Optional[str] = None
+
+class WarehouseTypeResponse(BaseModel):
+    id:                  str
+    warehouse_type_name: str
+    description:         Optional[str] = None
+    created_at:          Optional[datetime] = None
+    updated_at:          Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class WarehouseCreate(BaseModel):
+    warehouse_name:   str
+    company:          str
+    is_group:         bool = False
+    disabled:         bool = False
+    is_rejected_warehouse: bool = False
+    account:          Optional[str] = None
+    parent_warehouse: Optional[str] = None
+    warehouse_type:   Optional[str] = None
+    default_in_transit_warehouse: Optional[str] = None
+    customer:         Optional[str] = None
+    email_id:         Optional[str] = None
+    phone_no:         Optional[str] = None
+    mobile_no:        Optional[str] = None
+    address_line_1:   Optional[str] = None
+    address_line_2:   Optional[str] = None
+    city:             Optional[str] = None
+    state:            Optional[str] = None
+    pin:              Optional[str] = None
+
+class WarehouseUpdate(BaseModel):
+    warehouse_name:   Optional[str] = None
+    company:          Optional[str] = None
+    is_group:         Optional[bool] = None
+    disabled:         Optional[bool] = None
+    is_rejected_warehouse: Optional[bool] = None
+    account:          Optional[str] = None
+    parent_warehouse: Optional[str] = None
+    warehouse_type:   Optional[str] = None
+    default_in_transit_warehouse: Optional[str] = None
+    customer:         Optional[str] = None
+    email_id:         Optional[str] = None
+    phone_no:         Optional[str] = None
+    mobile_no:        Optional[str] = None
+    address_line_1:   Optional[str] = None
+    address_line_2:   Optional[str] = None
+    city:             Optional[str] = None
+    state:            Optional[str] = None
+    pin:              Optional[str] = None
+
+class WarehouseResponse(BaseModel):
+    id:               str
+    warehouse_name:   str
+    company:          str
+    is_group:         bool
+    disabled:         bool
+    is_rejected_warehouse: bool
+    account:          Optional[str] = None
+    parent_warehouse: Optional[str] = None
+    warehouse_type:   Optional[str] = None
+    default_in_transit_warehouse: Optional[str] = None
+    customer:         Optional[str] = None
+    email_id:         Optional[str] = None
+    phone_no:         Optional[str] = None
+    mobile_no:        Optional[str] = None
+    address_line_1:   Optional[str] = None
+    address_line_2:   Optional[str] = None
+    city:             Optional[str] = None
+    state:            Optional[str] = None
+    pin:              Optional[str] = None
+    lft:              Optional[int] = None
+    rgt:              Optional[int] = None
+    created_at:       Optional[datetime] = None  # Change to datetime
+    updated_at:       Optional[datetime] = None  # Change to datetime
+
+    class Config:
+        from_attributes = True
+
+from pydantic import BaseModel, EmailStr
+from typing import List, Optional
+
+#from pydantic import BaseModel, EmailStr
+from typing import List, Optional
+
+# --- 1. SCHEMA FOR INCOMING DATA (CREATING) ---
+class AddressCreateSchema(BaseModel):
+    address_title: str
+    address_type: str  # e.g., "Office", "Billing", "Shipping", "Warehouse"
+    address_line1: str
+    address_line2: Optional[str] = None
+    city: str
+    state: Optional[str] = None
+    postal_code: str
+    country: str
+    email_id: Optional[EmailStr] = None
+    phone: Optional[str] = None
+    is_your_billing: bool = False
+    is_your_shipping: bool = False
+
+
+# --- 2. SCHEMA FOR INDIVIDUAL RETURN DATA (READING SINGLE ITEMS) ---
+from pydantic import BaseModel, EmailStr
+from typing import List, Optional
+from pydantic import BaseModel, EmailStr
+from typing import List, Optional, Literal
+
+# Enforce your exact 12 address type selection array options
+AllowedAddressTypes = Literal[
+    "Billing", 
+    "AShipping", 
+    "Office", 
+    "Personal", 
+    "Plant", 
+    "Postal", 
+    "Shop", 
+    "Subsidiary", 
+    "warehouse", 
+    "current", 
+    "permananet", 
+    "other"
+]
+
+class AddressCreateSchema(BaseModel):
+    address_title: str
+    address_type: AllowedAddressTypes
+    address_line1: str
+    address_line2: Optional[str] = None
+    city: str
+    state: Optional[str] = None
+    postal_code: str
+    country: str
+    email_id: Optional[EmailStr] = None
+    phone: Optional[str] = None
+    is_your_billing: bool = False
+    is_your_shipping: bool = False
+
+class AddressResponseSchema(AddressCreateSchema):
+    id: int # 🌿 That's it! It automatically inherits all 11 other fields from above.
+
+    class Config:
+        from_attributes = True # Allows SQLAlchemy object parsing mappings
+
+class AddressListResponseSchema(BaseModel):
+    total_records: int
+    data: List[AddressResponseSchema]
+
+class AddressUpdateSchema(BaseModel):
+    address_line1: str
+    address_line2: Optional[str] = None
+    city: str
+    state: Optional[str] = None
+    postal_code: str
+    country: str
+    email_id: Optional[EmailStr] = None
+    phone: Optional[str] = None
+    is_your_billing: bool = False
+    is_your_shipping: bool = False
+
+class ContactStatus(str, Enum):
+    PASSIVE = "Passive"
+    OPEN = "Open"
+    REPLIED = "Replied"
+
+class ContactGender(str, Enum):
+    MALE = "Male"
+    FEMALE = "Female"
+    OTHER = "Other"
+    NOT_SPECIFIED = "Prefer not to say"
+
+# Child 1 Schema
+class ContactPhoneBase(BaseModel):
+    phone_type: str
+    phone_number: str
+
+class ContactPhoneResponse(ContactPhoneBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+# Child 2 Schema
+class ContactSocialBase(BaseModel):
+    platform: str
+    profile_url: str
+
+class ContactSocialResponse(ContactSocialBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+# Parent Base Schema
+class ContactBaseSchema(BaseModel):
+    first_name: str = Field(..., max_length=100)
+    middle_name: Optional[str] = Field(None, max_length=100)
+    last_name: str = Field(..., max_length=100)
+    email_address: EmailStr
+    designation: Optional[str] = Field(None, max_length=150)
+    gender: ContactGender = ContactGender.NOT_SPECIFIED
+    status: ContactStatus = ContactStatus.OPEN
+    company_name: Optional[str] = Field(None, max_length=200)
+    address_id: Optional[int] = None
+    supplier_id: Optional[int] = None
+
+# Creation Payload Schema (Accepts arrays of child inputs)
+class ContactCreateSchema(ContactBaseSchema):
+    phone_numbers: List[ContactPhoneBase] = []
+    social_links: List[ContactSocialBase] = []
+
+# Response Serialization Schema (Returns populated nested arrays)
+class ContactResponseSchema(ContactBaseSchema):
+    id: int
+    phone_numbers: List[ContactPhoneResponse] = []
+    social_links: List[ContactSocialResponse] = []
+
+    class Config:
+        from_attributes = True
+
+class ContactListResponseSchema(BaseModel):
+    total_records: int
+    data: List[ContactResponseSchema]
+

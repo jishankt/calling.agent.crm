@@ -1,53 +1,30 @@
-from app.models import GenderMaster
-from typing import Optional, List, Annotated
-from fastapi import FastAPI, Depends, HTTPException, status, File, UploadFile
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+
+from typing import Optional
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.security import OAuth2PasswordBearer
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from jose import jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
-from sqlalchemy import func, text, create_engine
-import re
-from uuid import UUID
+from sqlalchemy import text
 import os
 from app.database import engine, get_db
 from app import models, schemas
-from .models import  User, ActivityLog, RolePermission
+from .models import  User
 from app.permissions import has_permission
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
 from . import models, schemas
 from .database import get_db
 from sqlalchemy.orm import Session
-from typing import List
-from . import models, schemas, database
-from app.permissions import has_permission
-from app.models import LeadTask
-from app.schemas import LeadTaskCreate, LeadTaskResponse
-from app.models import LeadEvent
-from app.schemas import LeadEventCreate, LeadEventUpdate, LeadEventResponse
-from datetime import datetime
-from pydantic import ValidationError
-from app.models import LeadTask
-from app.schemas import LeadTaskCreate, LeadTaskResponse
-from app.models import LeadEvent
-from app.schemas import LeadEventCreate, LeadEventUpdate, LeadEventResponse
-from datetime import datetime
-from pydantic import ValidationError
+from . import models, schemas
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from app.permissions import has_permission
-from app.models import RolePermission
-from sqlalchemy.orm import Session
 from fastapi import Depends, HTTPException
-from app.models import LeadEvent, LeadTask
-from app.schemas import LeadEventCreate, LeadEventUpdate, LeadEventResponse, LeadTaskResponse
 from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer
 from app.api import address
+
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -127,9 +104,13 @@ app.add_middleware(
 def get_password_hash(password):
     return pwd_context.hash(password)
 
-# Helper: Verify a password
 def verify_password(plain_password, hashed_password):
-    return pwd_context.verify(plain_password, hashed_password)
+    if not hashed_password:
+        return False
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except Exception:
+        return False
 
 from app import schemas 
 
@@ -259,6 +240,7 @@ app.include_router(customer.router)
 app.include_router(address.router)
 
 
+
 models.Base.metadata.create_all(bind=engine)
 
 # ==================== AUTOMATIC MIGRATIONS ====================
@@ -284,9 +266,9 @@ try:
                 
                 if not col_exists:
                     conn.execute(text(f"ALTER TABLE {schema}.users ADD COLUMN app_password VARCHAR"))
-                    print(f"✅ Added app_password column to {schema}.users successfully")
+                    print(f"[OK] Added app_password column to {schema}.users successfully")
 except Exception as migration_err:
-    print(f"⚠️ Startup Migration Warning: {migration_err}")
+    print(f"[WARNING] Startup Migration Warning: {migration_err}")
 
 
 # ==================== SEED ADDRESS PERMISSIONS ====================
@@ -306,7 +288,7 @@ def seed_address_permissions(db: Session):
                 (role_name, doctype, can_create, can_read, can_write, can_delete)
                 VALUES ('Administrator', 'Address', TRUE, TRUE, TRUE, TRUE)
             """))
-            print("✅ Address permissions seeded for Administrator")
+            print("[OK] Address permissions seeded for Administrator")
         
         # Add for other roles
         for role in ['Admin', 'super_admin']:
@@ -321,17 +303,68 @@ def seed_address_permissions(db: Session):
                     (role_name, doctype, can_create, can_read, can_write, can_delete)
                     VALUES ('{role}', 'Address', TRUE, TRUE, TRUE, TRUE)
                 """))
-                print(f"✅ Address permissions seeded for {role}")
+                print(f"[OK] Address permissions seeded for {role}")
         
         db.commit()
-        print("✅ All Address permissions seeded successfully")
+        print("[OK] All Address permissions seeded successfully")
         
     except Exception as e:
         db.rollback()
-        print(f"❌ Error seeding Address permissions: {e}")
+        print(f"[ERROR] Error seeding Address permissions: {e}")
 
 # Call the function
 with Session(engine) as db:
     seed_address_permissions(db)
 # ================================================================
+
+def seed_warehouse_type_permissions(db: Session):
+    try:
+        for role in ['Administrator', 'Admin', 'super_admin', 'admin']:
+            exists = db.execute(text("""
+                SELECT 1 FROM role_permissions 
+                WHERE role_name = :role AND doctype = 'WarehouseType'
+            """), {"role": role}).fetchone()
+            
+            if not exists:
+                db.execute(text("""
+                    INSERT INTO role_permissions 
+                    (role_name, doctype, can_create, can_read, can_write, can_delete)
+                    VALUES (:role, 'WarehouseType', TRUE, TRUE, TRUE, TRUE)
+                """), {"role": role})
+                print(f"[OK] WarehouseType permissions seeded for {role}")
+        
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"[ERROR] Error seeding WarehouseType permissions: {e}")
+
+with Session(engine) as db:
+    seed_address_permissions(db)
+    seed_warehouse_type_permissions(db)  # ← add this line
+
+def seed_warehouse_permissions(db: Session):
+    try:
+        for doctype in ['Warehouse', 'WarehouseType']:
+            for role in ['Administrator', 'Admin', 'super_admin', 'admin']:
+                exists = db.execute(text("""
+                    SELECT 1 FROM role_permissions 
+                    WHERE role_name = :role AND doctype = :doctype
+                """), {"role": role, "doctype": doctype}).fetchone()
+
+                if not exists:
+                    db.execute(text("""
+                        INSERT INTO role_permissions 
+                        (role_name, doctype, can_create, can_read, can_write, can_delete)
+                        VALUES (:role, :doctype, TRUE, TRUE, TRUE, TRUE)
+                    """), {"role": role, "doctype": doctype})
+                    print(f"[OK] {doctype} permissions seeded for {role}")
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"[ERROR] Error seeding warehouse permissions: {e}")
+
+with Session(engine) as db:
+    seed_address_permissions(db)
+    seed_warehouse_type_permissions(db)
+    seed_warehouse_permissions(db)  # ← add this
 

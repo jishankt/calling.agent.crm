@@ -13,13 +13,13 @@ import NewSourcePage from "../subModals/NewSourcePage";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CountryCreateForm from "../country/CountryCreateForm";
-import SalesStageModal from "../salesstage/SalesStageModal";
 import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import PriceListModal from "../pricelist/PriceListModal";
 import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModal";
+import SalesStageModal from "../salesStage/SalesStageModal";
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');

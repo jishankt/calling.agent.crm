@@ -1,3 +1,4 @@
+from psycopg2 import IntegrityError
 from app.permissions import has_permission
 from jose import jwt
 from fastapi import APIRouter, Depends, HTTPException, File, Request
@@ -24,11 +25,25 @@ DOCTYPES = [
 
 @router.post("/api/opportunities", response_model=schemas.OpportunityResponse)
 def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Depends(get_db)):
-    db_opportunity = models.Opportunity(**opportunity.dict())
-    db.add(db_opportunity)
-    db.commit()
-    db.refresh(db_opportunity)
-    return db_opportunity
+    try:
+        db_opportunity = models.Opportunity(**opportunity.dict())
+        db.add(db_opportunity)
+                
+        db.flush()                  
+        db.refresh(db_opportunity)  
+        db.commit()                 
+        
+        return db_opportunity
+
+    except IntegrityError as e:
+        db.rollback()
+        print(f"DB ERROR: {e.orig}")
+        raise HTTPException(status_code=400, detail="Database error. Please check your data.")
+        
+    except Exception as e:
+        db.rollback()
+        print(f"GENERAL ERROR: {e}")
+        raise HTTPException(status_code=400, detail="Failed to create opportunity")
 
 
 

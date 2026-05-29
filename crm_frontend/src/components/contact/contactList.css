@@ -1,0 +1,151 @@
+/* =====================================================================
+   🌿 Custom ERP Contacts Registry Matrix Sheet Styling Tokens
+   ===================================================================== */
+
+/* Core Layout Sheet Wrappers */
+.erp-workspace {
+  padding: 24px;
+  background-color: #fcfcfc;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+}
+
+.erp-header-container {
+  border-bottom: 1px solid #f2f4f7;
+  padding-bottom: 20px;
+}
+
+.erp-breadcrumb {
+  font-size: 12px;
+  color: #667085;
+  font-weight: 500;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.erp-title {
+  font-size: 24px;
+  color: #101828;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* Master Grid Card Base Element Component */
+.erp-card {
+  background: #ffffff;
+  border: 1px solid #eaecf0;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1), 0 1px 2px rgba(16, 24, 40, 0.06);
+  margin-bottom: 20px;
+}
+
+/* Operational Search Input Blocks Parameters */
+.field-input {
+  width: 100%;
+  height: 40px;
+  padding: 10px 14px;
+  background-color: #ffffff;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #344054;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: #039855;
+  box-shadow: 0 0 0 4px #edfdf4;
+}
+
+/* Core Relational Grid Sheet Matrix Layout */
+.erp-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  background: #ffffff;
+}
+
+.erp-list-table th {
+  background-color: #027A44; /* Custom Dark Emerald Base Color */
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 14px 16px;
+  border-bottom: 2px solid #026337;
+}
+
+.erp-list-table td {
+  padding: 14px 16px;
+  font-size: 14px;
+  color: #344054;
+  vertical-align: middle;
+  border-bottom: 1px solid #eaecf0;
+}
+
+/* Row Hover Interaction Animation System */
+.table-row-hover {
+  transition: background-color 0.15s ease;
+}
+
+.table-row-hover:hover {
+  background-color: #f0fdf4 !important; /* Soft green backdrop highlight matching CRM theme */
+  cursor: pointer;
+}
+
+/* Action Control Buttons Hierarchy Components */
+.btn-primary {
+  background-color: #039855;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #039855;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+.btn-primary:hover {
+  background-color: #027A44;
+  border-color: #027A44;
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: #344054;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #f9fafb;
+  color: #1d2939;
+  border-color: #f2f4f7;
+}
+
+.btn-secondary:disabled {
+  color: #98a2b3;
+  background-color: #f2f4f7;
+  cursor: not-allowed;
+  border-color: #eaecf0;
+}
+
+/* Loading status message text constraints */
+.crm-details-status-msg {
+  font-size: 15px;
+  font-weight: 500;
+  color: #027A44;
+  letter-spacing: 0.02em;
+}

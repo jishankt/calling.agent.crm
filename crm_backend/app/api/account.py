@@ -1,0 +1,169 @@
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session, joinedload
+from app.database import get_db
+from app.models import Account
+from app.schemas import AccountCreate, AccountUpdate, AccountResponse, AccountTreeResponse
+
+router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
+
+
+# ── Helpers ──────────────────────────────────────────────────
+
+def get_account_or_404(account_id: str, db: Session) -> Account:
+    acc = db.query(Account).filter(Account.id == account_id).first()
+    if not acc:
+        raise HTTPException(404, f"Account '{account_id}' not found")
+    return acc
+
+
+def _build_tree(account: Account) -> dict:
+    d = {c.name: getattr(account, c.name) for c in account.__table__.columns}
+    d["children"] = [_build_tree(c) for c in (account.children or [])]
+    return d
+
+
+def _get_auto_name(account_name: str, account_number: Optional[str], company_abbr: str) -> str:
+    """Mirrors ERPNext autoname: '1000 - Cash - ABBR'"""
+    parts = [account_name.strip(), company_abbr]
+    if account_number:
+        parts.insert(0, account_number.strip())
+    return " - ".join(parts)
+
+
+def _validate_parent(parent_id: str, company: str, db: Session):
+    parent = get_account_or_404(parent_id, db)
+    if not parent.is_group:
+        raise HTTPException(400, f"Parent account '{parent.account_name}' is not a group account")
+    if parent.company != company:
+        raise HTTPException(400, f"Parent account belongs to a different company")
+    return parent
+
+
+def _propagate_root_type(account: Account, db: Session):
+    """Push root_type and report_type down to all children — mirrors ERPNext set_root_and_report_type."""
+    if not account.is_group:
+        return
+    children = db.query(Account).filter(Account.parent_account == account.id).all()
+    for child in children:
+        child.root_type   = account.root_type
+        child.report_type = account.report_type
+        _propagate_root_type(child, db)
+
+
+# ── Endpoints ─────────────────────────────────────────────────
+
+@router.post("/", response_model=AccountResponse, status_code=201)
+def create_account(payload: AccountCreate, db: Session = Depends(get_db)):
+    # Validate parent
+    if payload.parent_account:
+        parent = _validate_parent(payload.parent_account, payload.company, db)
+        # Inherit root_type and report_type from parent if not set
+        if not payload.root_type:
+            payload.root_type   = parent.root_type
+        if not payload.report_type:
+            payload.report_type = parent.report_type
+    else:
+        # Root account — must be group
+        if not payload.is_group:
+            raise HTTPException(400, "Root account must be a group")
+
+    # Duplicate check — same name + number + company
+    existing = db.query(Account).filter(
+        Account.account_name   == payload.account_name,
+        Account.company        == payload.company,
+    ).first()
+    if existing:
+        raise HTTPException(400, f"Account '{payload.account_name}' already exists for this company")
+
+    account = Account(**payload.model_dump())
+    db.add(account)
+    db.commit()
+    db.refresh(account)
+    return account
+
+
+@router.get("/", response_model=List[AccountResponse])
+def list_accounts(
+    company:      Optional[str]  = Query(None),
+    is_group:     Optional[bool] = Query(None),
+    disabled:     Optional[bool] = Query(None),
+    root_type:    Optional[str]  = Query(None),
+    account_type: Optional[str]  = Query(None),
+    search:       Optional[str]  = Query(None),
+    skip:  int = Query(0,   ge=0),
+    limit: int = Query(200, ge=1, le=1000),
+    db: Session = Depends(get_db),
+):
+    q = db.query(Account)
+    if company:      q = q.filter(Account.company      == company)
+    if is_group is not None: q = q.filter(Account.is_group == is_group)
+    if disabled is not None: q = q.filter(Account.disabled == disabled)
+    if root_type:    q = q.filter(Account.root_type    == root_type)
+    if account_type: q = q.filter(Account.account_type == account_type)
+    if search:
+        q = q.filter(
+            Account.account_name.ilike(f"%{search}%") |
+            Account.account_number.ilike(f"%{search}%")
+        )
+    return q.order_by(Account.account_name).offset(skip).limit(limit).all()
+
+
+@router.get("/tree", response_model=List[AccountTreeResponse])
+def get_account_tree(company: Optional[str] = Query(None), db: Session = Depends(get_db)):
+    q = db.query(Account).options(joinedload(Account.children))
+    if company:
+        q = q.filter(Account.company == company)
+    roots = q.filter(Account.parent_account == None).order_by(Account.account_name).all()
+    return [_build_tree(r) for r in roots]
+
+
+@router.get("/{account_id}", response_model=AccountResponse)
+def get_account(account_id: str, db: Session = Depends(get_db)):
+    return get_account_or_404(account_id, db)
+
+
+
+
+@router.put("/{account_id}", response_model=AccountResponse)
+def update_account(account_id: str, payload: AccountUpdate, db: Session = Depends(get_db)):
+    account = get_account_or_404(account_id, db)
+
+    # Remove this block — root accounts should be editable
+    # if not account.parent_account:
+    #     raise HTTPException(400, "Root account cannot be edited")
+
+    if payload.parent_account and payload.parent_account != account.parent_account:
+        if payload.parent_account == account_id:
+            raise HTTPException(400, "Account cannot be its own parent")
+        _validate_parent(payload.parent_account, account.company, db)
+
+    if payload.is_group is False and account.is_group:
+        has_children = db.query(Account).filter(Account.parent_account == account_id).first()
+        if has_children:
+            raise HTTPException(400, "Cannot convert to ledger — child accounts exist")
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(account, field, value)
+
+    if payload.root_type or payload.report_type:
+        _propagate_root_type(account, db)
+
+    db.commit()
+    db.refresh(account)
+    return account
+
+
+@router.delete("/{account_id}", status_code=204)
+def delete_account(account_id: str, db: Session = Depends(get_db)):
+    account = get_account_or_404(account_id, db)
+
+    if not account.parent_account:
+        raise HTTPException(400, "Root account cannot be deleted")
+
+    has_children = db.query(Account).filter(Account.parent_account == account_id).first()
+    if has_children:
+        raise HTTPException(400, "Cannot delete — child accounts exist. Delete or reassign them first.")
+
+    db.delete(account)
+    db.commit()

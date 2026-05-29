@@ -559,7 +559,10 @@ const PAGES = [
   { title: "Mode of Payment", path: "/mode-of-payment", icon: "MP", keywords: ["mode of payment", "payment method", "payment term"] },
   { title: "Payment Terms", path: "/payment-terms", icon: "PT", keywords: ["payment term", "payment terms", "due date", "credit period"] },
   { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template", "payment terms templates", "template", "templates"] },
-  { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "addresses", "location", "geo"] }
+  { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "addresses", "location", "geo"] },
+  { title: "Accounts", path: "/accounts", icon: "A", keywords: ["account", "accounts", "customer account", "client account"] },
+  { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "warehouses", "storage", "inventory"] },
+  { title: "Contact", path: "/contact-list", icon: "C", keywords: ["contacts","contacts"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -594,6 +597,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/payment-terms") return "Payment Terms";
   if (pathname === "/payment-terms-templates") return "Payment Terms Templates";
   if (pathname === "/addresses") return "Addresses";
+  if (pathname === "/accounts") return "Accounts";
+  if (pathname === "/warehouses") return "Warehouses";
+  if (pathname === "/create-contact") return "Contact";
 
 
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
@@ -610,6 +616,8 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/payment-terms/") && pathname !== "/payment-terms") return "Payment Term Details";
   if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return "Payment Terms Template Details";
   if (pathname.includes("/addresses/") && pathname !== "/addresses") return "Address Details";
+  if (pathname.includes("/accounts/") && pathname !== "/accounts") return "Account Details";
+  if (pathname.includes("/warehouses/") && pathname !== "/warehouses") return "Warehouse Details";
   return "";
 };
 

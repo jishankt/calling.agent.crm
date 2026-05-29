@@ -65,6 +65,12 @@ import PaymentTermsTemplateList from '../components/modeOfPayment/PaymentTermsTe
 import PaymentTermsTemplateDetail from '../components/modeOfPayment/PaymentTermsTemplateDetail'
 import AddressList from '../components/addressList/AddressList'
 import AddressDetail from '../components/addressList/AddressDetail'
+import AccountList from '../components/accounts/AccountList'
+import AccountDetail from '../components/accounts/AccountDetail'
+import WarehouseList from '../components/warehouse/WarehouseList'
+import WarehouseDetail from '../components/warehouse/WarehouseDetail'
+import ContactList from '../components/contact/ContactList'
+import CreateContact from '../components/contact/CreateContact'
 
 function UserRouter() {
   const location = useLocation();
@@ -130,8 +136,14 @@ function UserRouter() {
         <Route path="/payment-terms/:id" element={<PaymentTermDetail />} />
         <Route path="/payment-terms-templates" element={<PaymentTermsTemplateList />} />
         <Route path="/payment-terms-templates/:id" element={<PaymentTermsTemplateDetail />} />
-        <Route path="/addresses" element={<AddressList />} />
-        <Route path="/addresses/:id" element={<AddressDetail />} />
+        <Route path="/addresses" element={<AddressList />}/>
+        <Route path="/addresses/:id" element={<AddressDetail />}/>
+        <Route path="/accounts" element={<AccountList />}/>
+        <Route path="/accounts/:id" element={<AccountDetail/>} />
+        <Route path="/warehouses" element={<WarehouseList />} />
+        <Route path="/warehouses/:id" element={<WarehouseDetail />} />
+        <Route path='/contact-list' element={<ContactList/>}/>
+        <Route path='/create-contact' element={<CreateContact/>}/>
       </Routes>
     </>
   )

@@ -1,10 +1,12 @@
+import enum
 from datetime import datetime, timezone
 from typing import Optional, List
 import uuid
 from pydantic import BaseModel
 from sqlalchemy import (
     Column, String, Integer, DateTime, ForeignKey, Boolean, 
-    Float, Date, Text, JSON, Numeric, UniqueConstraint, Table, Index
+    Float, Date, Text, JSON, Numeric, UniqueConstraint, Table, Index,
+    Enum as SAEnum, Identity
 )
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -130,15 +132,15 @@ class Opportunity(Base):
     deal_value = Column(Numeric(10, 2)) 
     closing_date = Column(DateTime)
     series = Column(String, default="CRM-OPP-.YYYY.-") # e.g., CRM-OPP-2026-
-    opportunity_from = Column(String, nullable=False) # Lead / Customer
-    party = Column(String, nullable=False)           # The actual name/entity
+    party = Column(String, nullable=False, default="General") 
+    title = Column(String, nullable=False, default="New Opportunity") 
+    opportunity_from = Column(String, nullable=True, default="Manual")
     status = Column(String, default="Open")          # Open, Closed, etc.
     opportunity_type = Column(String, default="Sales") # Sales, Support, etc.
     source = Column(String, nullable=True)
     opportunity_owner = Column(String, nullable=True)
     
     # --- Sales Section ---
-    title = Column(String, nullable=False)           # Note: Add this in your form too
     lead_id = Column(String, ForeignKey("leads.id"), nullable=True)
     stage = Column(String, default="Prospecting")    # Sales Stage
     expected_closing_date = Column(DateTime, nullable=True)
@@ -164,7 +166,7 @@ class Opportunity(Base):
     # --- Extra Metadata ---
     loss_reason = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now()) 
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 class GenderMaster(Base):
     __tablename__ = "gender_master"
@@ -788,3 +790,192 @@ class AddressLink(Base):
     created_at   = Column(DateTime(timezone=True), server_default=func.now())
     # ── Relationship back to parent ──────────────────────────────
     address = relationship("Address", back_populates="links")
+
+class Account(Base):
+    __tablename__ = "accounts"
+
+    id          = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    account_name   = Column(String(255), nullable=False)
+    account_number = Column(String(100), nullable=True)
+    is_group       = Column(Boolean, default=False)
+    disabled       = Column(Boolean, default=False)
+
+    # Company link
+    company = Column(String, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False, index=True)
+
+    # Tree structure
+    parent_account = Column(String, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    # Type classification
+    root_type   = Column(SAEnum("Asset", "Liability", "Income", "Expense", "Equity", name="account_root_type_enum"), nullable=True)
+    report_type = Column(SAEnum("Balance Sheet", "Profit and Loss", name="account_report_type_enum"), nullable=True)
+    account_type = Column(String(100), nullable=True)  # Tax, Bank, Cash, Receivable, Payable etc.
+    account_category = Column(String, nullable=True)
+
+    # Currency
+    account_currency = Column(String(20), nullable=True)
+
+    # Tax
+    tax_rate = Column(Float, nullable=True)
+
+    # Accounting controls
+    freeze_account    = Column(SAEnum("No", "Yes", name="freeze_account_enum"), default="No")
+    balance_must_be   = Column(SAEnum("Debit", "Credit", name="balance_must_be_enum"), nullable=True)
+    include_in_gross  = Column(Boolean, default=False)
+
+    # Nested set model (for tree traversal like ERPNext)
+    lft = Column(Integer, nullable=True)
+    rgt = Column(Integer, nullable=True)
+    old_parent = Column(String, nullable=True)
+
+    # Audit
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+
+    # Relationships
+    parent = relationship("Account", remote_side="Account.id", back_populates="children")
+    children = relationship("Account", back_populates="parent")
+    company_rel = relationship("Company", foreign_keys=[company])
+
+    __table_args__ = (
+        Index("idx_account_name",    "account_name"),
+        Index("idx_account_company", "company"),
+        Index("idx_account_parent",  "parent_account"),
+        Index("idx_account_lft_rgt", "lft", "rgt"),
+        UniqueConstraint("account_name", "account_number", "company", name="uq_account_company"),
+    )
+
+class WarehouseType(Base):
+    __tablename__ = "warehouse_types"
+
+    id                  = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    warehouse_type_name = Column(String, nullable=False, unique=True)
+    description         = Column(Text, nullable=True)
+    created_at          = Column(DateTime, default=datetime.utcnow)
+    updated_at          = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class Warehouse(Base):
+    __tablename__ = "warehouses"
+
+    id               = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    warehouse_name   = Column(String(255), nullable=False)
+    company          = Column(String, ForeignKey("companies.id", ondelete="RESTRICT"), nullable=False, index=True)
+    is_group         = Column(Boolean, default=False)
+    disabled         = Column(Boolean, default=False)
+    is_rejected_warehouse = Column(Boolean, default=False)
+
+    # Account link
+    account          = Column(String, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+
+    # Tree structure
+    parent_warehouse = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True, index=True)
+    lft              = Column(Integer, nullable=True)
+    rgt              = Column(Integer, nullable=True)
+    old_parent       = Column(String, nullable=True)
+
+    # Type
+    warehouse_type   = Column(String, ForeignKey("warehouse_types.id", ondelete="SET NULL"), nullable=True)
+    default_in_transit_warehouse = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+
+    # Customer (subcontracting)
+    customer         = Column(String, ForeignKey("customers.id", ondelete="SET NULL"), nullable=True)
+
+    # Contact info
+    email_id         = Column(String(255), nullable=True)
+    phone_no         = Column(String(20), nullable=True)
+    mobile_no        = Column(String(20), nullable=True)
+
+    # Address
+    address_line_1   = Column(String(255), nullable=True)
+    address_line_2   = Column(String(255), nullable=True)
+    city             = Column(String(100), nullable=True)
+    state            = Column(String(100), nullable=True)
+    pin              = Column(String(20), nullable=True)
+
+    # Timestamps
+    created_at       = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at       = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by       = Column(String(100), nullable=True)
+
+    # Relationships
+    parent           = relationship("Warehouse", foreign_keys=[parent_warehouse], remote_side="Warehouse.id", back_populates="children")
+    children         = relationship("Warehouse", foreign_keys=[parent_warehouse], back_populates="parent")
+    company_rel      = relationship("Company", foreign_keys=[company])
+    warehouse_type_rel = relationship("WarehouseType", foreign_keys=[warehouse_type])
+
+    __table_args__ = (
+        UniqueConstraint("warehouse_name", "company", name="uq_warehouse_company"),
+        Index("idx_warehouse_name",    "warehouse_name"),
+        Index("idx_warehouse_company", "company"),
+        Index("idx_warehouse_parent",  "parent_warehouse"),
+        Index("idx_warehouse_lft_rgt", "lft", "rgt"),
+    )
+
+class ContactStatusEnum(str, enum.Enum):
+    PASSIVE = "Passive"
+    OPEN = "Open"
+    REPLIED = "Replied"
+
+class ContactGenderEnum(str, enum.Enum):
+    MALE = "Male"
+    FEMALE = "Female"
+    OTHER = "Other"
+    PREFER_NOT_TO_SAY = "Prefer not to say"
+
+
+# =====================================================================
+# 🌿 1. PARENT TABLE (CONTACT MODEL)
+# =====================================================================
+class ContactModel(Base):
+    __tablename__ = "crm_contacts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    first_name = Column(String(100), nullable=False)
+    middle_name = Column(String(100), nullable=True)
+    last_name = Column(String(100), nullable=False)
+    email_address = Column(String(255), unique=True, index=True, nullable=False)
+    designation = Column(String(150), nullable=True)
+    gender = Column(SAEnum(ContactGenderEnum), default=ContactGenderEnum.PREFER_NOT_TO_SAY, nullable=False)
+    status = Column(SAEnum(ContactStatusEnum), default=ContactStatusEnum.OPEN, nullable=False)
+    company_name = Column(String(200), nullable=True)
+    
+    # Structural Core Links (Foreign Keys mapping to database tables)
+    address_id = Column(String, ForeignKey("addresses.id", ondelete="SET NULL"), nullable=True)
+    # supplier_id = Column(Integer, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True)
+
+    # 🌿 FIXED: Swapped table names for the actual dependent Class Names
+    address = relationship("Address", backref="contacts")
+    # supplier = relationship("Supplier", backref="contacts")
+    
+    # Relationships to Child Tables (Enables Cascade Deletes)
+    phone_numbers = relationship("ContactPhoneModel", back_populates="contact", cascade="all, delete-orphan")
+    social_links = relationship("ContactSocialModel", back_populates="contact", cascade="all, delete-orphan")
+
+
+# =====================================================================
+# 🌿 2. CHILD TABLE 1: PHONE NUMBERS MATRIX
+# =====================================================================
+class ContactPhoneModel(Base):
+    __tablename__ = "crm_contact_phones"
+
+    id = Column(Integer, primary_key=True, index=True)
+    contact_id = Column(Integer, ForeignKey("crm_contacts.id", ondelete="CASCADE"), nullable=False)
+    phone_type = Column(String(50), default="Mobile") 
+    phone_number = Column(String(30), nullable=False)
+
+    contact = relationship("ContactModel", back_populates="phone_numbers")
+
+
+# =====================================================================
+# 🌿 3. CHILD TABLE 2: SOCIAL LINKS MATRIX
+# =====================================================================
+class ContactSocialModel(Base):
+    __tablename__ = "crm_contact_socials"
+
+    id = Column(Integer, primary_key=True, index=True)
+    contact_id = Column(Integer, ForeignKey("crm_contacts.id", ondelete="CASCADE"), nullable=False)
+    platform = Column(String(50), nullable=False) 
+    profile_url = Column(String(255), nullable=False)
+
+    contact = relationship("ContactModel", back_populates="social_links")
