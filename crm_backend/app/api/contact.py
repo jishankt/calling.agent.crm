@@ -1,14 +1,11 @@
-from fastapi import HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
-from fastapi import Depends
-from fastapi import Query
-from sqlalchemy.orm import joinedload
-from app import models
-from sqlalchemy.orm import Session
-from fastapi import status
-from app import schemas
-from crm_backend import app
-@app.post("/api/contacts", response_model=schemas.ContactResponseSchema, status_code=status.HTTP_201_CREATED)
+from app import models, schemas
+
+router = APIRouter()
+
+@router.post("/api/contacts", response_model=schemas.ContactResponseSchema, status_code=status.HTTP_201_CREATED)
 def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: Session = Depends(get_db)):
     # 1. Enforce unique check across primary keys email fields
     duplicate = db.query(models.ContactModel).filter(
@@ -53,7 +50,7 @@ def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: S
     return db_contact
 
 
-@app.get("/api/contacts", response_model=schemas.ContactListResponseSchema)
+@router.get("/api/contacts", response_model=schemas.ContactListResponseSchema)
 def list_contacts_with_nested_grids(skip: int = Query(0, ge=0), limit: int = Query(20, le=100), db: Session = Depends(get_db)):
     total = db.query(models.ContactModel).count()
     

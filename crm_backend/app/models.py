@@ -942,7 +942,7 @@ class ContactModel(Base):
     
     # Structural Core Links (Foreign Keys mapping to database tables)
     address_id = Column(String, ForeignKey("addresses.id", ondelete="SET NULL"), nullable=True)
-    # supplier_id = Column(Integer, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True)
+    supplier_id = Column(Integer, nullable=True)
 
     # 🌿 FIXED: Swapped table names for the actual dependent Class Names
     address = relationship("Address", backref="contacts")

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Depends, HTTPException
-from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer
+from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer, contact
 from app.api import address
 
 
@@ -238,6 +238,7 @@ app.include_router(activities.router)
 app.include_router(masters.router)
 app.include_router(customer.router)
 app.include_router(address.router)
+app.include_router(contact.router)
 
 
 
