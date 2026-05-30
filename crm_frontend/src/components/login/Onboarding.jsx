@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    FiArrowRight, FiArrowLeft, FiCheck, FiBriefcase, FiUsers, 
+import {
+    FiArrowRight, FiArrowLeft, FiCheck, FiBriefcase, FiUsers,
     FiPhone, FiGlobe, FiUser, FiTarget, FiSkipForward,
     FiCheckCircle, FiMail, FiLock, FiBell, FiSmile
 } from 'react-icons/fi';
@@ -12,11 +12,11 @@ import { API_BASE_URL } from '../../config';
 
 /* ─── Animated background orbs ─── */
 const BG_ORBS = [
-    { size: 520, top: '-12%',  left: '-10%',  color: 'radial-gradient(circle, rgba(139,92,246,0.55) 0%, transparent 70%)',  dur: 18 },
-    { size: 420, top: '55%',   left: '-8%',   color: 'radial-gradient(circle, rgba(236,72,153,0.45) 0%, transparent 70%)',  dur: 22 },
-    { size: 480, top: '-8%',   left: '60%',   color: 'radial-gradient(circle, rgba(59,130,246,0.45) 0%, transparent 70%)',  dur: 20 },
-    { size: 360, top: '60%',   left: '65%',   color: 'radial-gradient(circle, rgba(16,185,129,0.4) 0%, transparent 70%)',   dur: 25 },
-    { size: 280, top: '30%',   left: '40%',   color: 'radial-gradient(circle, rgba(251,191,36,0.3) 0%, transparent 70%)',   dur: 15 },
+    { size: 520, top: '-12%', left: '-10%', color: 'radial-gradient(circle, rgba(139,92,246,0.55) 0%, transparent 70%)', dur: 18 },
+    { size: 420, top: '55%', left: '-8%', color: 'radial-gradient(circle, rgba(236,72,153,0.45) 0%, transparent 70%)', dur: 22 },
+    { size: 480, top: '-8%', left: '60%', color: 'radial-gradient(circle, rgba(59,130,246,0.45) 0%, transparent 70%)', dur: 20 },
+    { size: 360, top: '60%', left: '65%', color: 'radial-gradient(circle, rgba(16,185,129,0.4) 0%, transparent 70%)', dur: 25 },
+    { size: 280, top: '30%', left: '40%', color: 'radial-gradient(circle, rgba(251,191,36,0.3) 0%, transparent 70%)', dur: 15 },
 ];
 
 const Onboarding = () => {
@@ -26,20 +26,20 @@ const Onboarding = () => {
     const hasFetchedOtp = useRef(false);
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
-    
+
     // 🌟 NEW OTP STATES 🌟
     const [otp, setOtp] = useState('');
     const [verifyingOtp, setVerifyingOtp] = useState(false);
     const [isEmailVerified, setIsEmailVerified] = useState(false);
 
     const [formData, setFormData] = useState({
-        companyName: '', 
-        location: '', 
-        businessModel: '', 
-        companySize: '', 
-        mobile: '', 
-        industry: '', 
-        position: '', 
+        companyName: '',
+        location: '',
+        businessModel: '',
+        companySize: '',
+        mobile: '',
+        industry: '',
+        position: '',
         primaryGoal: ''
     });
 
@@ -48,16 +48,16 @@ const Onboarding = () => {
     const industries = ['SaaS', 'E-commerce', 'Healthcare', 'Finance', 'Education', 'Manufacturing', 'Retail', 'Other'];
     const positions = ['Founder', 'CEO', 'CTO', 'Product Manager', 'Marketing Lead', 'Sales Lead', 'Developer', 'Other'];
     const goals = ['Grow Revenue', 'Save Time', 'Scale Operations', 'Improve Team', 'Launch Product', 'Enter Market'];
-    
+
     const [countries, setCountries] = useState([]);
     const [selectedPhoneCode, setSelectedPhoneCode] = useState('+91');
 
 
     useEffect(() => {
         const sendInitialOtp = async () => {
-            if (!email || hasFetchedOtp.current) return; 
-            
-            hasFetchedOtp.current = true; 
+            if (!email || hasFetchedOtp.current) return;
+
+            hasFetchedOtp.current = true;
 
             try {
                 await axios.post(`${API_BASE_URL}/auth/send-otp`, { email: email });
@@ -85,17 +85,17 @@ const Onboarding = () => {
             try {
                 const token = localStorage.getItem('access_token');
                 const headers = token ? { Authorization: `Bearer ${token}` } : {};
-                
+
                 const response = await axios.get(`${API_BASE_URL}/countries`, { headers });
-                
+
                 if (Array.isArray(response.data) && response.data.length > 0) {
                     setCountries(response.data);
                 } else {
                     console.warn("Countries list is empty in database. Using fallback data.");
                     setCountries(fallbackCountries);
                 }
-            } catch (error) { 
-                console.error("Error fetching countries API:", error); 
+            } catch (error) {
+                console.error("Error fetching countries API:", error);
                 setCountries(fallbackCountries);
             }
         };
@@ -103,7 +103,7 @@ const Onboarding = () => {
     }, []);
 
 
-   
+
 
 
     // 🌟 SHIFTED STEP VALIDATION (+1) 🌟
@@ -117,36 +117,36 @@ const Onboarding = () => {
         if (step === 7) return formData.primaryGoal;
         return true;
     };
-// ELEVEN   
+    // ELEVEN   
 
     // 🌟 SHIFTED MAX STEPS TO 7 🌟
     const handleNext = () => step < 7 && setStep(step + 1);
     const handleBack = () => step > 1 && setStep(step - 1);
     const handleSkip = () => step < 7 && setStep(step + 1);
-    
+
     // 🌟 NEW OTP VERIFICATION FUNCTION 🌟
     const handleVerifyOTP = async () => {
         if (!otp || otp.length !== 6) {
             alert("Please enter a valid 6-digit OTP");
             return;
         }
-        
+
         setVerifyingOtp(true);
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/verify-otp`, { 
-                email: email, 
-                otp: otp 
+            const response = await axios.post(`${API_BASE_URL}/auth/verify-otp`, {
+                email: email,
+                otp: otp
             });
-            
+
             if (response.data.status === 'success') {
                 setIsEmailVerified(true);
                 setVerifyingOtp(false);
-                handleNext(); 
+                handleNext();
             }
         } catch (error) {
             alert("Invalid OTP. Please try again.");
             setVerifyingOtp(false);
-            setOtp(''); 
+            setOtp('');
         }
     };
 
@@ -182,24 +182,25 @@ const Onboarding = () => {
                 employee_type: "Full-time",
                 role: "admin"
             };
-            
+
             const response = await axios.put(`${API_BASE_URL}/auth/complete-onboarding`, payload);
-            
+
             if (response.data.status === 'success') {
-                confetti({ 
-                    particleCount: 150, 
-                    spread: 70, 
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
                     origin: { y: 0.6 },
                     colors: ['#6366f1', '#8b5cf6', '#ec4899', '#10b981']
                 });
                 localStorage.setItem('token', response.data.access_token);
                 localStorage.setItem('access_token', response.data.access_token);
-                setTimeout(() => navigate('/dashboard'), 2000);
+                const userIdVal = user_id || "0";
+                setTimeout(() => navigate(`/users/${userIdVal}`, { state: { showPasswordPrompt: true } }), 2000);
             }
-        } catch (error) { 
-            alert("Submission failed. Please try again."); 
-        } finally { 
-            setLoading(false); 
+        } catch (error) {
+            alert("Submission failed. Please try again.");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -306,10 +307,10 @@ const Onboarding = () => {
                         width: 4 + (i % 3) * 3,
                         height: 4 + (i % 3) * 3,
                         borderRadius: '50%',
-                        background: ['#a78bfa','#f472b6','#60a5fa','#34d399','#fbbf24'][i % 5],
+                        background: ['#a78bfa', '#f472b6', '#60a5fa', '#34d399', '#fbbf24'][i % 5],
                         top: `${8 + (i * 7.5) % 85}%`,
                         left: `${5 + (i * 8.3) % 90}%`,
-                        boxShadow: `0 0 8px 2px ${['#a78bfa','#f472b6','#60a5fa','#34d399','#fbbf24'][i % 5]}`,
+                        boxShadow: `0 0 8px 2px ${['#a78bfa', '#f472b6', '#60a5fa', '#34d399', '#fbbf24'][i % 5]}`,
                         pointerEvents: 'none',
                         zIndex: 4,
                     }}
@@ -418,7 +419,7 @@ const Onboarding = () => {
                                                 We've sent a 6-digit verification code to your email address.
                                             </p>
                                         </div>
-                                        
+
                                         <div>
                                             <label style={{ fontWeight: 500, marginBottom: '8px', display: 'block', color: '#475569', fontSize: '0.85rem' }}>
                                                 Verification Code <span style={{ color: '#ef4444' }}>*</span>
@@ -475,7 +476,7 @@ const Onboarding = () => {
                                                 Tell us about your organization
                                             </p>
                                         </div>
-                                        
+
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                                             <div>
                                                 <label style={{ fontWeight: 500, marginBottom: '8px', display: 'block', color: '#475569' }}>
@@ -496,8 +497,8 @@ const Onboarding = () => {
                                                 />
                                             </div>
 
-                                           
-                                            
+
+
                                             <div>
                                                 <label style={{ fontWeight: 500, marginBottom: '8px', display: 'block', color: '#475569' }}>
                                                     Location
@@ -521,7 +522,7 @@ const Onboarding = () => {
                                                     ))}
                                                 </select>
                                             </div>
-                                            
+
                                             <div>
                                                 <label style={{ fontWeight: 500, marginBottom: '8px', display: 'block', color: '#475569' }}>
                                                     Business model <span style={{ color: '#ef4444' }}>*</span>
@@ -659,44 +660,44 @@ const Onboarding = () => {
                                 )}
 
                                 {/* 🌟 SHIFTED STEP 6: ROLE 🌟 */}
-                               {/* 🌟 SHIFTED STEP 6: ROLE (Cleaned Up) 🌟 */}
-{step === 6 && (
-    <div>
-        <div style={{ marginBottom: '32px' }}>
-            <div style={{
-                width: '48px', height: '48px',
-                background: 'linear-gradient(135deg, #667eea, #764ba2)',
-                borderRadius: '16px', display: 'flex',
-                alignItems: 'center', justifyContent: 'center', marginBottom: '20px'
-            }}>
-                <FiUser size={24} color="white" />
-            </div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', marginBottom: '8px' }}>Your role</h2>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '24px' }}>What's your position in the company?</p>
-        </div>
+                                {/* 🌟 SHIFTED STEP 6: ROLE (Cleaned Up) 🌟 */}
+                                {step === 6 && (
+                                    <div>
+                                        <div style={{ marginBottom: '32px' }}>
+                                            <div style={{
+                                                width: '48px', height: '48px',
+                                                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                                                borderRadius: '16px', display: 'flex',
+                                                alignItems: 'center', justifyContent: 'center', marginBottom: '20px'
+                                            }}>
+                                                <FiUser size={24} color="white" />
+                                            </div>
+                                            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', marginBottom: '8px' }}>Your role</h2>
+                                            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '24px' }}>What's your position in the company?</p>
+                                        </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-            {positions.map((pos, idx) => (
-                <motion.button
-                    key={idx}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setFormData({ ...formData, position: pos, designation: pos })}
-                    style={{
-                        padding: '12px', textAlign: 'center', borderRadius: '8px',
-                        border: formData.position === pos ? '2px solid #764ba2' : '1px solid #e2e8f0',
-                        background: formData.position === pos ? '#f3e8ff' : 'white',
-                        cursor: 'pointer', fontWeight: 600,
-                        color: formData.position === pos ? '#764ba2' : '#475569',
-                        transition: 'all 0.2s'
-                    }}
-                >
-                    {pos}
-                </motion.button>
-            ))}
-        </div>
-    </div>
-)}
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                                            {positions.map((pos, idx) => (
+                                                <motion.button
+                                                    key={idx}
+                                                    whileHover={{ scale: 1.02 }}
+                                                    whileTap={{ scale: 0.98 }}
+                                                    onClick={() => setFormData({ ...formData, position: pos, designation: pos })}
+                                                    style={{
+                                                        padding: '12px', textAlign: 'center', borderRadius: '8px',
+                                                        border: formData.position === pos ? '2px solid #764ba2' : '1px solid #e2e8f0',
+                                                        background: formData.position === pos ? '#f3e8ff' : 'white',
+                                                        cursor: 'pointer', fontWeight: 600,
+                                                        color: formData.position === pos ? '#764ba2' : '#475569',
+                                                        transition: 'all 0.2s'
+                                                    }}
+                                                >
+                                                    {pos}
+                                                </motion.button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* 🌟 SHIFTED STEP 7: GOAL 🌟 */}
                                 {step === 7 && (
@@ -765,7 +766,7 @@ const Onboarding = () => {
                                             <FiArrowLeft size={16} /> Back
                                         </motion.button>
                                     )}
-                                    
+
                                     <div style={{ marginLeft: step <= 2 ? 'auto' : '0', display: 'flex', gap: '12px' }}>
                                         {/* 🌟 OTP (STEP 1) CANNOT BE SKIPPED 🌟 */}
                                         {step > 1 && step < 7 && (
@@ -788,7 +789,7 @@ const Onboarding = () => {
                                                 <FiSkipForward size={16} /> Skip
                                             </motion.button>
                                         )}
-                                        
+
                                         {step < 7 ? (
                                             <motion.button
                                                 whileHover={{ scale: 1.02 }}
@@ -856,7 +857,7 @@ const Onboarding = () => {
                                         )}
                                     </div>
                                 </div>
-                                
+
                                 {/* Optional hint */}
                                 {step > 1 && step !== 7 && (
                                     <p style={{

@@ -25,6 +25,7 @@ Base = declarative_base()
 def get_db(request: Request = None):
     db = SessionLocal()
     try:
+        db.execute(text("SET search_path TO public"))
         if request:
             schema_override = request.query_params.get("company_schema") 
             

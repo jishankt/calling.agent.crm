@@ -70,3 +70,21 @@ Search path after reset: public
 Master user found: True
 Master user email: nivedkyle5234@gmail.com, hash before: $2b$12$Prlt4xgklCKY5cL4kYudb.HNxqzlPKZcUsA4B3c.fy2vis0FycccC
 User updated in master database, new hash: $2b$12$l8QXGnsN89zehFig8ZKEM.pVmTtGT2FNh2v2ATp7wqh2i6qTB1mRC
+
+=== change_password called for user_id=48 ===
+Endpoint search_path: comp_48, public
+Loaded user email: jlkshmikv@gmail.com, company: Kyle Solutions , hashed_pwd before: $2b$12$ySzGw/SSQfquDzT3UV1RheYqXsN/a3HC0mQjz3culuXNSK7m/HSy.
+Generated new hash for update: $2b$12$3.D1sRGhmsNqkTcMON91ROiduVF0SUYv08juEplm4pe3v1rpmj5m6
+User after commit & refresh email: jlkshmikv@gmail.com, hashed_pwd: $2b$12$ySzGw/SSQfquDzT3UV1RheYqXsN/a3HC0mQjz3culuXNSK7m/HSy.
+
+=== change_password called for user_id=49 ===
+Endpoint search_path: comp_49, public
+Loaded user email: jlkshmikv@gmail.com, company: Kyle Solutions, hashed_pwd before: $2b$12$De3RWkgfDfkCUXS6yiskBurpNAvwf6SaSkXFZC3z.rmlXJ/cu3CVC
+Generated new hash for update: $2b$12$Xluk/eAfDQnX.cDZAB1NP.2nP/mwxggu6w.QqnRqDtCsacPNiWlA6
+User after commit & refresh email: jlkshmikv@gmail.com, hashed_pwd: $2b$12$De3RWkgfDfkCUXS6yiskBurpNAvwf6SaSkXFZC3z.rmlXJ/cu3CVC
+
+=== change_password called for user_id=50 ===
+Endpoint search_path: comp_50, public
+Loaded user email: jlkshmikv@gmail.com, company: Kyle Solutions, hashed_pwd before: $2b$12$hX7WDyhrl8/875CLQq510.B4aSK3ZxmoIGjPO8odk.o7XsU4pKgIy
+Generated new hash for update: $2b$12$2O54VNZf7SM.JuflNmDcm.dYwroWej9meuM.mPLTQbSiMzZcB.rQ6
+User after commit & refresh email: jlkshmikv@gmail.com, hashed_pwd: $2b$12$hX7WDyhrl8/875CLQq510.B4aSK3ZxmoIGjPO8odk.o7XsU4pKgIy

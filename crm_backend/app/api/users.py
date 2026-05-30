@@ -78,103 +78,6 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     }
 
 
-def sync_user_to_master(db_user, action="create", company_name=None):
-    from app.database import SessionLocal
-    from app.models import User
-    from sqlalchemy import text
-    import traceback
-    
-    with open("sync_debug.log", "a") as f:
-        f.write(f"\n--- Sync started for {db_user.email} (action={action}) ---\n")
-        
-    master_db = SessionLocal()
-    try:
-        path_before = master_db.execute(text("SHOW search_path")).scalar()
-        master_db.execute(text("SET search_path TO public"))
-        path_after = master_db.execute(text("SHOW search_path")).scalar()
-        
-        with open("sync_debug.log", "a") as f:
-            f.write(f"Search path before reset: {path_before}\n")
-            f.write(f"Search path after reset: {path_after}\n")
-            
-        master_user = master_db.query(User).filter(User.email == db_user.email).first()
-        
-        with open("sync_debug.log", "a") as f:
-            f.write(f"Master user found: {master_user is not None}\n")
-            if master_user:
-                f.write(f"Master user email: {master_user.email}, hash before: {master_user.hashed_password}\n")
-
-        if action == "delete":
-            if master_user:
-                master_db.delete(master_user)
-                master_db.commit()
-                with open("sync_debug.log", "a") as f:
-                    f.write("User deleted from master database\n")
-
-        elif action == "create":
-            if not master_user:
-                # Copy/insert user to the master database
-                master_user = User(
-                    email=db_user.email,
-                    hashed_password=db_user.hashed_password,
-                    first_name=db_user.first_name,
-                    middle_name=db_user.middle_name,
-                    last_name=db_user.last_name,
-                    mobile=db_user.mobile,
-                    phone=db_user.phone,
-                    gender=db_user.gender,
-                    birth_date=db_user.birth_date,
-                    location=db_user.location,
-                    language=db_user.language,
-                    timezone=db_user.timezone,
-                    role=db_user.role,
-                    designation=db_user.designation,
-                    employee_type=db_user.employee_type,
-                    company_name=company_name,
-                    custom_fields=db_user.custom_fields,
-                    is_recording=db_user.is_recording
-                )
-                master_db.add(master_user)
-                master_db.commit()
-                with open("sync_debug.log", "a") as f:
-                    f.write("User replicated to master database\n")
-            else:
-                action = "update"
-
-        if action == "update":
-            if master_user:
-                master_user.first_name = db_user.first_name
-                master_user.middle_name = db_user.middle_name
-                master_user.last_name = db_user.last_name
-                master_user.mobile = db_user.mobile
-                master_user.phone = db_user.phone
-                master_user.gender = db_user.gender
-                master_user.birth_date = db_user.birth_date
-                master_user.location = db_user.location
-                master_user.language = db_user.language
-                master_user.timezone = db_user.timezone
-                master_user.role = db_user.role
-                master_user.designation = db_user.designation
-                master_user.employee_type = db_user.employee_type
-                master_user.hashed_password = db_user.hashed_password
-                master_user.temp_password = getattr(db_user, 'temp_password', None)
-                master_user.custom_fields = db_user.custom_fields
-                master_user.is_recording = db_user.is_recording
-                master_user.company_name = company_name or master_user.company_name
-                
-                master_db.commit()
-                with open("sync_debug.log", "a") as f:
-                    f.write(f"User updated in master database, new hash: {master_user.hashed_password}\n")
-
-    except Exception as e:
-        master_db.rollback()
-        with open("sync_debug.log", "a") as f:
-            f.write(f"EXCEPTION: {e}\n")
-            f.write(traceback.format_exc() + "\n")
-    finally:
-        master_db.close()
-        
-
 from fastapi import HTTPException, Depends
 from sqlalchemy.orm import Session
 from typing import Annotated
@@ -713,43 +616,95 @@ async def change_password(
     if current_user["user_id"] != user_id and current_user["role"] not in ADMIN_ROLES:
         raise HTTPException(status_code=403, detail="Not authorized")
     
-    with open("sync_debug.log", "a") as f:
-        f.write(f"\n=== change_password called for user_id={user_id} ===\n")
+    new_password = request.get("new_password")
+    if not new_password:
+        raise HTTPException(status_code=400, detail="Password is required")
         
+    hashed = get_password_hash(new_password)
+    
+    from app.database import SessionLocal
+    
+    # 1. Update in master database (public schema) using an isolated session
+    master_db = SessionLocal()
+    master_user_email = None
+    master_user_id = None
+    master_user_fields = {}
     try:
-        path = db.execute(text("SHOW search_path")).scalar()
-        with open("sync_debug.log", "a") as f:
-            f.write(f"Endpoint search_path: {path}\n")
+        master_db.execute(text("SET search_path TO public"))
+        master_user_obj = master_db.query(User).filter(User.id == user_id).first()
+        if not master_user_obj:
+            master_user_obj = master_db.query(User).filter(User.email == (current_user.get("email") or current_user.get("sub"))).first()
             
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user:
-            with open("sync_debug.log", "a") as f:
-                f.write("User not found in current schema!\n")
-            raise HTTPException(status_code=404, detail="User not found")
+        if not master_user_obj:
+            raise HTTPException(status_code=404, detail="User not found in master database")
             
-        with open("sync_debug.log", "a") as f:
-            f.write(f"Loaded user email: {user.email}, company: {user.company_name}, hashed_pwd before: {user.hashed_password}\n")
-            
-        new_password = request.get("new_password")
-        hashed = get_password_hash(new_password)
-        with open("sync_debug.log", "a") as f:
-            f.write(f"Generated new hash for update: {hashed}\n")
-            
-        user.hashed_password = hashed
-        db.commit()
-        db.refresh(user)
+        master_user_obj.hashed_password = hashed
+        master_db.commit()
         
-        with open("sync_debug.log", "a") as f:
-            f.write(f"User after commit & refresh email: {user.email}, hashed_pwd: {user.hashed_password}\n")
-            
-        # Sync password update to master DB
-        sync_user_to_master(user, action="update")
-        
-        return {"success": True, "message": "Password updated successfully"}
+        # Save essential attributes for tenant update before closing
+        master_user_email = master_user_obj.email
+        master_user_id = master_user_obj.id
+        master_user_fields = {
+            "first_name": master_user_obj.first_name,
+            "middle_name": master_user_obj.middle_name,
+            "last_name": master_user_obj.last_name,
+            "mobile": master_user_obj.mobile,
+            "phone": master_user_obj.phone,
+            "gender": master_user_obj.gender,
+            "birth_date": master_user_obj.birth_date,
+            "location": master_user_obj.location,
+            "language": master_user_obj.language,
+            "timezone": master_user_obj.timezone,
+            "role": master_user_obj.role,
+            "designation": master_user_obj.designation,
+            "employee_type": master_user_obj.employee_type,
+            "company_name": master_user_obj.company_name,
+            "custom_fields": master_user_obj.custom_fields,
+            "is_recording": master_user_obj.is_recording
+        }
     except Exception as e:
-        with open("sync_debug.log", "a") as f:
-            f.write(f"Endpoint EXCEPTION: {e}\n")
-        raise e
+        master_db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to update master password: {str(e)}")
+    finally:
+        master_db.close()
+        
+    # 2. Update in tenant database schema (comp_{user_id} or comp_{master_user_id}) using an isolated session
+    # Try updating the schema of the request user_id, and also the schema of the master user_id just in case they differ
+    schemas_to_update = {f"comp_{user_id}", f"comp_{master_user_id}"}
+    
+    for schema_name in schemas_to_update:
+        tenant_db = SessionLocal()
+        try:
+            # Check if schema exists
+            schema_exists = tenant_db.execute(
+                text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema"),
+                {"schema": schema_name}
+            ).scalar()
+            
+            if schema_exists:
+                tenant_db.execute(text(f"SET search_path TO {schema_name}, public"))
+                tenant_user = tenant_db.query(User).filter(User.email == master_user_email).first()
+                if tenant_user:
+                    tenant_user.hashed_password = hashed
+                    tenant_db.commit()
+                else:
+                    # Safe replication safeguard
+                    tenant_user = User(
+                        id=master_user_id,
+                        email=master_user_email,
+                        hashed_password=hashed,
+                        **master_user_fields
+                    )
+                    tenant_db.add(tenant_user)
+                    tenant_db.commit()
+        except Exception as e:
+            tenant_db.rollback()
+            # Log or handle exception (non-fatal so it tries the other schema if applicable)
+            print(f"Error updating schema {schema_name}: {e}")
+        finally:
+            tenant_db.close()
+            
+    return {"success": True, "message": "Password updated successfully"}
 
 
 
@@ -917,85 +872,22 @@ def get_all_tenant_users(db: Session = Depends(get_db), current_user: dict = Dep
                 print(f"Skipping {schema} due to: {str(e)}")
                 continue
         
-        return {"status": "success", "data": all_users}
+        # Deduplicate users by email, preferring tenant records over public ones
+        seen_emails = {}
+        for u in all_users:
+            email = u.get("email")
+            if not email:
+                continue
+            existing = seen_emails.get(email)
+            if not existing:
+                seen_emails[email] = u
+            else:
+                if existing.get("company_schema") == "public" and u.get("company_schema") != "public":
+                    seen_emails[email] = u
+                    
+        unique_users = list(seen_emails.values())
+        return {"status": "success", "data": unique_users}
 
     except Exception as e:
         print(f"Master API Loop Error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
-
-
-def sync_user_to_master(db_user, action="create"): 
-    from app.database import SessionLocal
-    from app.models import User
-    from sqlalchemy import text
-    
-    master_db = SessionLocal()
-    try:
-        master_user = master_db.query(User).filter(User.email == db_user.email).first()
-
-        if action == "delete":
-            if master_user:
-                master_db.delete(master_user)
-                master_db.commit()
-                print(f"User {db_user.email} deleted from master database")
-
-        elif action == "create":
-            if not master_user:
-                master_user = User(
-                    email=db_user.email,
-                    hashed_password=db_user.hashed_password,
-                    first_name=db_user.first_name,
-                    middle_name=db_user.middle_name,
-                    last_name=db_user.last_name,
-                    mobile=db_user.mobile,
-                    phone=db_user.phone,
-                    gender=db_user.gender,
-                    birth_date=db_user.birth_date,
-                    location=db_user.location,
-                    language=db_user.language,
-                    timezone=db_user.timezone,
-                    role=db_user.role,
-                    designation=db_user.designation,
-                    employee_type=db_user.employee_type,
-                    
-                    company_id=db_user.company_id, 
-                    
-                    custom_fields=db_user.custom_fields,
-                    is_recording=db_user.is_recording
-                )
-                master_db.add(master_user)
-                master_db.commit()
-                print(f"User {db_user.email} replicated to master database")
-            else:
-                action = "update"
-
-        if action == "update":
-            if master_user:
-                master_user.first_name = db_user.first_name
-                master_user.middle_name = db_user.middle_name
-                master_user.last_name = db_user.last_name
-                master_user.mobile = db_user.mobile
-                master_user.phone = db_user.phone
-                master_user.gender = db_user.gender
-                master_user.birth_date = db_user.birth_date
-                master_user.location = db_user.location
-                master_user.language = db_user.language
-                master_user.timezone = db_user.timezone
-                master_user.role = db_user.role
-                master_user.designation = db_user.designation
-                master_user.employee_type = db_user.employee_type
-                master_user.hashed_password = db_user.hashed_password
-                master_user.temp_password = getattr(db_user, 'temp_password', None)
-                master_user.custom_fields = db_user.custom_fields
-                master_user.is_recording = db_user.is_recording
-                
-                master_user.company_id = db_user.company_id 
-                
-                master_db.commit()
-                print(f"User {db_user.email} updated in master database")
-
-    except Exception as e:
-        master_db.rollback()
-        print(f"Error syncing user {db_user.email} to master: {e}")
-    finally:
-        master_db.close()

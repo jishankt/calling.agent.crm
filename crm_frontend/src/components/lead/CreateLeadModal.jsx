@@ -1466,7 +1466,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const handleChange = (field, value) => {
     setFormData(prev => {
       let updated = { ...prev, [field]: value };
-      
+
       // Auto-set salutation dynamically if gender is chosen
       if (field === "gender" && value) {
         const valLower = value.toLowerCase();
@@ -1476,7 +1476,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           updated.salutation = "Mr.";
         }
       }
-      
+
       sessionStorage.setItem('leadModalFormData', JSON.stringify(updated));
       return updated;
     });

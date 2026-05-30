@@ -103,3 +103,4 @@ def delete_warehouse(wh_id: str, db: Session = Depends(get_db)):
         raise HTTPException(400, "Cannot delete — child warehouses exist")
     db.delete(wh)
     db.commit()
+

@@ -136,8 +136,8 @@ function UserRouter() {
         <Route path="/payment-terms/:id" element={<PaymentTermDetail />} />
         <Route path="/payment-terms-templates" element={<PaymentTermsTemplateList />} />
         <Route path="/payment-terms-templates/:id" element={<PaymentTermsTemplateDetail />} />
-        <Route path="/addresses" element={<AddressList />}/>
-        <Route path="/addresses/:id" element={<AddressDetail />}/>
+        <Route path="/address" element={<AddressList />}/>
+        <Route path="/address/:id" element={<AddressDetail />}/>
         <Route path="/accounts" element={<AccountList />}/>
         <Route path="/accounts/:id" element={<AccountDetail/>} />
         <Route path="/warehouses" element={<WarehouseList />} />
