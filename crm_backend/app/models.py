@@ -1,5 +1,6 @@
 import enum
-from datetime import datetime, timezone
+from datetime import datetime, date, timezone
+from decimal import Decimal
 from typing import Optional, List
 import uuid
 from pydantic import BaseModel
@@ -9,7 +10,7 @@ from sqlalchemy import (
     Enum as SAEnum, Identity
 )
 from sqlalchemy.sql import func
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.database import Base
 
 class User(Base):
@@ -675,6 +676,16 @@ class TaxCategory(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     created_by = Column(String(100), nullable=True)
 
+class TaxTemplate(Base):
+    __tablename__ = "tax_templates"
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String(255), unique=True, nullable=False, index=True)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+
 class ModeOfPayment(Base):
     __tablename__ = "mode_of_payment"
     id = Column(Integer, primary_key=True, index=True)
@@ -925,6 +936,18 @@ class ContactGenderEnum(str, enum.Enum):
 
 
 # =====================================================================
+# 🌿 SUPPLIER MODEL
+# =====================================================================
+class Supplier(Base):
+    __tablename__ = "suppliers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    supplier_name = Column(String(255), nullable=False, unique=True, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+# =====================================================================
 # 🌿 1. PARENT TABLE (CONTACT MODEL)
 # =====================================================================
 class ContactModel(Base):
@@ -942,11 +965,11 @@ class ContactModel(Base):
     
     # Structural Core Links (Foreign Keys mapping to database tables)
     address_id = Column(String, ForeignKey("addresses.id", ondelete="SET NULL"), nullable=True)
-    supplier_id = Column(Integer, nullable=True)
+    supplier_id = Column(Integer, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True)
 
     # 🌿 FIXED: Swapped table names for the actual dependent Class Names
     address = relationship("Address", backref="contacts")
-    # supplier = relationship("Supplier", backref="contacts")
+    supplier = relationship("Supplier", backref="contacts")
     
     # Relationships to Child Tables (Enables Cascade Deletes)
     phone_numbers = relationship("ContactPhoneModel", back_populates="contact", cascade="all, delete-orphan")
@@ -979,3 +1002,757 @@ class ContactSocialModel(Base):
     profile_url = Column(String(255), nullable=False)
 
     contact = relationship("ContactModel", back_populates="social_links")
+
+class ItemGroup(Base):
+    __tablename__ = "item_groups"
+ 
+    id          = Column(String,  primary_key=True, default=lambda: str(uuid.uuid4()))
+    name        = Column(String(100), nullable=False, unique=True, index=True)
+    description = Column(Text,    nullable=True)
+    image       = Column(String,  nullable=True)
+    is_group    = Column(Boolean, default=False)   # True = folder node, False = leaf
+    is_active   = Column(Boolean, default=True)
+ 
+    parent_group_id = Column(
+        String, ForeignKey("item_groups.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+ 
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+ 
+    # Relationships
+    parent_group = relationship("ItemGroup", remote_side="ItemGroup.id", back_populates="children")
+    children     = relationship("ItemGroup", back_populates="parent_group")
+    items        = relationship("ItemMaster", back_populates="item_group")
+    defaults = relationship("ItemGroupDefault", back_populates="item_group", cascade="all, delete-orphan")
+    taxes    = relationship("ItemGroupTax",     back_populates="item_group", cascade="all, delete-orphan")
+ 
+    __table_args__ = (
+        Index("idx_item_group_name",   "name"),
+        Index("idx_item_group_parent", "parent_group_id"),
+    )
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  2. ITEM MASTER
+#     Core item entity. All UOM links FK → uom_master.id
+#     (reuses your existing UOMMaster model).
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemMaster(Base):
+    __tablename__ = "item_master"
+ 
+    # ── Identity ─────────────────────────────────────────────
+    # item_code is the natural PK (like ERPNext — "IT-0001", "APPLE-1KG", etc.)
+    item_code   = Column(String(140), primary_key=True)
+    item_name   = Column(String(255), nullable=False, index=True)
+    description = Column(Text,        nullable=True)
+    image       = Column(String,      nullable=True)
+    brand       = Column(String(100), nullable=True, index=True)
+ 
+    # ── Classification ────────────────────────────────────────
+    is_stock_item    = Column(Boolean, default=True)
+    is_sales_item    = Column(Boolean, default=True)
+    is_purchase_item = Column(Boolean, default=True)
+    is_fixed_asset   = Column(Boolean, default=False)
+    disabled         = Column(Boolean, default=False, index=True)
+ 
+    # ── Item Group (FK → item_groups) ─────────────────────────
+    item_group_id = Column(
+        String, ForeignKey("item_groups.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+ 
+    # ── UOM links (FK → uom_master, reuse your existing table) ─
+    # stock_uom: the base/storage UOM — cannot be changed after transactions
+    stock_uom_id    = Column(
+        String, ForeignKey("uom_master.id", ondelete="RESTRICT"), nullable=False
+    )
+    # purchase_uom: default UOM shown in purchase docs
+    purchase_uom_id = Column(
+        String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
+    )
+    # sales_uom: default UOM shown in sales docs
+    sales_uom_id    = Column(
+        String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
+    )
+ 
+    # ── Stock / Batch / Serial ────────────────────────────────
+    has_batch_no     = Column(Boolean, default=False)
+    has_serial_no    = Column(Boolean, default=False)
+    has_expiry_date  = Column(Boolean, default=False)
+    shelf_life_in_days = Column(Integer, nullable=True)
+    # FIFO / Moving Average / LIFO — matches ERPNext options
+    valuation_method = Column(
+        SAEnum("FIFO", "Moving Average", "LIFO", name="valuation_method_enum"),
+        nullable=True,
+    )
+ 
+    # ── Purchasing ────────────────────────────────────────────
+    min_order_qty      = Column(Float, default=0.0)
+    safety_stock       = Column(Float, default=0.0)
+    lead_time_days     = Column(Integer, default=0)
+    last_purchase_rate = Column(Float,   default=0.0)
+ 
+    # ── Sales ─────────────────────────────────────────────────
+    standard_rate = Column(Float, default=0.0)   # used to seed Item Price on create
+    max_discount  = Column(Float, default=0.0)   # max discount % allowed in sales
+ 
+    # ── Physical ──────────────────────────────────────────────
+    weight_per_unit = Column(Float, nullable=True)
+    weight_uom_id   = Column(
+        String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
+    )
+ 
+    # ── Variants ──────────────────────────────────────────────
+    # has_variants: template items — cannot be used directly in transactions
+    has_variants = Column(Boolean, default=False)
+    # variant_of: if set, this item is a variant of that template
+    variant_of   = Column(
+        String, ForeignKey("item_master.item_code", ondelete="SET NULL"),
+        nullable=True, index=True
+    )
+ 
+    # ── End of Life ───────────────────────────────────────────
+    end_of_life = Column(DateTime(timezone=True), nullable=True)
+ 
+    # ── Timestamps ────────────────────────────────────────────
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+    tax_code = Column(String(50), nullable=True)
+    is_zero_rated = Column(Boolean, default=False)
+    is_exempt = Column(Boolean, default=False)
+    allow_alternative_item = Column(Boolean, default=False)
+    is_customer_provided_item = Column(Boolean, default=False)
+    default_material_request_type = Column(String(50), default="Purchase")
+    warranty_period = Column(Integer, nullable=True)
+    allow_negative_stock = Column(Boolean, default=False)
+    reorder_level = Column(Float, default=0.0)
+    opening_stock = Column(Float, default=0.0)
+    valuation_rate = Column(Float, default=0.0)
+    default_warehouse = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    
+
+ 
+    # ══ Relationships ═════════════════════════════════════════
+ 
+    item_group = relationship("ItemGroup", back_populates="items")
+ 
+    # UOM relationships (read-only lookups, no cascade)
+    stock_uom    = relationship("UOMMaster", foreign_keys=[stock_uom_id])
+    purchase_uom = relationship("UOMMaster", foreign_keys=[purchase_uom_id])
+    sales_uom    = relationship("UOMMaster", foreign_keys=[sales_uom_id])
+    weight_uom   = relationship("UOMMaster", foreign_keys=[weight_uom_id])
+    default_warehouse_rel = relationship("Warehouse", foreign_keys=[default_warehouse])
+ 
+    # Child tables
+    barcodes      = relationship(
+        "ItemBarcode",
+        back_populates="item",
+        cascade="all, delete-orphan",
+    )
+    # ItemUOMConversion already exists in your UOM module — just add back-ref
+    uom_conversions = relationship(
+        "ItemUOMConversion",
+        foreign_keys="ItemUOMConversion.item_id",
+        primaryjoin="ItemMaster.item_code == ItemUOMConversion.item_id",
+    )
+    # Self-referential: variants of this template
+    variants = relationship(
+        "ItemMaster",
+        foreign_keys=[variant_of],
+        back_populates="template",
+    )
+    template = relationship(
+        "ItemMaster",
+        foreign_keys=[variant_of],
+        back_populates="variants",
+        remote_side="ItemMaster.item_code",
+    )
+ 
+    __table_args__ = (
+        Index("idx_item_name",     "item_name"),
+        Index("idx_item_group",    "item_group_id"),
+        Index("idx_item_brand",    "brand"),
+        Index("idx_item_disabled", "disabled"),
+        Index("idx_item_variant_of", "variant_of"),
+    )
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  3. ITEM BARCODE  (child table)
+#     Mirrors ERPNext's Item Barcode child doctype.
+#     Global UOM barcodes live in uom_barcodes (existing).
+#     Item-level barcodes live HERE — linked to item_code.
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemBarcode(Base):
+    __tablename__ = "item_barcodes"
+ 
+    id           = Column(Integer, primary_key=True, index=True)
+    item_code    = Column(
+        String, ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True
+    )
+    barcode      = Column(String(100), nullable=False, unique=True, index=True)
+    barcode_type = Column(String(50),  nullable=True)   # EAN13, QR, CODE128, UPC-A …
+    uom_id       = Column(
+        String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
+    )  # which UOM this barcode represents (e.g. BOX barcode vs PIECE barcode)
+    is_active    = Column(Boolean, default=True)
+    created_at   = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    # Relationships
+    item = relationship("ItemMaster", back_populates="barcodes")
+    uom  = relationship("UOMMaster",  foreign_keys=[uom_id])
+ 
+    __table_args__ = (
+        Index("idx_item_barcode_item",    "item_code"),
+        Index("idx_item_barcode_barcode", "barcode"),
+    )
+
+class ItemGroupDefault(Base):
+    __tablename__ = "item_group_defaults"
+
+    id            = Column(Integer, primary_key=True, autoincrement=True)
+    item_group_id = Column(String, ForeignKey("item_groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    company_id    = Column(String,  nullable=True)   # no FK — avoids type mismatch
+    warehouse_id  = Column(String,  nullable=True)
+    price_list_id = Column(Integer, nullable=True)   # INTEGER to match price_lists.id
+
+    item_group = relationship("ItemGroup", back_populates="defaults")
+
+class ItemGroupTax(Base):
+    __tablename__ = "item_group_taxes"
+
+    id                   = Column(Integer, primary_key=True, autoincrement=True)
+    item_group_id        = Column(String, ForeignKey("item_groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    item_tax_template_id = Column(String, ForeignKey("tax_templates.id", ondelete="SET NULL"), nullable=True)
+    tax_category         = Column(String, nullable=True)
+    valid_from           = Column(String, nullable=True)
+    min_net_rate         = Column(Float,  nullable=True)
+    max_net_rate         = Column(Float,  nullable=True)
+
+    item_group = relationship("ItemGroup", back_populates="taxes")
+
+class Task(Base):
+    __tablename__ = "tasks"
+    
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    lead_id = Column(String, nullable=True)
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    due_date = Column(DateTime, nullable=True)
+    assigned_to = Column(String, nullable=True)
+    assigned_group = Column(String, nullable=True)
+    priority = Column(String, default="Medium")
+    status = Column(String, default="Open")
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+# --- QUOTATION & RELATED MODELS ---
+
+
+from sqlalchemy import Column, Integer, String, Float, Boolean, Date, ForeignKey, Text
+from sqlalchemy.orm import relationship
+from app.database import Base
+class Quotation(Base):
+    __tablename__ = "quotations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    
+    # Header Fields
+    series = Column(String)
+    date = Column(Date)
+    order_type = Column(String)
+    quotation_to = Column(String)
+    valid_till = Column(Date, nullable=True)
+    customer = Column(String, index=True)
+    scan_barcode = Column(String, nullable=True)
+    tax_category = Column(String, nullable=True)
+    shipping_rule = Column(String, nullable=True)
+    incoterm = Column(String, nullable=True)
+    tax_template = Column(String, nullable=True)
+    disable_rounded_total = Column(Boolean, default=False)
+
+    # Totals (Flattened)
+    total_qty = Column(Float, default=0)
+    net_total = Column(Float, default=0)
+    total_taxes = Column(Float, default=0)
+    grand_total = Column(Float, default=0)
+    in_words = Column(String, nullable=True)
+
+    # Terms (Flattened)
+    payment_terms_template = Column(String, nullable=True)
+    terms = Column(String, nullable=True)
+    term_details = Column(Text, nullable=True)
+
+    # More Info (Flattened)
+    auto_repeat = Column(String, nullable=True)
+    letter_head = Column(String, nullable=True)
+    print_heading = Column(String, nullable=True)
+    group_same_items = Column(Boolean, default=False)
+    print_language = Column(String, default="English")
+    lost_reasons = Column(Text, nullable=True)
+    competitors = Column(Text, nullable=True)
+    source = Column(String, nullable=True)
+    campaign = Column(String, nullable=True)
+    medium = Column(String, nullable=True)
+    content = Column(String, nullable=True)
+    status = Column(String, default="Draft")
+    opportunity = Column(String, nullable=True)
+    territory = Column(String, nullable=True)
+    supplier_quotation = Column(String, nullable=True)
+
+    # Relationships (Child Tables)
+    items = relationship("QuotationItem", back_populates="quotation", cascade="all, delete-orphan")
+    taxes = relationship("QuotationTax", back_populates="quotation", cascade="all, delete-orphan")
+    payment_schedules = relationship("QuotationPaymentSchedule", back_populates="quotation", cascade="all, delete-orphan")
+
+
+class QuotationItem(Base):
+    __tablename__ = "quotation_items"
+    id = Column(Integer, primary_key=True, index=True)
+    quotation_id = Column(Integer, ForeignKey("quotations.id"))
+    item_code = Column(String)
+    qty = Column(Float)
+    rate = Column(Float)
+    amount = Column(Float)
+    quotation = relationship("Quotation", back_populates="items")
+
+
+class QuotationTax(Base):
+    __tablename__ = "quotation_taxes"
+    id = Column(Integer, primary_key=True, index=True)
+    quotation_id = Column(Integer, ForeignKey("quotations.id"))
+    type = Column(String)
+    account_head = Column(String)
+    tax_rate = Column(Float)
+    net_amount = Column(Float)
+    amount = Column(Float)
+    total = Column(Float)
+    quotation = relationship("Quotation", back_populates="taxes")
+
+
+class QuotationPaymentSchedule(Base):
+    __tablename__ = "quotation_payment_schedules"
+    id = Column(Integer, primary_key=True, index=True)
+    quotation_id = Column(Integer, ForeignKey("quotations.id"))
+    payment_term = Column(String)
+    description = Column(String, nullable=True)
+    due_date = Column(Date, nullable=True)
+    invoice_portion = Column(String, nullable=True)
+    payment_amount = Column(Float)
+    quotation = relationship("Quotation", back_populates="payment_schedules")
+
+class UOMMaster(Base):
+    __tablename__ = "uom_master"
+ 
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+ 
+    # ── Basic Information ────────────────────────────────────
+    uom_name       = Column(String(100), unique=True, nullable=False, index=True)  # e.g. "Box"
+    uom_short_name = Column(String(20),  nullable=True)   # e.g. "Bx"
+    uom_code       = Column(String(20),  nullable=True)   # e.g. "BOX"
+    description    = Column(Text,        nullable=True)
+    is_active      = Column(Boolean,     default=True)
+ 
+    # ── UOM Type ─────────────────────────────────────────────
+    # Count / Weight / Volume / Length / Time / Packaging
+    uom_type       = Column(String(50),  nullable=True)
+ 
+    # ── Classification flags (which roles this UOM plays) ───
+    is_inventory_uom = Column(Boolean, default=False)
+    is_packaging_uom = Column(Boolean, default=False)
+    is_weight_uom    = Column(Boolean, default=False)
+    is_volume_uom    = Column(Boolean, default=False)
+    is_sales_uom     = Column(Boolean, default=False)
+    is_purchase_uom  = Column(Boolean, default=False)
+ 
+    # ── Decimal control ──────────────────────────────────────
+    allow_fraction    = Column(Boolean, default=True)
+    decimal_precision = Column(Integer, default=2)    # 0 for Piece, 2 for Kg/Ltr
+ 
+    # ── Hierarchy ────────────────────────────────────────────
+    # Packaging level: 0=base unit, 1=box, 2=carton, 3=pallet
+    packaging_level = Column(Integer, default=0)
+ 
+    # ── Timestamps ───────────────────────────────────────────
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+ 
+    # ── Relationships ─────────────────────────────────────────
+    # Global conversion rules where this UOM is the "from" side
+    conversions_from = relationship(
+        "UOMConversion",
+        foreign_keys="UOMConversion.from_uom_id",
+        back_populates="from_uom",
+        cascade="all, delete-orphan"
+    )
+    barcodes = relationship(
+        "UOMBarcode",
+        back_populates="uom",
+        cascade="all, delete-orphan"
+    )
+ 
+    __table_args__ = (
+        Index("idx_uom_name",   "uom_name"),
+        Index("idx_uom_code",   "uom_code"),
+        Index("idx_uom_active", "is_active"),
+    )
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  2. UOM CONVERSION  (global rules)
+#     e.g.  1 Box  = 12 Pieces
+#           1 Carton = 24 Boxes
+# ══════════════════════════════════════════════════════════════
+ 
+class UOMConversion(Base):
+    __tablename__ = "uom_conversions"
+ 
+    id = Column(Integer, primary_key=True, index=True)
+ 
+    from_uom_id = Column(String, ForeignKey("uom_master.id", ondelete="CASCADE"), nullable=False)
+    to_uom_id   = Column(String, ForeignKey("uom_master.id", ondelete="RESTRICT"), nullable=False)
+ 
+    # How many "to_uom" units make 1 "from_uom"
+    # e.g. from=Box, to=Piece, factor=12  →  1 Box = 12 Pieces
+    conversion_factor = Column(Float, nullable=False)
+ 
+    is_active = Column(Boolean, default=True)
+ 
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+ 
+    # Relationships
+    from_uom = relationship("UOMMaster", foreign_keys=[from_uom_id], back_populates="conversions_from")
+    to_uom   = relationship("UOMMaster", foreign_keys=[to_uom_id])
+ 
+    __table_args__ = (
+        # Prevent duplicate from→to pairs
+        UniqueConstraint("from_uom_id", "to_uom_id", name="uix_uom_conversion_pair"),
+        Index("idx_conv_from", "from_uom_id"),
+        Index("idx_conv_to",   "to_uom_id"),
+    )
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  3. ITEM UOM CONVERSION  (item-specific overrides)
+#     Product A: 1 Box = 12 Pieces
+#     Product B: 1 Box = 24 Pieces
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemUOMConversion(Base):
+    """
+    Child table attached to Item Master.
+    Stores per-item UOM rules that override global conversions.
+    """
+    __tablename__ = "item_uom_conversions"
+ 
+    id      = Column(Integer, primary_key=True, index=True)
+    item_id = Column(String, nullable=False, index=True)  # FK → items.id
+ 
+    uom_id            = Column(String, ForeignKey("uom_master.id", ondelete="RESTRICT"), nullable=False)
+    conversion_factor = Column(Float,  nullable=False)    # relative to item's base/stock UOM
+ 
+    # Which roles this UOM plays for this item
+    is_default_purchase_uom = Column(Boolean, default=False)
+    is_default_sales_uom    = Column(Boolean, default=False)
+    is_default_stock_uom    = Column(Boolean, default=False)
+ 
+    # Packaging
+    packaging_level = Column(Integer, default=0)   # 0=piece, 1=box, 2=carton …
+ 
+    # Physical properties (optional, for logistics)
+    weight_per_unit  = Column(Float, nullable=True)
+    volume_per_unit  = Column(Float, nullable=True)
+    weight_uom_id    = Column(String, ForeignKey("uom_master.id"), nullable=True)
+    volume_uom_id    = Column(String, ForeignKey("uom_master.id"), nullable=True)
+ 
+    # Barcode for this UOM at item level
+    barcode = Column(String(100), nullable=True, index=True)
+ 
+    is_active  = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+ 
+    # Relationships
+    uom        = relationship("UOMMaster", foreign_keys=[uom_id])
+    weight_uom = relationship("UOMMaster", foreign_keys=[weight_uom_id])
+    volume_uom = relationship("UOMMaster", foreign_keys=[volume_uom_id])
+
+    __table_args__ = (
+        UniqueConstraint("item_id", "uom_id", name="uix_item_uom"),
+        Index("idx_item_uom_item",    "item_id"),
+        Index("idx_item_uom_barcode", "barcode"),
+    )
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  4. UOM BARCODE  (global barcode → UOM map)
+# ══════════════════════════════════════════════════════════════
+ 
+class UOMBarcode(Base):
+    """
+    Maps barcodes to UOM at the global level.
+    Item-level barcodes live in ItemUOMConversion.barcode.
+    """
+    __tablename__ = "uom_barcodes"
+ 
+    id         = Column(Integer, primary_key=True, index=True)
+    uom_id     = Column(String, ForeignKey("uom_master.id", ondelete="CASCADE"), nullable=False)
+    barcode    = Column(String(100), unique=True, nullable=False, index=True)
+    barcode_type = Column(String(50), nullable=True)   # EAN13, QR, CODE128 …
+    is_active  = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    uom = relationship("UOMMaster", back_populates="barcodes")
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  5. UOM SETTINGS  (single-row configuration table)
+# ══════════════════════════════════════════════════════════════
+ 
+class UOMSettings(Base):
+    __tablename__ = "uom_settings"
+ 
+    id = Column(Integer, primary_key=True, default=1)   # always row id=1
+ 
+    allow_fractional_qty        = Column(Boolean, default=True)
+    enable_auto_conversion      = Column(Boolean, default=True)
+    enable_packaging_hierarchy  = Column(Boolean, default=True)
+    restrict_invalid_conversion = Column(Boolean, default=True)
+    enable_barcode_uom          = Column(Boolean, default=True)
+    default_decimal_precision   = Column(Integer, default=2)
+ 
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    updated_by = Column(String(100), nullable=True)
+
+# --- ENUMERATIONS ---
+class SupplierStatus(str, enum.Enum):
+    DRAFT = "Draft"
+    PENDING_VERIFICATION = "Pending Verification"
+    PENDING_APPROVAL = "Pending Approval"
+    APPROVED = "Approved"
+    ACTIVE = "Active"
+    ON_HOLD = "On Hold"
+    BLACKLISTED = "Blacklisted"
+
+class AddressType(str, enum.Enum):
+    BILLING = "Billing"
+    SHIPPING = "Shipping"
+    WAREHOUSE = "Warehouse"
+    OFFICE = "Office"
+
+class CommMethod(str, enum.Enum):
+    EMAIL = "Email"
+    MOBILE = "Mobile"
+    WHATSAPP = "WhatsApp"
+
+
+# --- ADMIN ONBOARDING MODULE SETTINGS ---
+class SupplierSettings(Base):
+    """
+    Onboarding runtime configuration limits set by system administrators.
+    Allows toggle controls over verification stages without source modifications.
+    """
+    __tablename__ = "supplier_settings"
+    
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enable_workflow: Mapped[bool] = mapped_column(Boolean, default=True)
+    enable_kyc: Mapped[bool] = mapped_column(Boolean, default=True)
+    enable_finance_approval: Mapped[bool] = mapped_column(Boolean, default=True)
+    auto_approve: Mapped[bool] = mapped_column(Boolean, default=False)
+    allow_pre_approval_transactions: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+# --- PARENT MODULE: SUPPLIER MASTER ---
+class SupplierAccount(Base):
+    __tablename__ = "supplier_accounts"
+    
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False)
+    company: Mapped[str] = mapped_column(String(255), nullable=False)
+    default_account: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    advance_account: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    
+    supplier: Mapped["Supplier"] = relationship("Supplier", back_populates="accounts")
+
+class Supplier(Base):
+    """
+    Core Supplier Entity. Maps primary business classifications, financial parameters, 
+    and hooks natively into the global dynamic AddressLink framework.
+    """
+    __tablename__ = "suppliers"
+
+    __table_args__ = {"extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    
+    # Basic Information & Naming Series Tracking
+    # supplier_code: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    supplier_code = Column(String(255), unique=True, index=True, nullable=True)
+    supplier_name: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    naming_series = Column(String(255), nullable=False) # Configuration rule placeholder attribute 
+    legal_name: Mapped[str] = mapped_column(String(255))
+    supplier_type: Mapped[str] = mapped_column(String(50))  # Company or Individual
+    supplier_group: Mapped[str] = mapped_column(String(100), index=True)
+    territory: Mapped[str] = mapped_column(String(100), default="India")
+    status: Mapped[SupplierStatus] = mapped_column(SAEnum(SupplierStatus), default=SupplierStatus.DRAFT, index=True)
+    supplier_since: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    assigned_buyer: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    territory_id: Mapped[Optional[int]] = mapped_column(ForeignKey("territories.id", ondelete="SET NULL"), nullable=True)
+    territory_record: Mapped[Optional["Territory"]] = relationship("Territory", foreign_keys=[territory_id])
+
+    # Contact Details
+    primary_contact: Mapped[str] = mapped_column(String(255))
+    designation: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    mobile_number: Mapped[str] = mapped_column(String(30), unique=True)
+    alt_number: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    whatsapp: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    website: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    pref_communication: Mapped[CommMethod] = mapped_column(SAEnum(CommMethod), default=CommMethod.EMAIL)
+
+    # Tax & Legal Information
+    trn_vat_number: Mapped[Optional[str]] = mapped_column(String(50), unique=True, nullable=True)
+    trade_license_no: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    trade_license_expiry: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    company_reg_no: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    tax_category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    customs_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
+    # Financial Matrix Configurations
+    currency: Mapped[str] = mapped_column(String(10), default="INR")
+    payment_terms: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    payment_terms_template_id: Mapped[Optional[int]] = mapped_column(ForeignKey("payment_terms_templates.id", ondelete="SET NULL"), nullable=True)
+    payment_terms_template = relationship("PaymentTermsTemplate")
+    
+    credit_days: Mapped[int] = mapped_column(Integer, default=0)
+    credit_limit: Mapped[Decimal] = mapped_column(Numeric(15, 2), default=0.00)
+    default_payable_account: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    tax_template: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    bank_details: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    iban: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    swift_code: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    
+    # Relationships
+    accounts: Mapped[list["SupplierAccount"]] = relationship("SupplierAccount", back_populates="supplier", cascade="all, delete-orphan")
+
+    # Purchase Configuration
+    purchase_category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    lead_time_days: Mapped[int] = mapped_column(Integer, default=0)
+    pref_delivery_method: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    supplier_rating: Mapped[Decimal] = mapped_column(Numeric(3, 2), default=5.00)
+    is_preferred: Mapped[bool] = mapped_column(Boolean, default=False)
+    moq: Mapped[Decimal] = mapped_column(Numeric(15, 2), default=0.00)
+    incoterms: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
+    # Internal Risk Risk Controls & Restrictions
+    is_frozen: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_disabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    allow_purchase_invoice_without_po: Mapped[bool] = mapped_column(Boolean, default=False)
+    allow_purchase_invoice_without_pr: Mapped[bool] = mapped_column(Boolean, default=False)
+    block_supplier: Mapped[bool] = mapped_column(Boolean, default=False)
+    freeze_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    internal_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    approved_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    approval_date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    # System Change Auditing Trackers
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Dynamic Dynamic Mapping Relationships (Bypasses local tables redundancy)
+    addresses: Mapped[List["Address"]] = relationship(
+        "Address",
+        secondary="address_links",
+        primaryjoin="and_(AddressLink.link_doctype=='Supplier', foreign(AddressLink.link_name)==Supplier.supplier_code)",
+        secondaryjoin="Address.id==foreign(AddressLink.address_id)",
+        viewonly=True
+    )
+    
+    documents: Mapped[List["SupplierDocument"]] = relationship(
+        "SupplierDocument", back_populates="supplier", cascade="all, delete-orphan"
+    )
+
+
+# --- CHILD MODULE: COMPLIANCE DOCUMENTS ---
+class SupplierDocument(Base):
+    __tablename__ = "supplier_documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False)
+    
+    document_type: Mapped[str] = mapped_column(String(100))  
+    document_number: Mapped[str] = mapped_column(String(100))
+    expiry_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    attachment_url: Mapped[str] = mapped_column(String(512))  
+    verification_status: Mapped[str] = mapped_column(String(50), default="Pending") 
+    verified_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    verification_date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    supplier: Mapped["Supplier"] = relationship("Supplier", back_populates="documents")
+
+
+# --- CORE OPERATIONAL SYSTEM DATA AUDIT TRAIL LOG MATRIX ---
+class SupplierAuditLog(Base):
+    __tablename__ = "supplier_audit_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(Integer, index=True)
+    modified_by: Mapped[str] = mapped_column(String(100))
+    action_performed: Mapped[str] = mapped_column(String(50)) 
+    timestamp: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    previous_values: Mapped[Optional[str]] = mapped_column(Text, nullable=True) 
+    updated_values: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+
+
+class SupplierGroup(Base):
+    """
+    Supplier Group Model. Maps categorical clusters, tree hierarchy anchors,
+    and fallback default financial payment layouts.
+    """
+    __tablename__ = "supplier_groups"
+    __table_args__ = {"extend_existing": True}
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    supplier_group_name: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
+    
+    # Tree Structure Hierarchy Parameters
+    parent_supplier_group: Mapped[Optional[str]] = mapped_column(String(100), nullable=True) 
+    is_group: Mapped[bool] = mapped_column(Boolean, default=False) 
+    
+    # 🌿 NEW FINANCIAL FALLBACK CONFIGURATION FIELD:
+    default_payment_terms: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+
+    # Audit Metadata Trackers
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+
+from sqlalchemy import Column, Integer, String
+
+
+class DocumentNamingSetup(Base):
+    __tablename__ = "document_naming_setup"
+    id = Column(Integer, primary_key=True, index=True)
+    doctype = Column(String(100), unique=True, nullable=False, index=True)
+    series_list = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+class TabSeries(Base):
+    """
+    Central tracking ledger.
+    Stores the active sequence numbers for all dynamic prefix combinations.
+    """
+    __tablename__ = "tabSeries"
+    
+    name = Column(String(255), primary_key=True, index=True) # e.g., "SUP-2026-" or "LEAD-"
+    current = Column(Integer, default=0, nullable=False)    # Stores the last number used

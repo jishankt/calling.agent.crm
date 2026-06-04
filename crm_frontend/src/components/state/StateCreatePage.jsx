@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  MapPin, 
-  X, 
-  CheckCircle2, 
-  Globe, 
-  Info, 
+import {
+  MapPin,
+  X,
+  CheckCircle2,
+  Globe,
+  Info,
   ShieldCheck,
   Zap,
   ChevronLeft
@@ -56,7 +56,7 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
       const token = localStorage.getItem("access_token");
       const url = isEditing ? `${API_BASE_URL}/states/${initialData.id}` : `${API_BASE_URL}/states`;
       const method = isEditing ? "PUT" : "POST";
-      
+
       const response = await fetch(url, {
         method: method,
         headers: {
@@ -69,8 +69,11 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
         }),
       });
 
+      // AFTER
       if (response.ok) {
-        if (onSuccess) onSuccess();
+        const saved = await response.json();
+        if (onSuccess) onSuccess(saved.state_name || stateName);
+        else navigate("/states");
         onClose();
       } else {
         const errData = await response.json();
@@ -564,17 +567,17 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
 
           {/* Footer */}
           <div className="state-footer">
-            <button 
-              type="button" 
-              className="state-btn state-btn-secondary" 
+            <button
+              type="button"
+              className="state-btn state-btn-secondary"
               onClick={handleClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="state-btn state-btn-primary" 
-              onClick={handleSave} 
+            <button
+              type="button"
+              className="state-btn state-btn-primary"
+              onClick={handleSave}
               disabled={saving}
             >
               {saving ? (

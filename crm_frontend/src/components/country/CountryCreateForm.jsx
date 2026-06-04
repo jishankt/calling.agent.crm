@@ -46,10 +46,12 @@ export default function CountryCreateForm({ isOpen, onClose, onSuccess }) {
         body: JSON.stringify(formData)
       });
 
+      // AFTER
       if (response.ok) {
-        if (onSuccess) onSuccess();
+        const saved = await response.json();
+        if (onSuccess) onSuccess(saved.country_name || formData.country_name);
+        else navigate('/countries');
         onClose();
-        navigate('/countries');
       } else {
         const error = await response.json();
         alert(error.detail || "Failed to create country");
@@ -559,17 +561,17 @@ export default function CountryCreateForm({ isOpen, onClose, onSuccess }) {
 
           {/* Footer */}
           <div className="country-footer">
-            <button 
-              type="button" 
-              className="country-btn country-btn-secondary" 
+            <button
+              type="button"
+              className="country-btn country-btn-secondary"
               onClick={onClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="country-btn country-btn-primary" 
-              onClick={handleSubmit} 
+            <button
+              type="button"
+              className="country-btn country-btn-primary"
+              onClick={handleSubmit}
               disabled={loading}
             >
               {loading ? (

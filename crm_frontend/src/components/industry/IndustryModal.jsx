@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Building2, 
-  X, 
-  Save, 
-  Briefcase, 
-  Plus, 
+import {
+  Building2,
+  X,
+  Save,
+  Briefcase,
+  Plus,
   Info,
   CheckCircle2,
   AlertCircle,
@@ -37,9 +37,9 @@ export default function IndustryModal({ isOpen, onClose, onSuccess }) {
 
       if (response.ok) {
         const data = await response.json();
-        if (onSuccess) onSuccess(data);
+        if (onSuccess) onSuccess(data.industry_name || industryName);
+        else navigate("/industries");
         onClose();
-        navigate("/industries");
       } else {
         alert("Failed to save industry");
       }
@@ -471,17 +471,17 @@ export default function IndustryModal({ isOpen, onClose, onSuccess }) {
 
           {/* Footer */}
           <div className="industry-footer">
-            <button 
-              type="button" 
-              className="industry-btn industry-btn-secondary" 
+            <button
+              type="button"
+              className="industry-btn industry-btn-secondary"
               onClick={onClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="industry-btn industry-btn-primary" 
-              onClick={handleSave} 
+            <button
+              type="button"
+              className="industry-btn industry-btn-primary"
+              onClick={handleSave}
               disabled={saving}
             >
               {saving ? (

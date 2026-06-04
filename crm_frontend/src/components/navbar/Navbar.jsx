@@ -550,8 +550,8 @@ const PAGES = [
   { title: "Industries", path: "/industries", icon: "I", keywords: ["industry", "sectors", "business", "master"] },
   { title: "Campaigns", path: "/campaigns", icon: "C", keywords: ["campaign", "marketing", "promotion"] },
   { title: "States", path: "/states", icon: "S", keywords: ["state", "province", "master"] },
-  { title: "Opportunity Types",path: "/opportunity-types",icon: "OT",keywords: ["opportunity type", "opportunity types", "opp type", "opp types", "deal type", "sales type", "classification", "category"]},
-  { title: "Sales Stages",path: "/sales-stages",icon: "SS",keywords: ["sales stage", "sales stages", "pipeline stage", "deal stage", "sales pipeline", "prospecting", "qualification", "negotiation", "closing"]},
+  { title: "Opportunity Types", path: "/opportunity-types", icon: "OT", keywords: ["opportunity type", "opportunity types", "opp type", "opp types", "deal type", "sales type", "classification", "category"] },
+  { title: "Sales Stages", path: "/sales-stages", icon: "SS", keywords: ["sales stage", "sales stages", "pipeline stage", "deal stage", "sales pipeline", "prospecting", "qualification", "negotiation", "closing"] },
   { title: "Customer List", path: "/customers", icon: "C", keywords: ["customer", "customers", "client", "clients", "buyer", "consumer", "accounts"] },
   { title: "Customer Groups", path: "/customer-groups", icon: "CG", keywords: ["customer group", "customer groups", "group", "segment", "category", "classification", "hierarchy", "folder", "leaf"] },
   { title: "Price Lists", path: "/price-lists", icon: "P", keywords: ["price", "pricing", "list", "price list"] },
@@ -562,7 +562,16 @@ const PAGES = [
   { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "addresses", "location", "geo"] },
   { title: "Accounts", path: "/accounts", icon: "A", keywords: ["account", "accounts", "customer account", "client account"] },
   { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "warehouses", "storage", "inventory"] },
-  { title: "Contact", path: "/contact-list", icon: "C", keywords: ["contacts","contacts"] },
+  { title: "Contact", path: "/contact-list", icon: "C", keywords: ["contacts", "contacts"] },
+  { title: "Item Groups", path: "/items/groups", icon: "IG", keywords: ["item group", "item groups", "group", "category"] },
+  { title: "Items", path: "/items", icon: "I", keywords: ["item", "products", "inventory"] },
+  { title: "Quotations", path: "/quotations", icon: "Q", keywords: ["quotation list", "quotes", "sales offers", "all quotations"] },
+  { title: "UOM List", path: "/uom", icon: "U", keywords: ["unit", "units", "measure", "uom"] },
+  { title: "UOM Conversion List", path: "/uom/conversions", icon: "UC", keywords: ["conversion", "uom conversion", "unit conversion"] },
+  { title: "Supplier", path: "/supplier", icon: "UC", keywords: ["conversion", "uom conversion", "unit conversion"] },
+  { title: "Supplier", path: "/Supplier-list", icon: "S", keywords: ["supplier","suppliers"] },
+  { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
+
 ];
 
 const STORAGE_KEY = "search_history";
@@ -590,8 +599,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/market-segments") return "Market Segments";
   if (pathname === "/industries") return "Industries";
   if (pathname === "/campaigns/new") return "New Campaign";
-  if (pathname === "/opportunity-types") return "Opportunity Types";  
-  if (pathname === "/sales-stages") return "Sales Stages";  
+  if (pathname === "/opportunity-types") return "Opportunity Types";
+  if (pathname === "/sales-stages") return "Sales Stages";
   if (pathname === "/customer-groups") return "Customer Groups";
   if (pathname === "/mode-of-payment") return "Mode of Payment";
   if (pathname === "/payment-terms") return "Payment Terms";
@@ -600,6 +609,14 @@ const getPageTitle = (pathname) => {
   if (pathname === "/accounts") return "Accounts";
   if (pathname === "/warehouses") return "Warehouses";
   if (pathname === "/create-contact") return "Contact";
+  if (pathname === "/items/groups") return "Item Groups";
+  if (pathname === "/items") return "Items";
+  if (pathname === "/quotations") return "Quotations";
+  if (pathname === "/uom") return "UOM List";
+  if (pathname === "/uom/conversions") return "UOM Conversion List";
+  if (pathname === "/supplier-list") return "Supplier";
+  if (pathname === "/naming-series") return "Naming Series";
+  
 
 
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
@@ -609,8 +626,8 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/salutations/") && pathname !== "/salutations" && pathname !== "/salutations/new") return "Salutation Details";
   if (pathname.includes("/sources/") && pathname !== "/sources" && pathname !== "/sources") return "Source Details";
   if (pathname.includes("/currencies/") && pathname !== "/currencies" && pathname !== "/currencies/new") return "Currency Details";
-  if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return "Opportunity Type Details";  
-  if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return "Sales Stage Details";  
+  if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return "Opportunity Type Details";
+  if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return "Sales Stage Details";
   if (pathname.includes("/customer-groups/") && pathname !== "/customer-groups") return "Customer Group Details";
   if (pathname.includes("/mode-of-payment/") && pathname !== "/mode-of-payment") return "Mode of Payment Details";
   if (pathname.includes("/payment-terms/") && pathname !== "/payment-terms") return "Payment Term Details";
@@ -618,6 +635,12 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/addresses/") && pathname !== "/addresses") return "Address Details";
   if (pathname.includes("/accounts/") && pathname !== "/accounts") return "Account Details";
   if (pathname.includes("/warehouses/") && pathname !== "/warehouses") return "Warehouse Details";
+  if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return "Item Group Details";
+  if (pathname.includes("/items/") && pathname !== "/items") return "Item Details";
+  if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return "Quotation Details";
+  if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
+  if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details"; 
+  
   return "";
 };
 
@@ -640,44 +663,44 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-  const fetchUser = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
+    const fetchUser = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
 
-      const decodedToken = JSON.parse(atob(token.split('.')[1]));
-const currentUserEmail = decodedToken.sub;
+        const decodedToken = JSON.parse(atob(token.split('.')[1]));
+        const currentUserEmail = decodedToken.sub;
 
-let currentUser;
+        let currentUser;
 
-if (currentUserEmail === "admin") {
-    currentUser = { first_name: "Super", role: "super_admin", id: "0" };
-} else {
-    const usersRes = await axios.get(`${API_BASE_URL}/users`, {
-        headers: { Authorization: `Bearer ${token}` },
-    });
-    currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
-}
+        if (currentUserEmail === "admin") {
+          currentUser = { first_name: "Super", role: "super_admin", id: "0" };
+        } else {
+          const usersRes = await axios.get(`${API_BASE_URL}/users`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          currentUser = usersRes.data.users?.find(u => u.email === currentUserEmail);
+        }
 
-if (!currentUser) {
-    currentUser = {
-        first_name: "User",
-        role: decodedToken.role || "admin", 
-        email: currentUserEmail,
-        id: decodedToken.user_id
+        if (!currentUser) {
+          currentUser = {
+            first_name: "User",
+            role: decodedToken.role || "admin",
+            email: currentUserEmail,
+            id: decodedToken.user_id
+          };
+        } else {
+          currentUser.id = currentUser.id || decodedToken.user_id;
+        }
+
+        setUser(currentUser);
+
+      } catch (err) {
+        console.error("User fetch error:", err);
+      }
     };
-} else {
-    currentUser.id = currentUser.id || decodedToken.user_id;
-}
-
-setUser(currentUser);
-
-    } catch (err) {
-      console.error("User fetch error:", err);
-    }
-  };
-  fetchUser();
-}, [navigate]);
+    fetchUser();
+  }, [navigate]);
 
 
   useEffect(() => {
@@ -842,18 +865,18 @@ setUser(currentUser);
                 </div>
               )}
             </div>
-              
+
             {/* User Profile */}
             {user && (
-  <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
-    <div className="user-avatar">{getUserInitials()}</div>
-    <div className="user-info-text">
-      <div className="user-name">{user.first_name}</div>
-      <div className="user-role">
-        {user.role === "super_admin" ? "Super User" : 
-         user.role === "admin" ? "Admin" : 
-         (user.role || "User")}
-      </div>
+              <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
+                <div className="user-avatar">{getUserInitials()}</div>
+                <div className="user-info-text">
+                  <div className="user-name">{user.first_name}</div>
+                  <div className="user-role">
+                    {user.role === "super_admin" ? "Super User" :
+                      user.role === "admin" ? "Admin" :
+                        (user.role || "User")}
+                  </div>
 
 
                 </div>

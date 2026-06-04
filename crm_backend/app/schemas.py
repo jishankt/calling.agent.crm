@@ -281,7 +281,29 @@ class SalutationResponse(BaseModel):
     
     class Config:
         from_attributes = True
-        
+
+
+class SupplierBase(BaseModel):
+    supplier_name: str
+
+
+class SupplierCreate(SupplierBase):
+    pass
+
+
+class SupplierUpdate(SupplierBase):
+    pass
+
+
+class SupplierResponse(SupplierBase):
+    id: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
 class SourceCreate(BaseModel):
     name: str
     description: Optional[str] = None  
@@ -1043,6 +1065,28 @@ class TaxCategoryResponse(TaxCategoryBase):
     class Config:
         from_attributes = True
 
+class TaxTemplateBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+
+class TaxTemplateCreate(TaxTemplateBase):
+    pass
+
+class TaxTemplateUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+
+class TaxTemplateResponse(TaxTemplateBase):
+    id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
 class AccountMapping(BaseModel):
     company_id: Optional[str] = None
     company_name: Optional[str] = None
@@ -1617,3 +1661,920 @@ class ContactListResponseSchema(BaseModel):
     total_records: int
     data: List[ContactResponseSchema]
 
+# ══════════════════════════════════════════════════════════════
+#  ITEM GROUP
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemGroupBase(BaseModel):
+    name:            str
+    description:     Optional[str]  = None
+    image:           Optional[str]  = None
+    is_group:        Optional[bool] = False
+    is_active:       Optional[bool] = True
+    parent_group_id: Optional[str]  = None
+
+class ItemGroupDefaultBase(BaseModel):
+    company_id:    Optional[str] = None
+    warehouse_id:  Optional[str] = None
+    price_list_id: Optional[int] = None
+
+    @field_validator("price_list_id", mode="before")
+    @classmethod
+    def empty_string_to_none(cls, v):
+        if v == "" or v == 0:
+            return None
+        return v
+
+class ItemGroupTaxBase(BaseModel):
+    item_tax_template_id: Optional[str]   = None
+    tax_category:         Optional[str]   = None
+    valid_from:           Optional[str]   = None
+    min_net_rate:         Optional[float] = None
+    max_net_rate:         Optional[float] = None
+
+ 
+ 
+class ItemGroupCreate(ItemGroupBase):
+    defaults: Optional[List[ItemGroupDefaultBase]] = []
+    taxes:    Optional[List[ItemGroupTaxBase]]     = []
+ 
+ 
+class ItemGroupUpdate(BaseModel):
+    name:            Optional[str]  = None
+    description:     Optional[str]  = None
+    image:           Optional[str]  = None
+    is_group:        Optional[bool] = None
+    is_active:       Optional[bool] = None
+    parent_group_id: Optional[str]  = None
+    defaults:        Optional[List[ItemGroupDefaultBase]] = None
+    taxes:           Optional[List[ItemGroupTaxBase]]     = None
+
+class ItemGroupDefaultResponse(ItemGroupDefaultBase):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+
+class ItemGroupTaxResponse(ItemGroupTaxBase):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+class ItemGroupResponse(ItemGroupBase):
+    id:         str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str]      = None
+    defaults:   List[ItemGroupDefaultResponse] = []
+    taxes:      List[ItemGroupTaxResponse]     = []
+
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+class ItemGroupTreeResponse(ItemGroupResponse):
+    """Recursive tree node — used for the item group tree endpoint."""
+    children: List["ItemGroupTreeResponse"] = []
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ItemGroupTreeResponse.model_rebuild()
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  ITEM BARCODE  (child table)
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemBarcodeBase(BaseModel):
+    barcode:      str
+    barcode_type: Optional[str]  = None
+    uom_id:       Optional[str]  = None
+    is_active:    Optional[bool] = True
+ 
+ 
+class ItemBarcodeCreate(ItemBarcodeBase):
+    pass
+ 
+ 
+class ItemBarcodeResponse(ItemBarcodeBase):
+    id:         int
+    item_code:  str
+    created_at: datetime
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  ITEM MASTER
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemMasterBase(BaseModel):
+    item_code:   str
+    item_name:   str
+    description: Optional[str] = None
+    image:       Optional[str] = None
+    brand:       Optional[str] = None
+ 
+    # Classification
+    is_stock_item:    Optional[bool] = True
+    is_sales_item:    Optional[bool] = True
+    is_purchase_item: Optional[bool] = True
+    is_fixed_asset:   Optional[bool] = False
+    disabled:         Optional[bool] = False
+ 
+    # Group & UOM
+    item_group_id:   str
+    stock_uom_id:    str
+    purchase_uom_id: Optional[str] = None
+    sales_uom_id:    Optional[str] = None
+ 
+    # Stock / Batch / Serial
+    has_batch_no:      Optional[bool] = False
+    has_serial_no:     Optional[bool] = False
+    has_expiry_date:   Optional[bool] = False
+    shelf_life_in_days: Optional[int] = None
+    valuation_method:  Optional[str]  = None
+ 
+    # Purchasing
+    min_order_qty:      Optional[float] = 0.0
+    safety_stock:       Optional[float] = 0.0
+    lead_time_days:     Optional[int]   = 0
+    last_purchase_rate: Optional[float] = 0.0
+ 
+    # Sales
+    standard_rate: Optional[float] = 0.0
+    max_discount:  Optional[float] = 0.0
+ 
+    # Physical
+    weight_per_unit: Optional[float] = None
+    weight_uom_id:   Optional[str]   = None
+ 
+    # Variants
+    has_variants: Optional[bool] = False
+    variant_of:   Optional[str]  = None
+ 
+    # End of life
+    end_of_life: Optional[datetime] = None
+ 
+    # NEW FIELDS
+    tax_code: Optional[str] = None
+    is_zero_rated: Optional[bool] = False
+    is_exempt: Optional[bool] = False
+    allow_alternative_item: Optional[bool] = False
+    is_customer_provided_item: Optional[bool] = False
+    default_material_request_type: Optional[str] = "Purchase"
+    warranty_period: Optional[int] = None
+    allow_negative_stock: Optional[bool] = False
+    reorder_level: Optional[float] = 0.0
+    
+    # ADD THESE TWO FIELDS
+    opening_stock: Optional[float] = 0.0   # ADD THIS
+    valuation_rate: Optional[float] = 0.0  # ADD THIS
+    default_warehouse: Optional[str] = None
+    
+ 
+    @field_validator("valuation_method")
+    @classmethod
+    def validate_valuation_method(cls, v):
+        allowed = {None, "FIFO", "Moving Average", "LIFO"}
+        if v not in allowed:
+            raise ValueError(f"valuation_method must be one of: FIFO, Moving Average, LIFO")
+        return v
+ 
+    @field_validator("item_code")
+    @classmethod
+    def strip_item_code(cls, v):
+        return v.strip()
+ 
+    @model_validator(mode="after")
+    def validate_fixed_asset(self):
+        if self.is_fixed_asset and self.is_stock_item:
+            raise ValueError("Fixed Asset items must have is_stock_item = False")
+        return self
+ 
+    @model_validator(mode="after")
+    def validate_has_serial_and_batch(self):
+        if self.has_serial_no and not self.is_stock_item:
+            raise ValueError("has_serial_no can only be True for stock items")
+        if self.has_expiry_date and not self.has_batch_no:
+            raise ValueError("has_expiry_date requires has_batch_no to be True")
+        return self
+ 
+    @model_validator(mode="after")
+    def validate_shelf_life(self):
+        if self.shelf_life_in_days and self.shelf_life_in_days < 0:
+            raise ValueError("shelf_life_in_days cannot be negative")
+        return self
+ 
+ 
+class ItemMasterCreate(ItemMasterBase):
+    barcodes: Optional[List[ItemBarcodeCreate]] = []
+ 
+ 
+class ItemMasterUpdate(BaseModel):
+    """All fields optional for PATCH-style updates."""
+    item_name:   Optional[str] = None
+    description: Optional[str] = None
+    image:       Optional[str] = None
+    brand:       Optional[str] = None
+ 
+    is_stock_item:    Optional[bool] = None
+    is_sales_item:    Optional[bool] = None
+    is_purchase_item: Optional[bool] = None
+    is_fixed_asset:   Optional[bool] = None
+    disabled:         Optional[bool] = None
+ 
+    item_group_id:   Optional[str] = None
+    purchase_uom_id: Optional[str] = None
+    sales_uom_id:    Optional[str] = None
+ 
+    # Note: stock_uom_id intentionally excluded —
+    # changing stock UOM requires special handling (see validate_stock_uom_change)
+ 
+    has_batch_no:      Optional[bool] = None
+    has_serial_no:     Optional[bool] = None
+    has_expiry_date:   Optional[bool] = None
+    shelf_life_in_days: Optional[int] = None
+    valuation_method:  Optional[str]  = None
+ 
+    min_order_qty:      Optional[float] = None
+    safety_stock:       Optional[float] = None
+    lead_time_days:     Optional[int]   = None
+ 
+    standard_rate:   Optional[float] = None
+    max_discount:    Optional[float] = None
+ 
+    weight_per_unit: Optional[float] = None
+    weight_uom_id:   Optional[str]   = None
+ 
+    has_variants: Optional[bool] = None
+    end_of_life:  Optional[datetime] = None
+ 
+    barcodes: Optional[List[ItemBarcodeCreate]] = None
+    
+    # ADD THESE FIELDS
+    opening_stock: Optional[float] = Field(default=None, ge=0)
+    valuation_rate: Optional[float] = Field(default=None, ge=0)
+    tax_code: Optional[str] = None
+    is_zero_rated: Optional[bool] = None
+    is_exempt: Optional[bool] = None
+    allow_alternative_item: Optional[bool] = None
+    is_customer_provided_item: Optional[bool] = None
+    default_material_request_type: Optional[str] = None
+    warranty_period: Optional[int] = None
+    allow_negative_stock: Optional[bool] = None
+    reorder_level: Optional[float] = None
+    tax_category: Optional[str] = None
+    customer_item_code: Optional[str] = None
+    enable_deferred_expense: Optional[bool] = None
+    enable_deferred_revenue: Optional[bool] = None
+    default_warehouse: Optional[str] = None
+
+ 
+    @field_validator("valuation_method")
+    @classmethod
+    def validate_valuation_method(cls, v):
+        allowed = {None, "FIFO", "Moving Average", "LIFO"}
+        if v not in allowed:
+            raise ValueError(f"valuation_method must be one of: FIFO, Moving Average, LIFO")
+        return v
+ 
+ 
+class ItemMasterResponse(ItemMasterBase):
+    created_at:  datetime
+    updated_at:  Optional[datetime] = None
+    created_by:  Optional[str]      = None
+ 
+    # Resolved names (populated in endpoint, same pattern as your UOM module)
+    item_group_name:   Optional[str] = None
+    stock_uom_name:    Optional[str] = None
+    purchase_uom_name: Optional[str] = None
+    sales_uom_name:    Optional[str] = None
+    weight_uom_name:   Optional[str] = None
+    default_warehouse_name: Optional[str] = None  # ADD THIS
+ 
+    barcodes: List[ItemBarcodeResponse] = []
+    
+    # Add these missing fields to response
+    tax_code: Optional[str] = None
+    is_zero_rated: Optional[bool] = False
+    is_exempt: Optional[bool] = False
+    allow_alternative_item: Optional[bool] = False
+    is_customer_provided_item: Optional[bool] = False
+    default_material_request_type: Optional[str] = "Purchase"
+    warranty_period: Optional[int] = None
+    allow_negative_stock: Optional[bool] = False
+    reorder_level: Optional[float] = 0.0
+    customer_item_code: Optional[str] = None
+    tax_category: Optional[str] = None
+    enable_deferred_expense: Optional[bool] = False
+    enable_deferred_revenue: Optional[bool] = False
+    end_of_life: Optional[datetime] = None
+    
+    # ADD THESE FIELDS
+    opening_stock: Optional[float] = 0.0
+    valuation_rate: Optional[float] = 0.0
+    default_warehouse: Optional[str] = None  # ADD THIS LINE
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+class ItemMasterListResponse(BaseModel):
+    """Lightweight response for list views — no child tables."""
+    item_code:       str
+    item_name:       str
+    item_group_id:   str
+    item_group_name: Optional[str] = None
+    brand:           Optional[str] = None
+    stock_uom_id:    str
+    stock_uom_name:  Optional[str] = None
+    is_stock_item:   bool
+    is_sales_item:   bool
+    is_purchase_item: bool
+    disabled:        bool
+    has_variants:    bool
+    image:           Optional[str] = None
+    created_at:      datetime
+    
+    # Add these for better display
+    tax_code: Optional[str] = None
+    is_zero_rated: Optional[bool] = False
+    is_exempt: Optional[bool] = False
+    allow_alternative_item: Optional[bool] = False
+    standard_rate: Optional[float] = 0.0
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  BARCODE LOOKUP  (item-level)
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemBarcodeLookupResponse(BaseModel):
+    barcode:      str
+    item_code:    str
+    item_name:    str
+    uom_id:       Optional[str]  = None
+    uom_name:     Optional[str]  = None
+    barcode_type: Optional[str]  = None
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  ITEM VARIANT  (lightweight — full variant mgmt is phase 2)
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemVariantSummary(BaseModel):
+    item_code:  str
+    item_name:  str
+    disabled:   bool
+    created_at: datetime
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  STOCK UOM CHANGE  (special endpoint — guarded operation)
+# ══════════════════════════════════════════════════════════════
+ 
+class ChangeStockUOMRequest(BaseModel):
+    new_stock_uom_id: str
+    reason:           str   # mandatory audit trail
+ 
+    @field_validator("reason")
+    @classmethod
+    def reason_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("reason is required for stock UOM change")
+        return v
+
+class TaskBase(BaseModel):
+    title: str
+    description: Optional[str] = None
+    due_date: Optional[datetime] = None
+    assigned_to: Optional[str] = None
+    assigned_group: Optional[str] = None
+    priority: str = "Medium"
+    status: str = "Open"
+
+class TaskCreate(TaskBase):
+    lead_id: Optional[str] = None
+    opportunity_id: Optional[str] = None
+    customer_id: Optional[str] = None
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[datetime] = None
+    assigned_to: Optional[str] = None
+    assigned_group: Optional[str] = None
+    priority: Optional[str] = None
+    status: Optional[str] = None
+
+class TaskResponse(TaskBase):
+    id: str
+    lead_id: Optional[str] = None
+    opportunity_id: Optional[str] = None
+    customer_id: Optional[str] = None
+    created_by: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+# Todo Schema (for your endpoint)
+class TodoCreate(BaseModel):
+    assigned_to: str
+    assigned_group: Optional[str] = None
+    due_date: Optional[date] = None
+    priority: str = "Medium"
+    comment: Optional[str] = None
+
+# QUOTATION SCHEMAS
+
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import date
+
+# Child Schemas
+class ItemSchema(BaseModel):
+    item_code: str
+    qty: float
+    rate: float
+    amount: float
+
+class TaxSchema(BaseModel):
+    type: str
+    account_head: str
+    tax_rate: float
+    net_amount: float
+    amount: float
+    total: float
+
+class PaymentScheduleSchema(BaseModel):
+    payment_term: str
+    description: Optional[str] = None
+    due_date: Optional[str] = None 
+    invoice_portion: Optional[str] = None
+    payment_amount: float
+
+# Nested Object Schemas
+class TotalsSchema(BaseModel):
+    total_qty: float
+    net_total: float
+    total_taxes: float
+    grand_total: float
+    in_words: Optional[str] = None
+
+class TermsDataSchema(BaseModel):
+    payment_terms_template: Optional[str] = None
+    terms: Optional[str] = None
+    term_details: Optional[str] = None
+
+class MoreInfoDataSchema(BaseModel):
+    auto_repeat: Optional[str] = None
+    letter_head: Optional[str] = None
+    print_heading: Optional[str] = None
+    group_same_items: bool = False
+    print_language: str = "English"
+    lost_reasons: Optional[str] = None
+    competitors: Optional[str] = None
+    source: Optional[str] = None
+    campaign: Optional[str] = None
+    medium: Optional[str] = None
+    content: Optional[str] = None
+    status: str = "Draft"
+    opportunity: Optional[str] = None
+    territory: Optional[str] = None
+    supplier_quotation: Optional[str] = None
+
+
+class QuotationCreate(BaseModel):
+    # Header fields
+    series: str
+    date: date
+    order_type: str
+    quotation_to: str
+    valid_till: Optional[str] = None
+    customer: str
+    scan_barcode: Optional[str] = None
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    tax_template: Optional[str] = None
+    disable_rounded_total: bool = False
+
+    # Nested JSON Objects
+    totals: TotalsSchema
+    termsData: TermsDataSchema
+    moreInfoData: MoreInfoDataSchema
+
+    # Arrays (Child Tables)
+    items: List[ItemSchema]
+    taxes: List[TaxSchema]
+    paymentSchedules: List[PaymentScheduleSchema]
+
+
+class QuotationResponse(QuotationCreate):
+    id: int
+    items: List[ItemSchema]
+    taxes: List[TaxSchema]
+    payment_schedules: List[PaymentScheduleSchema]
+
+    class Config:
+        from_attributes = True
+
+# ══════════════════════════════════════════════════════════════
+#  UOM BARCODE
+# ══════════════════════════════════════════════════════════════
+ 
+class UOMBarcodeBase(BaseModel):
+    barcode:      str
+    barcode_type: Optional[str] = None
+    is_active:    Optional[bool] = True
+ 
+ 
+class UOMBarcodeCreate(UOMBarcodeBase):
+    pass
+ 
+ 
+class UOMBarcodeResponse(UOMBarcodeBase):
+    id:         int
+    uom_id:     str
+    created_at: datetime
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  UOM CONVERSION  (global)
+# ══════════════════════════════════════════════════════════════
+ 
+class UOMConversionBase(BaseModel):
+    from_uom_id:       str
+    to_uom_id:         str
+    conversion_factor: float
+    is_active:         Optional[bool] = True
+ 
+    @field_validator("conversion_factor")
+    @classmethod
+    def factor_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError("conversion_factor must be greater than zero")
+        return v
+ 
+    @model_validator(mode="after")
+    def no_self_conversion(self):
+        if self.from_uom_id == self.to_uom_id:
+            raise ValueError("from_uom and to_uom cannot be the same")
+        return self
+ 
+ 
+class UOMConversionCreate(UOMConversionBase):
+    pass
+ 
+ 
+class UOMConversionUpdate(BaseModel):
+    conversion_factor: Optional[float] = None
+    is_active:         Optional[bool]  = None
+ 
+    @field_validator("conversion_factor")
+    @classmethod
+    def factor_positive(cls, v):
+        if v is not None and v <= 0:
+            raise ValueError("conversion_factor must be greater than zero")
+        return v
+ 
+ 
+class UOMConversionResponse(UOMConversionBase):
+    id:           int
+    from_uom_name: Optional[str] = None   # populated in endpoint
+    to_uom_name:   Optional[str] = None
+    created_at:   datetime
+    updated_at:   Optional[datetime] = None
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  UOM MASTER
+# ══════════════════════════════════════════════════════════════
+ 
+class UOMMasterBase(BaseModel):
+    uom_name:       str
+    uom_short_name: Optional[str] = None
+    uom_code:       Optional[str] = None
+    description:    Optional[str] = None
+    is_active:      Optional[bool] = True
+    uom_type:       Optional[str] = None   # Count / Weight / Volume / Length / Time / Packaging
+ 
+    # Classification
+    is_inventory_uom: Optional[bool] = False
+    is_packaging_uom: Optional[bool] = False
+    is_weight_uom:    Optional[bool] = False
+    is_volume_uom:    Optional[bool] = False
+    is_sales_uom:     Optional[bool] = False
+    is_purchase_uom:  Optional[bool] = False
+ 
+    # Decimal control
+    allow_fraction:    Optional[bool] = True
+    decimal_precision: Optional[int]  = 2
+ 
+    # Hierarchy
+    packaging_level: Optional[int] = 0
+ 
+ 
+class UOMMasterCreate(UOMMasterBase):
+    barcodes:    Optional[List[UOMBarcodeCreate]]    = []
+    conversions: Optional[List[UOMConversionCreate]] = []
+ 
+ 
+class UOMMasterUpdate(BaseModel):
+    uom_name:         Optional[str]  = None
+    uom_short_name:   Optional[str]  = None
+    uom_code:         Optional[str]  = None
+    description:      Optional[str]  = None
+    is_active:        Optional[bool] = None
+    uom_type:         Optional[str]  = None
+    is_inventory_uom: Optional[bool] = None
+    is_packaging_uom: Optional[bool] = None
+    is_weight_uom:    Optional[bool] = None
+    is_volume_uom:    Optional[bool] = None
+    is_sales_uom:     Optional[bool] = None
+    is_purchase_uom:  Optional[bool] = None
+    allow_fraction:   Optional[bool] = None
+    decimal_precision:Optional[int]  = None
+    packaging_level:  Optional[int]  = None
+    barcodes:         Optional[List[UOMBarcodeCreate]] = None
+ 
+ 
+class UOMMasterResponse(UOMMasterBase):
+    id:          str
+    created_at:  datetime
+    updated_at:  Optional[datetime] = None
+    created_by:  Optional[str]      = None
+    barcodes:    List[UOMBarcodeResponse]    = []
+    conversions: List[UOMConversionResponse] = []
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  ITEM UOM CONVERSION  (child table)
+# ══════════════════════════════════════════════════════════════
+ 
+class ItemUOMConversionBase(BaseModel):
+    uom_id:            str
+    conversion_factor: float
+ 
+    is_default_purchase_uom: Optional[bool] = False
+    is_default_sales_uom:    Optional[bool] = False
+    is_default_stock_uom:    Optional[bool] = False
+ 
+    packaging_level:  Optional[int]   = 0
+    weight_per_unit:  Optional[float] = None
+    volume_per_unit:  Optional[float] = None
+    weight_uom_id:    Optional[str]   = None
+    volume_uom_id:    Optional[str]   = None
+    barcode:          Optional[str]   = None
+    is_active:        Optional[bool]  = True
+ 
+    @field_validator("conversion_factor")
+    @classmethod
+    def factor_positive(cls, v):
+        if v <= 0:
+            raise ValueError("conversion_factor must be greater than zero")
+        return v
+ 
+ 
+class ItemUOMConversionCreate(ItemUOMConversionBase):
+    pass
+ 
+ 
+class ItemUOMConversionUpdate(BaseModel):
+    conversion_factor:       Optional[float] = None
+    is_default_purchase_uom: Optional[bool]  = None
+    is_default_sales_uom:    Optional[bool]  = None
+    is_default_stock_uom:    Optional[bool]  = None
+    packaging_level:         Optional[int]   = None
+    weight_per_unit:         Optional[float] = None
+    volume_per_unit:         Optional[float] = None
+    weight_uom_id:           Optional[str]   = None
+    volume_uom_id:           Optional[str]   = None
+    barcode:                 Optional[str]   = None
+    is_active:               Optional[bool]  = None
+ 
+ 
+class ItemUOMConversionResponse(ItemUOMConversionBase):
+    id:         int
+    item_id:    str
+    uom_name:   Optional[str] = None    # populated in endpoint
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  UOM SETTINGS
+# ══════════════════════════════════════════════════════════════
+ 
+class UOMSettingsSchema(BaseModel):
+    allow_fractional_qty:        Optional[bool] = True
+    enable_auto_conversion:      Optional[bool] = True
+    enable_packaging_hierarchy:  Optional[bool] = True
+    restrict_invalid_conversion: Optional[bool] = True
+    enable_barcode_uom:          Optional[bool] = True
+    default_decimal_precision:   Optional[int]  = 2
+ 
+ 
+class UOMSettingsResponse(UOMSettingsSchema):
+    id:         int
+    updated_at: Optional[datetime] = None
+    updated_by: Optional[str]      = None
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  CONVERSION CALCULATOR  (utility request / response)
+# ══════════════════════════════════════════════════════════════
+ 
+class ConvertQtyRequest(BaseModel):
+    """
+    Ask the system: "How many <to_uom> is <qty> <from_uom>?"
+    Optionally pass item_id to use item-specific rules.
+    """
+    qty:         float
+    from_uom_id: str
+    to_uom_id:   str
+    item_id:     Optional[str] = None   # item-specific override
+ 
+ 
+class ConvertQtyResponse(BaseModel):
+    qty:              float
+    from_uom_id:      str
+    from_uom_name:    str
+    to_uom_id:        str
+    to_uom_name:      str
+    converted_qty:    float
+    conversion_factor: float
+    item_id:          Optional[str] = None
+ 
+ 
+# ══════════════════════════════════════════════════════════════
+#  BARCODE LOOKUP  (utility)
+# ══════════════════════════════════════════════════════════════
+ 
+class BarcodeLookupResponse(BaseModel):
+    barcode:    str
+    uom_id:     str
+    uom_name:   str
+    item_id:    Optional[str] = None   # set if found in item-level barcode
+    conversion_factor: Optional[float] = None
+
+import re
+from datetime import date, datetime
+from typing import List, Optional
+from decimal import Decimal
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from app.models import SupplierStatus, CommMethod
+
+class SupplierDocumentCreate(BaseModel):
+    document_type: str = Field(..., max_length=100)
+    document_number: str = Field(..., max_length=100)
+    expiry_date: Optional[date] = None
+    attachment_url: str = Field(..., max_length=512)
+
+class SupplierDocumentResponse(SupplierDocumentCreate):
+    id: int
+    verification_status: str
+    verified_by: Optional[str] = None
+    verification_date: Optional[datetime] = None
+    class Config:
+        from_attributes = True
+
+class SupplierAccountBase(BaseModel):
+    company: str = Field(..., max_length=255)
+    default_account: Optional[str] = Field(None, max_length=150)
+    advance_account: Optional[str] = Field(None, max_length=150)
+
+class SupplierAccountCreate(SupplierAccountBase):
+    pass
+
+class SupplierAccountResponse(SupplierAccountBase):
+    id: int
+    supplier_id: int
+    class Config:
+        from_attributes = True
+
+class SupplierBaseSchema(BaseModel):
+    supplier_name: str = Field(..., max_length=255)
+    legal_name: str = Field(..., max_length=255)
+    naming_series: Optional[str] = Field(default="SUP-.YYYY.-.#####", description="Naming Series must be selected")
+    supplier_type: str = Field(..., max_length=50) 
+    supplier_group: str = Field(..., max_length=100)
+    territory_id: Optional[int] = None
+    supplier_since: Optional[date] = None
+    assigned_buyer: Optional[str] = Field(None, max_length=100)
+    
+    primary_contact: str = Field(..., max_length=255)
+    designation: Optional[str] = Field(None, max_length=100)
+    mobile_number: str = Field(..., max_length=30)
+    alt_number: Optional[str] = Field(None, max_length=30)
+    email: EmailStr
+    whatsapp: Optional[str] = Field(None, max_length=30)
+    website: Optional[str] = Field(None, max_length=255)
+    pref_communication: CommMethod = CommMethod.EMAIL
+    
+    trn_vat_number: Optional[str] = Field(None, max_length=50)
+    trade_license_no: Optional[str] = Field(None, max_length=100)
+    trade_license_expiry: Optional[date] = None
+    company_reg_no: Optional[str] = Field(None, max_length=100)
+    tax_category: Optional[str] = Field(None, max_length=100)
+    customs_code: Optional[str] = Field(None, max_length=50)
+    
+    currency: str = Field("INR", max_length=10)
+    payment_terms: Optional[str] = Field(None, max_length=100)
+    payment_terms_template_id: Optional[int] = None
+    credit_days: int = Field(0, ge=0)
+    credit_limit: Decimal = Field(Decimal("0.00"), ge=0)
+    purchase_category: Optional[str] = Field(None, max_length=100)
+    lead_time_days: int = Field(0, ge=0)
+    moq: Decimal = Field(Decimal("0.00"), ge=0)
+    
+    is_frozen: bool = False
+    is_disabled: bool = False
+    allow_purchase_invoice_without_po: bool = False
+    allow_purchase_invoice_without_pr: bool = False
+    block_supplier: bool = False
+    freeze_reason: Optional[str] = None
+    internal_notes: Optional[str] = None
+
+    @field_validator('mobile_number')
+    def validate_mobile_format(cls, v):
+        pattern = r"^\+?[1-9]\d{1,14}$"
+        if not re.match(pattern, v.strip()):
+            raise ValueError("Mobile number must match global E.164 international standard format.")
+        return v.strip()
+
+    @model_validator(mode='after')
+    def enforce_onboarding_rules(self) -> 'SupplierBaseSchema':
+        if self.supplier_type.lower() == "company" and not self.trn_vat_number:
+            raise ValueError("TRN / VAT string index field parameter is strictly mandatory for corporate company profiles.")
+        if self.is_frozen and (not self.freeze_reason or not self.freeze_reason.strip()):
+            raise ValueError("An explicit textual freeze_reason justification is mandatory if freeze status is true.")
+        return self
+
+# Input request schema mapped directly to client POST workflows
+class SupplierCreateSchema(SupplierBaseSchema):
+    supplier_code: Optional[str] = None
+    addresses: List[AddressCreate] = [] # References your shared Address core schema
+    documents: List[SupplierDocumentCreate] = []
+    accounts: List[SupplierAccountCreate] = []
+
+class SupplierResponseSchema(SupplierBaseSchema):
+    id: int
+    supplier_code: str
+    status: SupplierStatus
+    addresses: List[AddressResponse] = [] # References your shared Address return parameters schema
+    documents: List[SupplierDocumentResponse] = []
+    accounts: List[SupplierAccountResponse] = []
+    created_at: datetime
+    updated_at: datetime
+    class Config:
+        from_attributes = True
+
+class SupplierListResponseSchema(BaseModel):
+    total_records: int
+    data: List[SupplierResponseSchema]
+
+
+class SupplierGroupBaseSchema(BaseModel):
+    supplier_group_name: str = Field(..., max_length=100, min_length=2)
+    parent_supplier_group: Optional[str] = None
+    is_group: Optional[bool] = False
+    default_payment_terms: Optional[str] = Field(None, max_length=150)
+
+class SupplierGroupCreateSchema(SupplierGroupBaseSchema):
+    pass
+
+class SupplierGroupUpdateSchema(BaseModel):
+    supplier_group_name: Optional[str] = None
+    parent_supplier_group: Optional[str] = None
+    is_group: Optional[bool] = None
+    default_payment_terms: Optional[str] = None
+
+class SupplierGroupResponseSchema(SupplierGroupBaseSchema):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class SupplierGroupListResponseSchema(BaseModel):
+    total_records: int
+    data: List[SupplierGroupResponseSchema]
+
+    class Config:
+        from_attributes = True

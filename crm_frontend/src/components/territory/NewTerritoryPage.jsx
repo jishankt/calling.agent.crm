@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Plus, 
-  Trash2, 
-  X, 
-  MapPin, 
-  CheckCircle2, 
+import {
+  Plus,
+  Trash2,
+  X,
+  MapPin,
+  CheckCircle2,
   ShieldCheck,
   Globe,
   Layers,
@@ -20,7 +20,7 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  
+
   const [territoryName, setTerritoryName] = useState("");
   const [parentTerritory, setParentTerritory] = useState("");
   const [isGroup, setIsGroup] = useState(false);
@@ -85,10 +85,15 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
         }),
       });
 
+      // AFTER
       if (response.ok) {
-        if (onSuccess) onSuccess();
-        onClose();
-        navigate("/territories");
+        const saved = await response.json();
+        if (onSuccess) {
+          onSuccess(saved.territory_name || territoryName);
+        } else {
+          onClose();
+          navigate("/territories");
+        }
       } else {
         const errData = await response.json();
         throw new Error(errData.detail || "Database collision");

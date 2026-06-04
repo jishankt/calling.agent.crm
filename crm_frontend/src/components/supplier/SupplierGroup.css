@@ -1,0 +1,263 @@
+/* Container Canvas View Wrapper Structural Layout Rules */
+.group-workspace-viewport-wrapper {
+  padding: 32px 40px;
+  background-color: #f4f5fa;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.group-action-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+
+.group-breadcrumb-trail {
+  font-size: 12px;
+  color: #9b98b8;
+  font-weight: 400;
+  text-align: left;
+}
+
+.group-main-title-text {
+  font-family: 'Sora', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: #1c1b2e;
+  margin: 4px 0 0 0;
+}
+
+.group-workspace-data-card {
+  background: #ffffff;
+  border: 1px solid #e9ecf2;
+  border-radius: 16px;
+  padding: 24px 28px;
+  box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
+  margin-bottom: 24px;
+}
+
+.group-card-group-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 24px 0;
+  border-left: 3px solid #099268;
+  padding-left: 10px;
+  text-align: left;
+}
+
+/* 🌿 FIXED THE STRUCTURAL CONTROL LAYOUT: STRICTLY 2 FIELDS PER LINE ROW TRACK */
+.group-grid-layout-2-cols-fixed {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px 32px;
+}
+
+/* Input Fields Element Parameter Options Sets Modifiers styling mapping rules */
+.group-input-field-element {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.group-input-field-element label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.group-input-field-element input,
+.group-input-field-element select,
+.group-search-as-you-type-box {
+  height: 46px;
+  padding: 0 18px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-family: 'DM Sans', sans-serif;
+  color: #1e293b;
+  background: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+  transition: all 0.15s ease-in-out;
+}
+
+.group-input-field-element input:focus,
+.group-search-as-you-type-box:focus {
+  border-color: #099268;
+  box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+}
+
+/* Checkbox Alignment & Layout Panels */
+.checkbox-field-alignment-box {
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.checkbox-toggle-flex-wrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background-color: #f8fafc;
+  border: 1px dashed #e2e8f0;
+  padding: 14px 18px;
+  border-radius: 12px;
+}
+
+.group-field-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #099268;
+  cursor: pointer;
+  margin-top: 2px;
+}
+
+.checkbox-label-explanation-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.checkbox-label-explanation-deck .clickable-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.sub-helper-explanation-text {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Link-by-search drop-down lookup containers modifiers rules options */
+.search-field-control-container {
+  position: relative;
+}
+
+.group-dropdown-floating-matrix {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  z-index: 100;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.group-dropdown-option-row {
+  padding: 12px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+.group-dropdown-option-row:hover {
+  background-color: #ecfdf5;
+  color: #099268;
+}
+
+.group-dropdown-option-row .title-bold {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.group-no-records-row {
+  padding: 12px 18px;
+  font-size: 13px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+/* Shared Themes Dashboard Control Buttons elements layout markers */
+.theme-btn-primary {
+  height: 46px;
+  padding: 0 24px;
+  background: #099268;
+  color: #ffffff;
+  font-family: 'Sora', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25);
+  transition: background 0.15s;
+}
+.theme-btn-primary:hover { background: #087f5b; }
+
+.theme-btn-secondary {
+  height: 46px;
+  padding: 0 24px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  color: #475569;
+  font-family: 'Sora', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+.theme-btn-secondary:hover { background: #f8fafc; }
+
+/* Conceptual Guide Box decoration details block */
+.conceptual-educational-card {
+  background: #fafbfe;
+  border: 1px solid #e0e7ff;
+}
+
+.educational-header-deck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.educational-header-deck h4 {
+  font-family: 'Sora', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e1b4b;
+  margin: 0;
+}
+
+.educational-body-paragraph {
+  font-size: 13px;
+  color: #4338ca;
+  line-height: 1.5;
+  text-align: left;
+  margin: 0;
+}
+
+.group-form-scrollable-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.group-alert-notification.error {
+  padding: 12px 18px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 13.5px;
+  border-radius: 10px;
+  text-align: left;
+  margin-bottom: 16px;
+}

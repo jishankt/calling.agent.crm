@@ -5,8 +5,11 @@ import CreateUserModal from "../user/CreateUserModal";
 import NewGenderPage from "../subModals/NewGenderPage";
 import AddSalutation from "../subModals/AddSalutation";
 import NewSourcePage from "../subModals/NewSourcePage";
-import CountryModal from "../country/CountryModal";
+import CountryCreateForm from "../country/CountryCreateForm";
 import IndustryModal from "../industry/IndustryModal";
+import NewTerritoryPage from "../territory/NewTerritoryPage";
+import NewMarketSegmentPage from "../marketsegments/NewMarketSegmentPage";
+import StateCreatePage from "../state/StateCreatePage";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -322,6 +325,58 @@ const modalCss = `
     align-items: center;
     animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
   }
+      .sub-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 14, 30, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    backdrop-filter: blur(4px);
+  }
+
+  .sub-modal {
+    background: white;
+    border-radius: 20px;
+    width: 600px;
+    max-width: 90vw;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+  }
+
+  .sub-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .sub-modal-header h4 {
+    margin: 0;
+    font-family: 'Sora', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .sub-modal-body {
+    padding: 24px;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sub-modal-footer {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
 
   @keyframes shake {
     10%, 90% { transform: translate3d(-1px, 0, 0); }
@@ -362,7 +417,6 @@ const LEAD_TYPE_OPTIONS = ["Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 
-// ─── LeadOwnerDropdown ────────────────────────────────────────────────────────
 function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoading }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -376,24 +430,6 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
   const selectedUser = users.find(user => user.email === value);
   const isValidUser = selectedUser && selectedUser.id && selectedUser.id > 0;
 
-  const handleNavigateToUser = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (selectedUser && selectedUser.id && selectedUser.id > 0) {
-      window.history.pushState({ from: 'leadModal' }, '');
-      navigate(`/users/${selectedUser.id}`);
-    } else {
-      alert("User details page not available for this account");
-    }
-  };
-
-  const filteredUsers = users.filter(user =>
-  (user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (user.last_name?.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (user.full_name?.toLowerCase().includes(searchTerm.toLowerCase())))
-  );
-
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
@@ -405,37 +441,14 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    const handlePopState = () => {
-      if (showCreateUserModal) setShowCreateUserModal(false);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [showCreateUserModal]);
-
-  const handleSelectUser = (user) => {
-    onChange(user.email);
-    setSearchTerm("");
-    setIsOpen(false);
-  };
-
-  const handleInputChange = (e) => {
-    const val = e.target.value;
-    setSearchTerm(val);
-    onChange(val);
-    setIsOpen(true);
-  };
-
-  const handleUserCreated = async (newUser) => {
-    await onRefreshUsers();
-    onChange(newUser.email);
-    setSearchTerm("");
-    setShowCreateUserModal(false);
-    setIsOpen(false);
-  };
+  const filteredUsers = users.filter(user =>
+  (user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
 
   const handleAdvancedSearch = (searchValue) => {
-    if (!searchValue) return users;
     let pattern = searchValue.toLowerCase();
     let isWildcardStart = pattern.startsWith('%');
     let isWildcardEnd = pattern.endsWith('%');
@@ -446,13 +459,17 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
       const lastNameMatch = user.last_name?.toLowerCase() || '';
       const fullNameMatch = user.full_name?.toLowerCase() || '';
       if (isWildcardStart && isWildcardEnd) {
-        return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) || lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
+        return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) ||
+          lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
       } else if (isWildcardStart) {
-        return emailMatch.endsWith(cleanPattern) || firstNameMatch.endsWith(cleanPattern) || lastNameMatch.endsWith(cleanPattern) || fullNameMatch.endsWith(cleanPattern);
+        return emailMatch.endsWith(cleanPattern) || firstNameMatch.endsWith(cleanPattern) ||
+          lastNameMatch.endsWith(cleanPattern) || fullNameMatch.endsWith(cleanPattern);
       } else if (isWildcardEnd) {
-        return emailMatch.startsWith(cleanPattern) || firstNameMatch.startsWith(cleanPattern) || lastNameMatch.startsWith(cleanPattern) || fullNameMatch.startsWith(cleanPattern);
+        return emailMatch.startsWith(cleanPattern) || firstNameMatch.startsWith(cleanPattern) ||
+          lastNameMatch.startsWith(cleanPattern) || fullNameMatch.startsWith(cleanPattern);
       } else {
-        return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) || lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
+        return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) ||
+          lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
       }
     });
   };
@@ -460,98 +477,149 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
   return (
     <div style={{ position: "relative" }} ref={dropdownRef}>
       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <input
-          ref={inputRef}
-          type="text"
-          className="searchable-input"
-          value={value || searchTerm}
-          onChange={handleInputChange}
-          onKeyDown={(e) => { if (e.key === 'Escape') setIsOpen(false); }}
-          onFocus={() => setIsOpen(true)}
-          placeholder={usersLoading ? "Loading users..." : "Type to search or select lead owner..."}
-          style={{ flex: 1 }}
-        />
+        <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
+          <input
+            ref={inputRef}
+            type="text"
+            className="searchable-input"
+            value={value || searchTerm}
+            onClick={() => !usersLoading && setIsOpen(true)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              onChange(e.target.value);
+              setIsOpen(true);
+            }}
+            placeholder={usersLoading ? "Loading users..." : "Type to search or select lead owner..."}
+            disabled={usersLoading}
+          />
+          {isOpen && !usersLoading && (
+            <div className="dropdown-list">
+              <input
+                type="text"
+                className="searchable-input"
+                style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px" }}
+                placeholder="Search users..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+              />
+              {filteredUsers.slice(0, 20).map(user => (
+                <div key={user.id} className="dropdown-item" onClick={() => {
+                  onChange(user.email);
+                  setSearchTerm("");
+                  setIsOpen(false);
+                }}>
+                  <div style={{ fontWeight: 500 }}>{user.email}</div>
+                  <div style={{ fontSize: "12px", color: "#868e96" }}>
+                    {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                  </div>
+                </div>
+              ))}
+              <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+              <div
+                className="dropdown-item"
+                style={{ color: "#099268", fontWeight: 600 }}
+                onClick={() => {
+                  setShowCreateUserModal(true);
+                  setIsOpen(false);
+                }}
+              >
+                + Create New User
+              </div>
+              <div
+                className="dropdown-item"
+                style={{ color: "#099268", fontWeight: 600 }}
+                onClick={() => {
+                  setShowAdvancedSearch(true);
+                  setIsOpen(false);
+                }}
+              >
+                🔍 Advanced Search
+              </div>
+            </div>
+          )}
+        </div>
         <button
           type="button"
-          onClick={handleNavigateToUser}
+          onClick={() => {
+            if (selectedUser && selectedUser.id && selectedUser.id > 0) {
+              window.history.pushState({ from: 'leadModal' }, '');
+              navigate(`/users/${selectedUser.id}`);
+            } else {
+              alert("User details page not available for this account");
+            }
+          }}
           disabled={!isValidUser}
           style={{
-            height: "52px", width: "52px", padding: "0",
+            height: "44px", width: "44px", padding: "0",
             border: "1.5px solid #dee2e6", borderRadius: "12px",
             background: isValidUser ? "#fff" : "#f8f9fa",
             cursor: isValidUser ? "pointer" : "not-allowed",
             display: "flex", alignItems: "center", justifyContent: "center",
             transition: "all 0.2s", flexShrink: 0,
           }}
-          onMouseEnter={(e) => { if (isValidUser) { e.currentTarget.style.background = "#f8f9fa"; e.currentTarget.style.borderColor = "#4263eb"; } }}
-          onMouseLeave={(e) => { if (isValidUser) { e.currentTarget.style.background = "#fff"; e.currentTarget.style.borderColor = "#dee2e6"; } }}
           title={isValidUser ? `View ${selectedUser.email} details` : "User details not available"}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ opacity: isValidUser ? 0.7 : 0.3 }}>
-            <path d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M12 12V16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M12 8H12.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
           </svg>
         </button>
       </div>
 
-      {isOpen && !usersLoading && (
-        <div className="dropdown-list">
-          {filteredUsers.length > 0 && (
-            <>
-              {filteredUsers.map(user => (
-                <div key={user.id} className="dropdown-item" onClick={() => handleSelectUser(user)}>
-                  <div style={{ fontWeight: 500 }}>{user.email}</div>
-                  <div style={{ fontSize: "12px", color: "#868e96" }}>
-                    {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
-                    {user.id === 0 && <span style={{ color: "#ff9800", marginLeft: "8px" }}>(Demo)</span>}
-                  </div>
-                </div>
-              ))}
-              <div className="dropdown-divider" />
-            </>
-          )}
-          {filteredUsers.length === 0 && searchTerm && (
-            <>
-              <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>No users found matching "{searchTerm}"</div>
-              <div className="dropdown-divider" />
-            </>
-          )}
-          <div className="create-new-link" onClick={() => { setShowCreateUserModal(true); window.history.pushState({ modal: 'createUser' }, ''); setIsOpen(false); }}>
-            + Create New User
-          </div>
-          <div className="advanced-search-link" onClick={() => { setShowAdvancedSearch(true); setIsOpen(false); }}>
-            Advanced Search
-          </div>
-        </div>
-      )}
-      {isOpen && usersLoading && (
-        <div className="dropdown-list">
-          <div className="dropdown-item" style={{ textAlign: "center", color: "#868e96" }}>Loading users...</div>
-        </div>
-      )}
-
-      <CreateUserModal isOpen={showCreateUserModal} onClose={() => setShowCreateUserModal(false)} onSubmit={handleUserCreated} isEditing={false} initialData={null} />
+      <CreateUserModal
+        isOpen={showCreateUserModal}
+        onClose={() => setShowCreateUserModal(false)}
+        onSubmit={async (newUser) => {
+          await onRefreshUsers();
+          onChange(newUser.email);
+          setShowCreateUserModal(false);
+        }}
+        isEditing={false}
+        initialData={null}
+      />
 
       {showAdvancedSearch && (
         <div className="sub-modal-overlay" onClick={() => setShowAdvancedSearch(false)}>
           <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
-            <h4>Advanced Search - Users</h4>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+              <h4 style={{ margin: 0 }}>Advanced Search - Users</h4>
+              <button onClick={() => setShowAdvancedSearch(false)} style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", color: "#868e96" }}>×</button>
+            </div>
             <div className="form-group">
               <label>Search (use % for wildcard)</label>
-              <input type="text" placeholder="Examples: John%, %Smith, %John%" value={advSearchTerm} onChange={(e) => setAdvSearchTerm(e.target.value)} autoFocus />
-              <div style={{ fontSize: "12px", color: "#868e96", marginTop: "8px" }}>Tip: Use % as wildcard character.</div>
+              <input
+                type="text"
+                placeholder="Examples: John%, %Smith, %John%"
+                value={advSearchTerm}
+                onChange={(e) => setAdvSearchTerm(e.target.value)}
+                autoFocus
+              />
+              <div style={{ fontSize: "12px", color: "#868e96", marginTop: "6px" }}>Tip: Use % as wildcard character.</div>
             </div>
-            <div className="user-list">
+            <div className="user-list" style={{ maxHeight: "300px", overflowY: "auto", border: "1px solid #e9ecef", borderRadius: "10px", marginTop: "16px" }}>
               {handleAdvancedSearch(advSearchTerm).map(user => (
-                <div key={user.id} className="user-list-item" onClick={() => { onChange(user.email); setShowAdvancedSearch(false); setSearchTerm(""); }}>
-                  <div className="user-name">{user.email}</div>
-                  <div className="user-email">{user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}</div>
+                <div
+                  key={user.id}
+                  className="user-list-item"
+                  onClick={() => {
+                    onChange(user.email);
+                    setShowAdvancedSearch(false);
+                    setSearchTerm("");
+                  }}
+                  style={{ padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #e9ecef" }}
+                >
+                  <div className="user-name" style={{ fontWeight: 600 }}>{user.email}</div>
+                  <div className="user-email" style={{ fontSize: "12px", color: "#868e96" }}>
+                    {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                  </div>
                 </div>
               ))}
             </div>
-            <div className="sub-modal-actions">
-              <button onClick={() => setShowAdvancedSearch(false)}>Close</button>
+            <div className="sub-modal-actions" style={{ display: "flex", gap: "12px", justifyContent: "flex-end", marginTop: "24px" }}>
+              <button onClick={() => setShowAdvancedSearch(false)} className="btn btn-secondary">Cancel</button>
+              <button onClick={() => setShowAdvancedSearch(false)} className="btn btn-primary">Search</button>
             </div>
           </div>
         </div>
@@ -560,68 +628,332 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
   );
 }
 
-// ─── SearchableDropdown ───────────────────────────────────────────────────────
-function SearchableDropdown({ options, value, onChange, placeholder, onAddNew, onAdvancedSearch, entityName, onCreateNew, canNavigate = false, onNavigateToDetail = null }) {
+
+function SearchableDropdown({
+  options = [],
+  value,
+  onChange,
+  placeholder,
+  entityName,
+  onCreateNew,
+  onAddNew,        // ← ADD THIS BACK
+  onAdvancedSearch,
+  onNavigateToDetail,
+  canNavigate = false,
+  loading = false,
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) setIsOpen(false);
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const displayValue = value || searchTerm;
+
   const filteredOptions = (options || []).filter(opt => {
-    if (opt === undefined || opt === null) return false;
+    if (!opt || opt === undefined) return false;
     return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
   });
 
-  const handleSelect = (opt) => { onChange(opt); setIsOpen(false); setSearchTerm(""); };
-
   return (
     <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-      <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1 }}>
+      <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1, position: 'relative' }}>
         <input
-          type="text" className="searchable-input"
-          value={searchTerm || value || ""}
-          onClick={() => setIsOpen(true)}
-          onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
-          onKeyDown={(e) => { if (e.key === "Backspace" && !searchTerm) onChange(""); }}
-          placeholder={placeholder}
+          type="text"
+          className="searchable-input"
+          value={displayValue}
+          onClick={() => !loading && setIsOpen(true)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            onChange(e.target.value);
+            setIsOpen(true);
+          }}
+          placeholder={loading ? `Loading ${entityName}...` : placeholder}
+          disabled={loading}
         />
-        {isOpen && (
+        {isOpen && !loading && (
           <div className="dropdown-list">
-            <input type="text" className="searchable-input" style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px" }} placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onClick={(e) => e.stopPropagation()} />
-            {filteredOptions.slice(0, 10).map(opt => (
-              <div key={opt} className="dropdown-item" onClick={() => handleSelect(opt)}>{opt}</div>
-            ))}
-            {filteredOptions.length === 0 && searchTerm && (
-              <div className="create-new-link" onClick={() => { onAddNew?.(searchTerm); setIsOpen(false); }}>+ Create new {entityName}: "{searchTerm}"</div>
+            <input
+              type="text"
+              className="searchable-input"
+              style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
+              placeholder="Search..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+            />
+            {filteredOptions.length > 0 ? (
+              filteredOptions.slice(0, 20).map(opt => (
+                <div
+                  key={opt}
+                  className="dropdown-item"
+                  onClick={() => {
+                    onChange(opt);
+                    setIsOpen(false);
+                    setSearchTerm("");
+                  }}
+                >
+                  {opt}
+                </div>
+              ))
+            ) : (
+              <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
+                No results found
+              </div>
             )}
-            <div className="dropdown-divider" />
-            <div className="create-new-link" onClick={() => { onCreateNew?.(); setIsOpen(false); }}>+ Create a new {entityName}</div>
-            <div className="dropdown-divider" />
-            <div className="advanced-search-link" onClick={() => { onAdvancedSearch?.(entityName); setIsOpen(false); }}>Advanced Search</div>
+            <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+            {/* ADD THIS BLOCK - Create from search term */}
+            {filteredOptions.length === 0 && searchTerm && onAddNew && (
+              <div
+                className="dropdown-item"
+                style={{ color: "#099268", fontWeight: 600 }}
+                onClick={() => {
+                  onAddNew(searchTerm);
+                  setIsOpen(false);
+                }}
+              >
+                + Create new {entityName}: "{searchTerm}"
+              </div>
+            )}
+            <div
+              className="dropdown-item"
+              style={{ color: "#099268", fontWeight: 600 }}
+              onClick={() => {
+                if (onCreateNew) onCreateNew();
+                setIsOpen(false);
+              }}
+            >
+              + Create New {entityName}
+            </div>
+            <div
+              className="dropdown-item"
+              style={{ color: "#099268", fontWeight: 600 }}
+              onClick={() => {
+                if (onAdvancedSearch) onAdvancedSearch();
+                setIsOpen(false);
+              }}
+            >
+              🔍 Advanced Search
+            </div>
           </div>
         )}
       </div>
       {canNavigate && onNavigateToDetail && value && (
-        <button type="button" onClick={onNavigateToDetail}
-          style={{ height: "52px", width: "52px", padding: "0", border: "1.5px solid #dee2e6", borderRadius: "12px", background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s", flexShrink: 0 }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = "#f8f9fa"; e.currentTarget.style.borderColor = "#4263eb"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.borderColor = "#dee2e6"; }}
+        <button
+          type="button"
+          onClick={onNavigateToDetail}
+          style={{
+            height: "44px",
+            width: "44px",
+            padding: "0",
+            border: "1.5px solid #e2e8f0",
+            borderRadius: "12px",
+            background: "#fff",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            transition: "all 0.2s",
+            flexShrink: 0,
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#099268"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.borderColor = "#e2e8f0"; }}
           title={`View ${value} details`}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ opacity: 0.7 }}>
-            <path d="M12 4C7.58172 4 4 7.58172 4 12C4 16.4183 7.58172 20 12 20C16.4183 20 20 16.4183 20 12C20 7.58172 16.4183 4 12 4Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M12 12V16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M12 8H12.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
           </svg>
         </button>
       )}
+    </div>
+  );
+}
+
+function AdvancedSearchModal({ title, options, onSelect, onClose }) {
+  const [pattern, setPattern] = useState("");
+
+  const filtered = (options || []).filter(opt => {
+    if (!pattern.trim()) return true;
+    const p = pattern.toLowerCase();
+    const clean = p.replace(/%/g, "");
+    const isStart = p.startsWith("%");
+    const isEnd = p.endsWith("%");
+    const s = opt.toString().toLowerCase();
+    if (isStart && isEnd) return s.includes(clean);
+    if (isStart) return s.endsWith(clean);
+    if (isEnd) return s.startsWith(clean);
+    return s.includes(clean);
+  });
+
+  return (
+    <div className="sub-modal-overlay" onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: "white",
+        borderRadius: "20px",
+        width: "600px",
+        maxWidth: "90vw",
+        maxHeight: "80vh",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
+      }}>
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "20px 24px",
+          borderBottom: "1px solid #e2e8f0"
+        }}>
+          <h4 style={{
+            margin: 0,
+            fontFamily: "Sora, sans-serif",
+            fontSize: "18px",
+            fontWeight: 600
+          }}>
+            Advanced Search — {title}
+          </h4>
+          <button
+            onClick={onClose}
+            style={{
+              background: "none",
+              border: "none",
+              fontSize: "24px",
+              cursor: "pointer",
+              color: "#64748b"
+            }}
+          >
+            ×
+          </button>
+        </div>
+
+        <div style={{
+          padding: "24px",
+          flex: 1,
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column"
+        }}>
+          <div style={{ marginBottom: "16px" }}>
+            <label style={{
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "#475569",
+              textTransform: "uppercase",
+              letterSpacing: "0.5px",
+              display: "block",
+              marginBottom: "8px"
+            }}>
+              Search Pattern (use % for wildcard)
+            </label>
+            <input
+              autoFocus
+              type="text"
+              className="searchable-input"
+              value={pattern}
+              onChange={e => setPattern(e.target.value)}
+              placeholder="Examples: Tech%, %Corp, %Solutions%"
+              style={{
+                width: "100%",
+                height: "46px",
+                padding: "0 18px",
+                border: "1.5px solid #e2e8f0",
+                borderRadius: "12px",
+                fontSize: "15px",
+                fontFamily: "DM Sans, sans-serif",
+                outline: "none"
+              }}
+            />
+            <div style={{
+              fontSize: "11px",
+              color: "#9ca3af",
+              marginTop: "6px"
+            }}>
+              Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
+            </div>
+          </div>
+
+          <div style={{
+            flex: 1,
+            overflowY: "auto",
+            border: "1px solid #e2e8f0",
+            borderRadius: "12px",
+            marginBottom: "16px"
+          }}>
+            {filtered.length > 0 ? (
+              filtered.map(opt => (
+                <div
+                  key={opt}
+                  onClick={() => {
+                    onSelect(opt);
+                    onClose();
+                  }}
+                  style={{
+                    padding: "12px 16px",
+                    cursor: "pointer",
+                    borderBottom: "1px solid #f1f5f9",
+                    fontSize: "14px",
+                    transition: "background 0.15s"
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
+                  onMouseLeave={e => e.currentTarget.style.background = "white"}
+                >
+                  {opt}
+                </div>
+              ))
+            ) : (
+              <div style={{
+                padding: "40px",
+                textAlign: "center",
+                color: "#9ca3af"
+              }}>
+                No results found
+              </div>
+            )}
+          </div>
+
+          <div style={{
+            display: "flex",
+            gap: "12px",
+            justifyContent: "flex-end"
+          }}>
+            <button
+              onClick={onClose}
+              className="btn btn-secondary"
+              style={{
+                padding: "10px 20px",
+                borderRadius: "10px",
+                fontSize: "13px",
+                fontWeight: 600
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onClose}
+              className="btn btn-primary"
+              style={{
+                padding: "10px 20px",
+                borderRadius: "10px",
+                fontSize: "13px",
+                fontWeight: 600
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -866,6 +1198,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const [stateOptions, setStateOptions] = useState([]);
   const [statesLoading, setStatesLoading] = useState(false);
   const [showCreateStateModal, setShowCreateStateModal] = useState(false);
+  const [activeAdvSearch, setActiveAdvSearch] = useState(null);
+  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
+  const [returningFromDoctype, setReturningFromDoctype] = useState(null);
 
   // ── CUSTOM FIELDS STATE ──────────────────────────────────────────────────
   const [customFields, setCustomFields] = useState([]);
@@ -1373,10 +1708,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     else alert("Please select a valid country first");
   };
 
-  const handleCreateCountry = () => {
-    sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-    navigate('/countries/new');
-  };
 
   const handleNavigateToTerritory = () => {
     const sel = formData.territory;
@@ -1430,24 +1761,50 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   }, [isOpen]);
 
 
-
+  // Unified useEffect to handle returning from any doctype that navigates away
   useEffect(() => {
-    const newTerritory = sessionStorage.getItem('newTerritoryCreated');
-    if (newTerritory && isOpen) {
-      handleChange("territory", newTerritory);
-      sessionStorage.removeItem('newTerritoryCreated');
-      fetchTerritoryOptions();
+    const returningFrom = sessionStorage.getItem('returningFromDoctype');
+    const savedFormData = sessionStorage.getItem('leadModalFormData');
+
+    if (returningFrom && savedFormData && !isOpen) {
+      // Clear the flag
+      sessionStorage.removeItem('returningFromDoctype');
+
+      // Restore form data
+      try {
+        const parsedData = JSON.parse(savedFormData);
+        setFormData(parsedData);
+      } catch (e) {
+        console.error("Error restoring form data", e);
+      }
+
+      // Reopen the modal
+      sessionStorage.setItem('leadModalOpen', 'true');
+
+      // Refresh options based on which doctype we were creating
+      if (returningFrom === 'territory') {
+        fetchTerritoryOptions();
+      } else if (returningFrom === 'industry') {
+        fetchIndustryOptions();
+      } else if (returningFrom === 'country') {
+        fetchCountryOptions();
+      } else if (returningFrom === 'marketSegment') {
+        fetchMarketSegmentOptions();
+      }
     }
-  }, [isOpen]);
+  }, [location.pathname]);
+
+
+
 
   useEffect(() => {
     const newMarketSegment = sessionStorage.getItem('newMarketSegmentCreated');
-    if (newMarketSegment) {
+    if (newMarketSegment && isOpen) {  // Add isOpen check
       handleChange('marketSegment', newMarketSegment);
       sessionStorage.removeItem('newMarketSegmentCreated');
       fetchMarketSegmentOptions();
     }
-  }, [location.pathname]);
+  }, [isOpen, location.pathname]);  // Add isOpen to dependencies
 
   useEffect(() => {
     const handlePopState = () => {
@@ -1527,7 +1884,21 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           <div className="form-group" key="salutation">
             <label>{label}</label>
             {salutationsLoading ? <input type="text" className="searchable-input" value="Loading salutations..." disabled /> : (
-              <SearchableDropdown options={salutationOptions} value={formData.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." onAddNew={() => window.location.href = '/salutations/new'} onAdvancedSearch={() => { setShowSalutationAdvSearch(true); setSalutationAdvSearch(""); }} entityName="Salutation" onCreateNew={() => { setShowCreateSalutationModal(true); window.history.pushState({ modal: 'salutation' }, ''); }} canNavigate={false} onNavigateToDetail={handleNavigateToSalutation} />
+              <SearchableDropdown
+                options={salutationOptions}
+                value={formData.salutation}
+                onChange={(val) => handleChange("salutation", val)}
+                placeholder="Select salutation..."
+                entityName="Salutation"
+                onCreateNew={() => {
+                  setShowCreateSalutationModal(true);
+                  window.history.pushState({ modal: 'salutation' }, '');
+                }}
+                onAdvancedSearch={() => setActiveAdvSearch("salutation")}  // Changed
+                canNavigate={true}
+                onNavigateToDetail={handleNavigateToSalutation}
+                loading={salutationsLoading}
+              />
             )}
           </div>
         );
@@ -1536,7 +1907,23 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           <div className="form-group" key="gender">
             <label>{label}</label>
             {gendersLoading ? <input type="text" className="searchable-input" value="Loading genders..." disabled /> : (
-              <SearchableDropdown options={genderOptions} value={formData.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." onAddNew={() => window.location.href = '/genders/new'} onAdvancedSearch={() => { setShowGenderAdvSearch(true); setGenderAdvSearch(""); }} entityName="Gender" onCreateNew={() => { setShowCreateGenderModal(true); window.history.pushState({ modal: 'gender' }, ''); }} canNavigate={false} onNavigateToDetail={handleNavigateToGender} />
+              // Replace the old SearchableDropdown with the new one
+              <SearchableDropdown
+                options={genderOptions}
+                value={formData.gender}
+                onChange={(val) => handleChange("gender", val)}
+                placeholder="Select gender..."
+                entityName="Gender"
+                onCreateNew={() => {
+                  console.log("Opening gender modal");
+                  setShowCreateGenderModal(true);
+                  window.history.pushState({ modal: 'gender' }, '');
+                }}
+                onAdvancedSearch={() => setActiveAdvSearch("gender")}
+                canNavigate={true}
+                onNavigateToDetail={handleNavigateToGender}
+                loading={gendersLoading}
+              />
             )}
           </div>
         );
@@ -1561,7 +1948,21 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           <div className="form-group" key="source">
             <label>{label}</label>
             {sourcesLoading ? <input type="text" className="searchable-input" value="Loading sources..." disabled /> : (
-              <SearchableDropdown options={sourceOptions} value={formData.source} onChange={(val) => handleChange("source", val)} placeholder="Select lead source..." onAddNew={() => window.location.href = '/sources/new'} onAdvancedSearch={() => { setShowSourceAdvSearch(true); setSourceAdvSearch(""); }} entityName="Lead Source" onCreateNew={() => { setShowCreateSourceModal(true); window.history.pushState({ modal: 'source' }, ''); }} canNavigate={true} onNavigateToDetail={handleNavigateToSource} />
+              <SearchableDropdown
+                options={sourceOptions}
+                value={formData.source}
+                onChange={(val) => handleChange("source", val)}
+                placeholder="Select lead source..."
+                entityName="Lead Source"
+                onCreateNew={() => {
+                  setShowCreateSourceModal(true);
+                  window.history.pushState({ modal: 'source' }, '');
+                }}
+                onAdvancedSearch={() => setActiveAdvSearch("source")}  // Changed
+                canNavigate={true}
+                onNavigateToDetail={handleNavigateToSource}
+                loading={sourcesLoading}
+              />
             )}
           </div>
         );
@@ -1701,7 +2102,22 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           <div className="form-group" key="territory">
             <label>{label}</label>
             {territoriesLoading ? <input type="text" className="searchable-input" value="Loading territories..." disabled /> : (
-              <SearchableDropdown options={territoryOptions} value={formData.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." onAddNew={() => window.location.href = '/territories/new'} onAdvancedSearch={() => { setShowTerritoryAdvSearch(true); setTerritoryAdvSearch(""); }} entityName="Territory" onCreateNew={() => window.location.href = '/territories/new'} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} />
+              <SearchableDropdown
+                options={territoryOptions}
+                value={formData.territory}
+                onChange={(val) => handleChange("territory", val)}
+                placeholder="Select territory..."
+                entityName="Territory"
+                onCreateNew={() => {
+                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                  sessionStorage.setItem('returningFromDoctype', 'territory');
+                  setShowCreateTerritoryModal(true);
+                }}
+                onAdvancedSearch={() => setActiveAdvSearch("territory")}
+                canNavigate={true}
+                onNavigateToDetail={handleNavigateToTerritory}
+                loading={territoriesLoading}
+              />
             )}
           </div>
         );
@@ -1720,19 +2136,32 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             <label>{label}</label>
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
               <div style={{ flex: 1 }}>
-                {industriesLoading ? <input type="text" className="searchable-input" value="Loading industries..." disabled /> : (
-                  <SearchableDropdown options={industryOptions || []} value={formData.industry || ""} onChange={(val) => handleChange("industry", val)} placeholder="Select industry..." entityName="Industry Type" onAddNew={(newVal) => { handleChange("industry", newVal); navigate("/industries/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/industries/new"); }} />
+                {industriesLoading ? (
+                  <input type="text" className="searchable-input" value="Loading industries..." disabled />
+                ) : (
+                  <SearchableDropdown
+                    options={industryOptions || []}
+                    value={formData.industry || ""}
+                    onChange={(val) => handleChange("industry", val)}
+                    placeholder="Select industry..."
+                    entityName="Industry"
+                    onCreateNew={() => {
+                      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                      sessionStorage.setItem('returningFromDoctype', 'industry');
+                      setShowIndustryModal(true);
+                    }}
+                    onAdvancedSearch={() => setActiveAdvSearch("industry")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      const sel = industriesRawData.find(i => i.industry_name === formData.industry);
+                      if (sel) {
+                        sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                        navigate(`/industries/${sel.id}`);
+                      }
+                    }}
+                  />
                 )}
               </div>
-              {formData.industry && (
-                <button type="button" onClick={() => { const sel = industriesRawData.find(i => i.industry_name === formData.industry); if (sel) { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate(`/industries/${sel.id}`); } }}
-                  style={{ height: "44px", width: "44px", padding: "0", border: "1.5px solid #e5e7eb", borderRadius: "10px", background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s", flexShrink: 0 }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "#f9fafb")} onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")} title="View industry">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}>
-                    <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
-                  </svg>
-                </button>
-              )}
             </div>
           </div>
         );
@@ -1747,7 +2176,22 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="marketSegment">
             <label>{label}</label>
-            <SearchableDropdown options={marketSegmentOptions} value={formData.marketSegment} onChange={(val) => handleChange("marketSegment", val)} placeholder="Select market segment..." onAddNew={() => window.location.href = '/market-segments/new'} onAdvancedSearch={() => { setShowMarketSegmentAdvSearch(true); setMarketSegmentAdvSearch(""); }} entityName="Market Segment" onCreateNew={() => { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate('/market-segments/new'); }} canNavigate={true} onNavigateToDetail={handleNavigateToMarketSegment} />
+            <SearchableDropdown
+              options={marketSegmentOptions}
+              value={formData.marketSegment}
+              onChange={(val) => handleChange("marketSegment", val)}
+              placeholder="Select market segment..."
+              entityName="Market Segment"
+              onCreateNew={() => {
+                sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                sessionStorage.setItem('returningFromDoctype', 'marketSegment');
+                setShowCreateMarketSegmentModal(true);
+              }}
+              onAdvancedSearch={() => setActiveAdvSearch("marketSegment")}
+              canNavigate={true}
+              onNavigateToDetail={handleNavigateToMarketSegment}
+              loading={marketSegmentsLoading}
+            />
           </div>
         );
       case "addressLine1":
@@ -1813,6 +2257,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                   }
                   setShowCreateStateModal(true);
                 }}
+                onAdvancedSearch={() => setActiveAdvSearch("state")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToState}
               />
@@ -1855,7 +2300,12 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 }}
                 placeholder="Select country..."
                 entityName="Country"
-                onCreateNew={handleCreateCountry}
+                onCreateNew={() => {
+                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                  sessionStorage.setItem('returningFromDoctype', 'country');
+                  setShowCreateCountryModal(true);
+                }}
+                onAdvancedSearch={() => setActiveAdvSearch("country")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToCountry}
               />
@@ -1909,8 +2359,31 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="campaignName">
             <label>{label}</label>
-            {campaignsLoading ? <input type="text" className="searchable-input" value="Loading campaigns..." disabled /> : (
-              <SearchableDropdown options={campaignOptions || []} value={formData.campaignName} onChange={(val) => handleChange("campaignName", val)} placeholder="Select campaign..." entityName="Campaign" onAddNew={(newVal) => { handleChange("campaignName", newVal); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} onCreateNew={() => { sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate("/campaigns/new"); }} canNavigate={true} onNavigateToDetail={() => { const id = campaignIdMap[formData.campaignName]; if (id) navigate(`/campaigns/${id}`); }} />
+            {campaignsLoading ? (
+              <input type="text" className="searchable-input" value="Loading campaigns..." disabled />
+            ) : (
+              <SearchableDropdown
+                options={campaignOptions || []}
+                value={formData.campaignName}
+                onChange={(val) => handleChange("campaignName", val)}
+                placeholder="Select campaign..."
+                entityName="Campaign"
+                onAddNew={(newVal) => {  // ← ADD THIS
+                  handleChange("campaignName", newVal);
+                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                  navigate("/campaigns/new");
+                }}
+                onCreateNew={() => {
+                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+                  navigate("/campaigns/new");
+                }}
+                onAdvancedSearch={() => setActiveAdvSearch("campaign")}
+                canNavigate={true}
+                onNavigateToDetail={() => {
+                  const id = campaignIdMap[formData.campaignName];
+                  if (id) navigate(`/campaigns/${id}`);
+                }}
+              />
             )}
           </div>
         );
@@ -2619,176 +3092,130 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
           {/* ── Sub-modals ── */}
           {showCreateGenderModal && (
-            <div className="sub-modal-overlay" onClick={() => setShowCreateGenderModal(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "600px", maxWidth: "90%", padding: 0, overflow: "hidden" }}>
-                <NewGenderPage onSuccess={(newGender) => { fetchGenderOptions(); handleChange("gender", newGender); setShowCreateGenderModal(false); }} onCancel={() => setShowCreateGenderModal(false)} />
-              </div>
-            </div>
+            <NewGenderPage
+              isOpen={showCreateGenderModal}
+              onClose={() => setShowCreateGenderModal(false)}
+              onSuccess={(newGender) => {
+                fetchGenderOptions();
+                handleChange('gender', newGender);
+                setShowCreateGenderModal(false);
+              }}
+            />
           )}
+          {showCreateTerritoryModal && (
+            <NewTerritoryPage
+              isOpen={showCreateTerritoryModal}
+              onClose={() => setShowCreateTerritoryModal(false)}
+              onSuccess={(newTerritory) => {
+                fetchTerritoryOptions();
+                handleChange('territory', newTerritory);
+                setShowCreateTerritoryModal(false);
+              }}
+            />
+          )}
+          {/* Salutation Create Modal */}
           {showCreateSalutationModal && (
-            <div className="sub-modal-overlay" onClick={() => setShowCreateSalutationModal(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "600px", maxWidth: "90%", padding: 0, overflow: "hidden" }}>
-                <AddSalutation onSuccess={(newSalutation) => { fetchSalutationOptions(); handleChange("salutation", newSalutation); setShowCreateSalutationModal(false); }} onCancel={() => setShowCreateSalutationModal(false)} />
-              </div>
-            </div>
+            <AddSalutation
+              isOpen={showCreateSalutationModal}
+              onClose={() => setShowCreateSalutationModal(false)}
+              onSuccess={(newSalutation) => {
+                fetchSalutationOptions();
+                handleChange('salutation', newSalutation);
+                setShowCreateSalutationModal(false);
+              }}
+            />
           )}
           {showCreateSourceModal && (
-            <div className="sub-modal-overlay">
-              <div className="sub-modal">
-                <NewSourcePage onSuccess={async (newSourceName) => { await fetchSourceOptions(); handleChange("source", newSourceName); setShowCreateSourceModal(false); }} onCancel={() => setShowCreateSourceModal(false)} />
-              </div>
-            </div>
-          )}
-          {showCreateCountryModal && (
-            <div className="sub-modal-overlay" onClick={() => setShowCreateCountryModal(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "500px", maxWidth: "90%", padding: 0, overflow: "hidden" }}>
-                <CountryModal isOpen={true} onClose={() => setShowCreateCountryModal(false)} onSubmit={async () => { await fetchCountryOptions(); setShowCreateCountryModal(false); }} isEditing={false} />
-              </div>
-            </div>
-          )}
-          {showIndustryModal && (
-            <IndustryModal isOpen={showIndustryModal} onClose={() => setShowIndustryModal(false)} onSubmit={async () => { await fetchIndustryOptions(); setShowIndustryModal(false); }} isEditing={false} />
-          )}
-          {showCreateStateModal && (
-            <div className="sub-modal-overlay" onClick={() => setShowCreateStateModal(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "500px", maxWidth: "90%", padding: "20px", overflow: "hidden" }}>
-                <NewStatePage
-                  onSuccess={(newStateName) => {
-                    fetchStatesForCountry(formData.country);
-                    handleChange("stateProvince", newStateName);
-                    setShowCreateStateModal(false);
-                  }}
-                  onCancel={() => setShowCreateStateModal(false)}
-                />
-              </div>
-            </div>
+            <NewSourcePage
+              isOpen={showCreateSourceModal}
+              onClose={() => setShowCreateSourceModal(false)}
+              onSuccess={(newSource) => {
+                fetchSourceOptions();
+                handleChange('source', newSource);
+                setShowCreateSourceModal(false);
+              }}
+            />
           )}
 
-          {/* Advanced Search Modals */}
-          {showGenderAdvSearch && (
-            <div className="sub-modal-overlay" onClick={() => setShowGenderAdvSearch(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                  <h4 style={{ margin: 0 }}>Select Gender</h4>
-                  <button onClick={() => setShowGenderAdvSearch(false)} style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", color: "#868e96" }}>×</button>
-                </div>
-                <div className="form-group">
-                  <label>Beginning with</label>
-                  <input type="text" autoFocus value={genderAdvSearch} onChange={e => setGenderAdvSearch(e.target.value)} />
-                  <div style={{ fontSize: "12px", color: "#868e96", marginTop: "6px" }}>You can use wildcard %</div>
-                </div>
-                <div className="user-list">
-                  {genderOptions.filter(g => { if (!genderAdvSearch.trim()) return true; return g.toLowerCase().includes(genderAdvSearch.toLowerCase().replace(/%/g, '')); }).map(g => (
-                    <div key={g} className="user-list-item" onClick={() => { handleChange("gender", g); setShowGenderAdvSearch(false); }}><div className="user-name">{g}</div></div>
-                  ))}
-                </div>
-                <div className="sub-modal-actions">
-                  <button onClick={() => setShowGenderAdvSearch(false)}>Cancel</button>
-                  <button style={{ background: "#171717", color: "white" }} onClick={() => setShowGenderAdvSearch(false)}>Search</button>
-                </div>
-              </div>
-            </div>
+          {showCreateCountryModal && (
+            <CountryCreateForm
+              isOpen={showCreateCountryModal}
+              onClose={() => setShowCreateCountryModal(false)}
+              onSuccess={async (newCountryName) => {
+                await fetchCountryOptions();
+                const name = typeof newCountryName === "string" ? newCountryName : newCountryName?.country_name;
+                if (name) handleChange("country", name);
+                setShowCreateCountryModal(false);
+              }}
+            />
           )}
-          {showSalutationAdvSearch && (
-            <div className="sub-modal-overlay" onClick={() => setShowSalutationAdvSearch(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                  <h4 style={{ margin: 0 }}>Select Salutation</h4>
-                  <button onClick={() => setShowSalutationAdvSearch(false)} style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", color: "#868e96" }}>×</button>
-                </div>
-                <div className="form-group">
-                  <label>Beginning with</label>
-                  <input type="text" autoFocus value={salutationAdvSearch} onChange={e => setSalutationAdvSearch(e.target.value)} />
-                  <div style={{ fontSize: "12px", color: "#868e96", marginTop: "6px" }}>You can use wildcard %</div>
-                </div>
-                <div className="user-list">
-                  {salutationOptions.filter(s => { if (!salutationAdvSearch.trim()) return true; return s.toLowerCase().includes(salutationAdvSearch.toLowerCase().replace(/%/g, '')); }).map(s => (
-                    <div key={s} className="user-list-item" onClick={() => { handleChange("salutation", s); setShowSalutationAdvSearch(false); }}><div className="user-name">{s}</div></div>
-                  ))}
-                </div>
-                <div className="sub-modal-actions">
-                  <button onClick={() => setShowSalutationAdvSearch(false)}>Cancel</button>
-                  <button style={{ background: "#171717", color: "white" }} onClick={() => setShowSalutationAdvSearch(false)}>Search</button>
-                </div>
-              </div>
-            </div>
+          {showIndustryModal && (
+            <IndustryModal
+              isOpen={showIndustryModal}
+              onClose={() => setShowIndustryModal(false)}
+              onSuccess={async (newIndustry) => {
+                await fetchIndustryOptions();
+                handleChange("industry", newIndustry);
+                setShowIndustryModal(false);
+              }}
+              isEditing={false}
+            />
           )}
-          {showSourceAdvSearch && (
-            <div className="sub-modal-overlay" onClick={() => setShowSourceAdvSearch(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                  <h4 style={{ margin: 0 }}>Select Source</h4>
-                  <button onClick={() => setShowSourceAdvSearch(false)} style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", color: "#868e96" }}>×</button>
-                </div>
-                <div className="form-group">
-                  <label>Beginning with</label>
-                  <input type="text" autoFocus value={sourceAdvSearch} onChange={e => setSourceAdvSearch(e.target.value)} />
-                  <div style={{ fontSize: "12px", color: "#868e96", marginTop: "6px" }}>You can use wildcard %</div>
-                </div>
-                <div className="user-list">
-                  {sourceOptions.filter(s => { if (!sourceAdvSearch.trim()) return true; return s.toLowerCase().includes(sourceAdvSearch.toLowerCase().replace(/%/g, '')); }).map(s => (
-                    <div key={s} className="user-list-item" onClick={() => { handleChange("source", s); setShowSourceAdvSearch(false); }}><div className="user-name">{s}</div></div>
-                  ))}
-                </div>
-                <div className="sub-modal-actions">
-                  <button onClick={() => setShowSourceAdvSearch(false)}>Cancel</button>
-                  <button style={{ background: "#171717", color: "white" }} onClick={() => setShowSourceAdvSearch(false)}>Search</button>
-                </div>
-              </div>
-            </div>
+          {showCreateStateModal && (
+            <StateCreatePage
+              isOpen={showCreateStateModal}
+              onClose={() => setShowCreateStateModal(false)}
+              defaultCountry={formData.country}
+              onSuccess={async (newStateName) => {
+                await fetchStatesForCountry(formData.country);
+                const name = typeof newStateName === "string" ? newStateName : newStateName?.state_name;
+                if (name) handleChange("stateProvince", name);
+                setShowCreateStateModal(false);
+              }}
+            />
           )}
-          {showTerritoryAdvSearch && (
-            <div className="sub-modal-overlay" onClick={() => setShowTerritoryAdvSearch(false)}>
-              <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                  <h4 style={{ margin: 0 }}>Select Territory</h4>
-                  <button onClick={() => setShowTerritoryAdvSearch(false)} style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", color: "#868e96" }}>×</button>
-                </div>
-                <div className="form-group">
-                  <label>Beginning with</label>
-                  <input type="text" autoFocus value={territoryAdvSearch} onChange={e => setTerritoryAdvSearch(e.target.value)} />
-                  <div style={{ fontSize: "12px", color: "#868e96", marginTop: "6px" }}>You can use wildcard %</div>
-                </div>
-                <div className="user-list">
-                  {territoryOptions.filter(t => { if (!territoryAdvSearch.trim()) return true; return t.toLowerCase().includes(territoryAdvSearch.toLowerCase().replace(/%/g, '')); }).map(t => (
-                    <div key={t} className="user-list-item" onClick={() => { handleChange("territory", t); setShowTerritoryAdvSearch(false); }}><div className="user-name">{t}</div></div>
-                  ))}
-                </div>
-                <div className="sub-modal-actions">
-                  <button onClick={() => setShowTerritoryAdvSearch(false)}>Cancel</button>
-                  <button style={{ background: "#171717", color: "white" }} onClick={() => setShowTerritoryAdvSearch(false)}>Search</button>
-                </div>
-              </div>
-            </div>
+          {showCreateMarketSegmentModal && (
+            <NewMarketSegmentPage
+              isOpen={showCreateMarketSegmentModal}
+              onClose={() => setShowCreateMarketSegmentModal(false)}
+              onSuccess={async (newSegmentName) => {
+                await fetchMarketSegmentOptions();
+                const name = typeof newSegmentName === "string" ? newSegmentName : newSegmentName?.name;
+                if (name) handleChange("marketSegment", name);
+                setShowCreateMarketSegmentModal(false);
+              }}
+            />
           )}
-          {showMarketSegmentAdvSearch && (
-            <div className="modal-overlay" onClick={() => setShowMarketSegmentAdvSearch(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-              <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                  <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Market Segment</h4>
-                  <button onClick={() => setShowMarketSegmentAdvSearch(false)} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
-                </div>
-                <div className="form-group" style={{ marginBottom: '20px' }}>
-                  <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
-                  <input type="text" autoFocus value={marketSegmentAdvSearch} onChange={e => setMarketSegmentAdvSearch(e.target.value)} style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }} />
-                  <div style={{ fontSize: '12px', color: '#868e96', marginTop: '6px' }}>You can use wildcard %</div>
-                </div>
-                <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
-                  {marketSegmentOptions.filter(s => { if (!marketSegmentAdvSearch.trim()) return true; return s.toLowerCase().includes(marketSegmentAdvSearch.toLowerCase().replace(/%/g, '')); }).map(s => (
-                    <div key={s} className="user-list-item" style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }} onClick={() => { handleChange('marketSegment', s); setShowMarketSegmentAdvSearch(false); setMarketSegmentAdvSearch(""); }}>
-                      <div className="user-name" style={{ fontWeight: 600 }}>{s}</div>
-                    </div>
-                  ))}
-                </div>
-                <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
-                  <button onClick={() => setShowMarketSegmentAdvSearch(false)} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
-                  <button onClick={() => setShowMarketSegmentAdvSearch(false)} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
-                </div>
-              </div>
-            </div>
+
+
+          {activeAdvSearch && (
+            <AdvancedSearchModal
+              title={activeAdvSearch.replace(/_/g, " ")}
+              options={
+                activeAdvSearch === "gender" ? genderOptions :
+                  activeAdvSearch === "salutation" ? salutationOptions :
+                    activeAdvSearch === "source" ? sourceOptions :
+                      activeAdvSearch === "territory" ? territoryOptions :
+                        activeAdvSearch === "marketSegment" ? marketSegmentOptions :
+                          activeAdvSearch === "country" ? countryOptions :
+                            activeAdvSearch === "campaign" ? campaignOptions :
+                              activeAdvSearch === "industry" ? industryOptions :
+                                activeAdvSearch === "state" ? stateOptions :
+                                  []
+              }
+              onSelect={(val) => {
+                handleChange(activeAdvSearch, val);
+                setActiveAdvSearch(null);
+              }}
+              onClose={() => setActiveAdvSearch(null)}
+            />
           )}
+
+
+
         </div>
       </div>
+
     </>
   );
 }

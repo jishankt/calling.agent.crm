@@ -1,10 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { API_BASE_URL } from "../../config";
-import CreateUserModal from "../user/CreateUserModal";
-import NewSourcePage from "../subModals/NewSourcePage";
-import CustomizeFormModal from "../CustomizeFormModal";
-import NewGenderPage from "../subModals/NewGenderPage";
+import { API_BASE_URL, MEDIA_URL } from "../../config";
 import DatePicker from "react-datepicker";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Search, Bell, User, MoreVertical, Menu, Plus,
@@ -13,7 +9,21 @@ import {
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
+
+
+import CreateUserModal from "../user/CreateUserModal";
+import NewSourcePage from "../subModals/NewSourcePage";
+import CustomizeFormModal from "../CustomizeFormModal";
+import NewGenderPage from "../subModals/NewGenderPage";
+import AddSalutation from "../subModals/AddSalutation";
+import CountryCreateForm from "../country/CountryCreateForm";
+import NewTerritoryPage from "../territory/NewTerritoryPage";
+import IndustryModal from "../industry/IndustryModal";
+import NewMarketSegmentPage from "../marketsegments/NewMarketSegmentPage";
+import StateCreatePage from "../state/StateCreatePage";
 import CreateOpportunityModal from "../opportunity/CreateOpportunityModal";
+import AddToDoModal from "../lead/AddToDoModal";
+import ShareModal from "../lead/ShareModal";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -338,16 +348,18 @@ const css = `
 
   .four-col-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px 24px;
-    align-items: end;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 24px;
   }
 
   .form-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    min-width: 0; /* Ensures content doesn't break grid */
+    gap: 6px;
+    min-width: 0;
+  }
+  .form-group-full-width {
+    grid-column: span 2;
   }
 
   .field-label {
@@ -355,38 +367,35 @@ const css = `
     font-weight: 700;
     color: #475569;
     text-transform: uppercase;
-    letter-spacing: 0.8px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
   }
 
-  .field-input, .field-select {
-    height: 44px;
-    padding: 0 16px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
+.field-input, .field-select {
+    height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
     font-size: 14px;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
     color: #1e293b;
     background: #ffffff;
     transition: all 0.2s ease;
     outline: none;
     width: 100%;
   }
+
+
   .field-input:focus, .field-select:focus {
     border-color: #099268;
-    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
-    background: #ffffff;
-    outline: none;
+    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
   }
 
   .field-checkbox-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 0;
+    gap: 8px;
+    padding: 4px 0;
     font-size: 14px;
     color: #374151;
     cursor: pointer;
@@ -397,6 +406,7 @@ const css = `
     height: 16px;
     accent-color: #099268;
     cursor: pointer;
+    margin: 0;
   }
 
   /* Searchable Dropdown */
@@ -477,6 +487,192 @@ const css = `
     border-radius: 50%;
     animation: spin 1s linear infinite;
   }
+    .sub-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 14, 30, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  backdrop-filter: blur(4px);
+}
+
+.sub-modal {
+  background: white;
+  border-radius: 20px;
+  width: 600px;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 14, 30, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(8px);
+}
+
+.btn {
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  transition: all 0.2s;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  outline: none;
+}
+
+.btn-secondary {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.btn-primary {
+  background: #099268;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2);
+}
+
+.btn-primary:hover {
+  background: #087f5b;
+}
+  /* ── Left panel ── */
+.left-panel {
+  width: 280px;
+  background: white;
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.avatar-box {
+  padding: 40px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.avatar-circle {
+  width: 120px;
+  height: 120px;
+  background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  font-weight: 700;
+  color: #64748b;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.meta-items {
+  padding: 16px 0;
+  flex: 1;
+}
+
+.meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.meta-row:hover {
+  background: #f8fafc;
+}
+
+.meta-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.meta-add {
+  background: #f1f5f9;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.meta-add:hover {
+  background: var(--primary-color);
+  color: white;
+}
+
+.meta-divider {
+  height: 1px;
+  background: #f1f3f5;
+  margin: 8px 24px;
+}
+
+.meta-footer {
+  padding: 20px 24px;
+  background: #f8fafc;
+  border-top: 1px solid var(--border-color);
+}
+
+.follow-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 10px;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.follow-btn:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .left-panel { display: none; }
+}
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -519,31 +715,44 @@ const timeAgo = (dateString) => {
   if (!dateString) return '';
 
   try {
-    let date;
-    if (dateString.includes('Z') || dateString.includes('+')) {
-      date = new Date(dateString);
-    } else if (dateString.includes(' ')) {
-      let fixedString = dateString.replace(' ', 'T') + 'Z';
-      date = new Date(fixedString);
-    } else {
-      date = new Date(dateString + 'Z');
+    // Handle all formats by letting Date parse it directly
+    // This handles: "2026-06-02T10:30:00+00:00", "2026-06-02T10:30:00Z", 
+    // "2026-06-02 10:30:00" (SQLite format)
+    let normalized = dateString;
+
+    // SQLite format "2026-06-01 11:39:00" — add Z to treat as UTC
+    if (typeof dateString === 'string' &&
+      dateString.includes(' ') &&
+      !dateString.includes('T') &&
+      !dateString.includes('+')) {
+      normalized = dateString.replace(' ', 'T') + 'Z';
     }
 
-    if (isNaN(date.getTime())) return '';
+    const date = new Date(normalized);
+
+    if (isNaN(date.getTime())) {
+      console.warn('timeAgo: invalid date:', dateString);
+      return '';
+    }
 
     const now = new Date();
-    const diff = now - date;
-    const mins = Math.floor(diff / 60000);
-    const hours = Math.floor(mins / 60);
-    const days = Math.floor(hours / 24);
-    const months = Math.floor(days / 30);
+    const diffMs = now - date;
+    const diffMinutes = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMinutes / 60);
+    const diffDays = Math.floor(diffHours / 24);
 
-    if (months > 0) return `${months} month${months > 1 ? 's' : ''} ago`;
-    if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-    if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-    if (mins > 0) return `${mins} minute${mins > 1 ? 's' : ''} ago`;
-    return 'just now';
+    if (diffMinutes < 1) return 'just now';
+    if (diffMinutes === 1) return '1 minute ago';
+    if (diffMinutes < 60) return `${diffMinutes} minutes ago`;
+    if (diffHours === 1) return '1 hour ago';
+    if (diffHours < 24) return `${diffHours} hours ago`;
+    if (diffDays === 1) return 'yesterday';
+    if (diffDays < 30) return `${diffDays} days ago`;
+    if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
+    return `${Math.floor(diffDays / 365)} years ago`;
+
   } catch (e) {
+    console.error('timeAgo error:', e, dateString);
     return '';
   }
 };
@@ -553,21 +762,20 @@ const formatDate = (dateString) => {
   if (!dateString) return '';
 
   try {
-    let date;
-    if (dateString.includes('Z') || dateString.includes('+')) {
-      date = new Date(dateString);
-    } else if (dateString.includes(' ')) {
-      let fixedString = dateString.replace(' ', 'T') + 'Z';
-      date = new Date(fixedString);
-    } else {
-      date = new Date(dateString + 'Z');
-    }
+    // Get user's timezone from localStorage
+    const userTimezone = localStorage.getItem('user_timezone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-    if (isNaN(date.getTime())) return '';
+    // Parse the UTC date string
+    const utcDate = new Date(dateString);
 
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const year = date.getFullYear();
+    // Convert to user's local timezone
+    const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: userTimezone }));
+
+    if (isNaN(localDate.getTime())) return '';
+
+    const day = localDate.getDate().toString().padStart(2, '0');
+    const month = (localDate.getMonth() + 1).toString().padStart(2, '0');
+    const year = localDate.getFullYear();
     return `${day}/${month}/${year}`;
   } catch (e) {
     return '';
@@ -579,35 +787,28 @@ const formatDateTime = (dateString) => {
   if (!dateString) return '';
 
   try {
-    // Parse the date string (should be in UTC ISO format)
-    let date;
-
-    // Handle different date string formats
-    if (dateString.includes('Z') || dateString.includes('+')) {
-      // Already has timezone info
-      date = new Date(dateString);
-    } else if (dateString.includes(' ')) {
-      // Handle SQLite format "2026-04-29 11:39:00"
-      let fixedString = dateString.replace(' ', 'T');
-      fixedString = fixedString + 'Z'; // Treat as UTC
-      date = new Date(fixedString);
-    } else {
-      // Assume UTC
-      date = new Date(dateString + 'Z');
-    }
-
+    const date = new Date(dateString);
     if (isNaN(date.getTime())) return '';
 
-    // Format in user's local timezone
+    // If time is 00:00:00, show only date
+    const hours = date.getHours();
+    const minutes = date.getMinutes();
+    const seconds = date.getSeconds();
+
     const day = date.getDate().toString().padStart(2, '0');
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const year = date.getFullYear();
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
 
-    return `${day}/${month}/${year} at ${hours}:${minutes}`;
+    // If time is midnight (00:00:00), show only date
+    if (hours === 0 && minutes === 0 && seconds === 0) {
+      return `${day}/${month}/${year}`;
+    }
+
+    const hoursStr = hours.toString().padStart(2, '0');
+    const minutesStr = minutes.toString().padStart(2, '0');
+
+    return `${day}/${month}/${year} at ${hoursStr}:${minutesStr}`;
   } catch (e) {
-    console.error('Date formatting error:', e, dateString);
     return '';
   }
 };
@@ -621,28 +822,28 @@ const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
 
 
 
-
-// Add this component before the main LeadScreen component
 function AdvancedSearchableDropdown({
-  options,
+  options = [],
   value,
   onChange,
   placeholder,
   entityName,
   onCreateNew,
+  onAddNew,
   onAdvancedSearch,
   onNavigateToDetail,
   canNavigate = false,
   loading = false,
-  showCreateModal = null
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)) {
         setIsOpen(false);
       }
     };
@@ -650,25 +851,41 @@ function AdvancedSearchableDropdown({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredOptions = options.filter(opt =>
-    opt?.toLowerCase().includes((searchTerm || "").toLowerCase())
-  );
-
-  const handleSelect = (opt) => {
-    onChange(opt);
-    setIsOpen(false);
-    setSearchTerm("");
+  const getDisplayValue = () => {
+    if (searchTerm) return searchTerm;
+    if (!value) return "";
+    // Find the option name from value
+    const selected = options.find(opt => opt === value);
+    return selected || value;
   };
+
+  const getFilteredOptions = () => {
+    if (!searchTerm.trim()) return options.slice(0, 20);
+    return options.filter(opt =>
+      opt.toLowerCase().includes(searchTerm.toLowerCase())
+    ).slice(0, 20);
+  };
+
+  const displayValue = getDisplayValue();
+  const filteredOptions = getFilteredOptions();
+  const hasNoMatch = searchTerm && filteredOptions.length === 0;
 
   return (
     <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-      <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1 }}>
+      <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1, position: 'relative' }}>
         <input
+          ref={inputRef}
           type="text"
           className="field-input"
-          value={searchTerm || value || ""}
+          value={displayValue}
           onClick={() => !loading && setIsOpen(true)}
-          onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setIsOpen(true);
+            if (e.target.value === "") {
+              onChange("");
+            }
+          }}
           placeholder={loading ? `Loading ${entityName}...` : placeholder}
           disabled={loading}
         />
@@ -677,29 +894,85 @@ function AdvancedSearchableDropdown({
             <input
               type="text"
               className="field-input"
-              style={{ margin: "8px", width: "calc(100% - 16px)" }}
+              style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
               placeholder="Search..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onClick={(e) => e.stopPropagation()}
             />
-            {filteredOptions.slice(0, 15).map(opt => (
-              <div key={opt} className="dropdown-item" onClick={() => handleSelect(opt)}>
-                {opt}
-              </div>
-            ))}
-            {filteredOptions.length === 0 && searchTerm && (
-              <div className="create-new-link" onClick={() => { onCreateNew?.(); setIsOpen(false); }}>
+            <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+              {filteredOptions.length > 0 ? (
+                filteredOptions.map((opt, idx) => (
+                  <div
+                    key={idx}
+                    className="dropdown-item"
+                    onClick={() => {
+                      onChange(opt);
+                      setIsOpen(false);
+                      setSearchTerm("");
+                    }}
+                    style={{
+                      padding: "10px 16px",
+                      cursor: "pointer",
+                      borderBottom: "1px solid #f1f3f5",
+                      fontSize: "14px"
+                    }}
+                  >
+                    {opt}
+                  </div>
+                ))
+              ) : (
+                <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
+                  No results found
+                </div>
+              )}
+            </div>
+            <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
+
+            {/* Create new from search term - appears when no match found */}
+            {hasNoMatch && onAddNew && (
+              <div
+                className="dropdown-item"
+                style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
+                onClick={() => {
+                  onAddNew(searchTerm);
+                  setIsOpen(false);
+                  setSearchTerm("");
+                }}
+              >
                 + Create new {entityName}: "{searchTerm}"
               </div>
             )}
-            <div className="dropdown-divider" style={{ height: '1px', background: '#e9ecef', margin: '8px 0' }} />
-            <div className="create-new-link" onClick={() => { onCreateNew?.(); setIsOpen(false); }}>
-              + Create a new {entityName}
+
+            {/* Create new modal option - always visible */}
+            <div
+              className="dropdown-item"
+              style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
+              onClick={() => {
+                console.log("Create New clicked for:", entityName);
+                if (onCreateNew) {
+                  onCreateNew();
+                }
+                setIsOpen(false);
+                setSearchTerm("");
+              }}
+            >
+              + Create New {entityName}
             </div>
-            <div className="dropdown-divider" style={{ height: '1px', background: '#e9ecef', margin: '8px 0' }} />
-            <div className="advanced-search-link" onClick={() => { onAdvancedSearch?.(); setIsOpen(false); }}>
-              Advanced Search
+
+            {/* Advanced search option */}
+            <div
+              className="dropdown-item"
+              style={{ color: "#6b7280", fontWeight: 500, borderTop: "1px solid #e9ecef", cursor: "pointer" }}
+              onClick={() => {
+                if (onAdvancedSearch) {
+                  onAdvancedSearch();
+                }
+                setIsOpen(false);
+                setSearchTerm("");
+              }}
+            >
+              🔍 Advanced Search
             </div>
           </div>
         )}
@@ -722,14 +995,6 @@ function AdvancedSearchableDropdown({
             transition: "all 0.2s",
             flexShrink: 0,
           }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = "#f8f9fa";
-            e.currentTarget.style.borderColor = "#099268";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "#fff";
-            e.currentTarget.style.borderColor = "#dee2e6";
-          }}
           title={`View ${value} details`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -739,6 +1004,185 @@ function AdvancedSearchableDropdown({
           </svg>
         </button>
       )}
+    </div>
+  );
+}
+
+function AdvancedSearchModal({ title, options, onSelect, onClose }) {
+  const [pattern, setPattern] = useState("");
+
+  const filtered = (options || []).filter(opt => {
+    if (!pattern.trim()) return true;
+    const p = pattern.toLowerCase();
+    const clean = p.replace(/%/g, "");
+    const isStart = p.startsWith("%");
+    const isEnd = p.endsWith("%");
+    const s = opt.toString().toLowerCase();
+    if (isStart && isEnd) return s.includes(clean);
+    if (isStart) return s.endsWith(clean);
+    if (isEnd) return s.startsWith(clean);
+    return s.includes(clean);
+  });
+
+  return (
+    <div className="sub-modal-overlay" onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: "white",
+        borderRadius: "20px",
+        width: "600px",
+        maxWidth: "90vw",
+        maxHeight: "80vh",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
+      }}>
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "20px 24px",
+          borderBottom: "1px solid #e2e8f0"
+        }}>
+          <h4 style={{
+            margin: 0,
+            fontFamily: "Sora, sans-serif",
+            fontSize: "18px",
+            fontWeight: 600
+          }}>
+            Advanced Search — {title}
+          </h4>
+          <button
+            onClick={onClose}
+            style={{
+              background: "none",
+              border: "none",
+              fontSize: "24px",
+              cursor: "pointer",
+              color: "#64748b"
+            }}
+          >
+            ×
+          </button>
+        </div>
+
+        <div style={{
+          padding: "24px",
+          flex: 1,
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column"
+        }}>
+          <div style={{ marginBottom: "16px" }}>
+            <label style={{
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "#475569",
+              textTransform: "uppercase",
+              letterSpacing: "0.5px",
+              display: "block",
+              marginBottom: "8px"
+            }}>
+              Search Pattern (use % for wildcard)
+            </label>
+            <input
+              autoFocus
+              type="text"
+              className="searchable-input"
+              value={pattern}
+              onChange={e => setPattern(e.target.value)}
+              placeholder="Examples: Tech%, %Corp, %Solutions%"
+              style={{
+                width: "100%",
+                height: "46px",
+                padding: "0 18px",
+                border: "1.5px solid #e2e8f0",
+                borderRadius: "12px",
+                fontSize: "15px",
+                fontFamily: "DM Sans, sans-serif",
+                outline: "none"
+              }}
+            />
+            <div style={{
+              fontSize: "11px",
+              color: "#9ca3af",
+              marginTop: "6px"
+            }}>
+              Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
+            </div>
+          </div>
+
+          <div style={{
+            flex: 1,
+            overflowY: "auto",
+            border: "1px solid #e2e8f0",
+            borderRadius: "12px",
+            marginBottom: "16px"
+          }}>
+            {filtered.length > 0 ? (
+              filtered.map(opt => (
+                <div
+                  key={opt}
+                  onClick={() => {
+                    onSelect(opt);
+                    onClose();
+                  }}
+                  style={{
+                    padding: "12px 16px",
+                    cursor: "pointer",
+                    borderBottom: "1px solid #f1f5f9",
+                    fontSize: "14px",
+                    transition: "background 0.15s"
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
+                  onMouseLeave={e => e.currentTarget.style.background = "white"}
+                >
+                  {opt}
+                </div>
+              ))
+            ) : (
+              <div style={{
+                padding: "40px",
+                textAlign: "center",
+                color: "#9ca3af"
+              }}>
+                No results found
+              </div>
+            )}
+          </div>
+
+          <div style={{
+            display: "flex",
+            gap: "12px",
+            justifyContent: "flex-end"
+          }}>
+            <button
+              onClick={onClose}
+              className="btn btn-secondary"
+              style={{
+                padding: "10px 20px",
+                borderRadius: "10px",
+                fontSize: "13px",
+                fontWeight: 600
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onClose}
+              className="btn btn-primary"
+              style={{
+                padding: "10px 20px",
+                borderRadius: "10px",
+                fontSize: "13px",
+                fontWeight: 600
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1322,24 +1766,19 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
 
       {/* Create User Modal */}
       {showCreateUserModal && (
-        <div className="modal-overlay" onClick={() => {
-          setShowCreateUserModal(false);
-          // REMOVE window.history.back() from here
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
-            <CreateUserModal
-              isOpen={showCreateUserModal}
-              onClose={() => {
-                setShowCreateUserModal(false);
-                // REMOVE window.history.back() from here too
-              }}
-              onSubmit={handleUserCreated}
-              isEditing={false}
-              initialData={null}
-            />
-          </div>
-        </div>
+        <CreateUserModal
+          isOpen={showCreateUserModal}
+          onClose={() => setShowCreateUserModal(false)}
+          onSubmit={async (newUser) => {
+            await fetchUsers();
+            handleChange('leadOwner', newUser.email);
+            setShowCreateUserModal(false);
+          }}
+          isEditing={false}
+          initialData={null}
+        />
       )}
+
     </>
   );
 }
@@ -1993,6 +2432,7 @@ export default function LeadScreen() {
   const [newFieldName, setNewFieldName] = useState("");
   const [newFieldType, setNewFieldType] = useState("Data");
   const [newFieldOptions, setNewFieldOptions] = useState("");
+  const [activeAdvSearch, setActiveAdvSearch] = useState(null);
 
   const [collapsed, setCollapsed] = useState({
     main: false,
@@ -2090,6 +2530,14 @@ export default function LeadScreen() {
   const [convertModalData, setConvertModalData] = useState(null);
   const [opportunityCount, setOpportunityCount] = useState(0);
   const [recentOpportunities, setRecentOpportunities] = useState([]);
+  const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
+  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
+  const [showIndustryModal, setShowIndustryModal] = useState(false);
+
+  const [showAddToDoModal, setShowAddToDoModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+
+
 
   const getUserTimezone = () => {
     // Get from localStorage if stored
@@ -2129,10 +2577,22 @@ export default function LeadScreen() {
       });
       if (response.ok) {
         const data = await response.json();
-        setAttachments(data);
+        console.log('Fetched attachments:', data);
+
+        // Fix the URLs - remove /api prefix if present
+        const fixedAttachments = data.map(att => ({
+          ...att,
+          url: att.url.replace('/api', '') // Remove /api from URL
+        }));
+
+        setAttachments(fixedAttachments);
+      } else {
+        console.error('Failed to fetch attachments:', response.status);
+        setAttachments([]);
       }
     } catch (error) {
       console.error("Failed to fetch attachments:", error);
+      setAttachments([]);
     } finally {
       setAttachmentsLoading(false);
     }
@@ -2157,11 +2617,29 @@ export default function LeadScreen() {
       });
 
       if (response.ok) {
-        fetchAttachments();
+        const newAttachment = await response.json();
+        console.log('Upload response:', newAttachment);
+
+        // Fix the URL - remove /api prefix
+        const fixedAttachment = {
+          ...newAttachment,
+          url: newAttachment.url.replace('/api', '')
+        };
+
+        // Add to attachments list
+        setAttachments(prev => [...prev, fixedAttachment]);
+
+        // Refresh activities
         fetchActivities();
+
+        // Clear the file input
+        event.target.value = '';
+
+        alert('File uploaded successfully!');
       } else {
-        const err = await response.json();
-        alert(err.detail || "Upload failed");
+        const error = await response.json();
+        console.error('Upload failed:', error);
+        alert(error.detail || "Upload failed");
       }
     } catch (error) {
       console.error("Upload error:", error);
@@ -2172,21 +2650,40 @@ export default function LeadScreen() {
   };
 
   const handleDeleteAttachment = async (attachmentId) => {
+    console.log('Deleting attachment with ID:', attachmentId);
+
     if (!window.confirm("Are you sure you want to delete this attachment?")) return;
 
     try {
       const token = localStorage.getItem('access_token');
+
+      // Use the correct endpoint (without lead_id in path for now)
       const response = await fetch(`${API_BASE_URL}/leads/attachments/${attachmentId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
+      console.log('Delete response status:', response.status);
+
       if (response.ok) {
-        setAttachments(attachments.filter(a => a.id !== attachmentId));
+        const result = await response.json();
+        console.log('Delete successful:', result);
+
+        // Remove the attachment from the list
+        setAttachments(prev => prev.filter(a => a.id !== attachmentId));
+
+        // Also refresh activities to show delete activity
         fetchActivities();
+
+        alert('Attachment deleted successfully');
+      } else {
+        const error = await response.json();
+        console.error('Delete failed:', error);
+        alert(error.detail || "Failed to delete attachment");
       }
     } catch (error) {
       console.error("Delete error:", error);
+      alert("Network error during delete");
     }
   };
 
@@ -2312,6 +2809,7 @@ export default function LeadScreen() {
       });
       if (response.ok) {
         const data = await response.json();
+        console.log('Tasks fetched:', data);
         setTasks(data);
       }
     } catch (error) {
@@ -2361,6 +2859,8 @@ export default function LeadScreen() {
     }
   };
 
+
+
   // Update task status
   const updateTaskStatus = async (taskId, newStatus) => {
     try {
@@ -2388,7 +2888,7 @@ export default function LeadScreen() {
 
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/tasks/${taskId}`, {
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/tasks/${taskId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -2396,12 +2896,16 @@ export default function LeadScreen() {
       if (response.ok) {
         setTasks(prev => prev.filter(task => task.id !== taskId));
         return true;
+      } else {
+        const error = await response.json();
+        alert(error.detail || "Failed to delete task");
+        return false;
       }
     } catch (error) {
       console.error("Failed to delete task:", error);
-      alert("Failed to delete task");
+      alert("Network error. Please try again.");
+      return false;
     }
-    return false;
   };
 
   // ── Google Calendar ────────────────────────────────────────
@@ -3173,19 +3677,20 @@ export default function LeadScreen() {
 
   const fetchActivities = async () => {
     if (id === 'new') return;
+    setActivitiesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-
       const res = await fetch(`${API_BASE_URL}/activities/Lead/${id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-
       if (res.ok) {
         const data = await res.json();
         setActivities(data);
       }
     } catch (e) {
       console.error("Error fetching activities", e);
+    } finally {
+      setActivitiesLoading(false);
     }
   };
 
@@ -3636,12 +4141,8 @@ export default function LeadScreen() {
               entityName="Salutation"
               onCreateNew={() => {
                 setShowCreateSalutationModal(true);
-                window.history.pushState({ modal: 'salutation' }, '');
               }}
-              onAdvancedSearch={() => {
-                setShowSalutationAdvSearch(true);
-                window.history.pushState({ advSearch: 'salutation' }, '');
-              }}
+              onAdvancedSearch={() => setActiveAdvSearch("salutation")}
               onNavigateToDetail={handleNavigateToSalutation}
               canNavigate={true}
               loading={salutationsLoading}
@@ -3683,10 +4184,7 @@ export default function LeadScreen() {
                 setShowCreateUserModal(true);
                 window.history.pushState({ modal: 'user' }, '');
               }}
-              onAdvancedSearch={() => {
-                setShowUserAdvSearch(true);
-                window.history.pushState({ advSearch: 'user' }, '');
-              }}
+              onAdvancedSearch={() => setActiveAdvSearch("leadOwner")}
               onNavigateToDetail={handleNavigateToUser}
               canNavigate={true}
               loading={usersLoading}
@@ -3721,12 +4219,8 @@ export default function LeadScreen() {
               entityName="Gender"
               onCreateNew={() => {
                 setShowCreateGenderModal(true);
-                window.history.pushState({ modal: 'gender' }, '');
               }}
-              onAdvancedSearch={() => {
-                setShowGenderAdvSearch(true);
-                window.history.pushState({ advSearch: 'gender' }, '');
-              }}
+              onAdvancedSearch={() => setActiveAdvSearch("gender")}
               onNavigateToDetail={handleNavigateToGender}
               canNavigate={true}
               loading={gendersLoading}
@@ -3754,12 +4248,8 @@ export default function LeadScreen() {
               entityName="Source"
               onCreateNew={() => {
                 setShowCreateSourceModal(true);
-                window.history.pushState({ modal: 'source' }, '');
               }}
-              onAdvancedSearch={() => {
-                setShowSourceAdvSearch(true);
-                window.history.pushState({ advSearch: 'source' }, '');
-              }}
+              onAdvancedSearch={() => setActiveAdvSearch("source")}
               onNavigateToDetail={handleNavigateToSource}
               canNavigate={true}
               loading={sourcesLoading}
@@ -3884,11 +4374,11 @@ export default function LeadScreen() {
               onChange={(val) => handleChange('territory', val)}
               placeholder="Select territory..."
               entityName="Territory"
-              onCreateNew={() => handleOpenTerritoryModal()}
-              onAdvancedSearch={() => {
-                setShowTerritoryAdvSearch(true);
-                window.history.pushState({ advSearch: 'territory' }, '');
+              onCreateNew={() => {
+                console.log("Opening territory modal");
+                setShowCreateTerritoryModal(true);
               }}
+              onAdvancedSearch={() => setActiveAdvSearch("territory")}
               onNavigateToDetail={handleNavigateToTerritory}
               canNavigate={true}
               loading={territoriesLoading}
@@ -3915,7 +4405,10 @@ export default function LeadScreen() {
               placeholder="Select industry..."
               entityName="Industry"
               loading={industriesLoading}
-              onCreateNew={() => navigate('/industries/new')}
+              onCreateNew={() => {
+                setShowIndustryModal(true);  // Change from setShowCreateIndustryModal
+              }}
+              onAdvancedSearch={() => setActiveAdvSearch("industry")}
               onNavigateToDetail={handleNavigateToIndustry}
               canNavigate={true}
             />
@@ -3938,8 +4431,16 @@ export default function LeadScreen() {
               onChange={(val) => handleChange('marketSegment', val)}
               placeholder="Select market segment..."
               entityName="Market Segment"
-              onCreateNew={() => navigate('/market-segments/new')}
-              onNavigateToDetail={() => navigate(`/market-segments/${marketSegmentIdMap[form.marketSegment]}`)}
+              onCreateNew={() => {
+                setShowCreateMarketSegmentModal(true);
+              }}
+              onAdvancedSearch={() => setActiveAdvSearch("marketSegment")}
+              onNavigateToDetail={() => {
+                const selected = form.marketSegment;
+                if (selected && marketSegmentIdMap[selected]) {
+                  navigate(`/market-segments/${marketSegmentIdMap[selected]}`);
+                }
+              }}
               canNavigate={true}
               loading={marketSegmentsLoading}
             />
@@ -4027,7 +4528,10 @@ export default function LeadScreen() {
               placeholder="Select country..."
               entityName="Country"
               loading={countriesLoading}
-              onCreateNew={() => navigate('/countries/new')}
+              onCreateNew={() => {
+                setShowCreateCountryModal(true);
+              }}
+              onAdvancedSearch={() => setActiveAdvSearch("country")}
               canNavigate={true}
               onNavigateToDetail={handleNavigateToCountry}
             />
@@ -4080,6 +4584,14 @@ export default function LeadScreen() {
               entityName="Campaign"
               loading={campaignsLoading}
               onCreateNew={() => navigate('/campaigns/new')}
+              onAdvancedSearch={() => setActiveAdvSearch("campaign")}
+              canNavigate={true}
+              onNavigateToDetail={() => {
+                const selected = form.campaignName;
+                if (selected && campaignIdMap[selected]) {
+                  navigate(`/campaigns/${campaignIdMap[selected]}`);
+                }
+              }}
             />
           </div>
         );
@@ -4129,6 +4641,69 @@ export default function LeadScreen() {
     }
   };
 
+  // Add this helper function to render grouped checkboxes
+  const renderCheckboxGroup = (section, sectionIdx) => {
+    if (section.key !== "additional_info") return null;
+
+    const checkboxFields = section.fields.filter(f =>
+      ['disabled', 'unsubscribed', 'blogSubscriber'].includes(f.fieldname)
+    );
+
+    if (checkboxFields.length === 0) return null;
+
+    // Get the values and handlers for each checkbox
+    const getCheckboxProps = (fieldname) => {
+      switch (fieldname) {
+        case 'disabled':
+          return { checked: form.disabled, onChange: (e) => handleChange('disabled', e.target.checked) };
+        case 'unsubscribed':
+          return { checked: form.unsubscribed, onChange: (e) => handleChange('unsubscribed', e.target.checked) };
+        case 'blogSubscriber':
+          return { checked: form.blogSubscriber, onChange: (e) => handleChange('blogSubscriber', e.target.checked) };
+        default:
+          return { checked: false, onChange: () => { } };
+      }
+    };
+
+    return (
+      <div className="form-group" style={{ gridColumn: "span 2", marginTop: "8px" }}>
+        <div className="field-label" style={{ marginBottom: "12px" }}>Status Settings</div>
+        <div style={{
+          display: "flex",
+          gap: "24px",
+          flexWrap: "wrap",
+          padding: "12px 0",
+          borderTop: "1px solid #e2e8f0",
+          marginTop: "4px"
+        }}>
+          {checkboxFields.map(field => {
+            const { checked, onChange } = getCheckboxProps(field.fieldname);
+            return (
+              <label key={field.fieldname} className="field-checkbox-row" style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                cursor: "pointer",
+                padding: "8px 16px",
+                background: "#f8fafc",
+                borderRadius: "8px",
+                border: "1px solid #e2e8f0"
+              }}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={onChange}
+                  style={{ width: "16px", height: "16px", accentColor: "#099268", cursor: "pointer" }}
+                />
+                <span style={{ fontSize: "13px", fontWeight: "500", color: "#374151" }}>{field.label}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const renderSectionCard = (section, sectionIdx) => {
     const collapseKey = section.label.toLowerCase().includes("main") ? "main" :
       section.label.toLowerCase().includes("contact") ? "contact" :
@@ -4137,6 +4712,75 @@ export default function LeadScreen() {
             section.label.toLowerCase().includes("qualification") ? "qualification" :
               section.label.toLowerCase().includes("additional") ? "additional" : section.label;
     const isCollapsed = !isCustomizeMode && collapsed[collapseKey];
+
+    // Filter out checkbox fields from main grid for additional section
+    let fieldsToRender = section.fields;
+    if (section.key === "additional_info") {
+      fieldsToRender = section.fields.filter(f =>
+        !['disabled', 'unsubscribed', 'blogSubscriber'].includes(f.fieldname)
+      );
+    }
+
+    // Helper to render checkbox group for additional section
+    const renderCheckboxGroup = () => {
+      if (section.key !== "additional_info") return null;
+
+      const checkboxFields = section.fields.filter(f =>
+        ['disabled', 'unsubscribed', 'blogSubscriber'].includes(f.fieldname)
+      );
+
+      if (checkboxFields.length === 0) return null;
+
+      const getCheckboxProps = (fieldname) => {
+        switch (fieldname) {
+          case 'disabled':
+            return { checked: form.disabled, onChange: (e) => handleChange('disabled', e.target.checked) };
+          case 'unsubscribed':
+            return { checked: form.unsubscribed, onChange: (e) => handleChange('unsubscribed', e.target.checked) };
+          case 'blogSubscriber':
+            return { checked: form.blogSubscriber, onChange: (e) => handleChange('blogSubscriber', e.target.checked) };
+          default:
+            return { checked: false, onChange: () => { } };
+        }
+      };
+
+      return (
+        <div className="form-group" style={{ gridColumn: "span 2", marginTop: "16px" }}>
+          <div className="field-label" style={{ marginBottom: "12px" }}>Status Settings</div>
+          <div style={{
+            display: "flex",
+            gap: "16px",
+            flexWrap: "wrap",
+            padding: "12px 0"
+          }}>
+            {checkboxFields.map(field => {
+              const { checked, onChange } = getCheckboxProps(field.fieldname);
+              return (
+                <label key={field.fieldname} className="field-checkbox-row" style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  padding: "8px 16px",
+                  background: "#f8fafc",
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
+                  margin: 0
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={onChange}
+                    style={{ width: "16px", height: "16px", accentColor: "#099268", cursor: "pointer" }}
+                  />
+                  <span style={{ fontSize: "13px", fontWeight: "500", color: "#374151" }}>{field.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
 
     return (
       <div
@@ -4167,17 +4811,9 @@ export default function LeadScreen() {
         ) : (
           <div className="section-header-row" onClick={() => toggleSection(collapseKey)} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
             <div className="section-step-number" style={{
-              background: "#099268",
-              color: "#ffffff",
-              width: "28px",
-              height: "28px",
-              borderRadius: "50%",
-              fontSize: "13px",
-              fontWeight: "bold",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0
+              background: "#099268", color: "#ffffff", width: "28px", height: "28px",
+              borderRadius: "50%", fontSize: "13px", fontWeight: "bold",
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0
             }}>
               {sectionIdx + 1}
             </div>
@@ -4189,10 +4825,12 @@ export default function LeadScreen() {
         {!isCollapsed && (
           <div className="section-body" style={{ marginTop: isCustomizeMode ? "0" : "24px" }}>
             <div className="four-col-grid" style={{ minHeight: isCustomizeMode ? "50px" : "auto" }}>
-              {section.fields.map((field, fieldIdx) => renderFieldContainer(field, sectionIdx, fieldIdx))}
+              {fieldsToRender.map((field, fieldIdx) => renderFieldContainer(field, sectionIdx, fieldIdx))}
             </div>
 
-            {/* Inline adding custom field in customise form mode */}
+            {/* ADD THIS LINE BACK - Render grouped checkboxes for additional info section */}
+            {renderCheckboxGroup()}
+
             {isCustomizeMode && (
               <div style={{ marginTop: "20px", borderTop: "1px dashed #dee2e6", paddingTop: "15px" }}>
                 {addingFieldToSection === section.key ? (
@@ -4203,118 +4841,62 @@ export default function LeadScreen() {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px" }}>
                       <div>
                         <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Label</label>
-                        <input
-                          type="text"
-                          value={newFieldName}
-                          onChange={(e) => setNewFieldName(e.target.value)}
-                          placeholder="e.g. Spouse Name, Alternate Phone"
-                          style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
-                        />
+                        <input type="text" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)}
+                          placeholder="e.g. Spouse Name" style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }} />
                       </div>
                       <div>
                         <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Type</label>
-                        <select
-                          value={newFieldType}
-                          onChange={(e) => setNewFieldType(e.target.value)}
-                          style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
-                        >
+                        <select value={newFieldType} onChange={(e) => setNewFieldType(e.target.value)}
+                          style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}>
                           <option value="Data">Data (Text)</option>
                           <option value="Select">Select (Dropdown)</option>
                           <option value="Check">Check (Checkbox)</option>
                         </select>
                       </div>
                     </div>
-
                     {newFieldType === "Select" && (
                       <div style={{ marginBottom: "12px" }}>
                         <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Options (comma separated)</label>
-                        <input
-                          type="text"
-                          value={newFieldOptions}
-                          onChange={(e) => setNewFieldOptions(e.target.value)}
-                          placeholder="Option 1, Option 2, Option 3"
-                          style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
-                        />
+                        <input type="text" value={newFieldOptions} onChange={(e) => setNewFieldOptions(e.target.value)}
+                          placeholder="Option 1, Option 2" style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }} />
                       </div>
                     )}
-
                     <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-                      <button
-                        type="button"
-                        onClick={() => setAddingFieldToSection(null)}
-                        style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#f1f3f5", border: "1px solid #dee2e6" }}
-                      >
+                      <button type="button" onClick={() => setAddingFieldToSection(null)}
+                        style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#f1f3f5", border: "1px solid #dee2e6" }}>
                         Cancel
                       </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!newFieldName.trim()) return;
-                          const token = localStorage.getItem('access_token');
-                          const slug = "custom_" + newFieldName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
-
-                          const payload = {
-                            doctype: "Lead",
-                            section: section.label,
-                            label: newFieldName.trim(),
-                            fieldname: slug,
-                            fieldtype: newFieldType,
-                            options: newFieldType === "Select" ? newFieldOptions : null,
-                            idx: section.fields.length
-                          };
-
-                          const res = await fetch(`${API_BASE_URL}/custom-fields`, {
-                            method: "POST",
-                            headers: {
-                              "Content-Type": "application/json",
-                              "Authorization": `Bearer ${token}`
-                            },
-                            body: JSON.stringify(payload)
-                          });
-
-                          if (res.ok) {
-                            const layout = JSON.parse(JSON.stringify(getActiveLayout()));
-                            layout[sectionIdx].fields.push({
-                              fieldname: slug,
-                              label: newFieldName.trim(),
-                              is_custom: true,
-                              fieldtype: newFieldType,
-                              options: newFieldType === "Select" ? newFieldOptions : ""
-                            });
-                            await saveCustomLayout(layout);
-
-                            setNewFieldName("");
-                            setNewFieldOptions("");
-                            setNewFieldType("Data");
-                            setAddingFieldToSection(null);
-                            await fetchCustomFields();
-                          }
-                        }}
-                        style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}
-                      >
+                      <button type="button" onClick={async () => {
+                        if (!newFieldName.trim()) return;
+                        const token = localStorage.getItem('access_token');
+                        const slug = "custom_" + newFieldName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+                        const payload = {
+                          doctype: "Lead", section: section.label, label: newFieldName.trim(),
+                          fieldname: slug, fieldtype: newFieldType,
+                          options: newFieldType === "Select" ? newFieldOptions : null, idx: section.fields.length
+                        };
+                        const res = await fetch(`${API_BASE_URL}/custom-fields`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+                          body: JSON.stringify(payload)
+                        });
+                        if (res.ok) {
+                          const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+                          layout[sectionIdx].fields.push({ fieldname: slug, label: newFieldName.trim(), is_custom: true, fieldtype: newFieldType, options: newFieldType === "Select" ? newFieldOptions : "" });
+                          await saveCustomLayout(layout);
+                          setNewFieldName(""); setNewFieldOptions(""); setNewFieldType("Data");
+                          setAddingFieldToSection(null);
+                          await fetchCustomFields();
+                        }
+                      }} style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}>
                         Save Field
                       </button>
                     </div>
                   </div>
                 ) : (
                   <div style={{ display: "flex", justifyContent: "center" }}>
-                    <button
-                      type="button"
-                      onClick={() => setAddingFieldToSection(section.key)}
-                      style={{
-                        border: "1.5px dashed #099268",
-                        background: "#ebfbee",
-                        color: "#099268",
-                        padding: "8px 16px",
-                        borderRadius: "8px",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.2s"
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = "#d0ebff"; e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.color = "#099268"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.color = "#099268"; e.currentTarget.style.background = "#ebfbee"; }}
-                    >
+                    <button type="button" onClick={() => setAddingFieldToSection(section.key)}
+                      style={{ border: "1.5px dashed #099268", background: "#ebfbee", color: "#099268", padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
                       ➕ Add Custom Field to {section.label}
                     </button>
                   </div>
@@ -4538,6 +5120,101 @@ export default function LeadScreen() {
 
         {/* ── Body ── */}
         <div className="body-wrap">
+
+          <div className="left-panel">
+            {/* Avatar Section */}
+            <div className="avatar-box">
+              <div className="avatar-circle">
+                {initials}
+              </div>
+            </div>
+
+            {/* Meta Items */}
+            <div className="meta-items">
+              {/* Assigned To */}
+              <div className="meta-row" onClick={() => setActiveAdvSearch("leadOwner")}>
+                <div className="meta-row-left">
+                  <User size={18} />
+                  <span>Assigned To</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>
+                    {form?.leadOwner ? form.leadOwner.split('@')[0] : 'Unassigned'}
+                  </span>
+                  <button className="meta-add" onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddToDoModal(true); // ← Change this
+                  }}>
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Attachments */}
+              <div className="meta-row" onClick={() => setActiveTab('Attachments')}>
+                <div className="meta-row-left">
+                  <Paperclip size={18} />
+                  <span>Attachments</span>
+                </div>
+                <button className="meta-add" onClick={(e) => {
+                  e.stopPropagation();
+                  document.getElementById('global-attachment-upload').click();
+                }}>
+                  <Plus size={16} />
+                </button>
+              </div>
+
+              {/* Tags */}
+              <div className="meta-row">
+                <div className="meta-row-left">
+                  <Tag size={18} />
+                  <span>Tags</span>
+                </div>
+                <button className="meta-add">
+                  <Plus size={16} />
+                </button>
+              </div>
+
+              {/* Share */}
+              <div className="meta-row" onClick={() => setShowShareModal(true)}>
+                <div className="meta-row-left">
+                  <Share2 size={18} />
+                  <span>Share</span>
+                </div>
+                <button className="meta-add" onClick={(e) => {
+                  e.stopPropagation();
+                  setShowShareModal(true);
+                }}>
+                  <Plus size={16} />
+                </button>
+              </div>
+
+              <div className="meta-divider" />
+
+              {/* Footer Stats */}
+              <div className="meta-footer">
+                <div style={{ display: 'flex', gap: '20px', fontSize: '14px', color: '#64748b' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Heart size={16} />
+                    <span>0</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <MessageSquare size={16} />
+                    <span>0</span>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '16px', lineHeight: '1.5' }}>
+                  <div>You last edited this · {updatedTime}</div>
+                  <div>Created {createdTime}</div>
+                </div>
+
+                <button className="follow-btn">
+                  FOLLOW
+                </button>
+              </div>
+            </div>
+          </div>
 
           <div className="right-area">
 
@@ -4978,48 +5655,79 @@ export default function LeadScreen() {
                       </div>
                     ) : activities.length > 0 ? (
                       (() => {
-                        // Decide which activities to show based on toggle
                         const activitiesToShow = showAllActivity ? activities : activities.slice(0, 5);
 
-                        return activitiesToShow.map((activity, i) => (
-                          <div key={activity.id || i} style={{
-                            display: 'flex', alignItems: 'flex-start', gap: '12px',
-                            padding: '10px 0',
-                            borderBottom: i < activitiesToShow.length - 1 ? '1px solid #f9fafb' : 'none'
-                          }}>
-                            <div style={{
-                              width: '7px', height: '7px', borderRadius: '50%',
-                              background: activity.action === 'CREATE' ? '#9ca3af' :
-                                activity.action === 'UPDATE' ? '#9ca3af' :
-                                  activity.action === 'TASK' ? '#9ca3af' :
-                                    activity.action === 'TASK_DELETE' ? '#9ca3af' :
-                                      activity.action === 'EVENT' ? '#9ca3af' :
-                                        activity.action === 'EVENT_DELETE' ? '#9ca3af' :
-                                          activity.action === 'NOTE' ? '#9ca3af' :
-                                            activity.action === 'NOTE_EDIT' ? '#9ca3af' :
-                                              activity.action === 'NOTE_DELETE' ? '#9ca3af' :
-                                                '#9ca3af',
-                              marginTop: '6px', flexShrink: 0
-                            }} />
-                            <div style={{ fontSize: '14px', color: '#374151' }}>
-                              <span style={{ fontWeight: 500 }}>
-                                {activity.user_email === userEmail ? 'You' : activity.user_email}
-                              </span>
-                              {' '}{activity.description}
-                              <span style={{ color: '#9ca3af', marginLeft: '6px' }}>
-                                · {timeAgo(activity.created_at)}
-                              </span>
+                        return activitiesToShow.map((activity, i) => {
+                          const userDisplayName = activity.user_email === currentUserEmail ? 'You' : activity.user_email;
+
+                          let displayDescription = '';
+                          switch (activity.action) {
+                            case 'CREATE':
+                              displayDescription = 'created this lead';
+                              break;
+                            case 'UPDATE':
+                              displayDescription = 'updated lead information';
+                              break;
+                            case 'TASK':
+                              displayDescription = 'added a task';
+                              break;
+                            case 'TASK_DELETE':
+                              displayDescription = 'deleted a task';
+                              break;
+                            case 'EVENT':
+                              displayDescription = 'added an event';
+                              break;
+                            case 'EVENT_DELETE':
+                              displayDescription = 'deleted an event';
+                              break;
+                            case 'NOTE':
+                              displayDescription = 'added a note';
+                              break;
+                            case 'NOTE_EDIT':
+                              displayDescription = 'edited a note';
+                              break;
+                            case 'NOTE_DELETE':
+                              displayDescription = 'deleted a note';
+                              break;
+                            default:
+                              displayDescription = activity.description || 'made a change';
+                          }
+
+                          return (
+                            <div key={activity.id || i} style={{
+                              display: 'flex', alignItems: 'flex-start', gap: '12px',
+                              padding: '10px 0',
+                              borderBottom: i < activitiesToShow.length - 1 ? '1px solid #f1f3f5' : 'none'
+                            }}>
+                              <div style={{
+                                width: '8px',
+                                height: '8px',
+                                borderRadius: '50%',
+                                background: '#099268',
+                                marginTop: '6px',
+                                flexShrink: 0
+                              }} />
+                              <div style={{ fontSize: '14px', color: '#374151', flex: 1 }}>
+                                <span style={{ fontWeight: 500 }}>
+                                  {userDisplayName}
+                                </span>
+                                {' '}
+                                <span style={{ color: '#6b7280' }}>
+                                  {displayDescription}
+                                </span>
+                                <span style={{ color: '#9ca3af', marginLeft: '8px', fontSize: '12px' }}>
+                                  · {timeAgo(activity.created_at)}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        ));
+                          );
+                        });
                       })()
                     ) : (
                       <div style={{ color: '#9ca3af', fontSize: '14px', padding: '12px 0' }}>
                         No activity to show
                       </div>
                     )}
-
-
                   </div>
                 </div>
 
@@ -5205,7 +5913,7 @@ export default function LeadScreen() {
                 }}
                   onMouseEnter={e => e.currentTarget.style.borderColor = '#4361ee'}
                   onMouseLeave={e => e.currentTarget.style.borderColor = '#e2e6ea'}
-                  onClick={() => document.getElementById('global-attachment-upload').click()}
+                  onClick={() => document.getElementById('attachment-upload-input').click()}
                 >
                   <input
                     type="file"
@@ -5228,12 +5936,12 @@ export default function LeadScreen() {
                 </div>
 
                 {/* Attachments List */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
                   {attachmentsLoading ? (
                     <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: '#9ca3af' }}>
                       Loading attachments...
                     </div>
-                  ) : attachments.length === 0 ? (
+                  ) : !attachments || attachments.length === 0 ? (
                     <div style={{
                       gridColumn: '1/-1', textAlign: 'center', padding: '60px 40px',
                       background: 'white', borderRadius: '16px', border: '1px solid #f1f5f9',
@@ -5243,70 +5951,98 @@ export default function LeadScreen() {
                       <p>No attachments uploaded for this lead yet.</p>
                     </div>
                   ) : (
-                    attachments.map(att => (
-                      <div key={att.id} style={{
-                        background: 'white', borderRadius: '12px', border: '1px solid #f1f5f9',
-                        padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px',
-                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)', transition: 'transform 0.2s',
-                        cursor: 'default'
-                      }}
-                        onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
-                        onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div style={{
-                            width: '40px', height: '40px', borderRadius: '8px',
-                            background: att.file_type?.includes('image') ? '#fef2f2' :
-                              att.file_type?.includes('pdf') ? '#fff1f2' :
-                                att.file_type?.includes('sheet') || att.file_type?.includes('excel') ? '#f0fdf4' : '#f8fafc',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center'
-                          }}>
-                            {att.file_type?.includes('image') ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg> :
-                              att.file_type?.includes('pdf') ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg> :
-                                <Paperclip size={20} style={{ color: '#64748b' }} />}
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{
-                              fontSize: '14px', fontWeight: 600, color: '#111827',
-                              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
-                            }} title={att.file_name}>
-                              {att.file_name}
-                            </div>
-                            <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                              {(att.file_size / 1024).toFixed(1)} KB • {new Date(att.created_at).toLocaleDateString()}
-                            </div>
-                          </div>
-                        </div>
+                    attachments.map(att => {
+                      // Ensure att has all required properties
+                      const fileName = att.file_name || att.filename || 'Unknown file';
+                      const fileSize = att.file_size || att.size || 0;
+                      const fileType = att.file_type || att.mime_type || 'application/octet-stream';
+                      const fileUrl = att.url || `/uploads/leads/${fileName}`;
+                      const attachmentId = att.id;
 
-                        <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
-                          <a
-                            href={`${API_BASE_URL}${att.url}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              flex: 1, padding: '6px', textAlign: 'center', borderRadius: '6px',
-                              background: '#f8fafc', color: '#475569', fontSize: '12px',
-                              fontWeight: 500, textDecoration: 'none', display: 'flex',
-                              alignItems: 'center', justifyContent: 'center', gap: '4px'
-                            }}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
-                            View
-                          </a>
-                          <button
-                            onClick={() => handleDeleteAttachment(att.id)}
-                            style={{
-                              padding: '6px 10px', borderRadius: '6px', border: 'none',
-                              background: '#fff1f2', color: '#e11d48', cursor: 'pointer',
+                      return (
+                        <div key={attachmentId} style={{
+                          background: 'white', borderRadius: '12px', border: '1px solid #f1f5f9',
+                          padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px',
+                          boxShadow: '0 1px 2px rgba(0,0,0,0.05)', transition: 'transform 0.2s',
+                          cursor: 'default'
+                        }}
+                          onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
+                          onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{
+                              width: '40px', height: '40px', borderRadius: '8px',
+                              background: fileType?.includes('image') ? '#fef2f2' :
+                                fileType?.includes('pdf') ? '#fff1f2' :
+                                  fileType?.includes('sheet') || fileType?.includes('excel') ? '#f0fdf4' : '#f8fafc',
                               display: 'flex', alignItems: 'center', justifyContent: 'center'
-                            }}
-                            title="Delete"
-                          >
-                            <X size={14} />
-                          </button>
+                            }}>
+                              {fileType?.includes('image') ?
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                                  <circle cx="8.5" cy="8.5" r="1.5" />
+                                  <polyline points="21 15 16 10 5 21" />
+                                </svg> :
+                                fileType?.includes('pdf') ?
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" strokeWidth="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                    <polyline points="14 2 14 8 20 8" />
+                                    <line x1="16" y1="13" x2="8" y2="13" />
+                                    <line x1="16" y1="17" x2="8" y2="17" />
+                                    <polyline points="10 9 9 9 8 9" />
+                                  </svg> :
+                                  <Paperclip size={20} style={{ color: '#64748b' }} />
+                              }
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{
+                                fontSize: '14px', fontWeight: 600, color: '#111827',
+                                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                              }} title={fileName}>
+                                {fileName}
+                              </div>
+                              <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                                {(fileSize / 1024).toFixed(1)} KB • {att.created_at ? new Date(att.created_at).toLocaleDateString() : 'Recently added'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
+                            <a
+                              href={`${MEDIA_URL}${fileUrl.replace('/api', '').replace(/^\//, '')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                flex: 1, padding: '6px', textAlign: 'center', borderRadius: '6px',
+                                background: '#f8fafc', color: '#475569', fontSize: '12px',
+                                fontWeight: 500, textDecoration: 'none', display: 'flex',
+                                alignItems: 'center', justifyContent: 'center', gap: '4px'
+                              }}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                              View
+                            </a>
+                            <button
+                              onClick={() => handleDeleteAttachment(attachmentId)}
+                              style={{
+                                padding: '6px 10px', borderRadius: '6px', border: 'none',
+                                background: '#fff1f2', color: '#e11d48', cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                transition: 'all 0.2s'
+                              }}
+                              onMouseEnter={e => { e.currentTarget.style.background = '#ffe4e6'; e.currentTarget.style.color = '#be123c'; }}
+                              onMouseLeave={e => { e.currentTarget.style.background = '#fff1f2'; e.currentTarget.style.color = '#e11d48'; }}
+                              title="Delete"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
@@ -5320,65 +6056,11 @@ export default function LeadScreen() {
         </div>
       </div>
 
-      {/* Modals */}
-      {showCreateGenderModal && (
-        <div className="modal-overlay" onClick={() => {
-          setShowCreateGenderModal(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
-            <NewGenderPage
-              onSuccess={(newGender) => {
-                fetchGenderOptions();
-                handleChange('gender', newGender);
-                setShowCreateGenderModal(false);
-              }}
-              onCancel={() => setShowCreateGenderModal(false)}
-            />
-          </div>
-        </div>
-      )}
 
-      {showCreateSalutationModal && (
-        <div className="modal-overlay" onClick={() => {
-          setShowCreateSalutationModal(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
-            <AddSalutation
-              onSuccess={(newSalutation) => {
-                fetchSalutationOptions();
-                handleChange('salutation', newSalutation);
-                setShowCreateSalutationModal(false);
-              }}
-              onCancel={() => setShowCreateSalutationModal(false)}
-            />
-          </div>
-        </div>
-      )}
 
-      {showCreateSourceModal && (
-        <div className="modal-overlay" onClick={() => {
-          setShowCreateSourceModal(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
-            <NewSourcePage
-              onSuccess={(newSource) => {
-                fetchSourceOptions();
-                handleChange('source', newSource);
-                setShowCreateSourceModal(false);
-              }}
-              onCancel={() => setShowCreateSourceModal(false)}
-            />
-          </div>
-        </div>
-      )}
-      
       {showCreateUserModal && (
         <div className="modal-overlay" onClick={() => {
           setShowCreateUserModal(false);
-          window.history.back();
         }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
             <CreateUserModal
@@ -5436,7 +6118,7 @@ export default function LeadScreen() {
 
               const response = await fetch(url, {
                 method: "POST",
-                headers: { 
+                headers: {
                   "Content-Type": "application/json",
                   "Authorization": token ? `Bearer ${token}` : ""
                 },
@@ -5531,7 +6213,7 @@ export default function LeadScreen() {
 
               const response = await fetch(url, {
                 method: "POST",
-                headers: { 
+                headers: {
                   "Content-Type": "application/json",
                   "Authorization": token ? `Bearer ${token}` : ""
                 },
@@ -5593,348 +6275,212 @@ export default function LeadScreen() {
           isEditing={false}
         />
       )}
-      {/* Advanced Search Modal - Gender */}
-      {showGenderAdvSearch && (
-        <div className="modal-overlay" onClick={() => {
-          setShowGenderAdvSearch(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Gender</h4>
-              <button onClick={() => {
-                setShowGenderAdvSearch(false);
-                window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
-            </div>
-            <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
-              <input
-                type="text"
-                autoFocus
-                value={genderAdvSearch}
-                onChange={e => setGenderAdvSearch(e.target.value)}
-                placeholder=""
-                style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }}
-              />
-              <div style={{ fontSize: '12px', color: '#868e96', marginTop: '6px' }}>You can use wildcard %</div>
-            </div>
-            <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
-              {genderOptions.filter(g => {
-                if (!genderAdvSearch.trim()) return true;
-                let p = genderAdvSearch.toLowerCase().replace(/%/g, '');
-                return g.toLowerCase().includes(p);
-              }).map(g => (
-                <div
-                  key={g}
-                  className="user-list-item"
-                  style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }}
-                  onClick={() => {
-                    handleChange('gender', g);
-                    setShowGenderAdvSearch(false);
-                    setGenderAdvSearch("");
-                    window.history.back();
-                  }}
-                >
-                  <div className="user-name" style={{ fontWeight: 600 }}>{g}</div>
-                </div>
-              ))}
-            </div>
-            <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
-              <button onClick={() => {
-                setShowGenderAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
-              <button onClick={() => {
-                setShowGenderAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Advanced Search Modal - Salutation */}
-      {showSalutationAdvSearch && (
-        <div className="modal-overlay" onClick={() => {
-          setShowSalutationAdvSearch(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Salutation</h4>
-              <button onClick={() => {
-                setShowSalutationAdvSearch(false);
-                window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
-            </div>
-            <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
-              <input
-                type="text"
-                autoFocus
-                value={salutationAdvSearch}
-                onChange={e => setSalutationAdvSearch(e.target.value)}
-                placeholder=""
-                style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }}
-              />
-              <div style={{ fontSize: '12px', color: '#868e96', marginTop: '6px' }}>You can use wildcard %</div>
-            </div>
-            <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
-              {salutationOptions.filter(s => {
-                if (!salutationAdvSearch.trim()) return true;
-                let p = salutationAdvSearch.toLowerCase().replace(/%/g, '');
-                return s.toLowerCase().includes(p);
-              }).map(s => (
-                <div
-                  key={s}
-                  className="user-list-item"
-                  style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }}
-                  onClick={() => {
-                    handleChange('salutation', s);
-                    setShowSalutationAdvSearch(false);
-                    setSalutationAdvSearch("");
-                    window.history.back();
-                  }}
-                >
-                  <div className="user-name" style={{ fontWeight: 600 }}>{s}</div>
-                </div>
-              ))}
-            </div>
-            <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
-              <button onClick={() => {
-                setShowSalutationAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
-              <button onClick={() => {
-                setShowSalutationAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Advanced Search Modal - Source */}
-      {showSourceAdvSearch && (
-        <div className="modal-overlay" onClick={() => {
-          setShowSourceAdvSearch(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Source</h4>
-              <button onClick={() => {
-                setShowSourceAdvSearch(false);
-                window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
-            </div>
-            <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
-              <input
-                type="text"
-                autoFocus
-                value={sourceAdvSearch}
-                onChange={e => setSourceAdvSearch(e.target.value)}
-                placeholder=""
-                style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }}
-              />
-              <div style={{ fontSize: '12px', color: '#868e96', marginTop: '6px' }}>You can use wildcard %</div>
-            </div>
-            <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
-              {sourceOptions.filter(s => {
-                if (!sourceAdvSearch.trim()) return true;
-                let p = sourceAdvSearch.toLowerCase().replace(/%/g, '');
-                return s.toLowerCase().includes(p);
-              }).map(s => (
-                <div
-                  key={s}
-                  className="user-list-item"
-                  style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }}
-                  onClick={() => {
-                    handleChange('source', s);
-                    setShowSourceAdvSearch(false);
-                    setSourceAdvSearch("");
-                    window.history.back();
-                  }}
-                >
-                  <div className="user-name" style={{ fontWeight: 600 }}>{s}</div>
-                </div>
-              ))}
-            </div>
-            <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
-              <button onClick={() => {
-                setShowSourceAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
-              <button onClick={() => {
-                setShowSourceAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Advanced Search Modal - Users */}
-      {showUserAdvSearch && (
-        <div className="modal-overlay" onClick={() => {
-          setShowUserAdvSearch(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Users</h4>
-              <button onClick={() => {
-                setShowUserAdvSearch(false);
-                window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
-            </div>
-            <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Search (use % for wildcard)</label>
-              <input
-                type="text"
-                autoFocus
-                value={userAdvSearch}
-                onChange={e => setUserAdvSearch(e.target.value)}
-                placeholder="Examples: John% (starts with), %Smith (ends with), %John% (contains)"
-                style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }}
-              />
-              <div style={{ fontSize: '12px', color: '#868e96', marginTop: '8px' }}>
-                Tip: Use % as wildcard character. Example: "admin%" finds "admin@company.com", "administrator"
-              </div>
-            </div>
-            <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
-              {users.filter(user => {
-                if (!userAdvSearch.trim()) return true;
-                let pattern = userAdvSearch.toLowerCase();
-                let isWildcardStart = pattern.startsWith('%');
-                let isWildcardEnd = pattern.endsWith('%');
-                let cleanPattern = pattern.replace(/%/g, '');
-
-                const emailMatch = user.email?.toLowerCase() || '';
-                const firstNameMatch = user.first_name?.toLowerCase() || '';
-                const lastNameMatch = user.last_name?.toLowerCase() || '';
-                const fullNameMatch = user.full_name?.toLowerCase() || '';
-
-                if (isWildcardStart && isWildcardEnd) {
-                  return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) || lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
-                } else if (isWildcardStart) {
-                  return emailMatch.endsWith(cleanPattern) || firstNameMatch.endsWith(cleanPattern) || lastNameMatch.endsWith(cleanPattern) || fullNameMatch.endsWith(cleanPattern);
-                } else if (isWildcardEnd) {
-                  return emailMatch.startsWith(cleanPattern) || firstNameMatch.startsWith(cleanPattern) || lastNameMatch.startsWith(cleanPattern) || fullNameMatch.startsWith(cleanPattern);
-                } else {
-                  return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) || lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
-                }
-              }).map(user => (
-                <div
-                  key={user.id}
-                  className="user-list-item"
-                  style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }}
-                  onClick={() => {
-                    handleChange('leadOwner', user.email);
-                    setShowUserAdvSearch(false);
-                    setUserAdvSearch("");
-                    window.history.back();
-                  }}
-                >
-                  <div className="user-name" style={{ fontWeight: 600, fontSize: '14px' }}>{user.email}</div>
-                  <div className="user-email" style={{ fontSize: '12px', color: '#868e96', marginTop: '4px' }}>
-                    {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
-              <button onClick={() => {
-                setShowUserAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
-              <button onClick={() => {
-                setShowUserAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {showTerritoryAdvSearch && (
-        <div className="modal-overlay" onClick={() => {
-          setShowTerritoryAdvSearch(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '550px', maxWidth: '90%', padding: '28px 32px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h4 style={{ margin: 0, fontSize: '20px' }}>Advanced Search - Territory</h4>
-              <button onClick={() => {
-                setShowTerritoryAdvSearch(false);
-                window.history.back();
-              }} style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666' }}>×</button>
-            </div>
-            <div className="form-group" style={{ marginBottom: '20px' }}>
-              <label style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', display: 'block' }}>Beginning with</label>
-              <input
-                type="text"
-                autoFocus
-                value={territoryAdvSearch}
-                onChange={e => setTerritoryAdvSearch(e.target.value)}
-                placeholder=""
-                style={{ width: '100%', height: '48px', padding: '0 16px', border: '1.5px solid #dee2e6', borderRadius: '10px', fontSize: '14px' }}
-              />
-              <div style={{ fontSize: '12px', color: '#868e96', marginTop: '6px' }}>You can use wildcard %</div>
-            </div>
-            <div className="user-list" style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e9ecef', borderRadius: '10px', marginTop: '16px' }}>
-              {territoryOptions.filter(t => {
-                if (!territoryAdvSearch.trim()) return true;
-                let p = territoryAdvSearch.toLowerCase().replace(/%/g, '');
-                return t.toLowerCase().includes(p);
-              }).map(t => (
-                <div
-                  key={t}
-                  className="user-list-item"
-                  style={{ padding: '12px 16px', cursor: 'pointer', borderBottom: '1px solid #e9ecef' }}
-                  onClick={() => {
-                    handleChange('territory', t);
-                    setShowTerritoryAdvSearch(false);
-                    setTerritoryAdvSearch("");
-                    window.history.back();
-                  }}
-                >
-                  <div className="user-name" style={{ fontWeight: 600 }}>{t}</div>
-                </div>
-              ))}
-            </div>
-            <div className="sub-modal-actions" style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
-              <button onClick={() => {
-                setShowTerritoryAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#f1f3f5', color: '#495057' }}>Cancel</button>
-              <button onClick={() => {
-                setShowTerritoryAdvSearch(false);
-                window.history.back();
-              }} style={{ padding: '10px 24px', borderRadius: '10px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', border: 'none', background: '#171717', color: 'white' }}>Search</button>
-            </div>
-          </div>
-        </div>
+      {activeAdvSearch && (
+        <AdvancedSearchModal
+          title={activeAdvSearch.replace(/_/g, " ")}
+          options={
+            activeAdvSearch === "gender" ? genderOptions :
+              activeAdvSearch === "salutation" ? salutationOptions :
+                activeAdvSearch === "source" ? sourceOptions :
+                  activeAdvSearch === "territory" ? territoryOptions :
+                    activeAdvSearch === "leadOwner" ? users.map(u => u.email) :
+                      activeAdvSearch === "country" ? countryOptions :
+                        activeAdvSearch === "industry" ? industryOptions :
+                          activeAdvSearch === "marketSegment" ? marketSegmentOptions :
+                            activeAdvSearch === "state" ? stateOptions :
+                              activeAdvSearch === "campaign" ? campaignOptions :
+                                []
+          }
+          onSelect={(val) => {
+            // Special handling for leadOwner since it needs email mapping
+            if (activeAdvSearch === "leadOwner") {
+              handleChange("leadOwner", val);
+            } else {
+              handleChange(activeAdvSearch, val);
+            }
+            setActiveAdvSearch(null);
+          }}
+          onClose={() => setActiveAdvSearch(null)}
+        />
       )}
 
 
       {showCreateTerritoryModal && (
-        <div className="modal-overlay" onClick={() => {
-          setShowCreateTerritoryModal(false);
-          window.history.back();
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
-            <NewTerritoryPage
-              onSuccess={(newTerritory) => {
-                fetchTerritoryOptions();
-                handleChange('territory', newTerritory);
-                setShowCreateTerritoryModal(false);
-              }}
-              onCancel={() => setShowCreateTerritoryModal(false)}
-            />
-          </div>
-        </div>
+        <NewTerritoryPage
+          isOpen={showCreateTerritoryModal}
+          onClose={() => {
+            setShowCreateTerritoryModal(false);
+          }}
+          onSuccess={(newTerritory) => {
+            fetchTerritoryOptions();
+            handleChange('territory', newTerritory);
+            setShowCreateTerritoryModal(false);
+            // Return to lead screen if navigated away
+            setTimeout(() => {
+              if (window.location.pathname !== `/lead/${id}` && window.location.pathname !== '/leadlist') {
+                navigate(`/lead/${id}`);
+              }
+            }, 100);
+          }}
+        />
+      )}
+
+      {showCreateCountryModal && (
+        <CountryCreateForm
+          isOpen={showCreateCountryModal}
+          onClose={() => setShowCreateCountryModal(false)}
+          onSuccess={async (newCountry) => {
+            await fetchCountryOptions();
+            const name = typeof newCountry === "string" ? newCountry : newCountry?.country_name;
+            if (name) handleChange("country", name);
+            setShowCreateCountryModal(false);
+            // Return to lead screen
+            setTimeout(() => {
+              if (window.location.pathname !== `/lead/${id}` && window.location.pathname !== '/leadlist') {
+                navigate(`/lead/${id}`);
+              }
+            }, 100);
+          }}
+        />
+      )}
+
+      {showIndustryModal && (
+        <IndustryModal
+          isOpen={showIndustryModal}
+          onClose={() => setShowIndustryModal(false)}
+          onSuccess={async (newIndustry) => {
+            await fetchIndustryOptions();
+            const name = typeof newIndustry === "string" ? newIndustry : newIndustry?.industry_name;
+            if (name) handleChange("industry", name);
+            setShowIndustryModal(false);
+            // Return to lead screen if navigated away
+            setTimeout(() => {
+              if (window.location.pathname !== `/lead/${id}` && window.location.pathname !== '/leadlist') {
+                navigate(`/lead/${id}`);
+              }
+            }, 100);
+          }}
+        />
+      )}
+
+      {showCreateMarketSegmentModal && (
+        <NewMarketSegmentPage
+          isOpen={showCreateMarketSegmentModal}
+          onClose={() => setShowCreateMarketSegmentModal(false)}
+          onSuccess={(newSegment) => {
+            fetchMarketSegmentOptions();
+            const name = typeof newSegment === "string" ? newSegment : newSegment?.name;
+            if (name) handleChange("marketSegment", name);
+            setShowCreateMarketSegmentModal(false);
+            // Return to lead screen
+            setTimeout(() => {
+              if (window.location.pathname !== `/lead/${id}` && window.location.pathname !== '/leadlist') {
+                navigate(`/lead/${id}`);
+              }
+            }, 100);
+          }}
+        />
+      )}
+
+      {showCreateStateModal && (
+        <StateCreatePage
+          isOpen={showCreateStateModal}
+          onClose={() => setShowCreateStateModal(false)}
+          defaultCountry={form?.country}
+          onSuccess={async (newStateName) => {
+            await fetchStatesForCountry(form?.country);
+            const name = typeof newStateName === "string" ? newStateName : newStateName?.state_name;
+            if (name) handleChange("stateProvince", name);
+            setShowCreateStateModal(false);
+          }}
+        />
+      )}
+
+      {/* Salutation Create Modal */}
+      {showCreateSalutationModal && (
+        <AddSalutation
+          isOpen={showCreateSalutationModal}
+          onClose={() => setShowCreateSalutationModal(false)}
+          onSuccess={(newSalutation) => {
+            fetchSalutationOptions();
+            handleChange('salutation', newSalutation);
+            setShowCreateSalutationModal(false);
+          }}
+        />
+      )}
+
+      {/* Gender Create Modal */}
+      {showCreateGenderModal && (
+        <NewGenderPage
+          isOpen={showCreateGenderModal}
+          onClose={() => setShowCreateGenderModal(false)}
+          onSuccess={(newGender) => {
+            fetchGenderOptions();
+            handleChange('gender', newGender);
+            setShowCreateGenderModal(false);
+          }}
+        />
+      )}
+
+      {showShareModal && (
+        <ShareModal
+          onClose={() => setShowShareModal(false)}
+          leadId={id}
+          leadSeries={lead?.series || "Lead"}
+        />
+      )}
+
+      {showAddToDoModal && (
+        <AddToDoModal
+          onClose={() => setShowAddToDoModal(false)}
+          onSubmit={async (todoData) => {
+            try {
+              const token = localStorage.getItem('access_token');
+              const response = await fetch(`${API_BASE_URL}/leads/${id}/todos`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                  assigned_to: todoData.assignedTo,
+                  assigned_group: todoData.assignToGroup,
+                  due_date: todoData.completeBy,
+                  priority: todoData.priority,
+                  comment: todoData.comment,
+                  lead_id: id
+                })
+              });
+
+              if (response.ok) {
+                // Refresh tasks list
+                await fetchTasks();  // ← ADD THIS LINE
+                setShowAddToDoModal(false);
+              } else {
+                const error = await response.json();
+                alert(error.detail || "Failed to create todo");
+              }
+            } catch (error) {
+              console.error("Error creating todo:", error);
+              alert("Network error. Please try again.");
+            }
+          }}
+          leadId={id}
+        />
+      )}
+
+      {/* Source Create Modal */}
+      {showCreateSourceModal && (
+        <NewSourcePage
+          isOpen={showCreateSourceModal}
+          onClose={() => setShowCreateSourceModal(false)}
+          onSuccess={(newSource) => {
+            fetchSourceOptions();
+            handleChange('source', newSource);
+            setShowCreateSourceModal(false);
+          }}
+        />
       )}
       {/* ── Customize Form Modal ── */}
       <CustomizeFormModal

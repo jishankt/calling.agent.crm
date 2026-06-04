@@ -26,6 +26,7 @@ DOCTYPES = [
     ]
 
 
+
 @router.post("/api/leads/{lead_id}/attachments")
 async def upload_lead_attachment(
     lead_id: str,
@@ -36,30 +37,48 @@ async def upload_lead_attachment(
     lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    
     lead_folder = os.path.join(LEADS_UPLOAD_DIR, lead_id)
     if not os.path.exists(lead_folder):
         os.makedirs(lead_folder)
-    file_path = os.path.join(lead_folder, file.filename)
-    if os.path.exists(file_path):
-        filename_parts = os.path.splitext(file.filename)
-        timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-        file_path = os.path.join(lead_folder, f"{filename_parts[0]}_{timestamp}{filename_parts[1]}")
+    
+    # Generate unique filename
+    import uuid
+    file_extension = os.path.splitext(file.filename)[1]
+    safe_filename = f"{uuid.uuid4().hex}{file_extension}"
+    file_path = os.path.join(lead_folder, safe_filename)
+    
+    # Save file
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
+    
     file_size = os.path.getsize(file_path)
+    
+    # Create database record
     new_attachment = models.LeadAttachment(
         lead_id=lead_id,
-        file_name=os.path.basename(file_path),
+        file_name=file.filename,
         file_path=file_path,
         file_type=file.content_type,
         file_size=file_size,
         uploaded_by=current_user.get("email"),
         created_at=get_utc_now()
     )
+    
     db.add(new_attachment)
     db.commit()
-    db.refresh(new_attachment)
-    return new_attachment
+    
+    # Return without using refresh
+    return {
+        "id": new_attachment.id,
+        "lead_id": new_attachment.lead_id,
+        "file_name": new_attachment.file_name,
+        "file_type": new_attachment.file_type,
+        "file_size": new_attachment.file_size,
+        "uploaded_by": new_attachment.uploaded_by,
+        "created_at": new_attachment.created_at,
+        "url": f"/uploads/leads/{lead_id}/{safe_filename}"  # No /api prefix
+    }
 
 
 
@@ -72,9 +91,12 @@ def get_lead_attachments(
     attachments = db.query(models.LeadAttachment).filter(
         models.LeadAttachment.lead_id == lead_id
     ).order_by(models.LeadAttachment.created_at.desc()).all()
+    
     result = []
     for att in attachments:
-        relative_path = att.file_path.replace("\\", "/") 
+        # Get just the filename from the full path
+        filename = os.path.basename(att.file_path)
+        
         result.append({
             "id": att.id,
             "lead_id": att.lead_id,
@@ -82,10 +104,119 @@ def get_lead_attachments(
             "file_type": att.file_type,
             "file_size": att.file_size,
             "uploaded_by": att.uploaded_by,
-            "created_at": att.created_at,
-            "url": f"/{relative_path}"
+            "created_at": att.created_at.isoformat() if att.created_at else None,
+            "url": f"/uploads/leads/{lead_id}/{filename}"  # Remove /api prefix
         })
+    
     return result
+
+
+@router.delete("/api/leads/attachments/{attachment_id}")
+async def delete_lead_attachment(
+    attachment_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Delete a lead attachment by ID"""
+    
+    # Find the attachment
+    attachment = db.query(models.LeadAttachment).filter(models.LeadAttachment.id == attachment_id).first()
+    
+    if not attachment:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    
+    # Check permission - only lead owner or admin can delete
+    lead = db.query(models.Lead).filter(models.Lead.id == attachment.lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Associated lead not found")
+    
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    # Check if user has permission to delete this attachment
+    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
+        if not has_permission(db, user_role, "Lead", "delete", lead.lead_owner, user_email):
+            raise HTTPException(status_code=403, detail="Not authorized to delete this attachment")
+    
+    # Delete the physical file from disk
+    if attachment.file_path and os.path.exists(attachment.file_path):
+        try:
+            os.remove(attachment.file_path)
+            print(f"Deleted file: {attachment.file_path}")
+        except Exception as e:
+            print(f"Error deleting file: {e}")
+            # Continue even if file deletion fails - we'll still remove the database record
+    
+    # Delete the database record
+    db.delete(attachment)
+    db.commit()
+    
+    # Log the activity
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=attachment.lead_id,
+        action="ATTACHMENT_DELETE",
+        description=f"deleted attachment '{attachment.file_name}'",
+        user_email=current_user.get("email")
+    )
+    
+    return {"message": "Attachment deleted successfully", "id": attachment_id}
+
+
+# Optional: Alternative endpoint with lead_id in path (more RESTful)
+@router.delete("/api/leads/{lead_id}/attachments/{attachment_id}")
+async def delete_lead_attachment_with_lead(
+    lead_id: str,
+    attachment_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Delete a lead attachment by lead ID and attachment ID"""
+    
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    # Find the attachment
+    attachment = db.query(models.LeadAttachment).filter(
+        models.LeadAttachment.id == attachment_id,
+        models.LeadAttachment.lead_id == lead_id
+    ).first()
+    
+    if not attachment:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    
+    # Check permission
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
+        if not has_permission(db, user_role, "Lead", "delete", lead.lead_owner, user_email):
+            raise HTTPException(status_code=403, detail="Not authorized to delete this attachment")
+    
+    # Delete the physical file
+    if attachment.file_path and os.path.exists(attachment.file_path):
+        try:
+            os.remove(attachment.file_path)
+        except Exception as e:
+            print(f"Error deleting file: {e}")
+    
+    # Delete the database record
+    db.delete(attachment)
+    db.commit()
+    
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="ATTACHMENT_DELETE",
+        description=f"deleted attachment '{attachment.file_name}'",
+        user_email=current_user.get("email")
+    )
+    
+    return {"message": "Attachment deleted successfully"}
 
 
 
@@ -141,7 +272,8 @@ async def create_lead(
 
     db.add(new_lead)
     db.commit()
-    db.refresh(new_lead)
+
+    print(f"🔵 new_lead.id after commit: {new_lead.id}")
     
     # ← ADD THIS ACTIVITY LOGGING
     log_activity(
@@ -264,7 +396,9 @@ async def update_lead(
     db_lead.updated_at = get_utc_now()  # Use UTC instead of datetime.now()
 
     db.commit()
-    db.refresh(db_lead)
+
+    current_schema = db.execute(text("SELECT current_schema()")).scalar()
+   
     
     log_activity(
         db=db,
@@ -274,6 +408,9 @@ async def update_lead(
         description=f"last edited this",
         user_email=current_user.get("email")
     )
+
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+    
     
     return db_lead
 
@@ -341,3 +478,160 @@ async def delete_master_lead_admin(
     return {"message": "Lead deleted successfully"}
 
 
+@router.get("/api/activities/{entity_type}/{entity_id}")
+def get_activities(
+    entity_type: str,
+    entity_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Activity logs are always in public schema
+    db.execute(text("SET search_path TO public"))
+    
+    activities = (
+        db.query(models.ActivityLog)
+        .filter(
+            models.ActivityLog.entity_type == entity_type,
+            models.ActivityLog.entity_id == entity_id
+        )
+        .order_by(models.ActivityLog.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": a.id,
+            "entity_type": a.entity_type,
+            "entity_id": a.entity_id,
+            "action": a.action,
+            "description": a.description,
+            "user_email": a.user_email,
+            "created_at": a.created_at.isoformat() if a.created_at else None,
+        }
+        for a in activities
+    ]
+
+
+
+@router.post("/api/leads/{lead_id}/todos", response_model=schemas.TaskResponse)
+async def create_todo(
+    lead_id: str, 
+    todo: TodoCreate, 
+    db: Session = Depends(get_db), 
+    current_user: dict = Depends(get_current_user)
+):
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    # Check permission
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
+        if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
+            raise HTTPException(status_code=403, detail="Not authorized to add todos to this lead")
+    
+    # Create as a Task
+    title = f"Todo: {todo.priority}"
+    if todo.comment:
+        title = f"Todo: {todo.comment[:50]}{'...' if len(todo.comment) > 50 else ''}"
+    
+    db_todo = models.Task(
+        lead_id=lead_id,
+        title=f"Todo: {todo.priority}",
+        description=todo.comment or "",
+        due_date=todo.due_date if todo.due_date else None,
+        assigned_to=todo.assigned_to,
+        assigned_group=todo.assigned_group,
+        priority=todo.priority,
+        status="Open",
+        created_by=user_email,
+        created_at=get_utc_now()
+    )
+    
+    db.add(db_todo)
+    db.commit()
+    db.refresh(db_todo)
+    
+    # Log activity
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="TASK",
+        description=f"added a todo '{todo.priority}' task",
+        user_email=user_email
+    )
+    
+    return db_todo
+
+@router.get("/api/leads/{lead_id}/tasks", response_model=List[schemas.TaskResponse])
+async def get_lead_tasks(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Set the schema to the current company schema
+    current_schema = db.execute(text("SELECT current_schema()")).scalar()
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+    
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    # Get tasks for this lead
+    tasks = db.query(models.Task).filter(
+        models.Task.lead_id == lead_id
+    ).order_by(models.Task.created_at.desc()).all()
+    
+    print(f"✅ Found {len(tasks)} tasks for lead {lead_id} in schema {current_schema}")
+    
+    return tasks
+
+
+@router.delete("/api/leads/{lead_id}/tasks/{task_id}")
+async def delete_lead_task(
+    lead_id: str,
+    task_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Verify lead exists
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    
+    # Verify task exists and belongs to the lead
+    task = db.query(models.Task).filter(
+        models.Task.id == task_id,
+        models.Task.lead_id == lead_id
+    ).first()
+    
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    # Check permission
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
+        if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
+            raise HTTPException(status_code=403, detail="Not authorized to delete this task")
+    
+    # Delete the task
+    db.delete(task)
+    db.commit()
+    
+    # Log activity
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="TASK_DELETE",
+        description=f"deleted a task",
+        user_email=user_email
+    )
+    
+    return {"message": "Task deleted successfully"}

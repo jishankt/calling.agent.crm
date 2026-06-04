@@ -1561,7 +1561,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
         const response = await fetch(url, {
           method: 'DELETE',
-          headers: { 'Authorization': Bearer`${token}` }
+          headers: { 'Authorization': `Bearer ${token}` }  // ← FIXED HERE
         });
 
         if (!response.ok) throw new Error("Failed to delete");
@@ -1982,7 +1982,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
             </div>
           </div>
 
-          {/* Table View */}
+
           {viewMode === 'table' && (
             <div className="table-container">
               <table className="data-table">
@@ -1994,16 +1994,15 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                         onChange={handleSelectAll}
                         checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
                       />
-                      {/* five */}
                     </th>
-                    <th onClick={() => handleSort('name')}>Title</th>
+                    <th onClick={() => handleSort('name')}>Name / Company</th>
                     <th onClick={() => handleSort('status')}>Status</th>
                     <th onClick={() => handleSort('title')}>Job Title</th>
                     <th onClick={() => handleSort('series')}>ID</th>
                     {isSuperAdmin && (
                       <th onClick={() => handleSort('companySchema')}>Workspace</th>
                     )}
-                    <th onClick={() => handleSort('name')}>Title</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2016,22 +2015,6 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                           onChange={(e) => handleSelectLead(lead.id, e)}
                         />
                       </td>
-                      {/* six  */}
-
-                      {isSuperAdmin && (
-                        <td onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
-                          <span style={{
-                            background: 'var(--primary-light)',
-                            color: 'var(--primary)',
-                            padding: '4px 8px',
-                            borderRadius: '4px',
-                            fontSize: '12px',
-                            fontWeight: '600'
-                          }}>
-                            {lead.companySchema}
-                          </span>
-                        </td>
-                      )}
                       <td onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
                         <div style={{ fontWeight: 500 }}>{lead.name}</div>
                         <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{lead.company}</div>
@@ -2043,28 +2026,31 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                       </td>
                       <td onClick={() => handleLeadClick(lead)}>{lead.title || '—'}</td>
                       <td onClick={() => handleLeadClick(lead)}>{lead.series || lead.id}</td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <div className="table-meta">
-                          <span className="time-elapsed">{lead.timeElapsed}</span>
-                          <span className="comment-count">
-                            <CommentIcon /> {lead.commentCount}
+                      {isSuperAdmin && (
+                        <td onClick={() => handleLeadClick(lead)} style={{ cursor: 'pointer' }}>
+                          <span style={{
+                            background: 'var(--primary-light)',
+                            color: 'var(--primary)',
+                            padding: '4px 8px',
+                            borderRadius: '4px',
+                            fontSize: '12px',
+                            fontWeight: '600'
+                          }}>
+                            {lead.companySchema || 'Main'}
                           </span>
+                        </td>
+                      )}
+                      <td onClick={(e) => e.stopPropagation()}>
+                        {(permissions.canDeleteAllLeads || lead.lead_owner === permissions.email) && (
                           <button
-                            className={`favorite-btn ${lead.isFavorite ? 'active' : ''}`}
-                            onClick={(e) => handleToggleFavorite(lead.id, e)}
+                            className="delete-btn-small"
+                            onClick={(e) => handleDeleteLead(lead.id, e)}
+                            disabled={deleteLoading}
+                            title="Delete Lead"
                           >
-                            <HeartIcon filled={lead.isFavorite} />
+                            <DeleteIcon />
                           </button>
-                          {(permissions.canDeleteAllLeads || lead.lead_owner === permissions.email) && (
-                            <button
-                              className="delete-btn-small"
-                              onClick={(e) => handleDeleteLead(lead.id, e)}
-                              disabled={deleteLoading}
-                            >
-                              <DeleteIcon />
-                            </button>
-                          )}
-                        </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -2088,7 +2074,6 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
               )}
             </div>
           )}
-
           {/* Card View */}
           {viewMode === 'card' && (
             <div className="card-grid">

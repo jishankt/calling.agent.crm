@@ -31,7 +31,6 @@ import CountryDetailsPage from '../components/country/CountryDetailsPage'
 import SourceListPage from '../components/subModals/SourceListPage'
 import SourceDetailsPage from '../components/subModals/SourceDetailsPage'
 import MarketSegmentListPage from '../components/marketSegments/MarketSegmentListPage'
-import NewMarketSegmentPage from '../components/marketSegments/NewMarketSegmentPage'
 import MarketSegmentDetailPage from '../components/marketSegments/MarketSegmentDetailPage'
 import IndustryModal from '../components/industry/IndustryModal'
 import IndustryList from '../components/industry/IndustryList'
@@ -71,6 +70,25 @@ import WarehouseList from '../components/warehouse/WarehouseList'
 import WarehouseDetail from '../components/warehouse/WarehouseDetail'
 import ContactList from '../components/contact/ContactList'
 import CreateContact from '../components/contact/CreateContact'
+import ItemGroupList from '../components/item/ItemGroupList'
+import ItemGroupDetail from '../components/item/ItemGroupDetail'
+import ItemList from '../components/item/ItemList'
+import ItemDetail from '../components/item/ItemDetail'
+import CreateQuotation from '../components/quotation/CreateQuotation'
+import QuotationList from '../components/quotation/QuotationList'
+import QuotationDetail from '../components/quotation/QuotationDetail'
+import AccountModal from '../components/accounts/AccountModal'
+import UOMList from '../components/uom/UOMLIst'
+import UOMModal from '../components/uom/UOMModal'
+import UOMConversion from '../components/uom/UOMConversion'
+import ItemUOMConversion from '../components/uom/ItemUOMConversion'
+import UOMDetail from '../components/uom/UOMDetail'
+import SupplierModal from '../components/supplier/SupplierModal'
+import AddressModal from '../components/addressList/AddressModal'
+import SupplierList from '../components/supplier/SupplierList'
+import SupplierGroup from '../components/supplier/SupplierGroup'
+import SupplierDeatails from '../components/supplier/SupplierDeatails'
+import NamingSeries from '../components/namingSeries/NamingSeries'
 
 function UserRouter() {
   const location = useLocation();
@@ -131,19 +149,39 @@ function UserRouter() {
         <Route path="/tax-categories" element={<TaxCategoryList />} />
         <Route path="/tax-categories/:id" element={<TaxCategoryDetail />} />
         <Route path="/mode-of-payment" element={<ModeOfPaymentList />} />
-        <Route path="/mode-of-payment/:id" element={<ModeOfPaymentDetails/>} />
+        <Route path="/mode-of-payment/:id" element={<ModeOfPaymentDetails />} />
         <Route path="/payment-terms" element={<PaymentTermList />} />
         <Route path="/payment-terms/:id" element={<PaymentTermDetail />} />
         <Route path="/payment-terms-templates" element={<PaymentTermsTemplateList />} />
         <Route path="/payment-terms-templates/:id" element={<PaymentTermsTemplateDetail />} />
-        <Route path="/address" element={<AddressList />}/>
-        <Route path="/address/:id" element={<AddressDetail />}/>
-        <Route path="/accounts" element={<AccountList />}/>
-        <Route path="/accounts/:id" element={<AccountDetail/>} />
+        <Route path="/address" element={<AddressList />} />
+        <Route path="/address/:id" element={<AddressDetail />} />
+        <Route path="/accounts" element={<AccountList />} />
+        <Route path="/accounts/:id" element={<AccountDetail />} />
+        <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()}/>}/>
         <Route path="/warehouses" element={<WarehouseList />} />
         <Route path="/warehouses/:id" element={<WarehouseDetail />} />
-        <Route path='/contact-list' element={<ContactList/>}/>
-        <Route path='/create-contact' element={<CreateContact/>}/>
+        <Route path='/contact-list' element={<ContactList />} />
+        <Route path='/create-contact' element={<CreateContact />} />
+        <Route path="/items/groups" element={<ItemGroupList />} />
+        <Route path="/items/groups/:id" element={<ItemGroupDetail />} />
+        <Route path="/items" element={<ItemList />} />
+        <Route path="/items/:item_code" element={<ItemDetail />} />
+         <Route path="/quotations/new" element={<CreateQuotation />} />
+        <Route path="/quotations" element={<QuotationList />} />
+        <Route path="/quotations/:id" element={<QuotationDetail />} />
+        <Route path="/uom" element={<UOMList />} />
+        <Route path="/uom/new" element={<UOMModal />} />
+        <Route path="/uom/:id" element={<UOMDetail />} />
+        <Route path="/uom/conversions" element={<UOMConversion />} />
+        <Route path="/uom/items/:itemId" element={<ItemUOMConversion />} />
+        <Route path='/create-supplier' element={<SupplierModal/>}/>
+        <Route path='/suppliers/edit/:id' element={<SupplierModal/>}/>
+        <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/supplier-list" element={<SupplierList />} />
+        <Route path="/create-supplier-group" element={<SupplierGroup />} />
+        <Route path="/supplier-details/:id" element={<SupplierDeatails/>}/>
+        <Route path="/naming-series" element={<NamingSeries/>}/>
       </Routes>
     </>
   )

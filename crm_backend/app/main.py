@@ -1,4 +1,6 @@
 
+from app.api import quotations
+from app.api import item
 from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
@@ -191,26 +193,29 @@ def sync_user_to_master(db_user, action="create", company_name=None):
         master_db.close()
 
 from sqlalchemy.orm import Session
-from app.database import get_db
 from app import models
-from fastapi_mail import FastMail, MessageSchema, MessageType
 from app.mail_config import conf
-
 # Get all genders
 from sqlalchemy.orm import Session
-from app.database import get_db
-
 
 # ==================== SALUTATION ENDPOINTS ====================
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter
 from sqlalchemy.orm import Session
-from app.database import get_db 
-from app.models import SalutationMaster
-from app.schemas import SalutationCreate, SalutationResponse
+from app.api import uom, warehouse, warehouse_type, account, supplier, tax_template, sales_taxes_template
+
 
 # Create the router
 router = APIRouter()
 app.include_router(router, prefix="/api", tags=["salutations"])
+app.include_router(item.router)
+app.include_router(quotations.router)
+app.include_router(uom.router)
+app.include_router(warehouse.router)
+app.include_router(warehouse_type.router)
+app.include_router(account.router)
+app.include_router(supplier.router)
+app.include_router(tax_template.router)
+app.include_router(sales_taxes_template.router)
            
 from pydantic import BaseModel
 from typing import Optional, Dict, Any

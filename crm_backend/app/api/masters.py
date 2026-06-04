@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import os
 import shutil
 import json
+from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
 from app import database, models, schemas
@@ -201,7 +202,7 @@ def create_salutation(salutation: SalutationCreate, db: Session = Depends(get_db
     new_sol = SalutationMaster(name=salutation.name)
     db.add(new_sol)
     db.commit()
-    db.refresh(new_sol)
+
     return new_sol
 
 
@@ -357,7 +358,7 @@ def delete_source(
 @router.post("/api/sources", response_model=schemas.SourceResponse)
 async def create_source(
     source_data: schemas.SourceCreate,
-    db: Session = Depends(get_db),  # ✅ Add db as parameter
+    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
     from app.models import SourceMaster
@@ -373,13 +374,14 @@ async def create_source(
     
     new_source = SourceMaster(
         name=source_data.name,
-        description=source_data.description,  
+        description=source_data.description,
         is_active=source_data.is_active,
         sort_order=max_sort + 1
     )
     db.add(new_source)
     db.commit()
-    db.refresh(new_source)
+    # db.refresh(new_source)  ← DELETE or COMMENT this line
+    
     return new_source
 
 
@@ -404,7 +406,6 @@ def create_country(
     new_country = CountryMaster(**country_data.model_dump())
     db.add(new_country)
     db.commit()
-    db.refresh(new_country)
     return new_country
 
 @router.put("/api/countries/{country_id}", response_model=schemas.CountryResponse)
@@ -617,7 +618,7 @@ def create_territory(
         targets.append(new_target)
     
     db.commit()
-    db.refresh(new_territory)
+
     
     # Build the response dictionary manually
     targets_response = []
@@ -747,7 +748,6 @@ async def create_market_segment(
     )
     db.add(new_segment)
     db.commit()
-    db.refresh(new_segment)  # This populates created_at and updated_at
     
     return new_segment  # Make sure your response model includes created_at
 
@@ -859,6 +859,7 @@ def delete_custom_field(field_id: int, db: Session = Depends(get_db), current_us
 def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     if not has_permission(db, current_user["role"], "Industry", "create"):
         raise HTTPException(403, "No permission to create industries")
+    
     db_industry = db.query(models.Industry).filter(models.Industry.industry_name == industry.industry_name).first()
     if db_industry:
         raise HTTPException(status_code=400, detail="Industry name already exists")
@@ -866,7 +867,8 @@ def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_
     new_ind = models.Industry(industry_name=industry.industry_name)
     db.add(new_ind)
     db.commit()
-    db.refresh(new_ind)
+    # db.refresh(new_ind)  ← DELETE or COMMENT this line
+    
     return new_ind
 
 
@@ -938,7 +940,6 @@ def create_campaign(
     new_campaign = models.Campaign(**campaign.dict())
     db.add(new_campaign)
     db.commit()
-    db.refresh(new_campaign)
     return new_campaign
 
 
@@ -1050,7 +1051,6 @@ async def create_state(state: schemas.StateCreate, db: Session = Depends(get_db)
     )
     db.add(new_state)
     db.commit()
-    db.refresh(new_state)
     return new_state
 
 
@@ -1143,28 +1143,46 @@ def create_price_list(
     if not has_permission(db, current_user["role"], "PriceList", "create"):
         raise HTTPException(403, "No permission to create price lists")
     
-    existing = db.query(PriceList).filter(PriceList.price_list_name == price_list_data.price_list_name).first()
-    if existing:
-        raise HTTPException(400, f"Price list '{price_list_data.price_list_name}' already exists")
+    # Trim and clean the name
+    clean_name = price_list_data.price_list_name.strip()
     
+    # Case-insensitive check (more thorough)
+    from sqlalchemy import func
+    existing = db.query(PriceList).filter(
+        func.lower(PriceList.price_list_name) == func.lower(clean_name)
+    ).first()
+    
+    if existing:
+        raise HTTPException(
+            400, 
+            f"Price list '{clean_name}' already exists. Please use a unique name."
+        )
+    
+    # Create the price list
     price_list_dict = price_list_data.model_dump()
+    price_list_dict['price_list_name'] = clean_name
     price_list_dict['created_by'] = current_user.get("email")
     
-    new_price_list = PriceList(**price_list_dict)
-    db.add(new_price_list)
-    db.commit()
-    db.refresh(new_price_list)
-    
-    log_activity(
-        db=db,
-        entity_type="PriceList",
-        entity_id=str(new_price_list.id),
-        action="CREATE",
-        description=f"created price list: {new_price_list.price_list_name}",
-        user_email=current_user.get("email")
-    )
-    
-    return new_price_list
+    try:
+        new_price_list = PriceList(**price_list_dict)
+        db.add(new_price_list)
+        db.commit()
+        db.refresh(new_price_list)
+        
+        log_activity(
+            db=db,
+            entity_type="PriceList",
+            entity_id=str(new_price_list.id),
+            action="CREATE",
+            description=f"created price list: {new_price_list.price_list_name}",
+            user_email=current_user.get("email")
+        )
+        
+        return new_price_list
+        
+    except IntegrityError as e:
+        db.rollback()
+        raise HTTPException(400, f"Price list '{clean_name}' already exists (database constraint)")
 
 @router.put("/api/price-lists/{price_list_id}", response_model=PriceListResponse)
 def update_price_list(
@@ -1220,6 +1238,8 @@ def delete_price_list(
 # ==================== TAX CATEGORY ENDPOINTS ====================
 from app.models import TaxCategory
 from app.schemas import TaxCategoryCreate, TaxCategoryUpdate, TaxCategoryResponse
+from sqlalchemy.exc import IntegrityError
+from typing import Optional
 
 @router.get("/api/tax-categories", response_model=List[TaxCategoryResponse])
 def get_tax_categories(
@@ -1269,8 +1289,9 @@ def create_tax_category(
     
     new_tax_category = TaxCategory(**tax_category_dict)
     db.add(new_tax_category)
-    db.commit()
-    db.refresh(new_tax_category)
+    db.flush()  # ← Add this - assigns ID without committing
+    db.refresh(new_tax_category)  # ← Now refresh works
+    db.commit()  # ← Commit after refresh
     
     log_activity(
         db=db,
@@ -1298,22 +1319,39 @@ def update_tax_category(
         raise HTTPException(status_code=404, detail="Tax category not found")
     
     update_data = tax_category_data.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(tax_category, key, value)
     
-    db.commit()
-    db.refresh(tax_category)
+    # If updating title, check for duplicates
+    if 'title' in update_data and update_data['title'] != tax_category.title:
+        existing = db.query(TaxCategory).filter(
+            TaxCategory.title == update_data['title']
+        ).first()
+        if existing:
+            raise HTTPException(400, f"Tax category '{update_data['title']}' already exists")
     
-    log_activity(
-        db=db,
-        entity_type="TaxCategory",
-        entity_id=str(tax_category_id),
-        action="UPDATE",
-        description=f"updated tax category: {tax_category.title}",
-        user_email=current_user.get("email")
-    )
-    
-    return tax_category
+    try:
+        for key, value in update_data.items():
+            setattr(tax_category, key, value)
+        
+        db.commit()
+        db.refresh(tax_category)
+        
+        log_activity(
+            db=db,
+            entity_type="TaxCategory",
+            entity_id=str(tax_category_id),
+            action="UPDATE",
+            description=f"updated tax category: {tax_category.title}",
+            user_email=current_user.get("email")
+        )
+        
+        return tax_category
+        
+    except IntegrityError as e:
+        db.rollback()
+        raise HTTPException(400, f"Tax category with this title already exists")
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Error updating tax category: {str(e)}")
 
 @router.delete("/api/tax-categories/{tax_category_id}")
 def delete_tax_category(
@@ -1328,10 +1366,24 @@ def delete_tax_category(
     if not tax_category:
         raise HTTPException(status_code=404, detail="Tax category not found")
     
-    db.delete(tax_category)
-    db.commit()
-    
-    return {"message": f"Tax category '{tax_category.title}' deleted successfully"}
+    try:
+        db.delete(tax_category)
+        db.commit()
+        
+        log_activity(
+            db=db,
+            entity_type="TaxCategory",
+            entity_id=str(tax_category_id),
+            action="DELETE",
+            description=f"deleted tax category: {tax_category.title}",
+            user_email=current_user.get("email")
+        )
+        
+        return {"message": f"Tax category '{tax_category.title}' deleted successfully"}
+        
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Error deleting tax category: {str(e)}")
 
 # ==================== MODE OF PAYMENT ENDPOINTS ====================
 
@@ -1713,7 +1765,7 @@ def create_payment_template(
         is_active=payload.is_active
     )
     db.add(template)
-    db.flush()
+    db.flush()  # ← Add this - assigns ID without committing
     
     # Create rows
     for idx, row in enumerate(payload.rows):
@@ -1725,8 +1777,14 @@ def create_payment_template(
         )
         db.add(template_row)
     
-    db.commit()
-    db.refresh(template)
+    db.flush()  # ← Add this to ensure rows are flushed
+    db.refresh(template)  # ← Now refresh will work
+    db.commit()  # ← Commit after refresh
+    
+    # Load relationships for response (optional, since refresh might not load relationships)
+    template_with_rels = db.query(models.PaymentTermsTemplate).options(
+        joinedload(models.PaymentTermsTemplate.rows).joinedload(models.PaymentTermsTemplateRow.payment_term)
+    ).filter(models.PaymentTermsTemplate.id == template.id).first()
     
     log_activity(
         db=db,
@@ -1737,7 +1795,7 @@ def create_payment_template(
         user_email=current_user.get("email")
     )
     
-    return template
+    return template_with_rels or template
 
 
 @router.put("/api/payment-terms-templates/{template_id}", response_model=schemas.PaymentTermsTemplateResponse)
@@ -1869,4 +1927,6 @@ def validate_portion(
         }
     except:
         return {"total": 0, "is_valid": False, "remaining": 100, "excess": 0}
+
+
 

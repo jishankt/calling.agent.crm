@@ -1,0 +1,56 @@
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.orm import Session
+from typing import List
+
+from app.database import get_db
+from app.permissions import has_permission
+from app.auth import get_current_user
+from app import models
+from app import schemas
+
+router = APIRouter(prefix="/api/supplier-groups", tags=["Procurement Category Controls"])
+
+@router.post("", response_model=schemas.SupplierGroupResponseSchema, status_code=status.HTTP_201_CREATED)
+def create_supplier_group(
+    payload: schemas.SupplierGroupCreateSchema,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Supplier", "create"):
+        raise HTTPException(status_code=403, detail="Insufficient execution permissions to create Supplier Group records.")
+
+    # Collision Prevention Check
+    duplicate = db.query(models.SupplierGroup).filter(
+        models.SupplierGroup.supplier_group_name == payload.supplier_group_name.strip()
+    ).first()
+    
+    if duplicate:
+        raise HTTPException(status_code=400, detail="Supplier Group variant name already exists.")
+
+    db_group = models.SupplierGroup(
+        supplier_group_name=payload.supplier_group_name.strip(),
+        parent_supplier_group=payload.parent_supplier_group.strip() if payload.parent_supplier_group else None,
+        is_group=payload.is_group,
+        default_payment_terms=payload.default_payment_terms.strip() if payload.default_payment_terms else None
+    )
+    
+    db.add(db_group)
+    db.commit()
+    db.refresh(db_group)
+    return db_group
+
+
+@router.get("", response_model=schemas.SupplierGroupListResponseSchema)
+def list_supplier_groups(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, le=200),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Supplier", "read"):
+        raise HTTPException(status_code=403, detail="Read privileges refused for current context.")
+
+    total = db.query(models.SupplierGroup).count()
+    records = db.query(models.SupplierGroup).offset(skip).limit(limit).all()
+    
+    return {"total_records": total, "data": records}
