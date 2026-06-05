@@ -66,6 +66,10 @@ const css = `
   .card-footer { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--gray-200); }
   .loading-container { display: flex; justify-content: center; align-items: center; height: 100%; }
   .spinner { border: 3px solid var(--gray-200); border-top: 3px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
   @keyframes spin { to { transform: rotate(360deg); } }
   .empty-state { padding: 60px; text-align: center; color: var(--gray-500); }
   @media (max-width: 768px) { .page-container { padding: 16px; } .card-grid { grid-template-columns: 1fr; } }
@@ -86,6 +90,9 @@ export default function ItemList({ currentModule, onModuleChange }) {
     const [itemGroups, setItemGroups] = useState([]);
     const [groupFilter, setGroupFilter] = useState("");
     const [typeFilter, setTypeFilter] = useState("all");
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(50);
+    const [totalItems, setTotalItems] = useState(0);
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -103,14 +110,36 @@ export default function ItemList({ currentModule, onModuleChange }) {
         } catch (err) { console.error(err); }
     };
 
-    const fetchItems = async () => {
+    const LoadingSkeleton = () => (
+        <div style={{ padding: '20px' }}>
+            {[...Array(8)].map((_, i) => (
+                <div key={i} style={{
+                    height: '40px',
+                    background: 'linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%)',
+                    backgroundSize: '200% 100%',
+                    animation: 'shimmer 1.5s infinite',
+                    marginBottom: '8px',
+                    borderRadius: '4px'
+                }} />
+            ))}
+        </div>
+    );
+
+    const fetchItems = async (page = 1, pageSize = 50) => {
         setLoading(true);
         try {
-            let url = `${API_BASE_URL}/items/?limit=1000`;
+            const skip = (page - 1) * pageSize;
+            let url = `${API_BASE_URL}/items/?limit=${pageSize}&skip=${skip}`;
             const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
             if (response.ok) {
                 const data = await response.json();
-                setItems(data.sort((a, b) => a.item_name.localeCompare(b.item_name)));
+                // Handle both array response and paginated response
+                const itemsArray = Array.isArray(data) ? data : data.items || [];
+                setItems(itemsArray.sort((a, b) => a.item_name.localeCompare(b.item_name)));
+                // If paginated, store total count
+                if (!Array.isArray(data) && data.total) {
+                    setTotalItems(data.total);
+                }
             }
         } catch (err) { console.error(err); }
         finally { setLoading(false); }
@@ -178,7 +207,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
                                     <button className={`view-btn ${viewMode === 'table' ? 'active' : ''}`} onClick={() => setViewMode('table')}><LayoutList size={14} /> List</button>
                                     <button className={`view-btn ${viewMode === 'card' ? 'active' : ''}`} onClick={() => setViewMode('card')}><LayoutGrid size={14} /> Card</button>
                                 </div>
-                                <button className="icon-btn" onClick={fetchItems}><RefreshCw size={16} /></button>
+                                <button className="icon-btn" onClick={() => fetchItems(currentPage, pageSize)}><RefreshCw size={16} /></button>
                                 <button className="btn btn-primary" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
                                     <Plus size={16} /> Add Item
                                 </button>
@@ -207,32 +236,51 @@ export default function ItemList({ currentModule, onModuleChange }) {
                         )}
 
                         {viewMode === 'table' && (
-                            <div className="table-container">
-                                <table className="data-table">
-                                    <thead><tr><th className="checkbox-cell"><input type="checkbox" onChange={handleSelectAll} checked={selectedItems.length === filteredItems.length && filteredItems.length > 0} /></th>
-                                        <th>Item Code</th><th>Item Name</th><th>Item Group</th><th>Stock UOM</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
-                                    <tbody>
-                                        {filteredItems.map(item => (
-                                            <tr key={item.item_code} onClick={() => navigate(`/items/${item.item_code}`)}>
-                                                <td className="checkbox-cell"><input type="checkbox" checked={selectedItems.includes(item.item_code)} onChange={(e) => handleSelectItem(item.item_code, e)} /></td>
-                                                <td><div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Package size={14} color="#6b7280" />{item.item_code}</div></td>
-                                                <td>{item.item_name}</td>
-                                                <td>{getGroupName(item.item_group_id)}</td>
-                                                <td>{item.stock_uom_name || item.stock_uom_id}</td>
-                                                <td><span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>{!item.disabled ? 'Active' : 'Disabled'}</span></td>
-                                                <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                                                    <div className="action-cell">
-                                                        <button className="action-btn" onClick={() => navigate(`/items/${item.item_code}`)}><Eye size={14} /></button>
-                                                        <button className="action-btn" onClick={() => { setEditData(item); setIsEditing(true); setShowCreateModal(true); }}><Edit3 size={14} /></button>
-                                                        <button className="action-btn action-btn-delete" onClick={(e) => handleDelete(item.item_code, e)}><Trash2 size={14} /></button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                                {filteredItems.length === 0 && <div className="empty-state">No items found</div>}
-                            </div>
+                            <>
+                                <div className="table-container">
+                                    <table className="data-table">
+                                        <thead><tr><th className="checkbox-cell"><input type="checkbox" onChange={handleSelectAll} checked={selectedItems.length === filteredItems.length && filteredItems.length > 0} /></th>
+                                            <th>Item Code</th><th>Item Name</th><th>Item Group</th><th>Stock UOM</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                                        <tbody>
+                                            {filteredItems.map(item => (
+                                                <tr key={item.item_code} onClick={() => navigate(`/items/${item.item_code}`)}>
+                                                    <td className="checkbox-cell"><input type="checkbox" checked={selectedItems.includes(item.item_code)} onChange={(e) => handleSelectItem(item.item_code, e)} /></td>
+                                                    <td><div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Package size={14} color="#6b7280" />{item.item_code}</div></td>
+                                                    <td>{item.item_name}</td>
+                                                    <td>{getGroupName(item.item_group_id)}</td>
+                                                    <td>{item.stock_uom_name || item.stock_uom_id}</td>
+                                                    <td><span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>{!item.disabled ? 'Active' : 'Disabled'}</span></td>
+                                                    <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                                                        <div className="action-cell">
+                                                            <button className="action-btn" onClick={() => navigate(`/items/${item.item_code}`)}><Eye size={14} /></button>
+                                                            <button className="action-btn" onClick={() => { setEditData(item); setIsEditing(true); setShowCreateModal(true); }}><Edit3 size={14} /></button>
+                                                            <button className="action-btn action-btn-delete" onClick={(e) => handleDelete(item.item_code, e)}><Trash2 size={14} /></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                    {filteredItems.length === 0 && <div className="empty-state">No items found</div>}
+                                </div>
+                                {totalItems > pageSize && (
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0' }}>
+                                        <span>Showing {Math.min((currentPage - 1) * pageSize + 1, totalItems)} - {Math.min(currentPage * pageSize, totalItems)} of {totalItems}</span>
+                                        <div style={{ display: 'flex', gap: '4px' }}>
+                                            <button
+                                                className="btn btn-outline"
+                                                disabled={currentPage === 1}
+                                                onClick={() => { setCurrentPage(prev => prev - 1); fetchItems(currentPage - 1, pageSize); }}
+                                            >Previous</button>
+                                            <button
+                                                className="btn btn-outline"
+                                                disabled={currentPage * pageSize >= totalItems}
+                                                onClick={() => { setCurrentPage(prev => prev + 1); fetchItems(currentPage + 1, pageSize); }}
+                                            >Next</button>
+                                        </div>
+                                    </div>
+                                )}
+                            </>
                         )}
 
                         {viewMode === 'card' && (

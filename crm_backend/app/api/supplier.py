@@ -157,7 +157,7 @@ def create_supplier(
 @router.get("/api/suppliers", response_model=schemas.SupplierListResponseSchema)
 def get_suppliers(
     skip: int = Query(0, ge=0), 
-    limit: int = Query(20, le=100), 
+    limit: int = Query(20, ge=1, le=1000), 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):

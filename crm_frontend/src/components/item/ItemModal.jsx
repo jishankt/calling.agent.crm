@@ -38,12 +38,11 @@ import { API_BASE_URL } from "../../config";
 
 // Import all the modals
 import ItemGroupCreate from "../item/ItemGroupCreate";
+import UOMModal from "../uom/UOMModal";
 import WarehouseModal from "../warehouse/WarehouseModal";
+import AccountModal from "../accounts/AccountModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import PriceListModal from "../pricelist/PriceListModal";
-import UOMModal from "../uom/UOMModal";
-import AccountModal from "../accounts/AccountModal";
-import SupplierModal from "../supplier/SupplierModal";
 
 const INITIAL_FORM = {
     item_code: "",
@@ -681,9 +680,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
-                const data = await res.json();
-                setSuppliersData(data);
-                setSuppliers(data.map(s => s.supplier_name));
+                const responseData = await res.json();
+                const suppliersList = responseData.data || [];
+                setSuppliersData(suppliersList);
+                setSuppliers(suppliersList.map(s => s.supplier_name));
             }
         } catch (e) { console.error("Suppliers fetch error:", e); }
 
@@ -771,9 +771,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
-                const data = await res.json();
-                setSuppliersData(data);
-                setSuppliers(data.map(s => s.supplier_name));
+                const responseData = await res.json();
+                const suppliersList = responseData.data || [];
+                setSuppliersData(suppliersList);
+                setSuppliers(suppliersList.map(s => s.supplier_name));
             }
         } catch (e) { console.error("Error refreshing suppliers:", e); }
     };

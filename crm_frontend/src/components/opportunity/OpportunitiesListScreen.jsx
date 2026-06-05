@@ -530,14 +530,14 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
       const formattedData = rawData.map(opp => ({
         id: opp.id,
         name: opp.title,
-        company: opp.party || "Unknown",
-        leadName: opp.opportunity_owner || "Unknown",
-        amount: `₹${Number(opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
-        rawAmount: opp.opportunity_amount || 0,
+        company: opp.company || opp.party || "Unknown",
+        leadName: opp.lead_name || opp.party || "Unknown",
+        amount: `₹${Number(opp.deal_value || opp.opportunity_amount || 0).toLocaleString('en-IN')}`,
+        rawAmount: opp.deal_value || opp.opportunity_amount || 0,
         currency: opp.currency || "INR",
         stage: opp.stage || "Qualification",
         probability: opp.probability || 0,
-        expectedClose: opp.expected_closing_date,
+        expectedClose: opp.closing_date || opp.expected_closing_date,
         assignedTo: opp.opportunity_owner || "Unassigned",
         priority: "Medium",
         status: opp.status || "Open",
@@ -560,31 +560,23 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   }, []);
 
   // Create Opportunity API Call
-  const handleCreateOpportunity = async (formData) => {
+
+
+  // Create Opportunity API Call
+  const handleCreateOpportunity = async (payload) => {
     try {
-      // Mapping React Form Data to FastAPI Schema (OpportunityCreate)
-      const payload = {
-        title: formData.title,
-        opportunity_from: "Lead",
-        party: formData.company || formData.leadName,
-        status: formData.stage === "Closed Lost" ? "Closed" : "Open",
-        opportunity_type: formData.opportunityType,
-        source: formData.leadSource,
-        opportunity_owner: formData.assignedTo,
-        stage: formData.stage,
-        probability: parseFloat(formData.probability || 0),
-        expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
-        currency: formData.currency,
-        opportunity_amount: parseFloat(formData.dealValue || 0),
-        loss_reason: formData.lossReason || null
-      };
+      
+
       const token = localStorage.getItem('access_token');
       const searchParams = new URLSearchParams(window.location.search);
       const schemaParam = searchParams.get('schema');
+      
       let url = `${API_BASE_URL}/opportunities`;
       if (schemaParam) {
         url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
       }
+
+      console.log("Final Payload sending to API:", payload); // ഒന്നുറപ്പിക്കാൻ പ്രിന്റ് ചെയ്യാം
 
       const response = await fetch(url, {
         method: "POST",
@@ -592,10 +584,14 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
           "Content-Type": "application/json",
           "Authorization": token ? `Bearer ${token}` : ""
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(payload), // നേരിട്ട് payload അയക്കുന്നു
       });
 
-      if (!response.ok) throw new Error("Failed to create opportunity");
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("Server Error Details:", errorData);
+        throw new Error("Failed to create opportunity");
+      }
 
       // Refresh the list after successful creation
       await fetchOpportunities();
@@ -609,6 +605,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     }
   };
 
+
+  
   const filteredOpportunities = opportunities.filter(opp => {
     const oppName = opp.name || '';
     const oppCompany = opp.company || '';

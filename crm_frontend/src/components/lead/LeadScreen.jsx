@@ -6092,18 +6092,20 @@ export default function LeadScreen() {
             console.log("Saving new opportunity from lead:", formData);
             try {
               const payload = {
-                title: formData.title,
+                series: formData.series || "CRM-OPP-.YYYY.-",
                 opportunity_from: "Lead",
-                party: formData.company || formData.leadName,
+                lead_name: formData.leadName || formData.party || "Unknown Lead",
+                title: formData.title,
+                company: formData.company || formData.party || "Unknown Company",
                 status: formData.stage === "Closed Lost" ? "Closed" : "Open",
                 opportunity_type: formData.opportunityType || "Sales",
                 source: formData.leadSource,
                 opportunity_owner: formData.assignedTo,
                 stage: formData.stage,
                 probability: parseFloat(formData.probability || 0),
-                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
-                currency: formData.currency,
-                opportunity_amount: parseFloat(formData.dealValue || 0),
+                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+                currency: formData.currency || "INR",
+                deal_value: parseFloat(formData.dealValue || 0),
                 loss_reason: formData.lossReason || null,
                 lead_id: id
               };
@@ -6187,18 +6189,20 @@ export default function LeadScreen() {
             console.log("Converting lead to opportunity with data:", formData);
             try {
               const payload = {
-                title: formData.title,
+                series: formData.series || "CRM-OPP-.YYYY.-",
                 opportunity_from: "Lead",
-                party: formData.company || formData.leadName,
+                lead_name: formData.leadName || formData.party || "Unknown Lead",
+                title: formData.title,
+                company: formData.company || formData.party || "Unknown Company",
                 status: formData.stage === "Closed Lost" ? "Closed" : "Open",
                 opportunity_type: formData.opportunityType || "Sales",
                 source: formData.leadSource,
                 opportunity_owner: formData.assignedTo,
                 stage: formData.stage,
                 probability: parseFloat(formData.probability || 0),
-                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
-                currency: formData.currency,
-                opportunity_amount: parseFloat(formData.dealValue || 0),
+                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+                currency: formData.currency || "INR",
+                deal_value: parseFloat(formData.dealValue || 0),
                 loss_reason: formData.lossReason || null,
                 lead_id: id
               };

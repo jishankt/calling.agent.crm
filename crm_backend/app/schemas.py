@@ -146,88 +146,49 @@ class LeadResponse(LeadBase):
        
 # OPPORTUNITY
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
-from datetime import datetime
-from decimal import Decimal
-
-from pydantic import BaseModel
-from typing import Optional
-from datetime import datetime
+from datetime import datetime, date
 from decimal import Decimal
 
 class OpportunityBase(BaseModel):
-    # --- Details Section ---
-    series: Optional[str] = "CRM-OPP-.YYYY.-"
-    opportunity_from: str  # Lead / Customer
-    party: str            # The actual name
-    status: Optional[str] = "Open"
-    opportunity_type: Optional[str] = "Sales"
-    source: Optional[str] = None
-    opportunity_owner: Optional[str] = None
-    
-    # --- Sales Section ---
+    # 1. Opportunity Details
+    series: str
+    opportunity_from: str
+    lead_name: str
     title: str
-    lead_id: Optional[str] = None
-    stage: Optional[str] = "Prospecting"
-    expected_closing_date: Optional[datetime] = None
-    probability: Optional[float] = 0.0
+    company: str
+    status: Optional[str] = "Open"
+    contact_person: Optional[str] = None
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
 
-    # --- Organization Section ---
+    # 2. Deal Information
+    territory: Optional[str] = None
+    currency: Optional[str] = "INR"
+    probability: Optional[float] = 50.0
+    deal_value: Optional[Decimal] = Field(default=Decimal('0.0'))
+    closing_date: date
+
+    # 3. Source & Assignment
+    source: Optional[str] = None
+    opportunity_type: Optional[str] = None
+    opportunity_owner: Optional[str] = None
+
+    # 4. Organization Details
     no_of_employees: Optional[str] = None
-    annual_revenue: Optional[Decimal] = 0.0
     industry: Optional[str] = None
+    annual_revenue: Optional[Decimal] = Field(default=Decimal('0.0'))
     market_segment: Optional[str] = None
     website: Optional[str] = None
     city: Optional[str] = None
     state_province: Optional[str] = None
-    country: Optional[str] = "India"
-    territory: Optional[str] = None
+    country: Optional[str] = None
 
-    # --- Opportunity Value Section ---
-    currency: Optional[str] = "INR"
-    exchange_rate: Optional[float] = 1.0
-    opportunity_amount: Optional[Decimal] = 0.0
-    base_opportunity_amount: Optional[Decimal] = 0.0
-
-    # --- Metadata ---
-    loss_reason: Optional[str] = None
-
-from decimal import Decimal
-from pydantic import BaseModel
-from typing import Optional
-
-from pydantic import BaseModel, Field
-from typing import Optional
-from decimal import Decimal
-from datetime import datetime
-
-class OpportunityCreate(BaseModel):
-    party: str 
-    title: str
-    
-    opportunity_from: Optional[str] = None
-    opportunity_owner: Optional[str] = None
-    
-    annual_revenue: Optional[Decimal] = Field(default=Decimal('0.0'))
-    base_opportunity_amount: Optional[Decimal] = Field(default=Decimal('0.0'))
-    
-    status: Optional[str] = "Open"
-    opportunity_type: Optional[str] = "Sales"
-    stage: Optional[str] = "Prospecting"
-    country: Optional[str] = "India"
-    probability: Optional[float] = 0.0
-    
-    class Config:
-        from_attributes = True
-
-class OpportunityResponse(OpportunityBase):
-    id: str
-    created_at: datetime
-    updated_at: Optional[datetime] = None
-
-    class Config:
-        from_attributes = True
+    # 5. Additional Information
+    stage: str
+    print_language: Optional[str] = None
+    opportunity_date: Optional[date] = None
 
 class OpportunityCreate(OpportunityBase):
     pass
@@ -239,6 +200,7 @@ class OpportunityResponse(OpportunityBase):
 
     class Config:
         from_attributes = True
+
         
 # forgot password
 
@@ -2091,6 +2053,7 @@ class TodoCreate(BaseModel):
 
 # QUOTATION SCHEMAS
 
+
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import date
@@ -2113,7 +2076,7 @@ class TaxSchema(BaseModel):
 class PaymentScheduleSchema(BaseModel):
     payment_term: str
     description: Optional[str] = None
-    due_date: Optional[str] = None 
+    due_date: Optional[date] = None
     invoice_portion: Optional[str] = None
     payment_amount: float
 
@@ -2162,6 +2125,12 @@ class QuotationCreate(BaseModel):
     incoterm: Optional[str] = None
     tax_template: Optional[str] = None
     disable_rounded_total: bool = False
+    
+    # --- NEWLY ADDED FIELDS ---
+    currency: Optional[str] = None
+    price_list: Optional[str] = None
+    exchange_rate: Optional[float] = 1.0
+    ignore_pricing_rule: bool = False
 
     # Nested JSON Objects
     totals: TotalsSchema
@@ -2174,11 +2143,62 @@ class QuotationCreate(BaseModel):
     paymentSchedules: List[PaymentScheduleSchema]
 
 
-class QuotationResponse(QuotationCreate):
+class QuotationResponse(BaseModel):
     id: int
-    items: List[ItemSchema]
-    taxes: List[TaxSchema]
-    payment_schedules: List[PaymentScheduleSchema]
+    
+    # Header fields
+    series: str
+    date: date
+    order_type: str
+    quotation_to: str
+    valid_till: Optional[date] = None
+    customer: str
+    scan_barcode: Optional[str] = None
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    tax_template: Optional[str] = None
+    disable_rounded_total: bool = False
+    
+    # --- NEWLY ADDED FIELDS ---
+    currency: Optional[str] = None
+    price_list: Optional[str] = None
+    exchange_rate: Optional[float] = 1.0
+    ignore_pricing_rule: bool = False
+
+    # Totals (Flattened to match DB & React frontend)
+    total_qty: float = 0.0
+    net_total: float = 0.0
+    total_taxes: float = 0.0
+    grand_total: float = 0.0
+    in_words: Optional[str] = None
+
+    # Terms (Flattened)
+    payment_terms_template: Optional[str] = None
+    terms: Optional[str] = None
+    term_details: Optional[str] = None
+
+    # More Info (Flattened)
+    auto_repeat: Optional[str] = None
+    letter_head: Optional[str] = None
+    print_heading: Optional[str] = None
+    group_same_items: bool = False
+    print_language: str = "English"
+    lost_reasons: Optional[str] = None
+    competitors: Optional[str] = None
+    source: Optional[str] = None
+    campaign: Optional[str] = None
+    medium: Optional[str] = None
+    content: Optional[str] = None
+    status: str = "Draft"
+    opportunity: Optional[str] = None
+    territory: Optional[str] = None
+    supplier_quotation: Optional[str] = None
+
+    # Child Arrays
+    items: List[ItemSchema] = []
+    taxes: List[TaxSchema] = []
+    payment_schedules: List[PaymentScheduleSchema] = []
 
     class Config:
         from_attributes = True

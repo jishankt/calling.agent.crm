@@ -89,6 +89,10 @@ import SupplierList from '../components/supplier/SupplierList'
 import SupplierGroup from '../components/supplier/SupplierGroup'
 import SupplierDeatails from '../components/supplier/SupplierDeatails'
 import NamingSeries from '../components/namingSeries/NamingSeries'
+import CreateOpportunityModal from '../components/opportunity/CreateOpportunityModal'
+import OpportunitiesListScreen from '../components/opportunity/OpportunitiesListScreen'
+import DetailOpportunityPage from '../components/opportunity/DetailOppurtunityPage'
+import CompanyCreateModal from '../components/company/CompanyCreateModal'
 
 function UserRouter() {
   const location = useLocation();
@@ -107,8 +111,10 @@ function UserRouter() {
         <Route path='/calendar' element={<CalendarPage />} />
         <Route path='/leadlist' element={<LeadListPage />} />
         <Route path='/lead/:id' element={<LeadScreen />} />
-        <Route path='/opportunity' element={<OpportunityPage />} />
-        <Route path="/opportunity/:id" element={<OpportunityScreen />} />
+        <Route path="/opportunities/new" element={<CreateOpportunityModal />} />
+        <Route path="/opportunity" element={<OpportunitiesListScreen />} />
+        <Route path="/opportunity/:id" element={<DetailOpportunityPage />} />
+        <Route path="/companies/new" element={<CompanyCreateModal isOpen={true} />} />
         <Route path="/users" element={<UserListScreen currentModule="users" />} />
         <Route path="/users/:userId" element={<UserDetailPage />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

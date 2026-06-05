@@ -125,47 +125,52 @@ class LeadCreate(BaseModel):
     series: Optional[str] = None
 
 # OPPORTUNITY
+
 class Opportunity(Base):
     __tablename__ = "opportunities"
 
+    # --- DB Mandatory Fields ---
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    # --- Details Section ---
-    deal_value = Column(Numeric(10, 2)) 
-    closing_date = Column(DateTime)
-    series = Column(String, default="CRM-OPP-.YYYY.-") # e.g., CRM-OPP-2026-
-    party = Column(String, nullable=False, default="General") 
-    title = Column(String, nullable=False, default="New Opportunity") 
-    opportunity_from = Column(String, nullable=True, default="Manual")
-    status = Column(String, default="Open")          # Open, Closed, etc.
-    opportunity_type = Column(String, default="Sales") # Sales, Support, etc.
-    source = Column(String, nullable=True)
-    opportunity_owner = Column(String, nullable=True)
     
-    # --- Sales Section ---
-    lead_id = Column(String, ForeignKey("leads.id"), nullable=True)
-    stage = Column(String, default="Prospecting")    # Sales Stage
-    expected_closing_date = Column(DateTime, nullable=True)
-    probability = Column(Float, default=0.0)         # Probability (%)
+    # 1. Opportunity Details
+    series = Column(String, default="CRM-OPP-.YYYY.-", nullable=False)
+    opportunity_from = Column(String, nullable=False)
+    lead_name = Column(String, nullable=False)  # Party / Lead Name
+    title = Column(String, nullable=False)      # Opportunity Title
+    company = Column(String, nullable=False)
+    status = Column(String, default="Open")
+    contact_person = Column(String, nullable=True)
+    contact_email = Column(String, nullable=True)
+    contact_phone = Column(String, nullable=True)
 
-    # --- Organization Section ---
-    no_of_employees = Column(String, nullable=True)  # e.g., "1-10", "11-50"
-    annual_revenue = Column(Numeric(15, 2), nullable=True)
+    # 2. Deal Information
+    territory = Column(String, nullable=True)
+    currency = Column(String(10), default="INR")
+    probability = Column(Float, default=50.0)
+    deal_value = Column(Numeric(15, 2), nullable=True) # Opportunity Amount
+    closing_date = Column(Date, nullable=False)
+
+    # 3. Source & Assignment
+    source = Column(String, nullable=True)             # Lead Source
+    opportunity_type = Column(String, nullable=True)
+    opportunity_owner = Column(String, nullable=True)
+
+    # 4. Organization Details
+    no_of_employees = Column(String, nullable=True)
     industry = Column(String, nullable=True)
+    annual_revenue = Column(Numeric(15, 2), nullable=True)
     market_segment = Column(String, nullable=True)
     website = Column(String, nullable=True)
     city = Column(String, nullable=True)
     state_province = Column(String, nullable=True)
-    country = Column(String, default="India")
-    territory = Column(String, nullable=True)
+    country = Column(String, nullable=True)
 
-    # --- Opportunity Value Section ---
-    currency = Column(String(10), default="INR")
-    exchange_rate = Column(Float, default=1.0)
-    opportunity_amount = Column(Numeric(15, 2), nullable=True) # Total Value
-    base_opportunity_amount = Column(Numeric(15, 2), nullable=True) # Value in base currency (AED/INR)
+    # 5. Additional Information
+    stage = Column(String, nullable=False)             # Sales Stage
+    print_language = Column(String, nullable=True)
+    opportunity_date = Column(Date, nullable=True)
 
-    # --- Extra Metadata ---
-    loss_reason = Column(Text, nullable=True)
+    # --- DB Timestamps ---
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -935,17 +940,7 @@ class ContactGenderEnum(str, enum.Enum):
     PREFER_NOT_TO_SAY = "Prefer not to say"
 
 
-# =====================================================================
-# 🌿 SUPPLIER MODEL
-# =====================================================================
-class Supplier(Base):
-    __tablename__ = "suppliers"
-
-    id = Column(Integer, primary_key=True, index=True)
-    supplier_name = Column(String(255), nullable=False, unique=True, index=True)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-
+# Duplicate simple Supplier model removed to resolve class registry conflicts (full definition is at line 1590)
 
 # =====================================================================
 # 🌿 1. PARENT TABLE (CONTACT MODEL)
@@ -1120,6 +1115,7 @@ class ItemMaster(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     created_by = Column(String(100), nullable=True)
+    updated_by = Column(String(100), nullable=True)
     tax_code = Column(String(50), nullable=True)
     is_zero_rated = Column(Boolean, default=False)
     is_exempt = Column(Boolean, default=False)
@@ -1178,7 +1174,6 @@ class ItemMaster(Base):
         Index("idx_item_disabled", "disabled"),
         Index("idx_item_variant_of", "variant_of"),
     )
- 
  
 # ══════════════════════════════════════════════════════════════
 #  3. ITEM BARCODE  (child table)
@@ -1256,7 +1251,8 @@ class Task(Base):
 
 from sqlalchemy import Column, Integer, String, Float, Boolean, Date, ForeignKey, Text
 from sqlalchemy.orm import relationship
-from app.database import Base
+from app.database import Base # Ensure this import matches your project structure
+
 class Quotation(Base):
     __tablename__ = "quotations"
 
@@ -1275,6 +1271,12 @@ class Quotation(Base):
     incoterm = Column(String, nullable=True)
     tax_template = Column(String, nullable=True)
     disable_rounded_total = Column(Boolean, default=False)
+    
+    # NEWLY ADDED FIELDS (Currency & Pricing)
+    currency = Column(String, nullable=True)
+    price_list = Column(String, nullable=True)
+    exchange_rate = Column(Float, default=1.0)
+    ignore_pricing_rule = Column(Boolean, default=False)
 
     # Totals (Flattened)
     total_qty = Column(Float, default=0)
@@ -1309,7 +1311,6 @@ class Quotation(Base):
     items = relationship("QuotationItem", back_populates="quotation", cascade="all, delete-orphan")
     taxes = relationship("QuotationTax", back_populates="quotation", cascade="all, delete-orphan")
     payment_schedules = relationship("QuotationPaymentSchedule", back_populates="quotation", cascade="all, delete-orphan")
-
 
 class QuotationItem(Base):
     __tablename__ = "quotation_items"

@@ -26,24 +26,21 @@ DOCTYPES = [
 @router.post("/api/opportunities", response_model=schemas.OpportunityResponse)
 def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Depends(get_db)):
     try:
-        db_opportunity = models.Opportunity(**opportunity.dict())
+        print("Backend Received Payload:", opportunity.model_dump())
+        db_opportunity = models.Opportunity(**opportunity.model_dump())
+        
         db.add(db_opportunity)
-                
-        db.flush()                  
-        db.refresh(db_opportunity)  
-        db.commit()                 
+        db.commit()
+        db.refresh(db_opportunity)
         
         return db_opportunity
 
-    except IntegrityError as e:
-        db.rollback()
-        print(f"DB ERROR: {e.orig}")
-        raise HTTPException(status_code=400, detail="Database error. Please check your data.")
-        
     except Exception as e:
         db.rollback()
-        print(f"GENERAL ERROR: {e}")
-        raise HTTPException(status_code=400, detail="Failed to create opportunity")
+        print(f"ERROR: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 
 
 

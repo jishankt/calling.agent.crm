@@ -65,7 +65,7 @@ async def dashboard(
     total_opportunities = opportunities_query.count()
     
     total_revenue = revenue_query.with_entities(
-        func.coalesce(func.sum(models.Opportunity.opportunity_amount), 0)
+        func.coalesce(func.sum(models.Opportunity.deal_value), 0)
     ).scalar()
     
     return {

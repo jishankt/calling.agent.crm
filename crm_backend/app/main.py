@@ -273,6 +273,143 @@ try:
                 if not col_exists:
                     conn.execute(text(f"ALTER TABLE {schema}.users ADD COLUMN app_password VARCHAR"))
                     print(f"[OK] Added app_password column to {schema}.users successfully")
+            
+            # Check for item_master table and updated_by column
+            item_master_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'item_master'
+                )
+            """), {"schema": schema}).scalar()
+            
+            if item_master_exists:
+                item_col_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'item_master' AND column_name = 'updated_by'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not item_col_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.item_master ADD COLUMN updated_by VARCHAR"))
+                    print(f"[OK] Added updated_by column to {schema}.item_master successfully")
+
+            # Check for opportunities table migrations
+            opps_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'opportunities'
+                )
+            """), {"schema": schema}).scalar()
+            
+            if opps_exists:
+                # 1. Check/migrate party -> lead_name
+                lead_name_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'lead_name'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not lead_name_exists:
+                    party_exists = conn.execute(text("""
+                        SELECT EXISTS (
+                            SELECT FROM information_schema.columns 
+                            WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'party'
+                        )
+                    """), {"schema": schema}).scalar()
+                    
+                    if party_exists:
+                        conn.execute(text(f"ALTER TABLE {schema}.opportunities RENAME COLUMN party TO lead_name"))
+                        print(f"[OK] Renamed party column to lead_name in {schema}.opportunities successfully")
+                    else:
+                        conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN lead_name VARCHAR DEFAULT 'Unknown Lead' NOT NULL"))
+                        print(f"[OK] Added lead_name column to {schema}.opportunities successfully")
+
+                # 2. Check/add company column
+                company_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'company'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not company_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN company VARCHAR DEFAULT 'Kyle Solutions' NOT NULL"))
+                    print(f"[OK] Added company column to {schema}.opportunities successfully")
+
+                # 3. Check/add contact_person column
+                contact_person_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'contact_person'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not contact_person_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN contact_person VARCHAR"))
+                    print(f"[OK] Added contact_person column to {schema}.opportunities successfully")
+
+                # 4. Check/add contact_email column
+                contact_email_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'contact_email'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not contact_email_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN contact_email VARCHAR"))
+                    print(f"[OK] Added contact_email column to {schema}.opportunities successfully")
+
+                # 5. Check/add contact_phone column
+                contact_phone_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'contact_phone'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not contact_phone_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN contact_phone VARCHAR"))
+                    print(f"[OK] Added contact_phone column to {schema}.opportunities successfully")
+
+                # 6. Check/add opportunity_date column
+                opp_date_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'opportunity_date'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not opp_date_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN opportunity_date DATE"))
+                    print(f"[OK] Added opportunity_date column to {schema}.opportunities successfully")
+
+                # 7. Check/add print_language column
+                print_lang_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'print_language'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not print_lang_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN print_language VARCHAR"))
+                    print(f"[OK] Added print_language column to {schema}.opportunities successfully")
+
+                # 8. Check/add stage column
+                stage_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' AND column_name = 'stage'
+                    )
+                """), {"schema": schema}).scalar()
+                
+                if not stage_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN stage VARCHAR DEFAULT 'Prospecting' NOT NULL"))
+                    print(f"[OK] Added stage column to {schema}.opportunities successfully")
+
 except Exception as migration_err:
     print(f"[WARNING] Startup Migration Warning: {migration_err}")
 

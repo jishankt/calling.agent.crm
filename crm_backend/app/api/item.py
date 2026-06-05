@@ -1,14 +1,18 @@
 from collections import deque
 from datetime import datetime
+import os
+import shutil
 from typing import List, Optional
+import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
+from app.auth import get_current_user 
 from app.models import (
     ItemBarcode, ItemGroup, ItemGroupDefault, ItemGroupTax,
-    ItemMaster, ItemUOMConversion, UOMMaster,Warehouse
+    ItemMaster, ItemUOMConversion, UOMMaster, User,Warehouse, ActivityLog, Task
 )
 from app.schemas import (
     ChangeStockUOMRequest,
@@ -17,7 +21,10 @@ from app.schemas import (
     ItemGroupCreate, ItemGroupResponse, ItemGroupTreeResponse, ItemGroupUpdate,
     ItemMasterCreate, ItemMasterListResponse, ItemMasterResponse, ItemMasterUpdate,
     ItemVariantSummary,
+    TodoCreate,
 )
+
+from app.utils import UPLOAD_DIR, log_activity, get_utc_now
 
 router = APIRouter(prefix="/api/items", tags=["Items"])
 
@@ -63,9 +70,11 @@ def _enrich_item(item: ItemMaster) -> dict:
     d["sales_uom_name"]    = item.sales_uom.uom_name     if item.sales_uom    else None
     d["weight_uom_name"]   = item.weight_uom.uom_name    if item.weight_uom   else None
     d["barcodes"]          = item.barcodes
-    
-    # Use the loaded relationship - no need for db session
     d["default_warehouse_name"] = item.default_warehouse_rel.warehouse_name if item.default_warehouse_rel else None
+    
+    # ✅ Add creator and last editor info
+    d["created_by"] = item.created_by or "System"
+    d["updated_by"] = item.updated_by or "System"
     
     return d
 
@@ -240,7 +249,11 @@ def delete_item_group(group_id: str, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════
 
 @router.post("/", response_model=ItemMasterResponse, status_code=201)
-def create_item(payload: ItemMasterCreate, db: Session = Depends(get_db)):
+def create_item(
+    payload: ItemMasterCreate, 
+    db: Session = Depends(get_db), 
+    current_user: dict = Depends(get_current_user)
+):
     # Duplicate check
     if db.query(ItemMaster).filter(ItemMaster.item_code == payload.item_code).first():
         raise HTTPException(400, f"Item '{payload.item_code}' already exists")
@@ -265,6 +278,8 @@ def create_item(payload: ItemMasterCreate, db: Session = Depends(get_db)):
     item = ItemMaster(
         **payload.model_dump(exclude={"barcodes"})
     )
+    item.created_by = current_user.get("email") or "System"
+
     db.add(item)
     db.flush()
 
@@ -280,10 +295,19 @@ def create_item(payload: ItemMasterCreate, db: Session = Depends(get_db)):
     # ERPNext behaviour: auto-add stock UOM to conversion table with factor 1.0
     _ensure_stock_uom_in_conversions(item.item_code, item.stock_uom_id, db)
 
+    # ✅ Use log_activity instead of direct ActivityLog creation
+    log_activity(
+        db=db,
+        entity_type="Item",
+        entity_id=item.item_code,
+        action="CREATE",
+        description="created this item",
+        user_email=current_user.get("email") or current_user.get("sub") or "system"
+    )
+
     db.commit()
     db.refresh(item)
     return _enrich_item(item)
-
 
 @router.get("/", response_model=List[ItemMasterListResponse])
 def list_items(
@@ -372,7 +396,12 @@ def get_item(item_code: str, db: Session = Depends(get_db)):
 
 
 @router.put("/{item_code}", response_model=ItemMasterResponse)
-def update_item(item_code: str, payload: ItemMasterUpdate, db: Session = Depends(get_db)):
+def update_item(
+    item_code: str, 
+    payload: ItemMasterUpdate, 
+    db: Session = Depends(get_db), 
+    current_user: dict = Depends(get_current_user)
+):
     item = get_item_or_404(item_code, db)
 
     # Validate FK references for any UOM/group changes
@@ -404,6 +433,33 @@ def update_item(item_code: str, payload: ItemMasterUpdate, db: Session = Depends
         ).first()
         if variants_exist:
             raise HTTPException(400, "Cannot disable 'has_variants' — variants exist for this item.")
+
+    # Track and log only genuine changes — with cleaner messages
+    for field, value in payload.model_dump(exclude_unset=True, exclude={"barcodes"}).items():
+        old_value = getattr(item, field, None)
+        
+        # Skip if no real change
+        if old_value == value:
+            continue
+        
+        # Generate a clean, user-friendly description
+        if field == "image":
+            description = "changed item image"
+        else:
+            # For other fields, just say what changed without the values
+            field_name = field.replace("_", " ").title()
+            description = f"changed {field_name}"
+
+        log_activity(
+            db=db,
+            entity_type="Item",
+            entity_id=item_code,
+            action="UPDATE",
+            description=description,
+            user_email=current_user.get("email") or current_user.get("sub") or "system"
+        )
+
+    item.updated_by = current_user.get("email") or "System"
 
     # Apply field updates (excluding barcodes)
     for field, value in payload.model_dump(exclude_unset=True, exclude={"barcodes"}).items():
@@ -530,3 +586,104 @@ def get_item_uoms(item_code: str, db: Session = Depends(get_db)):
         d["uom_name"] = r.uom.uom_name if r.uom else None
         result.append(d)
     return result
+
+@router.get("/{item_code}/activities")
+def get_item_activities(
+    item_code: str,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+    from sqlalchemy import text
+    db.execute(text("SET search_path TO public"))  # ← ensure reading from public
+
+    activities = (
+        db.query(ActivityLog)
+        .filter(
+            ActivityLog.entity_type == "Item",
+            ActivityLog.entity_id == item_code
+        )
+        .order_by(ActivityLog.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+    return activities
+
+@router.post("/{item_code}/image")
+async def upload_item_image(
+    item_code: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Upload an image for an item"""
+    item = get_item_or_404(item_code, db)
+    
+    # Create upload directory if it doesn't exist
+    upload_dir = os.path.join(UPLOAD_DIR, "items")
+    os.makedirs(upload_dir, exist_ok=True)
+    
+    # Generate unique filename
+    file_extension = os.path.splitext(file.filename)[1]
+    safe_filename = f"{item_code}_{uuid.uuid4().hex}{file_extension}"
+    file_path = os.path.join(upload_dir, safe_filename)
+    
+    # Save file
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    
+    # Update item with image URL
+    image_url = f"/uploads/items/{safe_filename}"
+    item.image = image_url
+    db.commit()
+    db.refresh(item)
+    
+    return {"url": image_url}
+
+@router.post("/{item_code}/todos")
+async def create_item_todo(
+    item_code: str,
+    todo: TodoCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # Verify item exists
+    item = get_item_or_404(item_code, db)
+    
+    # Check permission
+    user_email = current_user.get("email")
+    
+    # Create as a Task
+    title = f"Todo: {todo.priority}"
+    if todo.comment:
+        title = f"Todo: {todo.comment[:50]}{'...' if len(todo.comment) > 50 else ''}"
+    
+    db_todo = Task(
+        lead_id=item_code,
+        title=title,
+        description=todo.comment or "",
+        due_date=todo.due_date if todo.due_date else None,
+        assigned_to=todo.assigned_to,
+        assigned_group=todo.assign_to_group,
+        priority=todo.priority,
+        status="Open",
+        created_by=user_email,
+        created_at=get_utc_now()
+    )
+    
+    db.add(db_todo)
+    db.commit()
+    db.refresh(db_todo)
+    
+    # Log activity
+    log_activity(
+        db=db,
+        entity_type="Item",
+        entity_id=item_code,
+        action="TASK",
+        description=f"added a todo '{todo.priority}' task",
+        user_email=user_email
+    )
+    
+    return db_todo

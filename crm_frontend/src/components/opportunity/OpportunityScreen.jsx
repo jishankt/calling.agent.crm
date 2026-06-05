@@ -98,13 +98,13 @@ export default function OpportunityScreen() {
         if (found) {
           setOpportunity({
             ...found,
-            leadInitials: found.party ? found.party.substring(0, 2).toUpperCase() : "UN",
-            leadName: found.party || "Unknown",
-            company: found.party || "Unknown",
-            deal_value: found.opportunity_amount || 0,
-            closing_date: found.expected_closing_date,
+            leadInitials: (found.lead_name || found.party || "UN").substring(0, 2).toUpperCase(),
+            leadName: found.lead_name || found.party || "Unknown",
+            company: found.company || found.party || "Unknown",
+            deal_value: found.deal_value || found.opportunity_amount || 0,
+            closing_date: found.closing_date || found.expected_closing_date,
             assigned_to: found.opportunity_owner || "Unassigned",
-            contact_person: found.party,
+            contact_person: found.contact_person || found.party || "",
             priority: "Medium",
             products: ["Product A"],
             tags: ["New"],
@@ -128,17 +128,18 @@ export default function OpportunityScreen() {
     try {
       // Backend expects OpportunityCreate schema format
       const payload = {
+        series: opportunity.series || "CRM-OPP-.YYYY.-",
+        opportunity_from: opportunity.opportunity_from || "Lead",
+        lead_name: updatedData.leadName || opportunity.leadName || "Unknown Lead",
         title: updatedData.title || opportunity.title,
-        opportunity_from: "Lead",
-        party: updatedData.company || opportunity.company,
+        company: updatedData.company || opportunity.company || "Unknown Company",
         status: updatedData.stage === "Closed Lost" ? "Closed" : "Open",
         opportunity_owner: updatedData.assigned_to || opportunity.assigned_to,
         stage: updatedData.stage || opportunity.stage,
         probability: parseFloat(updatedData.probability || opportunity.probability || 0),
-        expected_closing_date: updatedData.closing_date ? new Date(updatedData.closing_date).toISOString() : opportunity.closing_date,
+        closing_date: updatedData.closing_date ? new Date(updatedData.closing_date).toISOString().split('T')[0] : (opportunity.closing_date ? new Date(opportunity.closing_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]),
         currency: updatedData.currency || opportunity.currency || "INR",
-        opportunity_amount: parseFloat(updatedData.deal_value || opportunity.deal_value || 0),
-        // Add other fields as per your schema
+        deal_value: parseFloat(updatedData.deal_value || opportunity.deal_value || 0),
       };
 
       const token = localStorage.getItem('access_token');
@@ -170,8 +171,10 @@ export default function OpportunityScreen() {
       setOpportunity(prev => ({
         ...prev,
         ...updatedOpp,
-        deal_value: updatedOpp.opportunity_amount,
-        closing_date: updatedOpp.expected_closing_date,
+        leadName: updatedOpp.lead_name,
+        company: updatedOpp.company,
+        deal_value: updatedOpp.deal_value,
+        closing_date: updatedOpp.closing_date,
         stage: updatedOpp.stage
       }));
 

@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import AccountModal from '../accounts/AccountModal';
-import TaxTemplateModal from '../tax/TaxTemplateModal';
-
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
@@ -41,7 +40,6 @@ const CreateQuotation = () => {
   const [salesTaxSearch, setSalesTaxSearch] = useState('');
   const [showAdvancedSalesTaxSearch, setShowAdvancedSalesTaxSearch] = useState(false);
   const [modalSalesTaxSearchTerm, setModalSalesTaxSearchTerm] = useState('');
-  const [showCreateTaxTemplateModal, setShowCreateTaxTemplateModal] = useState(false);
 
   // --- Accounts Dropdown & Advanced Search States ---
   const [activeAccountIndex, setActiveAccountIndex] = useState(null);
@@ -52,6 +50,23 @@ const CreateQuotation = () => {
 
   // --- Accounts സ്റ്റേറ്റുകൾ ---
   const [accountsList, setAccountsList] = useState([]);
+
+
+  // --- Payment Terms Template സ്റ്റേറ്റുകൾ ---
+  const [paymentTermsTemplateList, setPaymentTermsTemplateList] = useState([]);
+  const [showPaymentTermsMenu, setShowPaymentTermsMenu] = useState(false);
+  const [paymentTermsSearch, setPaymentTermsSearch] = useState('');
+  const [showAdvancedPaymentTermsSearch, setShowAdvancedPaymentTermsSearch] = useState(false);
+  const [modalPaymentTermsSearchTerm, setModalPaymentTermsSearchTerm] = useState('');
+
+  // --- Payment Terms (Table Row) സ്റ്റേറ്റുകൾ ---
+  const [paymentTermsList, setPaymentTermsList] = useState([]);
+  const [activePaymentTermIndex, setActivePaymentTermIndex] = useState(null);
+  const [paymentTermSearch, setPaymentTermSearch] = useState('');
+  const [showAdvancedPaymentTermSearch, setShowAdvancedPaymentTermSearch] = useState(false);
+  const [modalPaymentTermSearchTerm, setModalPaymentTermSearchTerm] = useState('');
+
+  const [showPaymentTermModal, setShowPaymentTermModal] = useState(false);
 
   // ---------- Header State ----------
   const [header, setHeader] = useState({
@@ -112,6 +127,34 @@ const CreateQuotation = () => {
   });
 
   // ---------- Fetch Data ----------
+
+
+  const fetchPaymentTerms = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      // നിങ്ങളുടെ ബാക്കെൻഡ് URL ശരിയാണെന്ന് ഉറപ്പുവരുത്തുക
+      const response = await axios.get('http://localhost:8000/api/payment-terms', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setPaymentTermsList(response.data);
+    } catch (error) {
+      console.error("Error fetching payment terms:", error);
+    }
+  };
+
+
+  const fetchPaymentTermsTemplates = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get('http://localhost:8000/api/payment-terms-templates', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setPaymentTermsTemplateList(response.data);
+    } catch (error) {
+      console.error("Error fetching payment terms templates:", error);
+    }
+  };
+
 
   const fetchAccounts = async () => {
   try {
@@ -218,6 +261,8 @@ const CreateQuotation = () => {
     fetchTaxCategories();
     fetchSalesTaxTemplates(); // 👈 ഇത് പുതുതായി ചേർത്തത്
     fetchAccounts();
+    fetchPaymentTermsTemplates();
+    fetchPaymentTerms();
   }, []);
 
   // ---------- Handlers ----------
@@ -706,20 +751,23 @@ const CreateQuotation = () => {
                           <option value="Lead">Lead</option>
                         </select>
                       </div>
-                      <div className="form-group">
-                        <label>{quotationTo} Name <span className="required-star">*</span></label>
-                        <select
-                          value={selectedParty}
-                          onChange={(e) => setSelectedParty(e.target.value)}
-                        >
-                          <option value="">Select {quotationTo}...</option>
-                          {partyList.map((party) => (
-                            <option key={party.id} value={party.id}>
-                              {party.first_name || party.lead_name || party.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                     <div className="form-group">
+  <label>{quotationTo} Name <span className="required-star">*</span></label>
+  <select
+    value={selectedParty}
+    onChange={(e) => {
+      setSelectedParty(e.target.value);
+      setHeader({ ...header, customer: e.target.value }); 
+    }}
+  >
+    <option value="">Select {quotationTo}...</option>
+    {partyList.map((party) => (
+      <option key={party.id} value={party.id}>
+        {party.first_name || party.lead_name || party.name}
+      </option>
+    ))}
+  </select>
+</div>
                       <div className="form-group">
                         <label>Date <span className="required-star">*</span></label>
                         <input
@@ -1122,7 +1170,7 @@ const CreateQuotation = () => {
         onMouseDown={(e) => e.preventDefault()} 
         onTouchStart={(e) => e.preventDefault()} 
         onClick={() => {
-          setShowCreateTaxTemplateModal(true);
+          navigate('/sales-taxes-templates/new'); 
           setShowSalesTaxMenu(false);
         }}
       >
@@ -1315,15 +1363,79 @@ const CreateQuotation = () => {
                   <div className="form-section-card">
                     <SectionHeader number={1} title="Payment Terms" />
                     <div className="two-column-grid">
-                      <div className="form-group">
-                        <label>Payment Terms Template</label>
-                        <input type="text" name="payment_terms_template" value={termsData.payment_terms_template} onChange={handleTermsChange} />
-                      </div>
+                      <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowPaymentTermsMenu(false), 200)}>
+  <label>Payment Terms Template</label>
+  <input
+    type="text"
+    value={(showPaymentTermsMenu ? paymentTermsSearch : termsData.payment_terms_template) || ''}
+    onChange={(e) => {
+      setPaymentTermsSearch(e.target.value);
+      setShowPaymentTermsMenu(true);
+    }}
+    onFocus={() => setShowPaymentTermsMenu(true)}
+    placeholder="Search Template..."
+  />
+  
+  {showPaymentTermsMenu && (
+    <div className="custom-dropdown-menu">
+      {paymentTermsTemplateList
+        .filter((pt) => {
+          const searchName = pt.template_name || pt.name || '';
+          return searchName.toLowerCase().includes(paymentTermsSearch.toLowerCase());
+        })
+        .map((pt) => {
+          const displayName = pt.template_name || pt.name;
+          return (
+            <div
+              key={pt.id}
+              className="dropdown-item"
+              onMouseDown={(e) => e.preventDefault()}
+              onTouchStart={(e) => e.preventDefault()}
+              onClick={() => {
+                handleTermsChange({ target: { name: 'payment_terms_template', value: displayName } });
+                setPaymentTermsSearch('');
+                setShowPaymentTermsMenu(false);
+              }}
+            >
+              {displayName}
+            </div>
+          );
+        })}
+        
+      {/* Create New Button */}
+      <div 
+        className="dropdown-item" 
+        style={{ color: '#099268', fontWeight: 600 }} 
+        onMouseDown={(e) => e.preventDefault()} 
+        onTouchStart={(e) => e.preventDefault()} 
+        onClick={() => {
+          navigate('/payment-terms-templates/new'); // 👈 Create പേജിന്റെ ശരിയായ URL കൊടുക്കുക
+          setShowPaymentTermsMenu(false);
+        }}
+      >
+        + Create a new Template
+      </div>
+
+      {/* Advanced Search Button */}
+      <div 
+        className="dropdown-item" 
+        onMouseDown={(e) => e.preventDefault()} 
+        onTouchStart={(e) => e.preventDefault()} 
+        onClick={() => { 
+          setShowAdvancedPaymentTermsSearch(true); 
+          setShowPaymentTermsMenu(false); 
+        }}
+      >
+        Advanced Search
+      </div>
+    </div>
+  )}
+</div>
                     </div>
                     <div style={{ marginTop: 20 }}>
                       <label style={{ fontSize: 13, fontWeight: 600 }}>Payment Schedule</label>
-                      <div style={{ overflowX: 'auto', marginTop: 12 }}>
-                        <table className="data-table">
+                      <div style={{ overflowX: 'auto', marginTop: 12, minHeight: '300px', paddingBottom: '100px' }}>
+  <table className="data-table">
                           <thead>
                             <tr>
                               <th><input type="checkbox" /></th>
@@ -1341,7 +1453,80 @@ const CreateQuotation = () => {
                               <tr key={idx}>
                                 <td><input type="checkbox" /></td>
                                 <td>{idx + 1}</td>
-                                <td><input type="text" value={sch.payment_term} onChange={(e) => handlePaymentScheduleChange(idx, 'payment_term', e.target.value)} /></td>
+                                
+                                <td style={{ position: 'relative' }} onBlur={() => setTimeout(() => setActivePaymentTermIndex(null), 200)}>
+  <input
+    type="text"
+    value={activePaymentTermIndex === idx ? paymentTermSearch : sch.payment_term || ''}
+    onChange={(e) => {
+      setPaymentTermSearch(e.target.value);
+      setActivePaymentTermIndex(idx);
+    }}
+    onFocus={() => {
+      setActivePaymentTermIndex(idx);
+      setPaymentTermSearch('');
+    }}
+    placeholder="Search Term..."
+    style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
+  />
+
+  {activePaymentTermIndex === idx && (
+    <div className="custom-dropdown-menu" style={{ width: '250px', zIndex: 1050 }}>
+      {paymentTermsList
+        .filter((pt) => {
+          const searchName = pt.term_name || pt.name || '';
+          return searchName.toLowerCase().includes(paymentTermSearch.toLowerCase());
+        })
+        .map((pt) => {
+          const displayName = pt.term_name || pt.name;
+          return (
+            <div
+              key={pt.id}
+              className="dropdown-item"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                handlePaymentScheduleChange(idx, 'payment_term', displayName);
+                // Optionally: നിങ്ങൾക്ക് വേണമെങ്കിൽ description, portion ഒക്കെ ഇവിടെ തന്നെ ഓട്ടോമാറ്റിക് ആയി ഫിൽ ചെയ്യാം
+                // handlePaymentScheduleChange(idx, 'description', pt.description);
+                // handlePaymentScheduleChange(idx, 'invoice_portion', pt.invoice_portion);
+                setActivePaymentTermIndex(null);
+              }}
+            >
+              {displayName}
+            </div>
+          );
+        })}
+
+      {/* Create New Payment Term Button */}
+      {/* Create New Payment Term Button */}
+<div 
+  className="dropdown-item" 
+  style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }} 
+  onMouseDown={(e) => e.preventDefault()} 
+  onClick={() => {
+    setShowPaymentTermModal(true); // 👈 ഇതാണ് മാറ്റിയത് 
+    setActivePaymentTermIndex(null); 
+  }}
+>
+  + Create a new Payment Term
+</div>
+
+      {/* Advanced Search Button */}
+      <div 
+        className="dropdown-item" 
+        onMouseDown={(e) => e.preventDefault()} 
+        onClick={() => { 
+          setShowAdvancedPaymentTermSearch(true); 
+          setActivePaymentTermIndex(null); 
+        }}
+      >
+        🔍 Advanced Search
+      </div>
+    </div>
+  )}
+</td>
+
+
                                 <td><input type="text" value={sch.description} onChange={(e) => handlePaymentScheduleChange(idx, 'description', e.target.value)} /></td>
                                 <td><input type="date" value={sch.due_date} onChange={(e) => handlePaymentScheduleChange(idx, 'due_date', e.target.value)} /></td>
                                 <td><input type="text" value={sch.invoice_portion} onChange={(e) => handlePaymentScheduleChange(idx, 'invoice_portion', e.target.value)} /></td>
@@ -1744,17 +1929,132 @@ const CreateQuotation = () => {
         />
       )}
 
-      {showCreateTaxTemplateModal && (
-        <TaxTemplateModal
-          isOpen={showCreateTaxTemplateModal}
-          onClose={() => setShowCreateTaxTemplateModal(false)}
-          onSuccess={(newTemplate) => {
-            setShowCreateTaxTemplateModal(false);
-            fetchSalesTaxTemplates();
-            const displayName = newTemplate.title || newTemplate.name;
-            handleHeaderChange({ target: { name: 'tax_template', value: displayName } });
-          }}
-        />
+      {/* Payment Term Modal */}
+{showPaymentTermModal && (
+  <PaymentTermModal 
+    isOpen={showPaymentTermModal}
+    onClose={() => setShowPaymentTermModal(false)} 
+    onSuccess={() => {
+      setShowPaymentTermModal(false);
+      fetchPaymentTerms(); // 👈 പുതിയത് ഉണ്ടാക്കിയ ശേഷം ലിസ്റ്റ് അപ്ഡേറ്റ് ചെയ്യാൻ
+    }} 
+  />
+)}
+
+
+
+      {/* Payment Terms Template Advanced Search Modal */}
+      {showAdvancedPaymentTermsSearch && (
+        <>
+          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
+          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
+              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
+                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h6 className="modal-title fw-bold text-dark mb-0">Select Payment Terms Template</h6>
+                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedPaymentTermsSearch(false)}>✕</button>
+                </div>
+                <div className="modal-body p-3" style={{ padding: '24px' }}>
+                  <input 
+                    type="text" 
+                    className="form-control form-control-sm mb-3" 
+                    placeholder="Search Template..." 
+                    value={modalPaymentTermsSearchTerm} 
+                    onChange={(e) => setModalPaymentTermsSearchTerm(e.target.value)} 
+                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
+                  />
+                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
+                        <tr>
+                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Template Name</th>
+                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paymentTermsTemplateList
+                          .filter(pt => (pt.template_name || pt.name || '').toLowerCase().includes(modalPaymentTermsSearchTerm.toLowerCase()))
+                          .map((pt) => {
+                            const displayName = pt.template_name || pt.name;
+                            return (
+                              <tr key={pt.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
+                                <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
+                                <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
+                                  <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
+                                    handleTermsChange({ target: { name: 'payment_terms_template', value: displayName } });
+                                    setShowAdvancedPaymentTermsSearch(false);
+                                    setModalPaymentTermsSearchTerm('');
+                                  }}>Select</button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+
+      {/* Payment Term (Table Row) Advanced Search Modal */}
+      {showAdvancedPaymentTermSearch && (
+        <>
+          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
+          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
+              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
+                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h6 className="modal-title fw-bold text-dark mb-0">Select Payment Term</h6>
+                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedPaymentTermSearch(false)}>✕</button>
+                </div>
+                <div className="modal-body p-3" style={{ padding: '24px' }}>
+                  <input 
+                    type="text" 
+                    className="form-control form-control-sm mb-3" 
+                    placeholder="Search Payment Term..." 
+                    value={modalPaymentTermSearchTerm} 
+                    onChange={(e) => setModalPaymentTermSearchTerm(e.target.value)} 
+                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
+                  />
+                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
+                        <tr>
+                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Term Name</th>
+                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paymentTermsList
+                          .filter(pt => (pt.term_name || pt.name || '').toLowerCase().includes(modalPaymentTermSearchTerm.toLowerCase()))
+                          .map((pt) => {
+                            const displayName = pt.term_name || pt.name;
+                            return (
+                              <tr key={pt.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
+                                <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
+                                <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
+                                  <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
+
+                                    handlePaymentScheduleChange(paymentSchedules.length - 1, 'payment_term', displayName);
+                                    setShowAdvancedPaymentTermSearch(false);
+                                    setModalPaymentTermSearchTerm('');
+                                  }}>Select</button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
       )}
 
     </>

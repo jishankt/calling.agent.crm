@@ -571,6 +571,7 @@ const PAGES = [
   { title: "Supplier", path: "/supplier", icon: "UC", keywords: ["conversion", "uom conversion", "unit conversion"] },
   { title: "Supplier", path: "/Supplier-list", icon: "S", keywords: ["supplier","suppliers"] },
   { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
+  { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
 
 ];
 
@@ -616,6 +617,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/uom/conversions") return "UOM Conversion List";
   if (pathname === "/supplier-list") return "Supplier";
   if (pathname === "/naming-series") return "Naming Series";
+   if (pathname === "/opportunity") return "Opportunities";
+  if (pathname === "/opportunity/new") return "Create Opportunity";
   
 
 
@@ -640,6 +643,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return "Quotation Details";
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details"; 
+  if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
   
   return "";
 };
