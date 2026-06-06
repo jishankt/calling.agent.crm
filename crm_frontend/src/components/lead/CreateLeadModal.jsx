@@ -1505,6 +1505,13 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         setCountriesRawData(data);
         setCountryOptions(data.map(c => c.country_name));
 
+        // 👇 ADD THIS ID MAP POPULATION LOGIC HERE
+        const idMap = {};
+        data.forEach(item => {
+          idMap[item.country_name] = item.id;
+        });
+        setCountryIdMap(idMap); // Now countryIdMap has the IDs mapped to names!
+
         const indiaObj = data.find(c => c.country_name === "India");
 
         if (indiaObj) {
@@ -1790,9 +1797,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         fetchCountryOptions();
       } else if (returningFrom === 'marketSegment') {
         fetchMarketSegmentOptions();
+      } else if (returningFrom === 'state' && formData.country) { // 👇 ADD THIS CHECK
+        fetchStatesForCountry(formData.country);
       }
     }
-  }, [location.pathname]);
+  }, [location?.pathname]); // Ensure optional chaining is applied safely
 
 
 
@@ -2183,8 +2192,10 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               placeholder="Select market segment..."
               entityName="Market Segment"
               onCreateNew={() => {
+                // 👇 ADD FLAG SETUP HERE BEFORE TOGGLING MODAL
                 sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
                 sessionStorage.setItem('returningFromDoctype', 'marketSegment');
+                sessionStorage.setItem('leadModalOpen', 'true');
                 setShowCreateMarketSegmentModal(true);
               }}
               onAdvancedSearch={() => setActiveAdvSearch("marketSegment")}
@@ -3167,9 +3178,16 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               onClose={() => setShowCreateStateModal(false)}
               defaultCountry={formData.country}
               onSuccess={async (newStateName) => {
-                await fetchStatesForCountry(formData.country);
                 const name = typeof newStateName === "string" ? newStateName : newStateName?.state_name;
-                if (name) handleChange("stateProvince", name);
+
+                // 👇 FORCE RE-FETCH DIRECTLY BEFORE CHANGING VALUE
+                if (formData.country) {
+                  await fetchStatesForCountry(formData.country);
+                }
+
+                if (name) {
+                  handleChange("stateProvince", name);
+                }
                 setShowCreateStateModal(false);
               }}
             />
@@ -3177,11 +3195,29 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           {showCreateMarketSegmentModal && (
             <NewMarketSegmentPage
               isOpen={showCreateMarketSegmentModal}
-              onClose={() => setShowCreateMarketSegmentModal(false)}
+              onClose={() => {
+                // Clear background cache tags safely
+                sessionStorage.removeItem('returningFromDoctype');
+                setShowCreateMarketSegmentModal(false);
+              }}
               onSuccess={async (newSegmentName) => {
+                // 1. Force fetch up-to-date options straight from database
                 await fetchMarketSegmentOptions();
-                const name = typeof newSegmentName === "string" ? newSegmentName : newSegmentName?.name;
-                if (name) handleChange("marketSegment", name);
+
+                // 2. Resolve both possible database object shapes safely
+                const name = typeof newSegmentName === "string"
+                  ? newSegmentName
+                  : (newSegmentName?.name || newSegmentName?.market_segment_name);
+
+                if (name) {
+                  // This updates formData.marketSegment inline immediately
+                  handleChange("marketSegment", name);
+                }
+
+                // 3. Clean up context tokens completely 
+                sessionStorage.removeItem('returningFromDoctype');
+
+                // 4. Close the segment overlay sheet cleanly
                 setShowCreateMarketSegmentModal(false);
               }}
             />

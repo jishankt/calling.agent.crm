@@ -3305,8 +3305,19 @@ export default function LeadScreen() {
   useEffect(() => {
     const handlePopState = () => {
       // Close all modals when back button is pressed
-      if (showNewTaskModal) { setShowNewTaskModal(false); return; } //Add this line
-      if (showNewEventModal) { setShowNewEventModal(false); return; } //add this
+      if (showNewTaskModal) { setShowNewTaskModal(false); return; }
+      if (showNewEventModal) { setShowNewEventModal(false); return; }
+
+      // 👇 ADD COERCION DISPATCHES FOR CONVERSION MODAL HERE
+      if (isConvertModalOpen) {
+        setIsConvertModalOpen(false);
+        setConvertModalData(null);
+        sessionStorage.removeItem('leadModalFormData');
+        sessionStorage.removeItem('leadModalOpen');
+        sessionStorage.removeItem('navigatingFromModal');
+        return;
+      }
+
       if (showCreateGenderModal) setShowCreateGenderModal(false);
       if (showCreateSalutationModal) setShowCreateSalutationModal(false);
       if (showCreateSourceModal) setShowCreateSourceModal(false);
@@ -3320,7 +3331,12 @@ export default function LeadScreen() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showNewTaskModal, showNewEventModal, showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal, showCreateUserModal, showGenderAdvSearch, showSalutationAdvSearch, showSourceAdvSearch, showUserAdvSearch]);
+  }, [
+    showNewTaskModal, showNewEventModal, isConvertModalOpen, // 👈 Added dependency tracking
+    showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal,
+    showCreateUserModal, showGenderAdvSearch, showSalutationAdvSearch,
+    showSourceAdvSearch, showUserAdvSearch, showTerritoryAdvSearch
+  ]);
 
 
   const fetchTerritoryOptions = async () => {
@@ -3802,18 +3818,18 @@ export default function LeadScreen() {
   const handleConvertToOpportunity = () => {
     // Save current lead data to session storage for restoration
     sessionStorage.setItem('leadModalFormData', JSON.stringify(form));
-    sessionStorage.setItem('leadModalOpen', 'true');
-    sessionStorage.setItem('navigatingFromModal', 'true');
+
+    // 👇 PUSH STATE TO WINDOW HISTORY FOR BACK BUTTON MANAGEMENT
+    window.history.pushState({ modal: 'convertOpportunity' }, '');
 
     const partyName = fullName || form?.organizationName || form?.firstName;
 
-    // Prepare the data for the opportunity modal
     const opportunityData = {
       title: "",
-      party: partyName,  // This should be the lead's name
+      party: partyName,
       leadName: partyName,
-      party_id: id,  // Store the lead ID
-      company: form?.organizationName || form?.company,  // This will use organizationName
+      party_id: id,
+      company: form?.organizationName || form?.company,
       source: form?.source,
       leadSource: form?.source,
       opportunityOwner: form?.leadOwner,
@@ -3821,7 +3837,7 @@ export default function LeadScreen() {
       assigned_to: form?.leadOwner,
       lead_id: id,
       industry: form?.industry,
-      marketSegment: form?.marketSegment,  // Make sure this is correctly mapped
+      marketSegment: form?.marketSegment,
       territory: form?.territory,
       country: form?.country,
       stateProvince: form?.stateProvince,
@@ -3837,9 +3853,8 @@ export default function LeadScreen() {
       phone: form?.phone || form?.mobileNo,
       contactPhone: form?.phone || form?.mobileNo,
       contactPerson: partyName,
-      // Add these for better mapping
-      market_segment: form?.marketSegment,  // Alternative field name
-      organization_name: form?.organizationName  // For company fallback
+      market_segment: form?.marketSegment,
+      organization_name: form?.organizationName
     };
 
     console.log("Converting lead with data:", opportunityData);
@@ -6082,9 +6097,7 @@ export default function LeadScreen() {
         <CreateOpportunityModal
           isOpen={showCreateOpportunityModal}
           onClose={() => {
-            console.log("Closing opportunity modal from + button");
             setShowCreateOpportunityModal(false);
-            // Clear any saved state
             sessionStorage.removeItem('opportunityModalFormData');
             sessionStorage.removeItem('opportunityModalOpen');
           }}
@@ -6092,20 +6105,18 @@ export default function LeadScreen() {
             console.log("Saving new opportunity from lead:", formData);
             try {
               const payload = {
-                series: formData.series || "CRM-OPP-.YYYY.-",
-                opportunity_from: "Lead",
-                lead_name: formData.leadName || formData.party || "Unknown Lead",
                 title: formData.title,
-                company: formData.company || formData.party || "Unknown Company",
+                opportunity_from: "Lead",
+                party: formData.company || formData.leadName,
                 status: formData.stage === "Closed Lost" ? "Closed" : "Open",
                 opportunity_type: formData.opportunityType || "Sales",
                 source: formData.leadSource,
                 opportunity_owner: formData.assignedTo,
                 stage: formData.stage,
                 probability: parseFloat(formData.probability || 0),
-                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-                currency: formData.currency || "INR",
-                deal_value: parseFloat(formData.dealValue || 0),
+                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
+                currency: formData.currency,
+                opportunity_amount: parseFloat(formData.dealValue || 0),
                 loss_reason: formData.lossReason || null,
                 lead_id: id
               };
@@ -6179,30 +6190,33 @@ export default function LeadScreen() {
         <CreateOpportunityModal
           isOpen={isConvertModalOpen}
           onClose={() => {
-            setIsConvertModalOpen(false);
-            setConvertModalData(null);
-            sessionStorage.removeItem('leadModalFormData');
-            sessionStorage.removeItem('leadModalOpen');
-            sessionStorage.removeItem('navigatingFromModal');
+            // 👇 Clean history layer if closed manually instead of back button
+            if (window.history.state?.modal === 'convertOpportunity') {
+              window.history.back();
+            } else {
+              setIsConvertModalOpen(false);
+              setConvertModalData(null);
+              sessionStorage.removeItem('leadModalFormData');
+              sessionStorage.removeItem('leadModalOpen');
+              sessionStorage.removeItem('navigatingFromModal');
+            }
           }}
           onSubmit={async (formData) => {
             console.log("Converting lead to opportunity with data:", formData);
             try {
               const payload = {
-                series: formData.series || "CRM-OPP-.YYYY.-",
-                opportunity_from: "Lead",
-                lead_name: formData.leadName || formData.party || "Unknown Lead",
                 title: formData.title,
-                company: formData.company || formData.party || "Unknown Company",
+                opportunity_from: "Lead",
+                party: formData.company || formData.leadName,
                 status: formData.stage === "Closed Lost" ? "Closed" : "Open",
                 opportunity_type: formData.opportunityType || "Sales",
                 source: formData.leadSource,
                 opportunity_owner: formData.assignedTo,
                 stage: formData.stage,
                 probability: parseFloat(formData.probability || 0),
-                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-                currency: formData.currency || "INR",
-                deal_value: parseFloat(formData.dealValue || 0),
+                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
+                currency: formData.currency,
+                opportunity_amount: parseFloat(formData.dealValue || 0),
                 loss_reason: formData.lossReason || null,
                 lead_id: id
               };

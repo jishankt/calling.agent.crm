@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -12,23 +12,221 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing, initialData }) {
+// Import your Country sub-form modal
+import CountryCreateForm from "../country/CountryCreateForm";
+
+// ── Searchable Dropdown Sub-Component ──
+function AdvancedSearchableDropdown({
+  options = [],
+  value,
+  onChange,
+  placeholder,
+  entityName,
+  onCreateNew,
+  onAdvancedSearch,
+  loading = false,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const displayValue = searchTerm || value || "";
+
+  const filteredOptions = !searchTerm.trim()
+    ? options.slice(0, 20)
+    : options.filter(opt => opt.toLowerCase().includes(searchTerm.toLowerCase())).slice(0, 20);
+
+  return (
+    <div className="searchable-wrapper" ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
+      <input
+        ref={inputRef}
+        type="text"
+        className="state-input"
+        value={displayValue}
+        onClick={() => !loading && setIsOpen(true)}
+        onChange={(e) => {
+          setSearchTerm(e.target.value);
+          setIsOpen(true);
+          if (e.target.value === "") onChange("");
+        }}
+        placeholder={loading ? `Loading ${entityName}...` : placeholder}
+        disabled={loading}
+      />
+      {isOpen && !loading && (
+        // Inside AdvancedSearchableDropdown component
+        <div className="dropdown-list" style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          right: 0,
+          background: '#fff',
+          border: '1.5px solid #dee2e6',
+          borderRadius: '12px',
+          marginTop: '4px',
+          maxHeight: '250px',
+          overflowY: 'auto',
+          zIndex: 9999,
+          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.2)', // Larger shadow to stand out
+        }}>
+          <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt, idx) => (
+                <div
+                  key={idx}
+                  className="dropdown-item"
+                  onClick={() => {
+                    onChange(opt);
+                    setIsOpen(false);
+                    setSearchTerm("");
+                  }}
+                  style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f3f5", fontSize: "14px" }}
+                >
+                  {opt}
+                </div>
+              ))
+            ) : (
+              <div style={{ padding: "10px 16px", color: "#868e96", fontStyle: "italic" }}>No results found</div>
+            )}
+          </div>
+          <div style={{ height: "1px", background: "#e9ecef", margin: "8px 0" }} />
+          <div
+            className="dropdown-item"
+            style={{ color: "#0e8a66", fontWeight: 600, cursor: "pointer", padding: "10px 16px", fontSize: "14px" }}
+            onClick={() => {
+              if (onCreateNew) onCreateNew();
+              setIsOpen(false);
+              setSearchTerm("");
+            }}
+          >
+            + Create New {entityName}
+          </div>
+          <div
+            className="dropdown-item"
+            style={{ color: "#6b7280", fontWeight: 500, borderTop: "1px solid #e9ecef", cursor: "pointer", padding: "10px 16px", fontSize: "14px" }}
+            onClick={() => {
+              if (onAdvancedSearch) onAdvancedSearch();
+              setIsOpen(false);
+              setSearchTerm("");
+            }}
+          >
+            🔍 Advanced Search
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Advanced Search Modal Sub-Component ──
+function AdvancedSearchModal({ title, options, onSelect, onClose }) {
+  const [pattern, setPattern] = useState("");
+
+  const filtered = (options || []).filter(opt => {
+    if (!pattern.trim()) return true;
+    const p = pattern.toLowerCase();
+    const clean = p.replace(/%/g, "");
+    const isStart = p.startsWith("%");
+    const isEnd = p.endsWith("%");
+    const s = opt.toString().toLowerCase();
+    if (isStart && isEnd) return s.includes(clean);
+    if (isStart) return s.endsWith(clean);
+    if (isEnd) return s.startsWith(clean);
+    return s.includes(clean);
+  });
+
+  return (
+    <div className="state-overlay" style={{ zIndex: 1200 }} onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: "white", borderRadius: "20px", width: "500px", maxWidth: "90vw",
+        maxHeight: "80vh", overflow: "hidden", display: "flex", flexDirection: "column",
+        boxShadow: "0 25px 50px rgba(0,0,0,0.25)", fontFamily: "'DM Sans', sans-serif"
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 24px", borderBottom: "1px solid #e2e8f0" }}>
+          <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: "16px", fontWeight: 600 }}>Advanced Search — {title}</h4>
+          <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: "#64748b" }}>×</button>
+        </div>
+        <div style={{ padding: "24px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+          <div style={{ marginBottom: "16px" }}>
+            <input
+              autoFocus
+              type="text"
+              value={pattern}
+              onChange={e => setPattern(e.target.value)}
+              placeholder="Use % for wildcards (e.g. United%, %Island)"
+              style={{ width: "100%", height: "42px", padding: "0 14px", border: "1.5px solid #e2e8f0", borderRadius: "10px", outline: "none" }}
+            />
+          </div>
+          <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "10px", marginBottom: "16px" }}>
+            {filtered.length > 0 ? (
+              filtered.map(opt => (
+                <div
+                  key={opt}
+                  onClick={() => { onSelect(opt); onClose(); }}
+                  style={{ padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px" }}
+                >
+                  {opt}
+                </div>
+              ))
+            ) : (
+              <div style={{ padding: "40px", textAlign: "center", color: "#9ca3af" }}>No results found</div>
+            )}
+          </div>
+          <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
+            <button onClick={onClose} className="state-btn state-btn-secondary" style={{ height: "38px", padding: "0 16px" }}>Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Main Component ──
+export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing, initialData, defaultCountry }) {
   const navigate = useNavigate();
   const [stateName, setStateName] = useState(initialData?.state_name || "");
-  const [countryId, setCountryId] = useState(initialData?.country_id || "");
-  const [countries, setCountries] = useState([]);
+  const [selectedCountryName, setSelectedCountryName] = useState("");
+  const [countriesRaw, setCountriesRaw] = useState([]);
   const [saving, setSaving] = useState(false);
   const [countriesLoading, setCountriesLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Sub-modal visibility states
+  const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
+  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
+
   useEffect(() => {
     if (isOpen) {
       setStateName(initialData?.state_name || "");
-      setCountryId(initialData?.country_id || "");
       setError("");
       fetchCountries();
     }
   }, [isOpen, initialData]);
+
+  // Sync initial data mapping once raw database items are resolved
+  useEffect(() => {
+    if (countriesRaw.length > 0) {
+      if (initialData?.country_id) {
+        const found = countriesRaw.find(c => c.id === initialData.country_id);
+        if (found) setSelectedCountryName(found.country_name);
+      } else if (defaultCountry) {
+        setSelectedCountryName(defaultCountry);
+      } else {
+        setSelectedCountryName("");
+      }
+    }
+  }, [countriesRaw, initialData, defaultCountry]);
 
   const fetchCountries = async () => {
     setCountriesLoading(true);
@@ -37,14 +235,24 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
       const response = await fetch(`${API_BASE_URL}/countries`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (response.ok) setCountries(await response.json());
-    } catch (err) { console.error(err); }
-    finally { setCountriesLoading(false); }
+      if (response.ok) {
+        const data = await response.json();
+        setCountriesRaw(data);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setCountriesLoading(false);
+    }
   };
 
   const handleSave = async (e) => {
     if (e) e.preventDefault();
-    if (!stateName.trim() || !countryId) {
+
+    // Map your human-readable country name string back to the numeric ID payload requirement
+    const targetCountry = countriesRaw.find(c => c.country_name === selectedCountryName);
+
+    if (!stateName.trim() || !targetCountry) {
       setError("Incomplete jurisdiction details");
       return;
     }
@@ -65,16 +273,15 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
         },
         body: JSON.stringify({
           state_name: stateName.trim(),
-          country_id: parseInt(countryId, 10),
+          country_id: parseInt(targetCountry.id, 10),
         }),
       });
 
-      // AFTER
       if (response.ok) {
         const saved = await response.json();
         if (onSuccess) onSuccess(saved.state_name || stateName);
         else navigate("/states");
-        onClose();
+        handleClose();
       } else {
         const errData = await response.json();
         throw new Error(errData.detail || "Database collision");
@@ -88,7 +295,7 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
 
   const handleClose = () => {
     setStateName("");
-    setCountryId("");
+    setSelectedCountryName("");
     setError("");
     onClose();
   };
@@ -201,43 +408,34 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
         }
 
         /* Body */
-        .state-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 0 32px;
-          scroll-behavior: smooth;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
+.state-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 32px;
+  display: flex;
+  align-items: flex-start; 
+  justify-content: center;
+  min-height: 500px;       
+}
 
-        .state-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .state-body::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .state-body::-webkit-scrollbar-thumb {
-          background: #d0cde8;
-          border-radius: 10px;
-        }
-
-        /* Container */
-        .state-container {
-          max-width: 700px;
-          width: 100%;
-          margin: 40px auto;
-        }
+.state-container {
+  max-width: 700px;
+  width: 100%;
+  margin: 40px auto;
+  padding-bottom: 200px; 
+}
 
         /* Cards */
-        .state-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 20px;
-          overflow: hidden;
-          margin-bottom: 24px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-        }
+.state-card {
+  background: #fff;
+  border: 1px solid #e4e2f0;
+  border-radius: 20px;
+  /* overflow: hidden; */ /* ❌ REMOVE THIS LINE */
+  overflow: visible;      /* ✅ ADD THIS LINE */
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  position: relative;     /* Ensures z-index context */
+}
 
         .state-card-header {
           display: flex;
@@ -271,9 +469,10 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           letter-spacing: 0.5px;
         }
 
-        .state-card-body {
-          padding: 28px;
-        }
+.state-card-body {
+  padding: 28px;
+  overflow: visible;     
+}
 
         /* Form elements */
         .state-group {
@@ -296,8 +495,7 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           color: #e74c3c;
         }
 
-        .state-input,
-        .state-select {
+        .state-input {
           height: 48px;
           padding: 0 16px;
           border: 1.5px solid #e4e2f0;
@@ -311,19 +509,9 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           width: 100%;
         }
 
-        .state-input:focus,
-        .state-select:focus {
+        .state-input:focus {
           border-color: #0e8a66;
           box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .state-select {
-          appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 14px center;
-          padding-right: 38px;
-          cursor: pointer;
         }
 
         .state-hint {
@@ -444,10 +632,6 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           cursor: not-allowed;
         }
 
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
         .state-spinner {
           width: 18px;
           height: 18px;
@@ -457,31 +641,8 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           animation: spin 0.6s linear infinite;
         }
 
-        /* Responsive */
-        @media (max-width: 768px) {
-          .state-header {
-            padding: 0 20px;
-          }
-          .state-body {
-            padding: 0 20px;
-          }
-          .state-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .state-btn {
-            width: 100%;
-            justify-content: center;
-          }
-          .state-container {
-            margin: 20px auto;
-          }
-          .state-card-body {
-            padding: 24px 20px;
-          }
-          .state-info-body {
-            padding: 20px;
-          }
+        @keyframes spin {
+          to { transform: rotate(360deg); }
         }
       `}</style>
 
@@ -523,15 +684,19 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
                 <div className="state-card-body">
                   <div className="state-group">
                     <label className="state-label state-label-required">Sovereign Country</label>
-                    <select
-                      className="state-select"
-                      value={countryId}
-                      onChange={(e) => setCountryId(e.target.value)}
-                      required
-                    >
-                      <option value="">{countriesLoading ? "Loading countries..." : "Select Country..."}</option>
-                      {countries.map(c => <option key={c.id} value={c.id}>{c.country_name}</option>)}
-                    </select>
+
+                    {/* Integrated custom searchable wrapper dropdown */}
+                    <AdvancedSearchableDropdown
+                      options={countriesRaw.map(c => c.country_name)}
+                      value={selectedCountryName}
+                      onChange={(val) => setSelectedCountryName(val)}
+                      placeholder="Search or choose a country..."
+                      entityName="Country"
+                      loading={countriesLoading}
+                      onCreateNew={() => setShowCreateCountryModal(true)}
+                      onAdvancedSearch={() => setShowAdvancedSearch(true)}
+                    />
+
                     <div className="state-hint">Select the parent country for this jurisdiction</div>
                   </div>
 
@@ -543,7 +708,6 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
                       value={stateName}
                       onChange={(e) => setStateName(e.target.value)}
                       placeholder="e.g., California, Karnataka, Bavaria"
-                      autoFocus
                     />
                     <div className="state-hint">State, province, or regional division name</div>
                   </div>
@@ -595,6 +759,30 @@ export default function StateCreatePage({ isOpen, onClose, onSuccess, isEditing,
           </div>
         </div>
       </div>
+
+      {/* ── Country Inline Form Submodal ── */}
+      {showCreateCountryModal && (
+        <CountryCreateForm
+          isOpen={showCreateCountryModal}
+          onClose={() => setShowCreateCountryModal(false)}
+          onSuccess={async (newCountry) => {
+            await fetchCountries();
+            const name = typeof newCountry === "string" ? newCountry : newCountry?.country_name;
+            if (name) setSelectedCountryName(name);
+            setShowCreateCountryModal(false);
+          }}
+        />
+      )}
+
+      {/* ── Country Pattern-Matching Advanced Search Modal ── */}
+      {showAdvancedSearch && (
+        <AdvancedSearchModal
+          title="Country"
+          options={countriesRaw.map(c => c.country_name)}
+          onSelect={(val) => setSelectedCountryName(val)}
+          onClose={() => setShowAdvancedSearch(false)}
+        />
+      )}
     </>
   );
 }

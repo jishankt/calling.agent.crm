@@ -85,26 +85,33 @@ def create_gender(
 ):
     if not has_permission(db, current_user["role"], "Gender", "create"):
         raise HTTPException(403, "No permission to create genders")
+    
     existing = db.query(GenderMaster).filter(
         GenderMaster.name == gender_data.name
     ).first()
-
     if existing:
         raise HTTPException(status_code=400, detail="Gender already exists")
 
-    max_sort = db.query(func.max(GenderMaster.sort_order)).scalar() or -1
+    try:
+        max_sort = db.query(func.max(GenderMaster.sort_order)).scalar()
+        max_sort = max_sort if max_sort is not None else -1
+    except Exception:
+        max_sort = 0
 
-    new_gender = GenderMaster(
-        name=gender_data.name,
-        is_active=gender_data.is_active,
-        sort_order=max_sort + 1
-    )
-
-    db.add(new_gender)
-    db.commit()
-    db.refresh(new_gender)
-
-    return new_gender
+    try:
+        new_gender = GenderMaster(
+            name=gender_data.name,
+            is_active=gender_data.is_active,
+            sort_order=max_sort + 1
+        )
+        db.add(new_gender)
+        db.flush()       # ← assigns ID, keeps transaction open
+        db.refresh(new_gender)  # ← safe after flush
+        db.commit()      # ← commit last
+        return new_gender
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 

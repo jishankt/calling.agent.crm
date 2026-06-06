@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Coins, 
-  ChevronLeft, 
-  Save, 
-  Info, 
-  CheckCircle2, 
+import {
+  Coins,
+  ChevronLeft,
+  Save,
+  Info,
+  CheckCircle2,
   AlertCircle,
   Hash,
   Layout,
@@ -33,8 +33,9 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSubmit = async () => {
-    if (!formData.currency_name) {
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
+    if (!formData.currency_name.trim()) {
       alert("Currency Name is required");
       return;
     }
@@ -42,29 +43,39 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
     setLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      
+
+      // Sanitize the data before sending to backend
       const payload = {
         ...formData,
-        fraction_units: formData.fraction_units ? parseInt(formData.fraction_units) : null,
-        smallest_fraction_value: formData.smallest_fraction_value ? parseFloat(formData.smallest_fraction_value) : null,
+        currency_name: formData.currency_name.trim(),
+        // Convert empty strings to null or 0 based on your backend's requirements
+        fraction_units: formData.fraction_units !== "" ? parseInt(formData.fraction_units, 10) : null,
+        smallest_fraction_value: formData.smallest_fraction_value !== "" ? parseFloat(formData.smallest_fraction_value) : null,
       };
 
       const response = await fetch(`${API_BASE_URL}/currencies`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(payload)
       });
 
       if (response.ok) {
-        if (onSuccess) onSuccess(); // Refresh the list
-        onClose(); // Close modal
-        navigate('/currencies');
+        const data = await response.json();
+        if (onSuccess) {
+          onSuccess(data);
+          onClose();
+        } else {
+          onClose();
+          navigate('/currencies');
+        }
       } else {
-        const error = await response.json();
-        alert(error.detail || "Failed to create currency");
+        const errorData = await response.json();
+        // Log the specific validation error to the console to see exactly what's wrong
+        console.error("Backend Validation Error:", errorData);
+        alert(errorData.detail || "Failed to create currency");
       }
     } catch (error) {
       console.error(error);
@@ -511,10 +522,10 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
                   <AlertCircle size={16} />
                   <span>This currency is currently inactive and won't be available for transactions.</span>
                 </div>
-                <X 
-                  size={16} 
+                <X
+                  size={16}
                   className="currency-warning-close"
-                  onClick={() => handleChange("enabled", true)} 
+                  onClick={() => handleChange("enabled", true)}
                 />
               </div>
             )}
@@ -532,21 +543,21 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
                     <div className="currency-grid">
                       <div className="currency-group">
                         <label className="currency-label currency-label-required">Currency Name</label>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           className="currency-input"
                           placeholder="e.g. UNITED STATES DOLLAR"
-                          value={formData.currency_name} 
-                          onChange={e => handleChange("currency_name", e.target.value.toUpperCase())} 
+                          value={formData.currency_name}
+                          onChange={e => handleChange("currency_name", e.target.value.toUpperCase())}
                         />
                       </div>
                       <div className="currency-group">
                         <label className="currency-label">Status</label>
                         <label className="currency-toggle">
-                          <input 
-                            type="checkbox" 
-                            checked={formData.enabled} 
-                            onChange={e => handleChange("enabled", e.target.checked)} 
+                          <input
+                            type="checkbox"
+                            checked={formData.enabled}
+                            onChange={e => handleChange("enabled", e.target.checked)}
                           />
                           <span>Active & Enabled</span>
                         </label>
@@ -565,35 +576,35 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
                     <div className="currency-grid">
                       <div className="currency-group">
                         <label className="currency-label">Fraction Name</label>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           className="currency-input"
                           placeholder="e.g. Cent"
-                          value={formData.fraction} 
-                          onChange={e => handleChange("fraction", e.target.value)} 
+                          value={formData.fraction}
+                          onChange={e => handleChange("fraction", e.target.value)}
                         />
                         <div className="currency-hint">Sub-currency denomination</div>
                       </div>
                       <div className="currency-group">
                         <label className="currency-label">Fraction Units</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           className="currency-input"
                           placeholder="e.g. 100"
-                          value={formData.fraction_units} 
-                          onChange={e => handleChange("fraction_units", e.target.value)} 
+                          value={formData.fraction_units}
+                          onChange={e => handleChange("fraction_units", e.target.value)}
                         />
                         <div className="currency-hint">1 Currency = [?] Fractions</div>
                       </div>
                       <div className="currency-group currency-group-full">
                         <label className="currency-label">Smallest Circulating Fraction</label>
-                        <input 
-                          type="number" 
+                        <input
+                          type="number"
                           step="0.01"
                           className="currency-input"
                           placeholder="e.g. 0.01"
-                          value={formData.smallest_fraction_value} 
-                          onChange={e => handleChange("smallest_fraction_value", e.target.value)} 
+                          value={formData.smallest_fraction_value}
+                          onChange={e => handleChange("smallest_fraction_value", e.target.value)}
                         />
                         <div className="currency-hint">The lowest coin/unit value (e.g. 0.01 for USD)</div>
                       </div>
@@ -614,29 +625,29 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
                     <div className="currency-grid">
                       <div className="currency-group currency-group-full">
                         <label className="currency-label">Currency Symbol</label>
-                        <input 
-                          type="text" 
+                        <input
+                          type="text"
                           className="currency-input"
                           placeholder="e.g. $"
-                          value={formData.symbol} 
-                          onChange={e => handleChange("symbol", e.target.value)} 
+                          value={formData.symbol}
+                          onChange={e => handleChange("symbol", e.target.value)}
                         />
                       </div>
                       <div className="currency-group currency-group-full">
                         <label className="currency-toggle">
-                          <input 
-                            type="checkbox" 
-                            checked={formData.symbol_on_right} 
-                            onChange={e => handleChange("symbol_on_right", e.target.checked)} 
+                          <input
+                            type="checkbox"
+                            checked={formData.symbol_on_right}
+                            onChange={e => handleChange("symbol_on_right", e.target.checked)}
                           />
                           <span>Symbol on Right</span>
                         </label>
                       </div>
                       <div className="currency-group currency-group-full">
                         <label className="currency-label">Number Format</label>
-                        <select 
+                        <select
                           className="currency-select"
-                          value={formData.number_format} 
+                          value={formData.number_format}
                           onChange={e => handleChange("number_format", e.target.value)}
                         >
                           <option value="#,###.##">#,###.## (Standard)</option>
@@ -656,17 +667,17 @@ export default function CurrencyCreateForm({ isOpen, onClose, onSuccess }) {
 
           {/* Footer */}
           <div className="currency-footer">
-            <button 
-              type="button" 
-              className="currency-btn currency-btn-secondary" 
+            <button
+              type="button"
+              className="currency-btn currency-btn-secondary"
               onClick={onClose}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="currency-btn currency-btn-primary" 
-              onClick={handleSubmit} 
+            <button
+              type="button"
+              className="currency-btn currency-btn-primary"
+              onClick={handleSubmit}
               disabled={loading}
             >
               {loading ? (

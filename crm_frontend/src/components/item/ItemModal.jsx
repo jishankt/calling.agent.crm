@@ -44,6 +44,7 @@ import AccountModal from "../accounts/AccountModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import PriceListModal from "../pricelist/PriceListModal";
 
+
 const INITIAL_FORM = {
     item_code: "",
     item_name: "",
@@ -118,6 +119,8 @@ function SearchableSelect({
     const [dropdownStyle, setDropdownStyle] = useState({});
     const dropdownRef = useRef(null);
     const inputRef = useRef(null);
+
+
 
     useEffect(() => {
         if (isOpen && inputRef.current) {
@@ -227,12 +230,14 @@ function SearchableSelect({
                                     <div
                                         key={opt}
                                         className="dropdown-item"
-                                        onMouseDown={(e) => {
+                                        onClick={(e) => {
+                                            e.stopPropagation();
                                             e.preventDefault();
                                             onChange(opt);
-                                            setIsOpen(false);
                                             setSearchTerm("");
+                                            setIsOpen(false);
                                         }}
+                                        style={{ padding: '10px 16px', cursor: 'pointer' }}
                                     >
                                         {opt}
                                     </div>
@@ -680,10 +685,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
-                const responseData = await res.json();
-                const suppliersList = responseData.data || [];
-                setSuppliersData(suppliersList);
-                setSuppliers(suppliersList.map(s => s.supplier_name));
+                const data = await res.json();
+                setSuppliersData(data);
+                setSuppliers(data.map(s => s.supplier_name));
             }
         } catch (e) { console.error("Suppliers fetch error:", e); }
 
@@ -727,16 +731,28 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
 
     const refreshUOMs = async () => {
+        console.log("Refreshing UOMs...");
         try {
             const res = await fetch(`${API_BASE_URL}/uom?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
                 const data = await res.json();
-                setUomsData(data);
-                setUoms(data.map(u => u.uom_name));
+                console.log("UOMs refreshed, count:", data.length);
+                setUomsData(prev => {
+                    console.log("Updating uomsData from", prev?.length, "to", data.length);
+                    return data;
+                });
+                const names = data.map(u => u.uom_name);
+                setUoms(names);
+                return data;
+            } else {
+                console.error("Failed to refresh UOMs, status:", res.status);
             }
-        } catch (e) { console.error("Error refreshing UOMs:", e); }
+        } catch (e) {
+            console.error("Error refreshing UOMs:", e);
+        }
+        return [];
     };
 
     const refreshWarehouses = async () => {
@@ -771,10 +787,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
-                const responseData = await res.json();
-                const suppliersList = responseData.data || [];
-                setSuppliersData(suppliersList);
-                setSuppliers(suppliersList.map(s => s.supplier_name));
+                const data = await res.json();
+                setSuppliersData(data);
+                setSuppliers(data.map(s => s.supplier_name));
             }
         } catch (e) { console.error("Error refreshing suppliers:", e); }
     };
@@ -1693,15 +1708,23 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     <td>
                                                         <input
                                                             type="number"
-                                                            step="0.01"
+
+                                                            step="1"
                                                             className="item-input"
-                                                            value={uom.conversion_factor === 1 ? "" : uom.conversion_factor}
+
+
+                                                            value={formData.uoms?.[index]?.conversion_factor ?? ""}
+
                                                             onChange={(e) => {
-                                                                const val = e.target.value === "" ? "" : parseFloat(e.target.value);
-                                                                handleUomChange(index, "conversion_factor", val);
+                                                                console.log("Conversion factor onChange:", e.target.value);
+                                                                // Allow raw text values (even empty or incomplete decimal strings) to live in state while editing
+                                                                const val = e.target.value;
+                                                                handleUomChange(index, "conversion_factor", val === "" ? "" : parseFloat(val));
                                                             }}
                                                             onBlur={(e) => {
-                                                                if (e.target.value === "" || e.target.value === null) {
+
+                                                                const parsed = parseFloat(e.target.value);
+                                                                if (e.target.value === "" || isNaN(parsed) || parsed <= 0) {
                                                                     handleUomChange(index, "conversion_factor", 1);
                                                                 }
                                                             }}
@@ -2412,7 +2435,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             )}
 
 
-            {/* Create UOM Modal */}
+
             {showCreateUomModal && (
                 <UOMModal
                     isOpen={showCreateUomModal}
@@ -2421,28 +2444,55 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         setPendingUomField(null);
                     }}
                     onSuccess={async (newUom) => {
-                        await refreshUOMs();
-                        if (newUom?.uom_name && pendingUomField) {
-                            const newUomId = getUomId(newUom.uom_name);
-                            if (pendingUomField === 'stock_uom') {
-                                handleChange("stock_uom_id", newUomId);
-                            } else if (pendingUomField === 'weight_uom') {
-                                handleChange("weight_uom_id", newUomId);
-                            } else if (pendingUomField === 'purchase_uom') {  // Add this
-                                handleChange("purchase_uom_id", newUomId);
-                            } else if (pendingUomField && pendingUomField.startsWith('uom_conversion_')) {
-                                const index = parseInt(pendingUomField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleUomChange(index, "uom_id", newUomId);
-                                }
-                            } else if (pendingUomField && pendingUomField.startsWith('barcode_uom_')) {
-                                const index = parseInt(pendingUomField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleBarcodeChange(index, "uom_id", newUomId);
-                                }
-                            }
-                            setPendingUomField(null);
+                        console.log("UOM created:", newUom);
+
+                        // Fetch fresh data and wait
+                        const freshData = await refreshUOMs();
+
+                        if (!freshData || freshData.length === 0) {
+                            console.error("Failed to fetch fresh UOM data");
+                            setShowCreateUomModal(false);
+                            return;
                         }
+
+                        // Find the newly created UOM
+                        const targetName = typeof newUom === "string" ? newUom : newUom?.uom_name;
+                        const foundUom = freshData.find(u => u.uom_name === targetName);
+
+                        if (!foundUom && targetName) {
+                            // Try to find by name match
+                            const matchedUom = freshData.find(u =>
+                                u.uom_name.toLowerCase() === targetName.toLowerCase()
+                            );
+                            if (matchedUom) {
+                                foundUom = matchedUom;
+                            }
+                        }
+
+                        const newUomId = foundUom ? foundUom.id : (newUom?.id || null);
+
+                        console.log("Setting UOM ID:", newUomId, "for field:", pendingUomField);
+
+                        // Update the appropriate field
+                        if (pendingUomField === 'stock_uom') {
+                            handleChange("stock_uom_id", newUomId);
+                        } else if (pendingUomField === 'weight_uom') {
+                            handleChange("weight_uom_id", newUomId);
+                        } else if (pendingUomField === 'purchase_uom') {
+                            handleChange("purchase_uom_id", newUomId);
+                        } else if (pendingUomField && pendingUomField.startsWith('uom_conversion_')) {
+                            const index = parseInt(pendingUomField.split('_')[2]);
+                            if (!isNaN(index)) {
+                                handleUomChange(index, "uom_id", newUomId);
+                            }
+                        } else if (pendingUomField && pendingUomField.startsWith('barcode_uom_')) {
+                            const index = parseInt(pendingUomField.split('_')[2]);
+                            if (!isNaN(index)) {
+                                handleBarcodeChange(index, "uom_id", newUomId);
+                            }
+                        }
+
+                        setPendingUomField(null);
                         setShowCreateUomModal(false);
                     }}
                 />

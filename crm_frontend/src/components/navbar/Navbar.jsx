@@ -568,7 +568,6 @@ const PAGES = [
   { title: "Quotations", path: "/quotations", icon: "Q", keywords: ["quotation list", "quotes", "sales offers", "all quotations"] },
   { title: "UOM List", path: "/uom", icon: "U", keywords: ["unit", "units", "measure", "uom"] },
   { title: "UOM Conversion List", path: "/uom/conversions", icon: "UC", keywords: ["conversion", "uom conversion", "unit conversion"] },
-  { title: "Supplier", path: "/supplier", icon: "UC", keywords: ["conversion", "uom conversion", "unit conversion"] },
   { title: "Supplier", path: "/Supplier-list", icon: "S", keywords: ["supplier","suppliers"] },
   { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },

@@ -17,9 +17,10 @@ import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
-import PriceListModal from "../pricelist/PriceListModal";
+
 import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModal";
 import SalesStageModal from "../salesStage/SalesStageModal";
+import PriceListModal from "../pricelist/PriceListModal";
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -3466,15 +3467,32 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
         </div>
       )}
 
-      {showCreateCurrencyModal && (
+{showCreateCurrencyModal && (
         <CurrencyCreateForm
           isOpen={showCreateCurrencyModal}
-          onClose={() => setShowCreateCurrencyModal(false)}
+          onClose={() => {
+            setShowCreateCurrencyModal(false);
+            // Clean up transition state variables if cancelled
+            sessionStorage.removeItem('returningFromDoctype');
+          }}
           onSuccess={async (newCurrencyName) => {
+            // 1. Force fetch updated options straight out of the database
             await refreshCurrencies();
-            if (newCurrencyName) {
-              handleChange("currency", newCurrencyName);
+            
+            // 2. Resolve flat string outputs or full object models safely
+            const name = typeof newCurrencyName === "string" 
+              ? newCurrencyName 
+              : (newCurrencyName?.currency_name || newCurrencyName?.name || newCurrencyName?.code);
+            
+            if (name) {
+              // Updates formData.currency context immediately
+              handleChange("currency", name);
             }
+            
+            // 3. Purge volatile navigation tokens completely
+            sessionStorage.removeItem('returningFromDoctype');
+            
+            // 4. Close the form view overlay cleanly
             setShowCreateCurrencyModal(false);
           }}
         />
