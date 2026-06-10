@@ -50,65 +50,86 @@ def sync_links(address: Address, new_links: List[AddressLinkCreate], db: Session
 #  POST /addresses
 # ══════════════════════════════════════════════
 
-@router.post("/", response_model=AddressResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED)
 def create_address(
     payload: AddressCreate,
     db: Session = Depends(get_db),
-    # current_user = Depends(get_current_user),   ← uncomment when auth is wired
 ):
-    """
-    Create a new standalone address.
-    Pass a `links` list to immediately attach it to one or more entities.
-
-    Example body:
-    {
-        "address_title": "Acme HQ",
-        "address_type": "Billing",
-        "address_line1": "123 Main Street",
-        "city": "Mumbai",
-        "country": "India",
-        "postal_code": "400001",
-        "is_primary_address": true,
-        "links": [
-            {"link_doctype": "Customer", "link_name": "CUST-0001"}
-        ]
-    }
-    """
-    address = Address(
-        address_title       = payload.address_title,
-        address_type        = payload.address_type,
-        address_line1       = payload.address_line1,
-        address_line2       = payload.address_line2,
-        city                = payload.city,
-        county              = payload.county,
-        state               = payload.state,
-        emirate             = payload.emirate,
-        country             = payload.country,
-        postal_code         = payload.postal_code,
-        email_id            = payload.email_id,
-        phone               = payload.phone,
-        fax                 = payload.fax,
-        tax_category        = payload.tax_category,
-        is_primary_address  = payload.is_primary_address,
-        is_shipping_address = payload.is_shipping_address,
-        is_company_address  = payload.is_company_address,
-        disabled            = payload.disabled,
-        # created_by        = current_user.email,   ← uncomment when auth is wired
-    )
-    db.add(address)
-    db.flush()   # get address.id before inserting links
-
-    for link in (payload.links or []):
-        db.add(AddressLink(
-            address_id   = address.id,
-            link_doctype = link.link_doctype,
-            link_name    = link.link_name,
-            link_title   = link.link_title,
-        ))
-
-    db.commit()
-    db.refresh(address)
-    return address
+    try:
+        # Create address instance
+        address = Address(
+            address_title       = payload.address_title,
+            address_type        = payload.address_type,
+            address_line1       = payload.address_line1,
+            address_line2       = payload.address_line2,
+            city                = payload.city,
+            county              = payload.county,
+            state               = payload.state,
+            emirate             = payload.emirate,
+            country             = payload.country,
+            postal_code         = payload.postal_code,
+            email_id            = payload.email_id,
+            phone               = payload.phone,
+            fax                 = payload.fax,
+            tax_category        = payload.tax_category,
+            is_primary_address  = payload.is_primary_address,
+            is_shipping_address = payload.is_shipping_address,
+            is_company_address  = payload.is_company_address,
+            disabled            = payload.disabled,
+        )
+        
+        db.add(address)
+        db.commit()
+        
+        # Handle links
+        if payload.links:
+            for link in payload.links:
+                address_link = AddressLink(
+                    address_id   = address.id,
+                    link_doctype = link.link_doctype,
+                    link_name    = link.link_name,
+                    link_title   = link.link_title,
+                )
+                db.add(address_link)
+            db.commit()
+        
+        # Return a dictionary that matches AddressResponse schema
+        return {
+            "id": address.id,
+            "address_title": address.address_title,
+            "address_type": address.address_type,
+            "address_line1": address.address_line1,
+            "address_line2": address.address_line2,
+            "city": address.city,
+            "county": address.county,
+            "state": address.state,
+            "emirate": address.emirate,
+            "country": address.country,
+            "postal_code": address.postal_code,
+            "email_id": address.email_id,
+            "phone": address.phone,
+            "fax": address.fax,
+            "tax_category": address.tax_category,
+            "is_primary_address": address.is_primary_address,
+            "is_shipping_address": address.is_shipping_address,
+            "is_company_address": address.is_company_address,
+            "disabled": address.disabled,
+            "created_at": address.created_at,
+            "updated_at": address.updated_at,
+            "links": [
+                {
+                    "id": link.id,
+                    "link_doctype": link.link_doctype,
+                    "link_name": link.link_name,
+                    "link_title": link.link_title
+                }
+                for link in (address.links or [])
+            ]
+        }
+    except Exception as e:
+        print(f"Error creating address: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ══════════════════════════════════════════════
@@ -235,7 +256,6 @@ def add_link(
     )
     db.add(link)
     db.commit()
-    db.refresh(link)
     return link
 
 

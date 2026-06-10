@@ -833,7 +833,18 @@ def create_custom_field(field: CustomFieldCreate, db: Session = Depends(get_db),
     )
     db.add(log)
     db.commit()
-    return new_field
+    db.refresh(new_field)
+    
+    return {
+        "id": new_field.id,
+        "doctype": new_field.doctype,
+        "section": new_field.section,
+        "label": new_field.label,
+        "fieldname": new_field.fieldname,
+        "fieldtype": new_field.fieldtype,
+        "options": new_field.options,
+        "idx": new_field.idx
+    }
 
 
 
@@ -848,7 +859,17 @@ def update_custom_field(field_id: int, field_data: CustomFieldCreate, db: Sessio
         
     db.commit()
     db.refresh(existing_field)
-    return existing_field
+    
+    return {
+        "id": existing_field.id,
+        "doctype": existing_field.doctype,
+        "section": existing_field.section,
+        "label": existing_field.label,
+        "fieldname": existing_field.fieldname,
+        "fieldtype": existing_field.fieldtype,
+        "options": existing_field.options,
+        "idx": existing_field.idx
+    }
 
 
 

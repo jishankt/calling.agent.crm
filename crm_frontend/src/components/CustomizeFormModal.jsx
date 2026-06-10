@@ -655,7 +655,7 @@ Object.entries(SNAKE_TO_CAMEL).forEach(([s, c]) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", onSave }) {
+export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", onSave, defaultSections = DEFAULT_SECTIONS }) {
   const [sections, setSections] = useState([]);
   const [activeSection, setActiveSection] = useState(0);
   const [showAddField, setShowAddField] = useState(false);
@@ -684,13 +684,13 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       const customFields = res.ok ? await res.json() : [];
 
       // 2. Fetch custom layout
-      const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+      const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       let savedLayout = null;
       if (layoutRes.ok) {
         const data = await layoutRes.json();
-        const layoutRecord = data.find(f => f.fieldname === "lead_form_layout");
+        const layoutRecord = data.find(f => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
         if (layoutRecord && layoutRecord.options) {
           try {
             savedLayout = JSON.parse(layoutRecord.options);
@@ -740,7 +740,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       }
 
       // Fallback to original merging behavior if no saved custom layout exists
-      const merged = DEFAULT_SECTIONS.map((sec) => ({
+      const merged = defaultSections.map((sec) => ({
         ...sec,
         fields: [...sec.fields],
       }));
@@ -782,7 +782,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       setActiveSection(0);
     } catch (e) {
       console.error("Failed to load fields", e);
-      setSections(DEFAULT_SECTIONS.map((s) => ({ ...s, fields: [...s.fields] })));
+      setSections(defaultSections.map((s) => ({ ...s, fields: [...s.fields] })));
     }
   };
 
@@ -875,20 +875,20 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       });
 
       // Save layout config
-      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       let existingRecord = null;
       if (checkRes.ok) {
         const data = await checkRes.json();
-        existingRecord = data.find((f) => f.fieldname === "lead_form_layout");
+        existingRecord = data.find((f) => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
       }
 
       const payload = {
-        doctype: "Lead_form_layout",
+        doctype: `${doctype}_form_layout`,
         section: "Layout",
-        label: "Lead Form Layout",
-        fieldname: "lead_form_layout",
+        label: `${doctype} Form Layout`,
+        fieldname: `${doctype.toLowerCase()}_form_layout`,
         fieldtype: "Text",
         options: JSON.stringify(layoutToSave)
       };

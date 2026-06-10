@@ -54,3 +54,19 @@ def list_supplier_groups(
     records = db.query(models.SupplierGroup).offset(skip).limit(limit).all()
     
     return {"total_records": total, "data": records}
+
+
+@router.get("/{group_id}", response_model=schemas.SupplierGroupResponseSchema)
+def get_supplier_group(
+    group_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Supplier", "read"):
+        raise HTTPException(status_code=403, detail="Read privileges refused for current context.")
+
+    db_group = db.query(models.SupplierGroup).filter(models.SupplierGroup.id == group_id).first()
+    if not db_group:
+        raise HTTPException(status_code=404, detail="The requested supplier group details record could not be found.")
+
+    return db_group

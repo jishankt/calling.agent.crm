@@ -12,12 +12,24 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function NewSourcePage({ isOpen, onClose, onSuccess }) {
+export default function NewSourcePage({ isOpen = true, onClose, onSuccess }) {
   const navigate = useNavigate();
   const [sourceName, setSourceName] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const handleClose = () => {
+    if (onClose) {
+      onClose(); 
+    } else {
+   
+      if (window.history.state && window.history.state.idx > 0) {
+        navigate(-1);
+      } else {
+        navigate("/"); 
+      }
+    }
+  };
 
   const handleSave = async (e) => {
     if (e) e.preventDefault();
@@ -46,7 +58,7 @@ export default function NewSourcePage({ isOpen, onClose, onSuccess }) {
 
       if (res.ok) {
         if (onSuccess) onSuccess(sourceName.trim());
-        onClose();
+        handleClose();
       } else {
         const errorData = await res.json();
         throw new Error(errorData.detail || "Source creation failed");
@@ -57,8 +69,6 @@ export default function NewSourcePage({ isOpen, onClose, onSuccess }) {
       setLoading(false);
     }
   };
-
-  if (!isOpen) return null;
 
   return (
     <>
@@ -461,7 +471,7 @@ export default function NewSourcePage({ isOpen, onClose, onSuccess }) {
         }
       `}</style>
 
-      <div className="source-overlay" onClick={onClose}>
+      <div className="source-overlay" onClick={handleClose}>
         <div className="source-modal" onClick={e => e.stopPropagation()}>
           {/* Header */}
           <div className="source-header">
@@ -474,7 +484,7 @@ export default function NewSourcePage({ isOpen, onClose, onSuccess }) {
                 <span className="source-subtitle">· Define new lead origins</span>
               </h2>
             </div>
-            <button className="source-close" onClick={onClose}>×</button>
+            <button className="source-close" onClick={handleClose}>×</button>
           </div>
 
           {/* Body - Vertically centered */}
@@ -544,7 +554,7 @@ export default function NewSourcePage({ isOpen, onClose, onSuccess }) {
             <button 
               type="button" 
               className="source-btn source-btn-secondary" 
-              onClick={onClose}
+              onClick={handleClose}
             >
               Cancel
             </button>

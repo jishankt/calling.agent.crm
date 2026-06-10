@@ -392,12 +392,44 @@ const defaultFormState = {
   notes: '',
 };
 
-export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, initialData }) {
+export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmit, initialData }) {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState(() => ({
-    ...defaultFormState,
-    company: localStorage.getItem("setup_company_name") || ""
-  }));
+  const [formData, setFormData] = useState(() => {
+    // 1. ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ പഴയ ഡാറ്റ എടുക്കാൻ
+    const savedData = sessionStorage.getItem('oppFormData');
+    if (savedData) {
+      try {
+        return JSON.parse(savedData);
+      } catch (e) {
+        console.error("Error parsing stored form data", e);
+      }
+    }
+    // 2. സേവ് ചെയ്ത ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default നൽകുക
+    return {
+      ...defaultFormState,
+      company: localStorage.getItem("setup_company_name") || ""
+    };
+  });
+
+  // ഫോമിൽ എന്ത് മാറ്റം വന്നാലും അത് അപ്പപ്പോൾ sessionStorage-ൽ സേവ് ചെയ്യാൻ
+  useEffect(() => {
+    sessionStorage.setItem('oppFormData', JSON.stringify(formData));
+  }, [formData]);
+
+  // 👇 പുതിയതായി ചേർക്കേണ്ട ഭാഗം: പേജ് റിഫ്രഷ് ചെയ്യുമ്പോൾ ഡാറ്റ ക്ലിയർ ചെയ്യാൻ
+  useEffect(() => {
+    const clearDataOnRefresh = () => {
+      sessionStorage.removeItem('oppFormData');
+    };
+    window.addEventListener('beforeunload', clearDataOnRefresh);
+
+    return () => {
+      window.removeEventListener('beforeunload', clearDataOnRefresh);
+    };
+  }, []);
+  // 👆 പുതിയ ഭാഗം ഇവിടെ തീർന്നു
+
+  
   
   // Lead Source States
   const [leadSourceOptions, setLeadSourceOptions] = useState([]);
@@ -424,7 +456,9 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
 
   // Party / Lead / Customer States
   const [leadOptions, setLeadOptions] = useState([]);
+  const [leadFullData, setLeadFullData] = useState([]);
   const [customerOptions, setCustomerOptions] = useState([]);
+  const [customerFullData, setCustomerFullData] = useState([]);
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const [partySearchTerm, setPartySearchTerm] = useState("");
 
@@ -499,14 +533,16 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
   const [activeTab, setActiveTab] = useState("Details");
   const [items, setItems] = useState([]);
 
-  // Company Dropdown States
-  const [companyOptions, setCompanyOptions] = useState([]);
-  const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
-  const [companySearchTerm, setCompanySearchTerm] = useState("");
-  
-  // Advanced Search States for Company
-  const [isCompanyAdvSearchOpen, setIsCompanyAdvSearchOpen] = useState(false);
-  const [companyAdvSearchTerm, setCompanyAdvSearchTerm] = useState("");
+  // Naming Series State
+  const [seriesOptions, setSeriesOptions] = useState([
+    "CRM-OPP-.YYYY.-",
+    "CRM-OPP-.YYYY.-.#####",
+    "CRM-OPP-.YYYYMM.-",
+    "CRM-OPP-.YYYYMM.-.#####"
+  ]);
+
+
+
 
 
 
@@ -535,6 +571,48 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
   const handleRemoveRow = (id) => {
     setItems(items.filter(item => item.id !== id));
   };
+
+
+  useEffect(() => {
+    const fetchNamingSeries = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        
+        // നിങ്ങളുടെ ബാക്കെൻഡ് റൂട്ട് കൃത്യമായി നൽകുന്നു
+        const response = await fetch(`${API_BASE_URL}/api/naming-series-setup/Opportunity`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          
+          // data.series_list ഒരു സ്ട്രിംഗ് ആയതുകൊണ്ട്, അതിനെ സ്പ്ലിറ്റ് ചെയ്ത് Array ആക്കുന്നു
+          if (data.series_list) {
+            const seriesArray = data.series_list
+              .split(/[\n,]+/) // പുതിയ വരി (\n) അല്ലെങ്കിൽ കോമ (,) വെച്ച് മുറിക്കുന്നു
+              .map(s => s.trim()) // അനാവശ്യ സ്പേസുകൾ കളയുന്നു
+              .filter(s => s !== ""); // ശൂന്യമായവ ഒഴിവാക്കുന്നു
+
+            if (seriesArray.length > 0) {
+              setSeriesOptions(seriesArray);
+              
+              // നിലവിൽ ഫോമിൽ സീരീസ് ഒന്നും ഇല്ലെങ്കിൽ ആദ്യത്തേത് ഡിഫോൾട്ട് ആയി നൽകുന്നു
+              if (!formData.series) {
+                setFormData(prev => ({ ...prev, series: seriesArray[0] }));
+              }
+            }
+          }
+        } else {
+           console.error("Failed to fetch naming series, Status:", response.status);
+        }
+      } catch (error) {
+        console.error("Error fetching naming series:", error);
+      }
+    };
+    
+    fetchNamingSeries();
+  }, []); // formData.series ഇവിടെ ഡിപൻഡൻസി ആയി കൊടുക്കരുത്, ഇൻഫിനിറ്റ് ലൂപ്പ് വരാൻ സാധ്യതയുണ്ട്
+  
 
 
   useEffect(() => {
@@ -570,37 +648,10 @@ export default function CreateOpportunityModal({ isOpen, onClose, onSubmit, init
   }, []);
 
 
+  
 
-  useEffect(() => {
-    const fetchCompanies = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-        const url = `${API_BASE_URL}/companies?t=${new Date().getTime()}`;
-        const response = await fetch(url, { 
-          headers: { 
-            'Authorization': `Bearer ${token}`,
-            'Cache-Control': 'no-cache'
-          }
-        });
 
-        if (response.ok) {
-          const data = await response.json();
-          // API തരുന്ന response ഘടന അനുസരിച്ച് മാറ്റാം
-          const rawCompanies = data.companies || data.data || data.message || (Array.isArray(data) ? data : []);
-          
-          // പേര് മാത്രം എടുക്കുന്നു
-          const companiesList = rawCompanies.map(c => c.name || c.company_name || c);
-          setCompanyOptions(companiesList);
-        } else {
-          console.error("Failed to fetch companies, Status:", response.status);
-        }
-      } catch (error) {
-        console.error("Error fetching companies:", error);
-      }
-    };
-    
-    fetchCompanies();
-  }, []);
+
 
 
 
@@ -925,12 +976,12 @@ const response = await fetch(url, {
         const leadRes = await fetch(`${API_BASE_URL}/leads`, { headers });
         if (leadRes.ok) {
           const leadData = await leadRes.json();
-          let parsedLeads = [];
-          if (Array.isArray(leadData)) {
-              parsedLeads = leadData.length > 0 && typeof leadData[0] === 'object' ? leadData.map(l => l.name || l.first_name || l.id) : leadData;
-          } else if (leadData?.data && Array.isArray(leadData.data)) {
-              parsedLeads = leadData.data.map(l => l.name || l.first_name || l);
-          }
+          // ഡാറ്റയുടെ അറേ കണ്ടെത്തുന്നു
+          let rawLeads = Array.isArray(leadData) ? leadData : (leadData?.data || []);
+          
+          setLeadFullData(rawLeads); // 👈 മുഴുവൻ ഡാറ്റയും ഇവിടെ സേവ് ചെയ്യുന്നു
+
+          let parsedLeads = rawLeads.map(l => l.name || l.first_name || l.id || l);
           setLeadOptions(parsedLeads);
         }
 
@@ -938,12 +989,12 @@ const response = await fetch(url, {
         const custRes = await fetch(`${API_BASE_URL}/customers`, { headers });
         if (custRes.ok) {
           const custData = await custRes.json();
-          let parsedCusts = [];
-          if (Array.isArray(custData)) {
-              parsedCusts = custData.length > 0 && typeof custData[0] === 'object' ? custData.map(c => c.name || c.customer_name || c.id) : custData;
-          } else if (custData?.data && Array.isArray(custData.data)) {
-              parsedCusts = custData.data.map(c => c.name || c.customer_name || c);
-          }
+          // ഡാറ്റയുടെ അറേ കണ്ടെത്തുന്നു
+          let rawCusts = Array.isArray(custData) ? custData : (custData?.data || []);
+          
+          setCustomerFullData(rawCusts); // 👈 മുഴുവൻ ഡാറ്റയും ഇവിടെ സേവ് ചെയ്യുന്നു
+
+          let parsedCusts = rawCusts.map(c => c.name || c.customer_name || c.id || c);
           setCustomerOptions(parsedCusts);
         }
       } catch (error) {
@@ -993,73 +1044,89 @@ const response = await fetch(url, {
     };
 
     console.log("Submitting Payload to Backend:", payload);
+    sessionStorage.removeItem('oppFormData');
     onSubmit(payload);
   };
 
+  const handleCloseModal = () => {
+    sessionStorage.removeItem('oppFormData');
+    if (onClose) {
+      onClose(); // ഇത് ഒരു Modal ആയിട്ടാണ് തുറന്നതെങ്കിൽ ഈ ഭാഗം വർക്ക് ചെയ്യും
+    } else {
+      navigate(-1); // ഇത് ഒരു പ്രത്യേക പേജ് ആയിട്ടാണ് തുറന്നതെങ്കിൽ ബ്രൗസറിൽ പിന്നോട്ട് പോകും
+    }
+  };
 
+  // TWO
 
 useEffect(() => {
+    // മോഡൽ തുറക്കുമ്പോഴും initialData ലഭ്യമാകുമ്പോഴും മാത്രം പ്രവർത്തിക്കുക
     if (isOpen) {
       if (initialData) {
+        console.log("Modal Received initialData:", initialData);
+        
         let formattedDate = '';
-        if (initialData.closing_date) {
-          const dateObj = new Date(initialData.closing_date);
+        if (initialData.closingDate || initialData.closing_date) {
+          const dateVal = initialData.closingDate || initialData.closing_date;
+          const dateObj = new Date(dateVal);
           formattedDate = dateObj.toISOString().split('T')[0];
         }
 
         let formattedOppDate = '';
-        // 🔴 ഇവിടെ initialData.opportunity_date എന്ന് മാറ്റണം
-        if (initialData.opportunity_date) {
-          const oppDateObj = new Date(initialData.opportunity_date);
+        if (initialData.opportunityDate || initialData.opportunity_date) {
+          const dateVal = initialData.opportunityDate || initialData.opportunity_date;
+          const oppDateObj = new Date(dateVal);
           formattedOppDate = oppDateObj.toISOString().split('T')[0];
         }
 
         setFormData({
           // 1. Opportunity Details
           series: initialData.series || 'CRM-OPP-.YYYY.-',
-          title: initialData.title || '',
-          opportunityFrom: initialData.opportunity_from || '', // 👈 opportunity_from ആക്കി
-          leadName: initialData.lead_name || '',               // 👈 lead_name ആക്കി
-          company: initialData.company || localStorage.getItem("setup_company_name") || '',
+          title: initialData.title || initialData.leadName || initialData.lead_name || initialData.party || '',
+          opportunityFrom: initialData.opportunityFrom || initialData.opportunity_from || '', 
+          leadName: initialData.leadName || initialData.lead_name || initialData.party || '', 
+          company: initialData.company || initialData.organization_name || initialData.organizationName || "",
           status: initialData.status || 'Open',
-          contactPerson: initialData.contact_person || '',
-          contactEmail: initialData.contact_email || '',       // 👈 contact_email ആക്കി
-          contactPhone: initialData.contact_phone || '',       // 👈 contact_phone ആക്കി
+          contactPerson: initialData.contactPerson || initialData.contact_person || '',
+          contactEmail: initialData.contactEmail || initialData.contact_email || initialData.email || '', 
+          contactPhone: initialData.contactPhone || initialData.contact_phone || initialData.phone || '', 
 
           // 2. Deal Information
           territory: initialData.territory || '',
           currency: initialData.currency || 'INR',
           probability: initialData.probability || 50,
-          dealValue: initialData.deal_value || '',
+          dealValue: initialData.dealValue || initialData.deal_value || '',
           closingDate: formattedDate,
 
           // 3. Source & Assignment
-          leadSource: initialData.source || '',
-          opportunityType: initialData.opportunity_type || '',
-          assignedTo: initialData.opportunity_owner || '',     // 👈 opportunity_owner ആക്കി
+          leadSource: initialData.leadSource || initialData.source || '',
+          opportunityType: initialData.opportunityType || initialData.opportunity_type || '',
+          assignedTo: initialData.assignedTo || initialData.opportunityOwner || initialData.opportunity_owner || '', 
 
           // 4. Organization Details
-          noOfEmployees: initialData.no_of_employees || '',    // 👈 no_of_employees ആക്കി
+          noOfEmployees: initialData.noOfEmployees || initialData.no_of_employees || '', 
           industry: initialData.industry || '',
-          annualRevenue: initialData.annual_revenue || '',     // 👈 annual_revenue ആക്കി
-          marketSegment: initialData.market_segment || '',     // 👈 market_segment ആക്കി
+          annualRevenue: initialData.annualRevenue || initialData.annual_revenue || '', 
+          marketSegment: initialData.marketSegment || initialData.market_segment || '', 
           website: initialData.website || '',
           city: initialData.city || '',
-          stateProvince: initialData.state_province || '',     // 👈 state_province ആക്കി
+          stateProvince: initialData.stateProvince || initialData.state_province || '', 
           country: initialData.country || '',
 
           // 5. Additional Information
           stage: initialData.stage || 'Qualification',
-          printLanguage: initialData.print_language || 'English', // 👈 print_language ആക്കി
+          printLanguage: initialData.printLanguage || initialData.print_language || 'English', 
           opportunityDate: formattedOppDate,
-
-          // 🛑 ആവശ്യമില്ലാത്ത fields (tags, notes, pipeline, lossReason, visitId, priority) ഒഴിവാക്കി!
         });
       } else {
-        setFormData({
-          ...defaultFormState,
-          company: localStorage.getItem("setup_company_name") || ""
-        });
+        // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
+        const hasSavedData = sessionStorage.getItem('oppFormData');
+        if (!hasSavedData) {
+          setFormData({
+            ...defaultFormState,
+            company: localStorage.getItem("setup_company_name") || ""
+          });
+        }
       }
     }
   }, [isOpen, initialData]);
@@ -1070,12 +1137,13 @@ useEffect(() => {
   if (!isOpen) return null;
 
   const isEditMode = !!initialData;
+  console.log("Modal Initial Data:", initialData);
 
   return (
     <>
       <style>{modalCss}</style>
-      <div className="modal-overlay" onClick={onClose}>
-        <div className="modal-container" onClick={e => e.stopPropagation()}>
+<div className="modal-overlay" onClick={handleCloseModal}>
+          <div className="modal-container" onClick={e => e.stopPropagation()}>
           {/* Header */}
           <div className="modal-header">
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -1094,8 +1162,8 @@ useEffect(() => {
                 <span style={{ fontSize: "12.5px", color: "#9b98b8", fontWeight: 400, fontFamily: "'DM Sans', sans-serif" }}>· Fill all required fields</span>
               </h2>
             </div>
-            <button className="close-btn" onClick={onClose}>✕</button>
-          </div>
+<button type="button" className="close-btn" onClick={handleCloseModal}>✕</button>    
+ </div>
 
           {/* ── TABS ── */}
           <div className="tabs-container">
@@ -1128,15 +1196,26 @@ useEffect(() => {
                         <div className="section-title">Opportunity Details</div>
                       </div>
                       <div className="four-col-grid">
-                        <div className="form-group full-width">
-                          <label>Series <span className="required-star">*</span></label>
-                          <select name="series" value={formData.series} onChange={handleChange} required style={{ appearance: "auto" }}>
-                            <option value="CRM-OPP-.YYYY.-">CRM-OPP-.YYYY.-</option>
-                            <option value="CRM-OPP-.YYYY.-.#####">CRM-OPP-.YYYY.-.#####</option>
-                            <option value="CRM-OPP-.YYYYMM.-">CRM-OPP-.YYYYMM.-</option>
-                            <option value="CRM-OPP-.YYYYMM.-.#####">CRM-OPP-.YYYYMM.-.#####</option>
-                          </select>
-                        </div>
+
+
+                       <div className="form-group full-width">
+  <label>Series <span className="required-star">*</span></label>
+  <select 
+    name="series" 
+    value={formData.series} 
+    onChange={handleChange} 
+    required 
+    style={{ appearance: "auto" }}
+  >
+    {seriesOptions.map((seriesName, index) => (
+      <option key={index} value={seriesName}>
+        {seriesName}
+      </option>
+    ))}
+  </select>
+</div>
+
+
                      <div className="form-group" style={{ position: "relative" }}>
                           <label>Opportunity From <span className="required-star">*</span></label>
                           <div 
@@ -1223,6 +1302,8 @@ useEffect(() => {
                           )}
                         </div>
 
+
+
                          <div className="form-group" style={{ position: "relative" }}>
                           <label>
                             {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Party / Lead Name'} 
@@ -1253,33 +1334,53 @@ useEffect(() => {
                                 />
                               </div>
 
-                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions)
-                                  .filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase()))
-                                  .map((item, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        // ഇവിടെ leadName എന്ന് തന്നെയാണ് നമ്മൾ സ്റ്റേറ്റിൽ സേവ് ചെയ്യുന്നത് 
-                                        setFormData(prev => ({ ...prev, leadName: item }));
-                                        setIsPartyDropdownOpen(false); 
-                                        setPartySearchTerm("");
-                                      }}
-                                      style={{ 
-                                        padding: "10px 16px", fontSize: "14px", color: "#334155", 
-                                        cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                        fontWeight: formData.leadName === item ? "700" : "500"
-                                      }}
-                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                    >
-                                      {item}
-                                    </div>
-                                  ))}
-                                {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions).filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase())).length === 0 && (
-                                  <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
-                                )}
-                              </div>
+                             {/* Options List */}
+                     {/* Options List */}
+<div style={{ maxHeight: "160px", overflowY: "auto" }}>
+  {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions)
+    .filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase()))
+    .map((item, index) => (
+      <div 
+        key={index}
+        onClick={() => {
+          // 👇 സെലക്ട് ചെയ്ത ആളുടെ കമ്പനി കണ്ടുപിടിക്കാനുള്ള കോഡ്
+          let mappedCompany = "";
+          
+          if (formData.opportunityFrom === 'Customer') {
+            const custObj = customerFullData.find(c => (c.name || c.customer_name || c.id || c) === item);
+            mappedCompany = custObj?.company || custObj?.customer_name || "";
+          } else {
+            // ഇത് Lead ആണെങ്കിൽ, organization_name എടുക്കുന്നു
+            const leadObj = leadFullData.find(l => (l.name || l.first_name || l.id || l) === item);
+            mappedCompany = leadObj?.organization_name || leadObj?.organizationName || leadObj?.company || "";
+          }
+
+          setFormData(prev => ({ 
+              ...prev, 
+              leadName: item,
+              title: item,
+              company: mappedCompany || prev.company // 👈 കമ്പനിയുടെ പേര് ഇവിടെ കൊടുക്കുന്നു
+          }));
+          setIsPartyDropdownOpen(false); 
+          setPartySearchTerm("");
+        }}
+        style={{ 
+          padding: "10px 16px", fontSize: "14px", color: "#334155", 
+          cursor: "pointer", borderBottom: "1px solid #f1f5f9",
+          fontWeight: formData.leadName === item ? "700" : "500"
+        }}
+        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+        onMouseLeave={(e) => e.target.style.background = "transparent"}
+      >
+        {item}
+      </div>
+    ))}
+  {/* No options found text... */}
+</div>
+
+                              
+
+
                             </div>
                           )}
                         </div>
@@ -1290,87 +1391,24 @@ useEffect(() => {
                           <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="e.g. Acme Corp — Enterprise License" />
                         </div>
                        
-                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>Company <span className="required-star">*</span></label>
-                          <div 
-                            onClick={() => setIsCompanyDropdownOpen(!isCompanyDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isCompanyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.company ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isCompanyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.company || "Select Company..."}
-                          </div>
 
-                          {isCompanyDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                            }}>
-                              
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={companySearchTerm} onChange={(e) => setCompanySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
 
-                              {/* Options List */}
-                              <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                {companyOptions
-                                  .filter(opt => opt?.toLowerCase().includes(companySearchTerm.toLowerCase()))
-                                  .map((opt, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        setFormData(prev => ({ ...prev, company: opt })); 
-                                        setIsCompanyDropdownOpen(false); 
-                                        setCompanySearchTerm("");
-                                      }}
-                                      style={{ 
-                                        padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                        fontSize: "14px", fontWeight: formData.company === opt ? "700" : "600", color: "#0f172a",
-                                        background: formData.company === opt ? "#f1f5f9" : "transparent"
-                                      }}
-                                      onMouseEnter={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                      onMouseLeave={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "transparent" }}
-                                    >
-                                      {opt}
-                                    </div>
-                                  ))}
-                                  {companyOptions.filter(opt => opt?.toLowerCase().includes(companySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No companies found</div>
-                                  )}
-                              </div>
 
-                              {/* Footer Actions */}
-                              <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                <div 
-                                  onClick={() => { setIsCompanyDropdownOpen(false); navigate('/companies/new'); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                >
-                                  <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Company
-                                </div>
-                                <div 
-                                  onClick={() => { setIsCompanyDropdownOpen(false); setIsCompanyAdvSearchOpen(true); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                  </svg>
-                                  Advanced Search
-                                </div>
-                              </div>
 
-                            </div>
-                          )}
+
+                     <div className="form-group">
+                          <label>Company / Organization <span className="required-star">*</span></label>
+                          <input 
+                            type="text" 
+                            name="company" 
+                            value={formData.company} 
+                            onChange={handleChange} 
+                            required 
+                           
+                          />
                         </div>
+
+                        
 
 
                         <div className="form-group">
@@ -1658,13 +1696,17 @@ useEffect(() => {
                                 ))}
                               </div>
                               <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+
+
                                 <div 
-                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source'); }}
+                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
                                   onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
                                 >
                                   + Create a new Source
                                 </div>
+
+                                
                                 <div 
                                   onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
@@ -1721,7 +1763,7 @@ useEffect(() => {
                               </div>
                               <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
                                 <div 
-                                  onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/create'); }}
+                                  onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
                                   onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
                                 >
@@ -2165,13 +2207,13 @@ useEffect(() => {
 
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                <div 
+                                {/* <div 
                                   onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
                                   <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
-                                </div>
+                                </div> */}
                                 <div 
                                   onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
@@ -2471,8 +2513,8 @@ useEffect(() => {
             <div className="modal-footer">
               <div className="modal-footer-hint">Fields marked <span>*</span> are required</div>
               <div className="modal-footer-actions">
-                <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-                <button type="submit" className="btn btn-primary">
+<button type="button" className="btn btn-secondary" onClick={handleCloseModal}>Cancel</button>
+                  <button type="submit" className="btn btn-primary">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
@@ -3119,74 +3161,7 @@ useEffect(() => {
             </div>
           </div>
         </div>
-      )}
-
-
-      {/* --- Advanced Search Sub-Modal for Company --- */}
-      {isCompanyAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Company
-              </h3>
-              <button type="button" onClick={() => setIsCompanyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input 
-                type="text" 
-                placeholder="Type to filter companies..." 
-                value={companyAdvSearchTerm} 
-                onChange={(e) => setCompanyAdvSearchTerm(e.target.value)} 
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} 
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Company Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {companyOptions
-                    .filter(opt => opt?.toLowerCase().includes(companyAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button 
-                            type="button"
-                            onClick={() => { 
-                              setFormData(prev => ({ ...prev, company: opt })); 
-                              setIsCompanyAdvSearchOpen(false); 
-                              setCompanyAdvSearchTerm(""); 
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {companyOptions.filter(opt => opt?.toLowerCase().includes(companyAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No companies match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-      
+      )}     
 
     </>
   );

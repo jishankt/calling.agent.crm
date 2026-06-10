@@ -285,7 +285,7 @@ export default function CountryList() {
 
       <div className="header-section">
         <div className="title-group">
-          <h1>Countries</h1>
+          <h1>Country</h1>
           <p>Manage international regional settings and localizations</p>
         </div>
         <div className="header-actions">

@@ -3,15 +3,18 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Plus, Search, Building2, Globe, FileText, 
-  ChevronLeft, ChevronRight, Eye, Edit2, Trash2, SlidersHorizontal
+  ChevronLeft, ChevronRight, Eye, Edit2, Trash2, SlidersHorizontal, Settings
 } from 'lucide-react';
 import "./SupplierList.css";
+import CustomizeFormModal from '../CustomizeFormModal';
+import { SUPPLIER_DEFAULT_SECTIONS } from './SupplierDefaults';
 
 export default function SupplierList() {
   const navigate = useNavigate();
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   
   // Search & Pagination States
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,13 +95,28 @@ export default function SupplierList() {
           <div className="supplier-breadcrumb">Modules / Procurement Dashboard / Administration</div>
           <h1 className="supplier-main-title">Supplier Master Directory</h1>
         </div>
-        <button 
-          type="button" 
-          className="supplier-btn-create-primary"
-          onClick={() => navigate('/create-supplier')}
-        >
-          <Plus size={18} /> Create New Supplier
-        </button>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button 
+            type="button" 
+            onClick={() => setShowCustomizeModal(true)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '8px',
+              padding: '8px 16px', border: '1px solid #d1d5db',
+              borderRadius: '8px', background: 'white', color: '#374151',
+              fontWeight: 600, fontSize: '14px', cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+            }}
+          >
+            <Settings size={18} /> Customize Form
+          </button>
+          <button 
+            type="button" 
+            className="supplier-btn-create-primary"
+            onClick={() => navigate('/create-supplier')}
+          >
+            <Plus size={18} /> Create New Supplier
+          </button>
+        </div>
       </div>
 
       {/* SEARCH FILTERS SUB-CONTROL MATRIX ROW */}
@@ -220,6 +238,13 @@ export default function SupplierList() {
 
       </div>
 
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Supplier"
+        defaultSections={SUPPLIER_DEFAULT_SECTIONS}
+        onSave={() => {}}
+      />
     </div>
   );
 }

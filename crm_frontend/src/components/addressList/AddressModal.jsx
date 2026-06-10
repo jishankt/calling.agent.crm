@@ -406,7 +406,7 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
     const [editingLinkIndex, setEditingLinkIndex] = useState(null);
     const [activeAdvSearch, setActiveAdvSearch] = useState(null);
     const [advSearchOptions, setAdvSearchOptions] = useState([]);
-    
+
     // Data from backend
     const [taxCategories, setTaxCategories] = useState([]);
     const [taxCategoriesData, setTaxCategoriesData] = useState([]);
@@ -419,7 +419,7 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
 
     // Address types
     const addressTypes = [
-        "Billing", "Shipping", "Office", "Personal", "Plant", 
+        "Billing", "Shipping", "Office", "Personal", "Plant",
         "Postal", "Shop", "Subsidiary", "Warehouse", "Current", "Permanent", "Other"
     ];
 
@@ -463,7 +463,7 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
                 setTaxCategoriesData(data);
                 setTaxCategories(data.map(c => c.tax_category_name || c.name || c.title || c.category_name));
             }
-        } catch (e) { 
+        } catch (e) {
             console.error("Error fetching tax categories:", e);
             setTaxCategories([]);
             setTaxCategoriesData([]);
@@ -481,7 +481,7 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
                 setCountriesData(data);
                 setCountries(data.map(c => c.country_name));
             }
-        } catch (e) { 
+        } catch (e) {
             console.error("Error fetching countries:", e);
             setCountries(["India"]);
             setCountriesData([]);
@@ -500,7 +500,7 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
     useEffect(() => {
         if (isOpen) {
             const restored = restoreModalState();
-            
+
             if (!restored) {
                 if (initialData && isEditing) {
                     setFormData({
@@ -535,11 +535,11 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
                     });
                 }
             }
-            
+
             // Fetch data from backend
             fetchTaxCategories();
             fetchCountries();
-            
+
             setError("");
             setSuccess("");
         }
@@ -650,14 +650,19 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
             });
 
             if (response.ok) {
+                // 1. Await the JSON data immediately
+                const result = await response.json();
+
                 sessionStorage.removeItem('addressModalFormData');
                 sessionStorage.removeItem('navigatingFromAddressModal');
                 sessionStorage.removeItem('addressModalIsOpen');
-                
+
                 setSuccess(isEditing ? "Address updated successfully!" : "Address created successfully!");
+
                 setTimeout(() => {
-                    onSubmit(response.json());
-                    onClose();
+                    // 2. Pass the parsed data back to CustomerModal
+                    if (onSubmit) onSubmit(result);
+                    if (onClose) onClose();
                 }, 1500);
             } else {
                 const errorData = await response.json();
@@ -1206,7 +1211,7 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
                     <div className="am-body">
                         {error && (
                             <div className="am-alert-error">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
                                 {error}
                             </div>
                         )}
@@ -1346,7 +1351,7 @@ export default function AddressModal({ isOpen, onClose, onSubmit, initialData, i
                                                 canNavigate={true}
                                                 onNavigateToDetail={() => {
                                                     if (formData.tax_category && taxCategoriesData.length > 0) {
-                                                        const found = taxCategoriesData.find(c => 
+                                                        const found = taxCategoriesData.find(c =>
                                                             (c.tax_category_name || c.name || c.title) === formData.tax_category
                                                         );
                                                         if (found?.id) {

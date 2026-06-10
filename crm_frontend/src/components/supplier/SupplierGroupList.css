@@ -1,0 +1,268 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+.supplier-list-viewport-wrapper {
+  padding: 32px 40px;
+  background-color: #f4f5fa;
+  min-height: 100vh;
+  font-family: 'DM Sans', sans-serif;
+  box-sizing: border-box;
+}
+
+.supplier-list-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+}
+
+.supplier-breadcrumb {
+  font-size: 12px;
+  color: #9b98b8;
+  font-weight: 400;
+  text-align: left;
+}
+
+.supplier-main-title {
+  font-family: 'Sora', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: #1c1b2e;
+  margin: 4px 0 0 0;
+}
+
+.supplier-btn-create-primary {
+  height: 46px;
+  padding: 0 24px;
+  background: #099268;
+  color: #ffffff;
+  font-family: 'Sora', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25);
+  transition: all 0.2s ease;
+}
+.supplier-btn-create-primary:hover {
+  background: #087f5b;
+  transform: translateY(-1px);
+}
+
+/* Filtering Layout Deck Controls */
+.supplier-filter-controls-card {
+  background: #ffffff;
+  border: 1px solid #e9ecf2;
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 15px rgba(15, 14, 30, 0.01);
+}
+
+.supplier-search-input-wrapper {
+  position: relative;
+  flex: 1;
+}
+
+.search-icon-hint {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+}
+
+.supplier-search-box-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px 0 48px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 14.5px;
+  outline: none;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease;
+  box-sizing: border-box;
+}
+.supplier-search-box-input:focus {
+  border-color: #099268;
+}
+
+.supplier-btn-filter-toggle {
+  height: 44px;
+  padding: 0 18px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  color: #475569;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Master Data Table Configurations class constraints */
+.supplier-table-card {
+  background: #ffffff;
+  border: 1px solid #e9ecf2;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
+  overflow: hidden;
+}
+
+.supplier-responsive-table-scroll {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.supplier-master-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.supplier-master-data-table th {
+  padding: 14px 20px;
+  background: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.supplier-master-data-table td {
+  padding: 16px 20px;
+  font-size: 14px;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.supplier-master-data-table tr:hover td {
+  background-color: #f8fafc;
+}
+
+.supplier-master-data-table tr.row-state-frozen td {
+  background-color: #fff1f2;
+}
+
+.monospace-code-badge {
+  font-family: 'Consolas', monospace;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* Component Badge Pills Modifiers mapping layout design patterns */
+.type-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.type-tag.company { background: #e0f2fe; color: #0369a1; }
+.type-tag.individual { background: #f3e8ff; color: #6b21a8; }
+
+.status-badge-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  display: inline-block;
+}
+.status-badge-pill.draft { background: #f1f5f9; color: #475569; }
+.status-badge-pill.active { background: #dcfce7; color: #15803d; }
+.status-badge-pill.pending-verification { background: #fff7ed; color: #c2410c; }
+.status-badge-pill.on-hold { background: #fef9c3; color: #a16207; }
+.status-badge-pill.blacklisted { background: #fee2e2; color: #991b1b; }
+
+/* Interactive Row Buttons Framework mapping options */
+.supplier-table-row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.action-row-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.1s ease;
+}
+.action-row-btn.blue-view:hover { background: #eff6ff; color: #1d4ed8; }
+.action-row-btn.green-edit:hover { background: #ecfdf5; color: #099268; }
+.action-row-btn.red-drop:hover { background: #fef2f2; color: #e11d48; }
+
+/* Table Pagination Footer Panel Styles */
+.supplier-pagination-footer-panel {
+  padding: 16px 24px;
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pagination-record-index-text {
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.pagination-button-group-deck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pagination-arrow-btn {
+  height: 36px;
+  padding: 0 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pagination-arrow-btn:hover:not(:disabled) {
+  background-color: #f8fafc;
+}
+.pagination-arrow-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-active-pages-counter {
+  font-size: 13.5px;
+  color: #334155;
+}
+
+/* Skeletons Loader Matrices items mapping components */
+.supplier-loading-skeleton-wrapper { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.skeleton-line-row { height: 44px; background-color: #f1f5f9; border-radius: 8px; width: 100%; animation: pulseOpacity 1.2s infinite ease-in-out; }
+.skeleton-line-row.header { background-color: #e2e8f0; height: 38px; }
+@keyframes pulseOpacity { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+.supplier-error-alert-banner { background-color: #fef2f2; border-left: 4px solid #ef4444; color: #991b1b; padding: 12px 20px; text-align: left; font-size: 14px; margin-bottom: 20px; border-radius: 4px; }
+.supplier-empty-grid-notice { padding: 50px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: #64748b; font-size: 14.5px; font-style: italic; }

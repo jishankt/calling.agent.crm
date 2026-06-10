@@ -115,10 +115,8 @@ def get_customers(
     
     customers = query.order_by(Customer.created_at.desc()).offset(skip).limit(limit).all()
     
-    # Load relationships
-    for customer in customers:
-        db.refresh(customer)
-    
+    # Remove the refresh loop - it's unnecessary and causes errors
+    # Just return the customers directly
     return customers
 
 # Get single customer
@@ -138,7 +136,7 @@ def get_customer(
     
     return customer
 
-# Create customer
+# Create customer - Returns all required fields
 @router.post("/api/customers", response_model=CustomerResponse)
 def create_customer(
     customer_data: CustomerCreate,
@@ -164,9 +162,7 @@ def create_customer(
         existing = db.query(Customer).filter(Customer.tax_registration_no == customer_data.tax_registration_no).first()
         if existing:
             raise HTTPException(400, f"Customer with TRN '{customer_data.tax_registration_no}' already exists")
-        
-
-    # ========== ADD DUPLICATE CUSTOMER NAME CHECK ==========
+    
     if customer_data.customer_name:
         existing_customer = db.query(Customer).filter(
             func.lower(Customer.customer_name) == func.lower(customer_data.customer_name)
@@ -180,8 +176,8 @@ def create_customer(
     customer_dict['created_by'] = current_user.get("email")
     customer_dict['status'] = "Draft"
     customer_dict['kyc_status'] = "Pending"
+    customer_dict['customer_since'] = customer_dict.get('customer_since') or datetime.now().date()
     
-    # Set full name
     if customer_data.first_name:
         customer_dict['full_name'] = f"{customer_data.first_name or ''} {customer_data.middle_name or ''} {customer_data.last_name or ''}".strip()
     
@@ -189,39 +185,94 @@ def create_customer(
     db.add(new_customer)
     db.flush()
     
+    customer_id = new_customer.id
+    now = datetime.utcnow()
+    
     # Add addresses
     for addr in customer_data.addresses:
         address_dict = addr.dict()
-        new_address = CustomerAddress(customer_id=new_customer.id, **address_dict)
+        new_address = CustomerAddress(customer_id=customer_id, **address_dict)
         db.add(new_address)
     
     # Add contacts
     for contact in customer_data.contacts:
         contact_dict = contact.dict()
         contact_dict['full_name'] = f"{contact_dict.get('first_name', '')} {contact_dict.get('middle_name', '')} {contact_dict.get('last_name', '')}".strip()
-        new_contact = CustomerContact(customer_id=new_customer.id, **contact_dict)
+        new_contact = CustomerContact(customer_id=customer_id, **contact_dict)
         db.add(new_contact)
     
     # Add documents
     for doc in customer_data.documents:
         doc_dict = doc.dict()
-        new_doc = CustomerDocument(customer_id=new_customer.id, **doc_dict)
+        new_doc = CustomerDocument(customer_id=customer_id, **doc_dict)
         db.add(new_doc)
     
     # Add bank accounts
     for bank in customer_data.bank_accounts:
         bank_dict = bank.dict()
-        new_bank = CustomerBankAccount(customer_id=new_customer.id, **bank_dict)
+        new_bank = CustomerBankAccount(customer_id=customer_id, **bank_dict)
         db.add(new_bank)
     
     db.commit()
-    db.refresh(new_customer)
     
-    return new_customer
+    # Return ALL required fields for the response
+    return {
+        "id": customer_id,
+        "customer_code": customer_dict['customer_code'],
+        "customer_name": customer_dict.get('customer_name'),
+        "customer_type": customer_dict.get('customer_type'),
+        "customer_group": customer_dict.get('customer_group'),
+        "territory": customer_dict.get('territory'),
+        "salutation": customer_dict.get('salutation'),
+        "gender": customer_dict.get('gender'),
+        "customer_since": customer_dict.get('customer_since'),
+        "mobile_no": customer_dict.get('mobile_no'),
+        "email_id": customer_dict.get('email_id'),
+        "phone_no": customer_dict.get('phone_no'),
+        "whatsapp_no": customer_dict.get('whatsapp_no'),
+        "website": customer_dict.get('website'),
+        "tax_registration_no": customer_dict.get('tax_registration_no'),
+        "tax_category": customer_dict.get('tax_category'),
+        "trade_license_no": customer_dict.get('trade_license_no'),
+        "trade_license_expiry": customer_dict.get('trade_license_expiry'),
+        "currency": customer_dict.get('currency'),
+        "credit_limit": customer_dict.get('credit_limit'),
+        "payment_terms_template": customer_dict.get('payment_terms_template'),
+        "price_list": customer_dict.get('price_list'),
+        "is_tax_payer": customer_dict.get('is_tax_payer', True),
+        "lead_source": customer_dict.get('lead_source'),
+        "sales_person": customer_dict.get('sales_person'),
+        "account_manager": customer_dict.get('account_manager'),
+        "campaign": customer_dict.get('campaign'),
+        "sales_stage": customer_dict.get('sales_stage'),
+        "customer_category": customer_dict.get('customer_category'),
+        "annual_revenue": customer_dict.get('annual_revenue'),
+        "employee_count": customer_dict.get('employee_count'),
+        "loyalty_program": customer_dict.get('loyalty_program'),
+        "loyalty_tier": customer_dict.get('loyalty_tier'),
+        "primary_contact_id": customer_dict.get('primary_contact_id'),
+        "primary_contact_name": customer_dict.get('primary_contact_name'),
+        "primary_address_id": customer_dict.get('primary_address_id'),
+        "primary_address_text": customer_dict.get('primary_address_text'),
+        "disabled": customer_dict.get('disabled', False),
+        "is_frozen": customer_dict.get('is_frozen', False),
+        "is_internal_customer": customer_dict.get('is_internal_customer', False),
+        "freeze_reason": customer_dict.get('freeze_reason'),
+        "notes": customer_dict.get('notes'),
+        "status": "Draft",
+        "kyc_status": "Pending",
+        "full_name": customer_dict.get('full_name'),
+        "created_by": current_user.get("email"),
+        "created_at": now,
+        "updated_at": now,
+        "addresses": [],
+        "contacts": [],
+        "documents": [],
+        "bank_accounts": []
+    }
 
-# Update customer
-# Update customer
-@router.put("/api/customers/{customer_id}", response_model=CustomerResponse)
+
+@router.put("/api/customers/{customer_id}")
 def update_customer(
     customer_id: str,
     customer_data: CustomerUpdate,
@@ -245,72 +296,116 @@ def update_customer(
         if existing_customer:
             raise HTTPException(400, f"Customer with name '{customer_data.customer_name}' already exists")
     
-    # ========== WORKFLOW STATE GUARD ==========
-    if customer_data.status and customer_data.status != customer.status:
-        raise HTTPException(
-            400,
-            "Use POST /api/customers/{id}/workflow to change status. "
-            "Direct status updates via PUT are not allowed."
-        )
-    
-    # ========== UPDATE MAIN CUSTOMER FIELDS ==========
-    # Convert customer_data to dict, excluding fields we handle separately
+    # Update main customer fields
     update_data = customer_data.dict(exclude_unset=True, exclude={
-        'addresses', 'contacts', 'documents', 'bank_accounts', 'status'
+        'addresses', 'contacts', 'documents', 'bank_accounts'
     })
     update_data['updated_by'] = current_user.get("email")
     
-    # Update main customer fields
     for key, value in update_data.items():
         if hasattr(customer, key):
             setattr(customer, key, value)
     
-    # ========== UPDATE ADDRESSES ==========
+    db.flush()
+    
+    # ============================================================
+    # 1. UPDATE ADDRESSES (embedded - full address details)
+    # ============================================================
     if customer_data.addresses is not None:
-        # Delete existing addresses
         db.query(CustomerAddress).filter(CustomerAddress.customer_id == customer_id).delete()
-        # Add new addresses
         for addr in customer_data.addresses:
             address_dict = addr.dict()
-            new_address = CustomerAddress(customer_id=customer_id, **address_dict)
+            new_address = CustomerAddress(
+                customer_id=customer_id,
+                address_type=address_dict.get('address_type', 'Billing'),
+                address_title=address_dict.get('address_title'),
+                building_name=address_dict.get('building_name'),
+                street=address_dict.get('street'),
+                area=address_dict.get('area'),
+                city=address_dict.get('city'),
+                state=address_dict.get('state'),
+                country=address_dict.get('country', 'India'),
+                postal_code=address_dict.get('postal_code'),
+                landmark=address_dict.get('landmark'),
+                is_primary_address=address_dict.get('is_primary_address', False),
+                is_billing_address=address_dict.get('is_billing_address', False),
+                is_shipping_address=address_dict.get('is_shipping_address', False),
+                latitude=address_dict.get('latitude'),
+                longitude=address_dict.get('longitude')
+            )
             db.add(new_address)
     
-    # ========== UPDATE CONTACTS ==========
+    # ============================================================
+    # 2. UPDATE CONTACTS (embedded - full contact details)
+    # ============================================================
     if customer_data.contacts is not None:
-        # Delete existing contacts
         db.query(CustomerContact).filter(CustomerContact.customer_id == customer_id).delete()
-        # Add new contacts
         for contact in customer_data.contacts:
             contact_dict = contact.dict()
-            # Build full name
             first = contact_dict.get('first_name', '')
             middle = contact_dict.get('middle_name', '')
             last = contact_dict.get('last_name', '')
-            contact_dict['full_name'] = f"{first} {middle} {last}".strip()
-            new_contact = CustomerContact(customer_id=customer_id, **contact_dict)
+            new_contact = CustomerContact(
+                customer_id=customer_id,
+                salutation=contact_dict.get('salutation', ''),
+                first_name=first,
+                middle_name=middle,
+                last_name=last,
+                full_name=f"{first} {middle} {last}".strip(),
+                designation=contact_dict.get('designation', ''),
+                department=contact_dict.get('department', ''),
+                email_id=contact_dict.get('email_id', ''),
+                mobile_no=contact_dict.get('mobile_no', ''),
+                phone_no=contact_dict.get('phone_no', ''),
+                whatsapp_no=contact_dict.get('whatsapp_no', ''),
+                is_primary_contact=contact_dict.get('is_primary_contact', False),
+                is_billing_contact=contact_dict.get('is_billing_contact', False),
+                is_technical_contact=contact_dict.get('is_technical_contact', False),
+                status=contact_dict.get('status', 'Active')
+            )
             db.add(new_contact)
     
-    # ========== UPDATE DOCUMENTS ==========
+    # ============================================================
+    # 3. UPDATE DOCUMENTS
+    # ============================================================
     if customer_data.documents is not None:
-        # Delete existing documents
         db.query(CustomerDocument).filter(CustomerDocument.customer_id == customer_id).delete()
-        # Add new documents
         for doc in customer_data.documents:
             doc_dict = doc.dict()
-            new_doc = CustomerDocument(customer_id=customer_id, **doc_dict)
+            new_doc = CustomerDocument(
+                customer_id=customer_id,
+                document_type=doc_dict.get('document_type', ''),
+                document_number=doc_dict.get('document_number', ''),
+                issuing_authority=doc_dict.get('issuing_authority', ''),
+                issue_date=doc_dict.get('issue_date'),
+                expiry_date=doc_dict.get('expiry_date'),
+                attachment=doc_dict.get('attachment'),
+                verification_status=doc_dict.get('verification_status', 'Pending'),
+                rejection_reason=doc_dict.get('rejection_reason')
+            )
             db.add(new_doc)
-
-    # ========== UPDATE BANK ACCOUNTS ==========
+    
+    # ============================================================
+    # 4. UPDATE BANK ACCOUNTS
+    # ============================================================
     if customer_data.bank_accounts is not None:
-        # Delete existing bank accounts
         db.query(CustomerBankAccount).filter(CustomerBankAccount.customer_id == customer_id).delete()
-        # Add new bank accounts
         for bank in customer_data.bank_accounts:
             bank_dict = bank.dict()
-            new_bank = CustomerBankAccount(customer_id=customer_id, **bank_dict)
+            new_bank = CustomerBankAccount(
+                customer_id=customer_id,
+                bank_name=bank_dict.get('bank_name', ''),
+                branch_name=bank_dict.get('branch_name', ''),
+                account_name=bank_dict.get('account_name', ''),
+                account_number=bank_dict.get('account_number', ''),
+                iban=bank_dict.get('iban', ''),
+                swift_code=bank_dict.get('swift_code', ''),
+                currency=bank_dict.get('currency', 'INR'),
+                is_primary_account=bank_dict.get('is_primary_account', False)
+            )
             db.add(new_bank)
+    
     db.commit()
-    db.refresh(customer)
     
     # Log activity
     log_activity(
@@ -322,7 +417,14 @@ def update_customer(
         user_email=current_user.get("email")
     )
     
-    return customer
+    # Return simple success response
+    return {
+        "success": True,
+        "id": customer_id,
+        "customer_code": customer.customer_code,
+        "customer_name": customer.customer_name,
+        "message": "Customer updated successfully"
+    }
     
 # Delete customer
 @router.delete("/api/customers/{customer_id}")

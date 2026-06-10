@@ -20,7 +20,8 @@ function NamingSeries() {
   // List of all transactions / DocTypes available in the system
   const docTypesList = [
     "Supplier",  // Supplier Master Module
-    "Lead"       // Lead Intake Module
+    "Lead",      // Lead Intake Module
+    "Quotation"
   ];
 
   // Side-effect hook to pull data from backend whenever the selected DocType changes

@@ -1,0 +1,258 @@
+diff --git a/crm_frontend/src/components/quotation/CreateQuotation.jsx b/crm_frontend/src/components/quotation/CreateQuotation.jsx
+index 0e36606..58bc649 100644
+--- a/crm_frontend/src/components/quotation/CreateQuotation.jsx
++++ b/crm_frontend/src/components/quotation/CreateQuotation.jsx
+@@ -570,6 +570,31 @@ const CreateQuotation = () => {
+       box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+     }
+ 
++    .payment-sch-input {
++      width: 100%;
++      padding: 8px 12px;
++      border: 1.5px solid #dee2e6;
++      border-radius: 8px;
++      font-size: 13px;
++      background: #ffffff;
++      outline: none;
++      transition: all 0.2s;
++      height: 38px;
++      box-sizing: border-box;
++    }
++    .payment-sch-input:focus {
++      border-color: #099268;
++      box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
++    }
++    input.payment-sch-date-input::-webkit-calendar-picker-indicator {
++      display: none;
++      -webkit-appearance: none;
++      margin: 0;
++    }
++    input.payment-sch-date-input.date-empty::-webkit-datetime-edit {
++      color: transparent;
++    }
++
+     /* Tables */
+     .data-table {
+       width: 100%;
+@@ -1434,103 +1459,117 @@ const CreateQuotation = () => {
+                     </div>
+                     <div style={{ marginTop: 20 }}>
+                       <label style={{ fontSize: 13, fontWeight: 600 }}>Payment Schedule</label>
+-                      <div style={{ overflowX: 'auto', marginTop: 12, minHeight: '300px', paddingBottom: '100px' }}>
+-  <table className="data-table">
++                      <div style={{ overflowX: 'auto', marginTop: 12 }}>
++                        <table className="data-table">
+                           <thead>
+                             <tr>
+-                              <th><input type="checkbox" /></th>
+-                              <th>#</th>
+-                              <th>Payment Term</th>
+-                              <th>Description</th>
+-                              <th>Due Date *</th>
+-                              <th>Invoice Portion</th>
+-                              <th>Payment Amount *</th>
+-                              <th></th>
++                              <th style={{ width: '40px' }}>
++                                <input 
++                                  type="checkbox"
++                                  checked={paymentSchedules.length > 0 && paymentSchedules.every(sch => sch.selected)}
++                                  onChange={(e) => {
++                                    const checked = e.target.checked;
++                                    setPaymentSchedules(paymentSchedules.map(sch => ({ ...sch, selected: checked })));
++                                  }}
++                                />
++                              </th>
++                              <th style={{ width: '40px' }}>#</th>
++                              <th style={{ width: '25%' }}>Payment Term</th>
++                              <th style={{ width: '35%' }}>Description</th>
++                              <th style={{ width: '15%' }}>Due Date *</th>
++                              <th style={{ width: '10%' }}>Invoice Portion</th>
++                              <th style={{ width: '12%' }}>Payment Amount *</th>
++                              <th style={{ width: '40px' }}></th>
+                             </tr>
+                           </thead>
+                           <tbody>
+                             {paymentSchedules.map((sch, idx) => (
+                               <tr key={idx}>
+-                                <td><input type="checkbox" /></td>
++                                <td>
++                                  <input 
++                                    type="checkbox"
++                                    checked={sch.selected || false}
++                                    onChange={(e) => {
++                                      const newSchedules = [...paymentSchedules];
++                                      newSchedules[idx].selected = e.target.checked;
++                                      setPaymentSchedules(newSchedules);
++                                    }}
++                                  />
++                                </td>
+                                 <td>{idx + 1}</td>
+                                 
+                                 <td style={{ position: 'relative' }} onBlur={() => setTimeout(() => setActivePaymentTermIndex(null), 200)}>
+-  <input
+-    type="text"
+-    value={activePaymentTermIndex === idx ? paymentTermSearch : sch.payment_term || ''}
+-    onChange={(e) => {
+-      setPaymentTermSearch(e.target.value);
+-      setActivePaymentTermIndex(idx);
+-    }}
+-    onFocus={() => {
+-      setActivePaymentTermIndex(idx);
+-      setPaymentTermSearch('');
+-    }}
+-    placeholder="Search Term..."
+-    style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
+-  />
+-
+-  {activePaymentTermIndex === idx && (
+-    <div className="custom-dropdown-menu" style={{ width: '250px', zIndex: 1050 }}>
+-      {paymentTermsList
+-        .filter((pt) => {
+-          const searchName = pt.term_name || pt.name || '';
+-          return searchName.toLowerCase().includes(paymentTermSearch.toLowerCase());
+-        })
+-        .map((pt) => {
+-          const displayName = pt.term_name || pt.name;
+-          return (
+-            <div
+-              key={pt.id}
+-              className="dropdown-item"
+-              onMouseDown={(e) => e.preventDefault()}
+-              onClick={() => {
+-                handlePaymentScheduleChange(idx, 'payment_term', displayName);
+-                // Optionally: നിങ്ങൾക്ക് വേണമെങ്കിൽ description, portion ഒക്കെ ഇവിടെ തന്നെ ഓട്ടോമാറ്റിക് ആയി ഫിൽ ചെയ്യാം
+-                // handlePaymentScheduleChange(idx, 'description', pt.description);
+-                // handlePaymentScheduleChange(idx, 'invoice_portion', pt.invoice_portion);
+-                setActivePaymentTermIndex(null);
+-              }}
+-            >
+-              {displayName}
+-            </div>
+-          );
+-        })}
+-
+-      {/* Create New Payment Term Button */}
+-      {/* Create New Payment Term Button */}
+-<div 
+-  className="dropdown-item" 
+-  style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }} 
+-  onMouseDown={(e) => e.preventDefault()} 
+-  onClick={() => {
+-    setShowPaymentTermModal(true); // 👈 ഇതാണ് മാറ്റിയത് 
+-    setActivePaymentTermIndex(null); 
+-  }}
+->
+-  + Create a new Payment Term
+-</div>
+-
+-      {/* Advanced Search Button */}
+-      <div 
+-        className="dropdown-item" 
+-        onMouseDown={(e) => e.preventDefault()} 
+-        onClick={() => { 
+-          setShowAdvancedPaymentTermSearch(true); 
+-          setActivePaymentTermIndex(null); 
+-        }}
+-      >
+-        🔍 Advanced Search
+-      </div>
+-    </div>
+-  )}
+-</td>
++                                  <input
++                                    type="text"
++                                    className="payment-sch-input"
++                                    value={activePaymentTermIndex === idx ? paymentTermSearch : sch.payment_term || ''}
++                                    onChange={(e) => {
++                                      setPaymentTermSearch(e.target.value);
++                                      setActivePaymentTermIndex(idx);
++                                    }}
++                                    onFocus={() => {
++                                      setActivePaymentTermIndex(idx);
++                                      setPaymentTermSearch('');
++                                    }}
++                                    placeholder="Search Term..."
++                                  />
+ 
++                                  {activePaymentTermIndex === idx && (
++                                    <div className="custom-dropdown-menu" style={{ width: '250px', zIndex: 1050 }}>
++                                      {paymentTermsList
++                                        .filter((pt) => {
++                                          const searchName = pt.term_name || pt.name || '';
++                                          return searchName.toLowerCase().includes(paymentTermSearch.toLowerCase());
++                                        })
++                                        .map((pt) => {
++                                          const displayName = pt.term_name || pt.name;
++                                          return (
++                                            <div
++                                              key={pt.id}
++                                              className="dropdown-item"
++                                              onMouseDown={(e) => e.preventDefault()}
++                                              onClick={() => {
++                                                handlePaymentScheduleChange(idx, 'payment_term', displayName);
++                                                setActivePaymentTermIndex(null);
++                                              }}
++                                            >
++                                              {displayName}
++                                            </div>
++                                          );
++                                        })}
++
++                                      {/* Create New Payment Term Button */}
++                                      <div 
++                                        className="dropdown-item" 
++                                        style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }} 
++                                        onMouseDown={(e) => e.preventDefault()} 
++                                        onClick={() => {
++                                          setShowPaymentTermModal(true);
++                                          setActivePaymentTermIndex(null);
++                                        }}
++                                      >
++                                        + Create a new Payment Term
++                                      </div>
++
++                                      {/* Advanced Search Button */}
++                                      <div 
++                                        className="dropdown-item" 
++                                        onMouseDown={(e) => e.preventDefault()} 
++                                        onClick={() => { 
++                                          setShowAdvancedPaymentTermSearch(true); 
++                                          setActivePaymentTermIndex(null); 
++                                        }}
++                                      >
++                                        🔍 Advanced Search
++                                      </div>
++                                    </div>
++                                  )}
++                                </td>
+ 
+-                                <td><input type="text" value={sch.description} onChange={(e) => handlePaymentScheduleChange(idx, 'description', e.target.value)} /></td>
+-                                <td><input type="date" value={sch.due_date} onChange={(e) => handlePaymentScheduleChange(idx, 'due_date', e.target.value)} /></td>
+-                                <td><input type="text" value={sch.invoice_portion} onChange={(e) => handlePaymentScheduleChange(idx, 'invoice_portion', e.target.value)} /></td>
+-                                <td><input type="number" value={sch.payment_amount} onChange={(e) => handlePaymentScheduleChange(idx, 'payment_amount', e.target.value)} /></td>
++                                <td><input type="text" className="payment-sch-input" value={sch.description || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'description', e.target.value)} /></td>
++                                <td><input type="date" className={`payment-sch-input payment-sch-date-input ${!sch.due_date ? 'date-empty' : ''}`} value={sch.due_date || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'due_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></td>
++                                <td><input type="text" className="payment-sch-input" value={sch.invoice_portion || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'invoice_portion', e.target.value)} /></td>
++                                <td><input type="number" className="payment-sch-input" value={sch.payment_amount || 0} onChange={(e) => handlePaymentScheduleChange(idx, 'payment_amount', e.target.value)} /></td>
+                                 <td className="btn-icon">✎</td>
+                               </tr>
+                             ))}
+@@ -1539,6 +1578,18 @@ const CreateQuotation = () => {
+                         </table>
+                       </div>
+                       <button type="button" className="btn-light-sm" onClick={addPaymentRow} style={{ marginTop: 12 }}>Add row</button>
++                      {paymentSchedules.some(sch => sch.selected) && (
++                        <button
++                          type="button"
++                          className="btn-light-sm"
++                          style={{ backgroundColor: '#fff5f5', color: '#fa5252', border: '1px solid #ffa8a8', marginTop: 12, marginLeft: 12 }}
++                          onClick={() => {
++                            setPaymentSchedules(paymentSchedules.filter(sch => !sch.selected));
++                          }}
++                        >
++                          Delete Selected
++                        </button>
++                      )}
+                     </div>
+                   </div>
+ 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
 import NewGenderPage from "../subModals/NewGenderPage";
@@ -8,9 +8,10 @@ import NewSourcePage from "../subModals/NewSourcePage";
 import CountryCreateForm from "../country/CountryCreateForm";
 import IndustryModal from "../industry/IndustryModal";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
-import NewMarketSegmentPage from "../marketsegments/NewMarketSegmentPage";
+import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
 import DatePicker from "react-datepicker";
+import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
 
@@ -54,7 +55,6 @@ const modalCss = `
     to   { opacity: 1; transform: translateY(0); }
   }
 
-  /* ── HEADER ── */
   .modal-header {
     height: 58px;
     padding: 0 40px;
@@ -90,7 +90,6 @@ const modalCss = `
     border-color: #cbd5e1;
   }
 
-  /* ── BODY ── */
   .modal-body {
     flex: 1;
     overflow-y: auto;
@@ -104,52 +103,12 @@ const modalCss = `
   .modal-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
   .modal-body::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-  /* ── TWO COLUMN DASHBOARD ── */
-  .two-column-dashboard {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
-    width: 100%;
-  }
-
-  .dashboard-column {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  /* ── SECTION CARD ── */
-  .form-section-card {
-    background: #ffffff;
-    border: 1px solid #e9ecf2;
-    border-radius: 16px;
-    padding: 28px;
-    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .form-section-card:hover {
-    box-shadow: 0 12px 30px rgba(15, 14, 30, 0.04);
-  }
-
-  .section-title-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f1f5f9;
-  }
-
-  /* ── GRID INSIDE CARDS ── */
   .four-col-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 18px 24px;
   }
 
-  /* ── FORM GROUPS & LABELS ── */
   .form-group {
     display: flex;
     flex-direction: column;
@@ -173,7 +132,6 @@ const modalCss = `
     font-weight: 700;
   }
 
-  /* ── INPUTS, SELECTS, SEARCHABLES ── */
   .form-group input,
   .form-group select,
   .form-group .searchable-input {
@@ -198,15 +156,10 @@ const modalCss = `
     background: #ffffff;
   }
 
-  .form-group input::placeholder {
-    color: #94a3b8;
-  }
-
   .searchable-wrapper {
     position: relative;
   }
 
-  /* ── DROPDOWN LIST ── */
   .dropdown-list {
     position: absolute;
     top: calc(100% + 6px);
@@ -241,22 +194,6 @@ const modalCss = `
     color: #099268;
   }
 
-  .create-new-link, .advanced-search-link {
-    padding: 10px 16px;
-    font-size: 13px;
-    color: #099268;
-    font-weight: 600;
-    cursor: pointer;
-    background: #f8fafc;
-    transition: background 0.15s;
-    border-top: 1px solid #e2e8f0;
-  }
-
-  .create-new-link:hover, .advanced-search-link:hover {
-    background: #ecfdf5;
-  }
-
-  /* ── FOOTER ── */
   .modal-footer {
     height: 76px;
     padding: 0 40px;
@@ -269,7 +206,6 @@ const modalCss = `
     z-index: 10;
   }
 
-  /* ── BUTTONS ── */
   .btn {
     height: 44px;
     padding: 0 24px;
@@ -312,20 +248,7 @@ const modalCss = `
     transform: translateY(-1px);
   }
 
-  .error-banner {
-    background: #fef2f2;
-    color: #991b1b;
-    padding: 14px 20px;
-    border-radius: 12px;
-    border-left: 4px solid #ef4444;
-    margin-bottom: 24px;
-    font-size: 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
-  }
-      .sub-modal-overlay {
+  .sub-modal-overlay {
     position: fixed;
     inset: 0;
     background: rgba(15, 14, 30, 0.5);
@@ -348,55 +271,22 @@ const modalCss = `
     box-shadow: 0 25px 50px rgba(0,0,0,0.25);
   }
 
-  .sub-modal-header {
+  .form-section-card {
+    background: #ffffff;
+    border: 1px solid #e9ecf2;
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
+  }
+
+  .section-title-wrapper {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    padding: 20px 24px;
-    border-bottom: 1px solid #e2e8f0;
-  }
-
-  .sub-modal-header h4 {
-    margin: 0;
-    font-family: 'Sora', sans-serif;
-    font-size: 18px;
-    font-weight: 600;
-  }
-
-  .sub-modal-body {
-    padding: 24px;
-    flex: 1;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .sub-modal-footer {
-    display: flex;
     gap: 12px;
-    justify-content: flex-end;
-    margin-top: 16px;
-  }
-
-  @keyframes shake {
-    10%, 90% { transform: translate3d(-1px, 0, 0); }
-    20%, 80% { transform: translate3d(2px, 0, 0); }
-    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-    40%, 60% { transform: translate3d(4px, 0, 0); }
-  }
-
-  .error-close {
-    background: none;
-    border: none;
-    color: #991b1b;
-    cursor: pointer;
-    font-size: 18px;
-  }
-
-  @media (max-width: 1024px) {
-    .two-column-dashboard { grid-template-columns: 1fr; gap: 16px; }
-    .modal-body { padding: 24px; }
-    .form-section-card { padding: 20px; }
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f1f5f9;
   }
 
   .draggable-field-container {
@@ -407,6 +297,327 @@ const modalCss = `
     background: #f0fdf4 !important;
     box-shadow: 0 4px 12px rgba(9, 146, 104, 0.08);
   }
+    /* Add these styles to your modalCss */
+
+/* Advanced Search Modal - Improved Styling */
+.adv-search-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 14, 30, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  backdrop-filter: blur(4px);
+}
+
+.adv-search-modal {
+  background: white;
+  border-radius: 20px;
+  width: 600px;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+  animation: advModalSlideIn 0.2s ease-out;
+}
+
+@keyframes advModalSlideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.adv-search-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.adv-search-header h4 {
+  margin: 0;
+  font-family: 'Sora', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.adv-search-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 20px;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.adv-search-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.adv-search-body {
+  padding: 24px;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #f8fafc;
+}
+
+.adv-search-field {
+  margin-bottom: 8px;
+}
+
+.adv-search-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.adv-search-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 18px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  color: #1e293b;
+  background: #ffffff;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.adv-search-input:focus {
+  border-color: #099268;
+  box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+}
+
+.adv-search-hint {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adv-search-hint code {
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  color: #099268;
+  font-weight: 600;
+}
+
+.adv-search-results {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  min-height: 200px;
+}
+
+.adv-search-result-item {
+  padding: 14px 18px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  color: #1e293b;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.adv-search-result-item:hover {
+  background: #f8fafc;
+  color: #099268;
+}
+
+.adv-search-result-item:last-child {
+  border-bottom: none;
+}
+
+.adv-search-result-text {
+  flex: 1;
+}
+
+.adv-search-result-icon {
+  opacity: 0;
+  transition: opacity 0.15s;
+  color: #099268;
+}
+
+.adv-search-result-item:hover .adv-search-result-icon {
+  opacity: 1;
+}
+
+.adv-search-empty {
+  padding: 60px 20px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.adv-search-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.adv-search-footer .btn {
+  height: 40px;
+  padding: 0 24px;
+  font-size: 13px;
+}
+
+/* Example patterns section */
+.adv-search-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.adv-search-example {
+  background: #f1f5f9;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: monospace;
+}
+
+.adv-search-example:hover {
+  background: #e2e8f0;
+  color: #099268;
+}
+
+/* Scrollbar styling for results */
+.adv-search-results::-webkit-scrollbar {
+  width: 6px;
+}
+
+.adv-search-results::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.adv-search-results::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.adv-search-results::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Add these to your modalCss */
+
+.four-col-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px 24px;
+  align-items: start;
+}
+
+/* For checkboxes, make them align properly */
+.form-group:has(input[type="checkbox"]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.tabs-bar {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 24px;
+    position: sticky;
+    top: -32px; /* Sticks to the top of the scrolling modal body */
+    background: #f4f5fa;
+    z-index: 5;
+    padding-top: 10px;
+  }
+
+  .tab-btn {
+    padding: 12px 24px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn:hover {
+    color: #1e293b;
+  }
+
+  .tab-btn.active {
+    color: #099268;
+    border-bottom-color: #099268;
+  }
+
+/* Alternative - if you want checkboxes to take less space */
+.checkbox-group {
+  grid-column: span 1;
+}
+
+/* For the Additional Information section specifically */
+.form-section-card:last-child .four-col-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 1024px) {
+  .form-section-card:last-child .four-col-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .form-section-card:last-child .four-col-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+  @media (max-width: 1024px) {
+    .four-col-grid { grid-template-columns: 1fr; }
+    .modal-body { padding: 24px; }
+    .form-section-card { padding: 20px; }
+  }
 `;
 
 const STATUS_OPTIONS = [
@@ -416,19 +627,36 @@ const STATUS_OPTIONS = [
 const LEAD_TYPE_OPTIONS = ["Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
+const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
 
-function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoading }) {
+function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoading, onNavigateToDetail }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
-  const [advSearchTerm, setAdvSearchTerm] = useState("");
   const inputRef = useRef(null);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const selectedUser = users.find(user => user.email === value);
   const isValidUser = selectedUser && selectedUser.id && selectedUser.id > 0;
+
+  // Open create user modal using URL params
+  const openCreateUserModal = () => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('modal', 'new-user');
+    setSearchParams(newParams);
+  };
+
+  // Close create user modal
+  const closeCreateUserModal = () => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete('modal');
+    setSearchParams(newParams, { replace: true });
+  };
+
+  // Check if create user modal is open
+  const isCreateUserModalOpen = searchParams.get('modal') === 'new-user';
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -448,186 +676,155 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
-  const handleAdvancedSearch = (searchValue) => {
-    let pattern = searchValue.toLowerCase();
-    let isWildcardStart = pattern.startsWith('%');
-    let isWildcardEnd = pattern.endsWith('%');
-    let cleanPattern = pattern.replace(/%/g, '');
-    return users.filter(user => {
-      const emailMatch = user.email?.toLowerCase() || '';
-      const firstNameMatch = user.first_name?.toLowerCase() || '';
-      const lastNameMatch = user.last_name?.toLowerCase() || '';
-      const fullNameMatch = user.full_name?.toLowerCase() || '';
-      if (isWildcardStart && isWildcardEnd) {
-        return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) ||
-          lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
-      } else if (isWildcardStart) {
-        return emailMatch.endsWith(cleanPattern) || firstNameMatch.endsWith(cleanPattern) ||
-          lastNameMatch.endsWith(cleanPattern) || fullNameMatch.endsWith(cleanPattern);
-      } else if (isWildcardEnd) {
-        return emailMatch.startsWith(cleanPattern) || firstNameMatch.startsWith(cleanPattern) ||
-          lastNameMatch.startsWith(cleanPattern) || fullNameMatch.startsWith(cleanPattern);
-      } else {
-        return emailMatch.includes(cleanPattern) || firstNameMatch.includes(cleanPattern) ||
-          lastNameMatch.includes(cleanPattern) || fullNameMatch.includes(cleanPattern);
-      }
-    });
+  // Save modal state before navigating away
+  const saveModalStateAndNavigate = (path) => {
+    const formData = JSON.parse(sessionStorage.getItem('leadModalFormData') || '{}');
+    sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+    sessionStorage.setItem('leadModalOpen', 'true');
+    sessionStorage.setItem('navigatingFromLeadModal', 'true');
+    navigate(path);
   };
 
+  // Prepare user options for AdvancedSearchModal
+  const getUserDisplayString = (user) => {
+    return `${user.email} - ${user.first_name} ${user.last_name || ''} (${user.role || user.employee_type || 'User'})`;
+  };
+
+  const userOptions = users.map(user => getUserDisplayString(user));
+
   return (
-    <div style={{ position: "relative" }} ref={dropdownRef}>
-      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
-          <input
-            ref={inputRef}
-            type="text"
-            className="searchable-input"
-            value={value || searchTerm}
-            onClick={() => !usersLoading && setIsOpen(true)}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              onChange(e.target.value);
-              setIsOpen(true);
-            }}
-            placeholder={usersLoading ? "Loading users..." : "Type to search or select lead owner..."}
-            disabled={usersLoading}
-          />
-          {isOpen && !usersLoading && (
-            <div className="dropdown-list">
-              <input
-                type="text"
-                className="searchable-input"
-                style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px" }}
-                placeholder="Search users..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-              />
-              {filteredUsers.slice(0, 20).map(user => (
-                <div key={user.id} className="dropdown-item" onClick={() => {
-                  onChange(user.email);
-                  setSearchTerm("");
-                  setIsOpen(false);
-                }}>
-                  <div style={{ fontWeight: 500 }}>{user.email}</div>
-                  <div style={{ fontSize: "12px", color: "#868e96" }}>
-                    {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+    <>
+      <div style={{ position: "relative" }} ref={dropdownRef}>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
+            <input
+              ref={inputRef}
+              type="text"
+              className="searchable-input"
+              value={value || searchTerm}
+              onClick={() => !usersLoading && setIsOpen(true)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                onChange(e.target.value);
+                setIsOpen(true);
+              }}
+              placeholder={usersLoading ? "Loading users..." : "Type to search or select lead owner..."}
+              disabled={usersLoading}
+            />
+            {isOpen && !usersLoading && (
+              <div className="dropdown-list">
+                <input
+                  type="text"
+                  className="searchable-input"
+                  style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px" }}
+                  placeholder="Search users..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                />
+                {filteredUsers.slice(0, 20).map(user => (
+                  <div key={user.id} className="dropdown-item" onClick={() => {
+                    onChange(user.email);
+                    setSearchTerm("");
+                    setIsOpen(false);
+                  }}>
+                    <div style={{ fontWeight: 500 }}>{user.email}</div>
+                    <div style={{ fontSize: "12px", color: "#868e96" }}>
+                      {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                    </div>
                   </div>
+                ))}
+                <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                <div
+                  className="dropdown-item"
+                  style={{ color: "#099268", fontWeight: 600 }}
+                  onClick={() => {
+                    openCreateUserModal();
+                    setIsOpen(false);
+                  }}
+                >
+                  + Create New User
                 </div>
-              ))}
-              <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onClick={() => {
-                  setShowCreateUserModal(true);
-                  setIsOpen(false);
-                }}
-              >
-                + Create New User
+                <div
+                  className="dropdown-item"
+                  style={{ color: "#099268", fontWeight: 600 }}
+                  onClick={() => {
+                    setShowAdvancedSearch(true);
+                    setIsOpen(false);
+                  }}
+                >
+                  🔍 Advanced Search
+                </div>
               </div>
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onClick={() => {
-                  setShowAdvancedSearch(true);
-                  setIsOpen(false);
-                }}
-              >
-                🔍 Advanced Search
-              </div>
-            </div>
-          )}
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (isValidUser && selectedUser.id) {
+                saveModalStateAndNavigate(`/users/${selectedUser.id}`);
+              } else {
+                alert("Please select a valid user first");
+              }
+            }}
+            disabled={!isValidUser}
+            style={{
+              height: "44px", width: "44px", padding: "0",
+              border: "1.5px solid #dee2e6", borderRadius: "12px",
+              background: isValidUser ? "#fff" : "#f8f9fa",
+              cursor: isValidUser ? "pointer" : "not-allowed",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              transition: "all 0.2s", flexShrink: 0,
+            }}
+            title={isValidUser ? `View ${selectedUser.email} details` : "User details not available"}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (selectedUser && selectedUser.id && selectedUser.id > 0) {
-              window.history.pushState({ from: 'leadModal' }, '');
-              navigate(`/users/${selectedUser.id}`);
-            } else {
-              alert("User details page not available for this account");
-            }
-          }}
-          disabled={!isValidUser}
-          style={{
-            height: "44px", width: "44px", padding: "0",
-            border: "1.5px solid #dee2e6", borderRadius: "12px",
-            background: isValidUser ? "#fff" : "#f8f9fa",
-            cursor: isValidUser ? "pointer" : "not-allowed",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "all 0.2s", flexShrink: 0,
-          }}
-          title={isValidUser ? `View ${selectedUser.email} details` : "User details not available"}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="16" x2="12" y2="12" />
-            <line x1="12" y1="8" x2="12.01" y2="8" />
-          </svg>
-        </button>
       </div>
 
-      <CreateUserModal
-        isOpen={showCreateUserModal}
-        onClose={() => setShowCreateUserModal(false)}
-        onSubmit={async (newUser) => {
-          await onRefreshUsers();
-          onChange(newUser.email);
-          setShowCreateUserModal(false);
-        }}
-        isEditing={false}
-        initialData={null}
-      />
-
-      {showAdvancedSearch && (
-        <div className="sub-modal-overlay" onClick={() => setShowAdvancedSearch(false)}>
-          <div className="sub-modal" onClick={e => e.stopPropagation()} style={{ width: "550px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h4 style={{ margin: 0 }}>Advanced Search - Users</h4>
-              <button onClick={() => setShowAdvancedSearch(false)} style={{ background: "none", border: "none", fontSize: "22px", cursor: "pointer", color: "#868e96" }}>×</button>
-            </div>
-            <div className="form-group">
-              <label>Search (use % for wildcard)</label>
-              <input
-                type="text"
-                placeholder="Examples: John%, %Smith, %John%"
-                value={advSearchTerm}
-                onChange={(e) => setAdvSearchTerm(e.target.value)}
-                autoFocus
-              />
-              <div style={{ fontSize: "12px", color: "#868e96", marginTop: "6px" }}>Tip: Use % as wildcard character.</div>
-            </div>
-            <div className="user-list" style={{ maxHeight: "300px", overflowY: "auto", border: "1px solid #e9ecef", borderRadius: "10px", marginTop: "16px" }}>
-              {handleAdvancedSearch(advSearchTerm).map(user => (
-                <div
-                  key={user.id}
-                  className="user-list-item"
-                  onClick={() => {
-                    onChange(user.email);
-                    setShowAdvancedSearch(false);
-                    setSearchTerm("");
-                  }}
-                  style={{ padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #e9ecef" }}
-                >
-                  <div className="user-name" style={{ fontWeight: 600 }}>{user.email}</div>
-                  <div className="user-email" style={{ fontSize: "12px", color: "#868e96" }}>
-                    {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="sub-modal-actions" style={{ display: "flex", gap: "12px", justifyContent: "flex-end", marginTop: "24px" }}>
-              <button onClick={() => setShowAdvancedSearch(false)} className="btn btn-secondary">Cancel</button>
-              <button onClick={() => setShowAdvancedSearch(false)} className="btn btn-primary">Search</button>
-            </div>
+      {/* Create User Modal - using URL params pattern */}
+      {isCreateUserModalOpen && (
+        <div className="sub-modal-overlay" onClick={closeCreateUserModal}>
+          <div onClick={e => e.stopPropagation()}>
+            <CreateUserModal
+              isOpen={true}
+              onClose={closeCreateUserModal}
+              onSubmit={async (newUser) => {
+                await onRefreshUsers();
+                onChange(newUser.email);
+                closeCreateUserModal();
+              }}
+              isEditing={false}
+              initialData={null}
+            />
           </div>
         </div>
       )}
-    </div>
+
+      {/* Advanced Search Modal - Using the same component as other fields */}
+      {showAdvancedSearch && (
+        <AdvancedSearchModal
+          title="Users"
+          options={userOptions}
+          onSelect={(selectedValue) => {
+            // Extract email from the selected display string
+            const emailMatch = selectedValue.match(/^([^\s]+)/);
+            if (emailMatch) {
+              onChange(emailMatch[1]);
+            }
+            setShowAdvancedSearch(false);
+          }}
+          onClose={() => setShowAdvancedSearch(false)}
+        />
+      )}
+    </>
   );
 }
-
 
 function SearchableDropdown({
   options = [],
@@ -636,7 +833,6 @@ function SearchableDropdown({
   placeholder,
   entityName,
   onCreateNew,
-  onAddNew,        // ← ADD THIS BACK
   onAdvancedSearch,
   onNavigateToDetail,
   canNavigate = false,
@@ -645,18 +841,18 @@ function SearchableDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)) {
         setIsOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const displayValue = value || searchTerm;
 
   const filteredOptions = (options || []).filter(opt => {
     if (!opt || opt === undefined) return false;
@@ -667,9 +863,10 @@ function SearchableDropdown({
     <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
       <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1, position: 'relative' }}>
         <input
+          ref={inputRef}
           type="text"
           className="searchable-input"
-          value={displayValue}
+          value={value || searchTerm}
           onClick={() => !loading && setIsOpen(true)}
           onChange={(e) => {
             setSearchTerm(e.target.value);
@@ -710,29 +907,18 @@ function SearchableDropdown({
               </div>
             )}
             <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-            {/* ADD THIS BLOCK - Create from search term */}
-            {filteredOptions.length === 0 && searchTerm && onAddNew && (
+            {onCreateNew && (
               <div
                 className="dropdown-item"
                 style={{ color: "#099268", fontWeight: 600 }}
                 onClick={() => {
-                  onAddNew(searchTerm);
+                  onCreateNew();
                   setIsOpen(false);
                 }}
               >
-                + Create new {entityName}: "{searchTerm}"
+                + Create New {entityName}
               </div>
             )}
-            <div
-              className="dropdown-item"
-              style={{ color: "#099268", fontWeight: 600 }}
-              onClick={() => {
-                if (onCreateNew) onCreateNew();
-                setIsOpen(false);
-              }}
-            >
-              + Create New {entityName}
-            </div>
             <div
               className="dropdown-item"
               style={{ color: "#099268", fontWeight: 600 }}
@@ -764,8 +950,6 @@ function SearchableDropdown({
             transition: "all 0.2s",
             flexShrink: 0,
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#099268"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.borderColor = "#e2e8f0"; }}
           title={`View ${value} details`}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -795,160 +979,88 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
     return s.includes(clean);
   });
 
+  const examplePatterns = [
+    { label: "Starts with", pattern: "Tech%", example: "Technology" },
+    { label: "Ends with", pattern: "%Corp", example: "GlobalCorp" },
+    { label: "Contains", pattern: "%Solutions%", example: "TechSolutionsInc" },
+    { label: "Exact", pattern: "Premium", example: "Premium" }
+  ];
+
+  const applyExample = (examplePattern) => {
+    setPattern(examplePattern);
+  };
+
   return (
-    <div className="sub-modal-overlay" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: "white",
-        borderRadius: "20px",
-        width: "600px",
-        maxWidth: "90vw",
-        maxHeight: "80vh",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
-      }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "20px 24px",
-          borderBottom: "1px solid #e2e8f0"
-        }}>
-          <h4 style={{
-            margin: 0,
-            fontFamily: "Sora, sans-serif",
-            fontSize: "18px",
-            fontWeight: 600
-          }}>
-            Advanced Search — {title}
-          </h4>
-          <button
-            onClick={onClose}
-            style={{
-              background: "none",
-              border: "none",
-              fontSize: "24px",
-              cursor: "pointer",
-              color: "#64748b"
-            }}
-          >
-            ×
-          </button>
+    <div className="adv-search-overlay" onClick={onClose}>
+      <div className="adv-search-modal" onClick={e => e.stopPropagation()}>
+        <div className="adv-search-header">
+          <h4>Advanced Search — {title}</h4>
+          <button className="adv-search-close" onClick={onClose}>×</button>
         </div>
 
-        <div style={{
-          padding: "24px",
-          flex: 1,
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column"
-        }}>
-          <div style={{ marginBottom: "16px" }}>
-            <label style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "#475569",
-              textTransform: "uppercase",
-              letterSpacing: "0.5px",
-              display: "block",
-              marginBottom: "8px"
-            }}>
-              Search Pattern (use % for wildcard)
-            </label>
+        <div className="adv-search-body">
+          <div className="adv-search-field">
+            <label>Search Pattern</label>
             <input
               autoFocus
               type="text"
-              className="searchable-input"
+              className="adv-search-input"
               value={pattern}
               onChange={e => setPattern(e.target.value)}
-              placeholder="Examples: Tech%, %Corp, %Solutions%"
-              style={{
-                width: "100%",
-                height: "46px",
-                padding: "0 18px",
-                border: "1.5px solid #e2e8f0",
-                borderRadius: "12px",
-                fontSize: "15px",
-                fontFamily: "DM Sans, sans-serif",
-                outline: "none"
-              }}
+              placeholder="Enter search pattern with wildcards..."
             />
-            <div style={{
-              fontSize: "11px",
-              color: "#9ca3af",
-              marginTop: "6px"
-            }}>
-              Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
+            <div className="adv-search-hint">
+              <span>💡 Use <code>%</code> as wildcard character</span>
+              <span>•</span>
+              <span><code>Tech%</code> = starts with</span>
+              <span>•</span>
+              <span><code>%Corp</code> = ends with</span>
+              <span>•</span>
+              <span><code>%Sol%</code> = contains</span>
+            </div>
+            <div className="adv-search-examples">
+              {examplePatterns.map((ex, idx) => (
+                <span
+                  key={idx}
+                  className="adv-search-example"
+                  onClick={() => applyExample(ex.pattern)}
+                >
+                  {ex.label}: {ex.pattern}
+                </span>
+              ))}
             </div>
           </div>
 
-          <div style={{
-            flex: 1,
-            overflowY: "auto",
-            border: "1px solid #e2e8f0",
-            borderRadius: "12px",
-            marginBottom: "16px"
-          }}>
+          <div className="adv-search-results">
             {filtered.length > 0 ? (
               filtered.map(opt => (
                 <div
                   key={opt}
+                  className="adv-search-result-item"
                   onClick={() => {
                     onSelect(opt);
                     onClose();
                   }}
-                  style={{
-                    padding: "12px 16px",
-                    cursor: "pointer",
-                    borderBottom: "1px solid #f1f5f9",
-                    fontSize: "14px",
-                    transition: "background 0.15s"
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                  onMouseLeave={e => e.currentTarget.style.background = "white"}
                 >
-                  {opt}
+                  <span className="adv-search-result-text">{opt}</span>
+                  <span className="adv-search-result-icon">→</span>
                 </div>
               ))
             ) : (
-              <div style={{
-                padding: "40px",
-                textAlign: "center",
-                color: "#9ca3af"
-              }}>
-                No results found
+              <div className="adv-search-empty">
+                <div>🔍 No results found</div>
+                <div style={{ fontSize: '12px', marginTop: '8px' }}>
+                  Try using % for wildcard searches
+                </div>
               </div>
             )}
           </div>
 
-          <div style={{
-            display: "flex",
-            gap: "12px",
-            justifyContent: "flex-end"
-          }}>
-            <button
-              onClick={onClose}
-              className="btn btn-secondary"
-              style={{
-                padding: "10px 20px",
-                borderRadius: "10px",
-                fontSize: "13px",
-                fontWeight: 600
-              }}
-            >
+          <div className="adv-search-footer">
+            <button onClick={onClose} className="btn btn-secondary">
               Cancel
             </button>
-            <button
-              onClick={onClose}
-              className="btn btn-primary"
-              style={{
-                padding: "10px 20px",
-                borderRadius: "10px",
-                fontSize: "13px",
-                fontWeight: 600
-              }}
-            >
+            <button onClick={onClose} className="btn btn-primary">
               Close
             </button>
           </div>
@@ -958,16 +1070,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
   );
 }
 
-// ─── INITIAL FORM ─────────────────────────────────────────────────────────────
-const SECTION_ICONS = {
-  "Main Information": "👤",
-  "Contact Information": "📞",
-  "Organization": "🏢",
-  "Address & Contacts": "📍",
-  "Qualification": "✅",
-  "Additional Information": "➕"
-};
-
+// Initial Form
 const INITIAL_FORM = {
   series: "CRM-LEAD-.YYYY.-",
   jobTitle: "",
@@ -981,6 +1084,7 @@ const INITIAL_FORM = {
   source: "",
   leadType: "",
   requestType: "",
+  leadCategory: "",
   email: "",
   phone: "",
   website: "",
@@ -992,6 +1096,7 @@ const INITIAL_FORM = {
   noOfEmployees: "1-10",
   industry: "",
   fax: "",
+  currency: "USD",
   marketSegment: "",
   city: "",
   stateProvince: "",
@@ -1004,27 +1109,15 @@ const INITIAL_FORM = {
   disabled: false,
   unsubscribed: false,
   blogSubscriber: false,
-
   country: "India",
   countryCode: "+91",
   mobileNo: "",
-  // c1
-  addressLine1: "",      // New
-  addressLine2: "",      // New
-  landmark: "",          // New
-  postalCode: "",        // New
-  addressType: "Office", // New
+  addressLine1: "",
+  addressLine2: "",
+  landmark: "",
+  postalCode: "",
+  addressType: "Office",
 };
-
-// ─── KNOWN DEFAULT SECTIONS (must match what CustomizeFormModal uses) ──────────
-const KNOWN_SECTIONS = [
-  "Main Information",
-  "Contact Information",
-  "Organization",
-  "Address & Contacts",
-  "Qualification",
-  "Additional Information",
-];
 
 const INITIAL_LAYOUT = [
   {
@@ -1037,12 +1130,14 @@ const INITIAL_LAYOUT = [
       { fieldname: "salutation", label: "Salutation" },
       { fieldname: "gender", label: "Gender" },
       { fieldname: "status", label: "Status" },
+      { fieldname: "leadCategory", label: "Lead Category" },
       { fieldname: "firstName", label: "First Name" },
       { fieldname: "middleName", label: "Middle Name" },
       { fieldname: "lastName", label: "Last Name" },
       { fieldname: "source", label: "Source" },
       { fieldname: "leadType", label: "Lead Type" },
       { fieldname: "requestType", label: "Request Type" },
+
     ]
   },
   {
@@ -1055,7 +1150,8 @@ const INITIAL_LAYOUT = [
       { fieldname: "noOfEmployees", label: "No of Employees" },
       { fieldname: "industry", label: "Industry" },
       { fieldname: "fax", label: "Fax" },
-      { fieldname: "marketSegment", label: "Market Segment" }
+      { fieldname: "marketSegment", label: "Market Segment" },
+      { fieldname: "currency", label: "Currency" },
     ]
   },
   {
@@ -1113,13 +1209,21 @@ const DEFAULT_FIELDS_SET = new Set(
 
 const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
 
-// ─── Main Component ───────────────────────────────────────────────────────────
 export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSubModal = searchParams.get('modal');
+  const activeAdvSearch = searchParams.get('adv_search');
 
   const [formData, setFormData] = useState(() => {
     const saved = sessionStorage.getItem('leadModalFormData');
-    if (saved) { try { return JSON.parse(saved); } catch { } }
+    if (saved && sessionStorage.getItem('navigatingFromLeadModal') === 'true') {
+      try {
+        sessionStorage.removeItem('navigatingFromLeadModal');
+        return JSON.parse(saved);
+      } catch (e) { }
+    }
     const baseForm = initialData || INITIAL_FORM;
     if (!baseForm.company) {
       return { ...baseForm, company: localStorage.getItem("setup_company_name") || "" };
@@ -1129,52 +1233,34 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  // Interactive Customization Mode States
   const [isCustomizeMode, setIsCustomizeMode] = useState(false);
   const [customLayout, setCustomLayout] = useState(null);
-  const [draggedField, setDraggedField] = useState(null); // { sectionIdx, fieldIdx }
-  const [editingLabelField, setEditingLabelField] = useState(null); // { sectionIdx, fieldIdx }
+  const [draggedField, setDraggedField] = useState(null);
+  const [editingLabelField, setEditingLabelField] = useState(null);
   const [tempLabelValue, setTempLabelValue] = useState("");
-
-  // Inline Custom Field Addition States
-  const [addingFieldToSection, setAddingFieldToSection] = useState(null); // section key
+  const [addingFieldToSection, setAddingFieldToSection] = useState(null);
   const [newFieldName, setNewFieldName] = useState("");
   const [newFieldType, setNewFieldType] = useState("Data");
   const [newFieldOptions, setNewFieldOptions] = useState("");
+
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(true);
 
-  // Dropdown options
   const [genderOptions, setGenderOptions] = useState([]);
   const [gendersLoading, setGendersLoading] = useState(false);
-  const [showGenderAdvSearch, setShowGenderAdvSearch] = useState(false);
-  const [genderAdvSearch, setGenderAdvSearch] = useState("");
   const [genderIdMap, setGenderIdMap] = useState({});
 
   const [salutationOptions, setSalutationOptions] = useState([]);
   const [salutationsLoading, setSalutationsLoading] = useState(false);
-  const [showSalutationAdvSearch, setShowSalutationAdvSearch] = useState(false);
-  const [salutationAdvSearch, setSalutationAdvSearch] = useState("");
   const [salutationIdMap, setSalutationIdMap] = useState({});
-
-  const [showCreateGenderModal, setShowCreateGenderModal] = useState(false);
-  const [showCreateSalutationModal, setShowCreateSalutationModal] = useState(false);
 
   const [sourceOptions, setSourceOptions] = useState([]);
   const [sourcesLoading, setSourcesLoading] = useState(false);
-  const [showSourceAdvSearch, setShowSourceAdvSearch] = useState(false);
-  const [sourceAdvSearch, setSourceAdvSearch] = useState("");
-  const [showCreateSourceModal, setShowCreateSourceModal] = useState(false);
 
   const [territoryOptions, setTerritoryOptions] = useState([]);
   const [territoriesLoading, setTerritoriesLoading] = useState(false);
-  const [showTerritoryAdvSearch, setShowTerritoryAdvSearch] = useState(false);
-  const [territoryAdvSearch, setTerritoryAdvSearch] = useState("");
-  const [showCreateTerritoryModal, setShowCreateTerritoryModal] = useState(false);
   const [territoryIdMap, setTerritoryIdMap] = useState({});
 
-  const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
   const [countryOptions, setCountryOptions] = useState([]);
   const [countryIdMap, setCountryIdMap] = useState({});
   const [countriesLoading, setCountriesLoading] = useState(false);
@@ -1182,13 +1268,10 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
   const [marketSegmentsLoading, setMarketSegmentsLoading] = useState(false);
-  const [showMarketSegmentAdvSearch, setShowMarketSegmentAdvSearch] = useState(false);
-  const [marketSegmentAdvSearch, setMarketSegmentAdvSearch] = useState("");
   const [marketSegmentIdMap, setMarketSegmentIdMap] = useState({});
 
   const [industryOptions, setIndustryOptions] = useState([]);
   const [industriesLoading, setIndustriesLoading] = useState(false);
-  const [showIndustryModal, setShowIndustryModal] = useState(false);
   const [industriesRawData, setIndustriesRawData] = useState([]);
 
   const [campaignOptions, setCampaignOptions] = useState([]);
@@ -1197,361 +1280,139 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
   const [stateOptions, setStateOptions] = useState([]);
   const [statesLoading, setStatesLoading] = useState(false);
-  const [showCreateStateModal, setShowCreateStateModal] = useState(false);
-  const [activeAdvSearch, setActiveAdvSearch] = useState(null);
-  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
-  const [returningFromDoctype, setReturningFromDoctype] = useState(null);
 
-  // ── CUSTOM FIELDS STATE ──────────────────────────────────────────────────
+  const [currencyOptions, setCurrencyOptions] = useState([]);
+  const [currenciesLoading, setCurrenciesLoading] = useState(false);
+  const [currencyIdMap, setCurrencyIdMap] = useState({});
+
   const [customFields, setCustomFields] = useState([]);
-
   const permissions = usePermissions();
+  // Add these states inside CreateLeadModal
+  const [activeTab, setActiveTab] = useState("Details");
+  const TABS = ["Details", "Address", "Contact"];
 
-  // ─── FETCH & SAVE FORM LAYOUT CONFIGURATION ───────────────────────────────
-  const fetchCustomLayout = async () => {
-    try {
-      const token = localStorage.getItem('access_token');
-      // Look for custom fields where doctype is "Lead_form_layout" and fieldname is "lead_form_layout"
-      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const layoutRecord = data.find(f => f.fieldname === "lead_form_layout");
-        if (layoutRecord && layoutRecord.options) {
-          try {
-            const parsed = JSON.parse(layoutRecord.options);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              setCustomLayout(parsed);
-              return;
-            }
-          } catch (e) {
-            console.error("Failed to parse saved layout options JSON", e);
-          }
-        }
-      }
-      // Fallback to null (which triggers INITIAL_LAYOUT)
-      setCustomLayout(null);
-    } catch (e) {
-      console.error("Failed to fetch custom layout", e);
-    }
+  // Maps the 'key' of each section in INITIAL_LAYOUT to a Tab
+  const sectionToTabMap = {
+    main_info: "Details",
+    organization: "Details",
+    qualification: "Details",
+    additional_info: "Details",
+    address_contacts: "Address",
+    contact_info: "Contact",
   };
 
-  const saveCustomLayout = async (layoutToSave) => {
-    try {
-      const token = localStorage.getItem('access_token');
-      // First, check if layout record already exists in database
-      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      let existingRecord = null;
-      if (checkRes.ok) {
-        const data = await checkRes.json();
-        existingRecord = data.find(f => f.fieldname === "lead_form_layout");
-      }
-
-      const payload = {
-        doctype: "Lead_form_layout",
-        section: "Layout",
-        label: "Lead Form Layout",
-        fieldname: "lead_form_layout",
-        fieldtype: "Text",
-        options: JSON.stringify(layoutToSave)
-      };
-
-      let res;
-      if (existingRecord && existingRecord.id) {
-        // Update existing record
-        res = await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify(payload)
-        });
-      } else {
-        // Create new layout record
-        res = await fetch(`${API_BASE_URL}/custom-fields`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify(payload)
-        });
-      }
-
-      if (res.ok) {
-        setCustomLayout(layoutToSave);
-      } else {
-        console.error("Failed to persist custom layout to database");
-      }
-    } catch (e) {
-      console.error("Error saving custom layout", e);
-    }
+  // URL Helper Functions
+  const openSubModal = (modalName) => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('modal', modalName);
+    setSearchParams(newParams);
   };
 
-  const getActiveLayout = () => {
-    const layout = customLayout || INITIAL_LAYOUT;
-    // Map customFields that are registered as "Lead" doctype
-    const dbCustomFields = customFields.filter(f => f.doctype === "Lead");
+  const openAdvSearch = (entityName) => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('adv_search', entityName);
+    setSearchParams(newParams);
+  };
 
-    // Map existing field names inside layout to check for gaps
-    const represented = new Set();
-    const updatedLayout = layout.map(sec => {
-      const secFields = sec.fields.map(f => {
-        represented.add(f.fieldname);
-        // If field is custom, look it up in current dbCustomFields to grab up-to-date attributes
-        const foundDb = dbCustomFields.find(db => db.fieldname === f.fieldname);
-        if (foundDb) {
-          return {
-            fieldname: f.fieldname,
-            label: f.label || foundDb.label,
-            is_custom: true,
-            fieldtype: foundDb.fieldtype,
-            options: foundDb.options
-          };
+  const closeSubModal = () => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete('modal');
+    newParams.delete('adv_search');
+    setSearchParams(newParams, { replace: true });
+  };
+
+  const saveModalState = () => {
+    sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
+    sessionStorage.setItem('leadModalOpen', 'true');
+    sessionStorage.setItem('navigatingFromLeadModal', 'true');
+  };
+
+  const handleMainClose = () => {
+    sessionStorage.removeItem('leadModalFormData');
+    sessionStorage.removeItem('leadModalOpen');
+    sessionStorage.removeItem('navigatingFromLeadModal');
+    closeSubModal();
+    onClose();
+  };
+
+  const navigateAway = (path) => {
+    saveModalState();
+    navigate(path);
+  };
+
+  const handleChange = (field, value) => {
+    setFormData(prev => {
+      let updated = { ...prev, [field]: value };
+      if (field === "gender" && value) {
+        const valLower = value.toLowerCase();
+        if (valLower === "female") {
+          updated.salutation = "Miss";
+        } else if (valLower === "male") {
+          updated.salutation = "Mr.";
         }
-        return { ...f, is_custom: isDefaultField(f.fieldname) ? false : true };
-      });
-      return { ...sec, fields: secFields };
+      }
+      return updated;
     });
-
-    // Find custom fields that are NOT represented in the customized layout configuration yet (e.g. created from elsewhere)
-    const gapFields = dbCustomFields
-      .filter(f => !represented.has(f.fieldname))
-      .map(f => ({
-        fieldname: f.fieldname,
-        label: f.label,
-        is_custom: true,
-        fieldtype: f.fieldtype,
-        options: f.options
-      }));
-
-    if (gapFields.length > 0) {
-      // Append unrepresented custom fields to the very first section by default
-      updatedLayout[0].fields = [...updatedLayout[0].fields, ...gapFields];
-    }
-
-    return updatedLayout;
   };
 
-  // ─── DRAG & DROP EVENT HANDLERS ──────────────────────────────────────────
-  const handleDragStart = (e, sectionIdx, fieldIdx) => {
-    setDraggedField({ sectionIdx, fieldIdx });
-    if (e.dataTransfer) {
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", "");
-    }
+  // Navigation handlers for detail views
+  const handleNavigateToTerritory = () => {
+    const sel = formData.territory;
+    if (sel && territoryIdMap[sel]) navigateAway(`/territories/${territoryIdMap[sel]}`);
+    else alert("Please select a valid territory first");
   };
 
-  const handleDragOver = (e, sectionIdx, fieldIdx) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleNavigateToIndustry = () => {
+    const sel = industriesRawData.find(i => i.industry_name === formData.industry);
+    if (sel && sel.id) navigateAway(`/industries/${sel.id}`);
+    else alert("Please select a valid industry first");
   };
 
-  const handleDropOnSection = async (e, targetSectionIdx) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!draggedField) return;
-
-    const sourceSecIdx = draggedField.sectionIdx;
-    const sourceFldIdx = draggedField.fieldIdx;
-
-    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
-
-    if (sourceSecIdx === targetSectionIdx) {
-      // Reordering to the end of the same section
-      const fields = [...layout[sourceSecIdx].fields];
-      const [movedField] = fields.splice(sourceFldIdx, 1);
-      fields.push(movedField);
-      layout[sourceSecIdx].fields = fields;
-    } else {
-      // Moving to the end of another section
-      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
-      layout[targetSectionIdx].fields.push(movedField);
-    }
-
-    setDraggedField(null);
-    await saveCustomLayout(layout);
+  const handleNavigateToCurrency = () => {
+    const sel = formData.currency;
+    if (sel && currencyIdMap[sel]) navigateAway(`/currencies/${currencyIdMap[sel]}`);
+    else alert("Please select a valid currency first");
   };
 
-  const handleDrop = async (e, targetSectionIdx, targetFieldIdx) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!draggedField) return;
-
-    const sourceSecIdx = draggedField.sectionIdx;
-    const sourceFldIdx = draggedField.fieldIdx;
-
-    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
-
-    if (sourceSecIdx === targetSectionIdx) {
-      // Reordering within the same section
-      const fields = [...layout[sourceSecIdx].fields];
-      const [movedField] = fields.splice(sourceFldIdx, 1);
-      fields.splice(targetFieldIdx, 0, movedField);
-      layout[sourceSecIdx].fields = fields;
-    } else {
-      // Moving from one section to another
-      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
-      layout[targetSectionIdx].fields.splice(targetFieldIdx, 0, movedField);
-    }
-
-    setDraggedField(null);
-    await saveCustomLayout(layout);
+  const handleNavigateToCountry = () => {
+    const sel = formData.country;
+    if (sel && countryIdMap[sel]) navigateAway(`/countries/${countryIdMap[sel]}`);
+    else alert("Please select a valid country first");
   };
 
-  // ─── INLINE LABEL RENAMING HANDLERS ──────────────────────────────────────
-  const startEditingLabel = (sectionIdx, fieldIdx, currentLabel) => {
-    setEditingLabelField({ sectionIdx, fieldIdx });
-    setTempLabelValue(currentLabel);
+  const handleNavigateToGender = () => {
+    const sel = formData.gender;
+    if (sel && genderIdMap[sel]) navigateAway(`/genders/${genderIdMap[sel]}`);
+    else alert("Please select a valid gender first");
   };
 
-  const saveLabelEdit = async () => {
-    if (!editingLabelField || !tempLabelValue.trim()) {
-      setEditingLabelField(null);
-      return;
-    }
-
-    const { sectionIdx, fieldIdx } = editingLabelField;
-    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
-    layout[sectionIdx].fields[fieldIdx].label = tempLabelValue.trim();
-
-    setEditingLabelField(null);
-    await saveCustomLayout(layout);
+  const handleNavigateToSalutation = () => {
+    const sel = formData.salutation;
+    if (sel && salutationIdMap[sel]) navigateAway(`/salutations/${salutationIdMap[sel]}`);
+    else alert("Please select a valid salutation first");
   };
 
-  // ─── Fetch functions ──────────────────────────────────────────────────────
-
-  const getReactDateFormat = (apiFormat) => {
-    if (!apiFormat) return "dd-MM-yyyy"; // Default format
-    return apiFormat.replace('mm', 'MM').replace('YYYY', 'yyyy');
-  };
-
-  const fetchCustomFields = async () => {
-    try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCustomFields(data);
-      }
-    } catch (e) {
-      console.error("Failed to fetch custom fields", e);
-    }
-  };
-
-  const fetchCampaignOptions = async () => {
-    setCampaignsLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/campaigns`, { headers: { 'Authorization': `Bearer ${token}` } });
-      if (response.ok) {
-        const data = await response.json();
-        setCampaignOptions(data.map(item => item.name || item.campaign_name));
-        const idMap = {};
-        data.forEach(item => { idMap[item.name || item.campaign_name] = item.id; });
-        setCampaignIdMap(idMap);
-      }
-    } catch (err) { console.error("Failed to fetch campaigns", err); }
-    finally { setCampaignsLoading(false); }
-  };
-
-  const fetchIndustryOptions = async () => {
-    setIndustriesLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/industries`, { headers: { 'Authorization': `Bearer ${token}` } });
-      if (response.ok) {
-        const data = await response.json();
-        setIndustriesRawData(data);
-        setIndustryOptions(data.map(item => item.industry_name));
-      }
-    } catch (err) { console.error(err); }
-    finally { setIndustriesLoading(false); }
-  };
-
-  const fetchMarketSegmentOptions = async () => {
-    setMarketSegmentsLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/market-segments/details`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
-      if (response.ok) {
-        const data = await response.json();
-        setMarketSegmentOptions(data.map(item => item.name));
-        const idMap = {};
-        data.forEach(item => { idMap[item.name] = item.id; });
-        setMarketSegmentIdMap(idMap);
-      }
-    } catch (err) { console.error("Failed to fetch market segments:", err); }
-    finally { setMarketSegmentsLoading(false); }
-  };
-
-
-  const fetchCountryOptions = async () => {
-    setCountriesLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/countries`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setCountriesRawData(data);
-        setCountryOptions(data.map(c => c.country_name));
-
-        // 👇 ADD THIS ID MAP POPULATION LOGIC HERE
-        const idMap = {};
-        data.forEach(item => {
-          idMap[item.country_name] = item.id;
-        });
-        setCountryIdMap(idMap); // Now countryIdMap has the IDs mapped to names!
-
-        const indiaObj = data.find(c => c.country_name === "India");
-
-        if (indiaObj) {
-          handleChange("countryCode", indiaObj.phone_code);
-        } else {
-          handleChange("countryCode", "+91");
-        }
-      }
-    } catch (err) {
-      console.error("Country fetch error", err);
-      handleChange("countryCode", "+91");
-    } finally {
-      setCountriesLoading(false);
-    }
+  const handleNavigateToSource = () => {
+    if (formData.source) navigateAway(`/sources/${encodeURIComponent(formData.source)}`);
+    else alert("Please select a source first");
   };
 
   const handleNavigateToState = async () => {
     const selectedStateName = formData.stateProvince;
-
     if (!selectedStateName) {
       alert("Please select a state first");
       return;
     }
-
     try {
       const token = localStorage.getItem('access_token');
       const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(formData.country)}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-
       if (res.ok) {
         const data = await res.json();
         const foundState = data.find(s => s.state_name === selectedStateName || s.name === selectedStateName);
-
         if (foundState && foundState.id) {
-          sessionStorage.setItem('leadModalOpen', 'true');
-          sessionStorage.setItem('navigatingFromModal', 'true');
-          sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-
-          navigate(`/states/${foundState.id}`);
+          navigateAway(`/states/${foundState.id}`);
         } else {
           alert("State details not found in the database.");
         }
@@ -1562,68 +1423,58 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     }
   };
 
-  const fetchStatesForCountry = async (countryName) => {
-    if (!countryName) {
-      setStateOptions([]);
-      return;
-    }
-
-    setStatesLoading(true);
+  // Fetch functions
+  const fetchUsers = async () => {
+    setUsersLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const response = await fetch(`${API_BASE_URL}/users`, {
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        setStateOptions(data.map(s => s.state_name || s.name));
-      } else {
-        setStateOptions([]);
-      }
-    } catch (err) {
-      console.error("State fetch error", err);
-      setStateOptions([]);
-    } finally {
-      setStatesLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (formData.country) {
-      fetchStatesForCountry(formData.country);
-    } else {
-      setStateOptions([]);
-    }
-
-    if (!isEditing) {
-      handleChange("stateProvince", "");
-    }
-  }, [formData.country]);
-
-  const fetchTerritoryOptions = async () => {
-    setTerritoriesLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/territories`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
       if (response.ok) {
         const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setTerritoryOptions(data.map(item => item.territory_name));
-          const idMap = {};
-          data.forEach(item => { idMap[item.territory_name] = item.id; });
-          setTerritoryIdMap(idMap);
+        if (data.success && data.users) {
+          let usersList = data.users;
+          const hasAdmin = usersList.some(u => u.email === "admin@company.com" || u.role === "Administrator");
+          if (!hasAdmin) {
+            usersList = [{ id: 0, email: "admin@company.com", first_name: "Administrator", last_name: "", full_name: "Administrator", role: "Administrator" }, ...usersList];
+          }
+          setUsers(usersList);
+          if (!formData.leadOwner && usersList.length > 0) {
+            const admin = usersList.find(u => u.role === "Administrator");
+            if (admin) setFormData(prev => ({ ...prev, leadOwner: admin.email }));
+          }
         }
       }
-    } catch (err) { console.error("Failed to fetch territory options:", err); }
-    finally { setTerritoriesLoading(false); }
+    } catch (err) {
+      console.error("Failed to fetch users:", err);
+    } finally { setUsersLoading(false); }
+  };
+
+  const startEditingLabel = (sectionIdx, fieldIdx, currentLabel) => {
+    setEditingLabelField({ sectionIdx, fieldIdx });
+    setTempLabelValue(currentLabel);
+  };
+
+  const saveLabelEdit = async () => {
+    if (!editingLabelField || !tempLabelValue.trim()) {
+      setEditingLabelField(null);
+      return;
+    }
+    const { sectionIdx, fieldIdx } = editingLabelField;
+    const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+    layout[sectionIdx].fields[fieldIdx].label = tempLabelValue.trim();
+    setEditingLabelField(null);
+    await saveCustomLayout(layout);
   };
 
   const fetchGenderOptions = async () => {
     setGendersLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/genders/details`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/genders/details`, {
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+      });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -1647,7 +1498,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setSalutationsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/salutations`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/salutations`, {
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+      });
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data) && data.length > 0) {
@@ -1665,91 +1518,361 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     setSourcesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/sources`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const response = await fetch(`${API_BASE_URL}/sources`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (response.ok) { const data = await response.json(); setSourceOptions(data); }
     } catch (err) { console.error(err); }
     finally { setSourcesLoading(false); }
   };
 
-  const fetchUsers = async () => {
-    setUsersLoading(true);
+  const fetchTerritoryOptions = async () => {
+    setTerritoriesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/users`, { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_BASE_URL}/territories`, {
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+      });
       if (response.ok) {
         const data = await response.json();
-        if (data.success && data.users) {
-          let usersList = data.users;
-          const hasAdmin = usersList.some(u => u.email === "admin@company.com" || u.role === "Administrator" || u.role === "super_admin" || u.first_name === "Administrator");
-          if (!hasAdmin) {
-            usersList = [{ id: 0, email: "admin@company.com", first_name: "Administrator", last_name: "", full_name: "Administrator", role: "Administrator" }, ...usersList];
-          }
-          setUsers(usersList);
-          if (!formData.leadOwner && usersList.length > 0) {
-            const admin = usersList.find(u => u.role === "Administrator" || u.role === "super_admin" || u.email === "admin@company.com");
-            if (admin) setFormData(prev => ({ ...prev, leadOwner: admin.email }));
+        if (Array.isArray(data) && data.length > 0) {
+          setTerritoryOptions(data.map(item => item.territory_name));
+          const idMap = {};
+          data.forEach(item => { idMap[item.territory_name] = item.id; });
+          setTerritoryIdMap(idMap);
+        }
+      }
+    } catch (err) { console.error("Failed to fetch territory options:", err); }
+    finally { setTerritoriesLoading(false); }
+  };
+
+  const fetchCountryOptions = async () => {
+    setCountriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/countries`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCountriesRawData(data);
+        setCountryOptions(data.map(c => c.country_name));
+        const idMap = {};
+        data.forEach(c => { idMap[c.country_name] = c.id; });
+        setCountryIdMap(idMap);
+      }
+    } catch (err) { console.error("Country fetch error", err); }
+    finally { setCountriesLoading(false); }
+  };
+
+  const fetchStatesForCountry = async (countryName) => {
+    if (!countryName) {
+      setStateOptions([]);
+      return;
+    }
+    setStatesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setStateOptions(data.map(s => s.state_name || s.name));
+      } else {
+        setStateOptions([]);
+      }
+    } catch (err) {
+      console.error("State fetch error", err);
+      setStateOptions([]);
+    } finally {
+      setStatesLoading(false);
+    }
+  };
+
+  const fetchMarketSegmentOptions = async () => {
+    setMarketSegmentsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/market-segments/details`, {
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setMarketSegmentOptions(data.map(item => item.name));
+        const idMap = {};
+        data.forEach(item => { idMap[item.name] = item.id; });
+        setMarketSegmentIdMap(idMap);
+      }
+    } catch (err) { console.error("Failed to fetch market segments:", err); }
+    finally { setMarketSegmentsLoading(false); }
+  };
+
+  const fetchIndustryOptions = async () => {
+    setIndustriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/industries`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setIndustriesRawData(data);
+        setIndustryOptions(data.map(item => item.industry_name));
+      }
+    } catch (err) { console.error(err); }
+    finally { setIndustriesLoading(false); }
+  };
+
+  const fetchCampaignOptions = async () => {
+    setCampaignsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/campaigns`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setCampaignOptions(data.map(item => item.name || item.campaign_name));
+        const idMap = {};
+        data.forEach(item => { idMap[item.name || item.campaign_name] = item.id; });
+        setCampaignIdMap(idMap);
+      }
+    } catch (err) { console.error("Failed to fetch campaigns", err); }
+    finally { setCampaignsLoading(false); }
+  };
+
+  const fetchCurrencyOptions = async () => {
+    setCurrenciesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/currencies`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCurrencyOptions(data.map(c => c.currency_name || c.name));
+        const idMap = {};
+        data.forEach(c => { idMap[c.currency_name || c.name] = c.id; });
+        setCurrencyIdMap(idMap);
+      }
+    } catch (err) { console.error(err); }
+    finally { setCurrenciesLoading(false); }
+  };
+
+  const fetchCustomFields = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCustomFields(data);
+      }
+    } catch (e) {
+      console.error("Failed to fetch custom fields", e);
+    }
+  };
+
+  const fetchCustomLayout = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const layoutRecord = data.find(f => f.fieldname === "lead_form_layout");
+        if (layoutRecord && layoutRecord.options) {
+          try {
+            const parsed = JSON.parse(layoutRecord.options);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setCustomLayout(parsed);
+              return;
+            }
+          } catch (e) {
+            console.error("Failed to parse saved layout options JSON", e);
           }
         }
       }
-    } catch (err) {
-      console.error("Failed to fetch users:", err);
-      const mockUsers = [
-        { id: 1, email: "admin@company.com", first_name: "Administrator", last_name: "", full_name: "Administrator", role: "Administrator" },
-      ];
-      setUsers(mockUsers);
-      if (!formData.leadOwner) setFormData(prev => ({ ...prev, leadOwner: "admin@company.com" }));
-    } finally { setUsersLoading(false); }
-  };
-
-  // ─── Navigation helpers ───────────────────────────────────────────────────
-
-  const handleNavigateToMarketSegment = () => {
-    const sel = formData.marketSegment;
-    if (sel && marketSegmentIdMap[sel]) { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); navigate(`/market-segments/${marketSegmentIdMap[sel]}`); }
-    else alert("Please select a valid market segment first");
-  };
-
-  const handleNavigateToCountry = () => {
-    const sel = formData.country;
-    if (sel && countryIdMap[sel]) { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); sessionStorage.setItem('leadModalFormData', JSON.stringify(formData)); navigate(`/countries/${countryIdMap[sel]}`); }
-    else alert("Please select a valid country first");
-  };
-
-
-  const handleNavigateToTerritory = () => {
-    const sel = formData.territory;
-    if (sel && territoryIdMap[sel]) { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); navigate(`/territories/${territoryIdMap[sel]}`); }
-    else alert("Please select a valid territory first");
-  };
-
-  const handleNavigateToGender = () => {
-    const sel = formData.gender;
-    if (sel && genderIdMap[sel]) { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); navigate(`/genders/${genderIdMap[sel]}`); }
-    else alert("Please select a valid gender first");
-  };
-
-  const handleNavigateToSalutation = () => {
-    const sel = formData.salutation;
-    if (sel && salutationIdMap[sel]) { sessionStorage.setItem('leadModalOpen', 'true'); sessionStorage.setItem('navigatingFromModal', 'true'); navigate(`/salutations/${salutationIdMap[sel]}`); }
-    else alert("Please select a valid salutation first");
-  };
-
-  const handleNavigateToSource = () => {
-    if (formData.source) navigate(`/sources/${encodeURIComponent(formData.source)}`);
-    else alert("Please select a source first");
-  };
-
-  useEffect(() => {
-    if (!isEditing) {
-      setFormData(prev => ({
-        ...prev,
-        country: "India",
-        countryCode: "+91"
-      }));
+      setCustomLayout(null);
+    } catch (e) {
+      console.error("Failed to fetch custom layout", e);
     }
-  }, [isEditing]);
+  };
 
-  // ─── useEffects ───────────────────────────────────────────────────────────
+  const saveCustomLayout = async (layoutToSave) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_form_layout`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      let existingRecord = null;
+      if (checkRes.ok) {
+        const data = await checkRes.json();
+        existingRecord = data.find(f => f.fieldname === "lead_form_layout");
+      }
+
+      const payload = {
+        doctype: "Lead_form_layout",
+        section: "Layout",
+        label: "Lead Form Layout",
+        fieldname: "lead_form_layout",
+        fieldtype: "Text",
+        options: JSON.stringify(layoutToSave)
+      };
+
+      let res;
+      if (existingRecord && existingRecord.id) {
+        res = await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        res = await fetch(`${API_BASE_URL}/custom-fields`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      if (res.ok) {
+        setCustomLayout(layoutToSave);
+      } else {
+        console.error("Failed to persist custom layout to database");
+      }
+    } catch (e) {
+      console.error("Error saving custom layout", e);
+    }
+  };
+
+  // ─── DRAG & DROP EVENT HANDLERS ──────────────────────────────────────────
+  const handleDragStart = (e, sectionIdx, fieldIdx) => {
+    setDraggedField({ sectionIdx, fieldIdx });
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", "");
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = async (e, targetSectionIdx, targetFieldIdx) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!draggedField) return;
+
+    const sourceSecIdx = draggedField.sectionIdx;
+    const sourceFldIdx = draggedField.fieldIdx;
+
+    // Deep clone the current layout to avoid mutation
+    const currentLayout = getActiveLayout();
+    const layout = JSON.parse(JSON.stringify(currentLayout));
+
+    if (sourceSecIdx === targetSectionIdx) {
+      // Move within same section
+      const fields = [...layout[sourceSecIdx].fields];
+      const [movedField] = fields.splice(sourceFldIdx, 1);
+      fields.splice(targetFieldIdx, 0, movedField);
+      layout[sourceSecIdx].fields = fields;
+    } else {
+      // Move to different section
+      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
+      layout[targetSectionIdx].fields.splice(targetFieldIdx, 0, movedField);
+    }
+
+    setDraggedField(null);
+    // Save the new layout to backend
+    await saveCustomLayout(layout);
+  };
+
+  const handleDropOnSection = async (e, targetSectionIdx) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!draggedField) return;
+
+    const sourceSecIdx = draggedField.sectionIdx;
+    const sourceFldIdx = draggedField.fieldIdx;
+
+    const currentLayout = getActiveLayout();
+    const layout = JSON.parse(JSON.stringify(currentLayout));
+
+    if (sourceSecIdx === targetSectionIdx) {
+      // Move to end of same section
+      const fields = [...layout[sourceSecIdx].fields];
+      const [movedField] = fields.splice(sourceFldIdx, 1);
+      fields.push(movedField);
+      layout[sourceSecIdx].fields = fields;
+    } else {
+      // Move to different section (append at end)
+      const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
+      layout[targetSectionIdx].fields.push(movedField);
+    }
+
+    setDraggedField(null);
+    await saveCustomLayout(layout);
+  };
+
+  // ─── RESET DEFAULT LAYOUT ──────────────────────────────────────────────
+  const resetToDefaultLayout = async () => {
+    if (window.confirm("Are you sure you want to reset the form layout to default? This will clear custom ordering and layout changes (but won't delete custom fields).")) {
+      // Clear custom layout from state
+      setCustomLayout(null);
+      // Save default layout to backend
+      await saveCustomLayout(INITIAL_LAYOUT);
+      // Refresh custom fields to ensure they're still there
+      await fetchCustomFields();
+    }
+  };
+
+  const getActiveLayout = () => {
+    const layout = customLayout || INITIAL_LAYOUT;
+    const dbCustomFields = customFields.filter(f => f.doctype === "Lead");
+    const represented = new Set();
+    const updatedLayout = layout.map(sec => {
+      const secFields = sec.fields.map(f => {
+        represented.add(f.fieldname);
+        const foundDb = dbCustomFields.find(db => db.fieldname === f.fieldname);
+        if (foundDb) {
+          return {
+            fieldname: f.fieldname,
+            label: f.label || foundDb.label,
+            is_custom: true,
+            fieldtype: foundDb.fieldtype,
+            options: foundDb.options
+          };
+        }
+        return { ...f, is_custom: isDefaultField(f.fieldname) ? false : true };
+      });
+      return { ...sec, fields: secFields };
+    });
+
+    const gapFields = dbCustomFields
+      .filter(f => !represented.has(f.fieldname))
+      .map(f => ({
+        fieldname: f.fieldname,
+        label: f.label,
+        is_custom: true,
+        fieldtype: f.fieldtype,
+        options: f.options
+      }));
+
+    if (gapFields.length > 0) {
+      updatedLayout[0].fields = [...updatedLayout[0].fields, ...gapFields];
+    }
+    return updatedLayout;
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -1762,103 +1885,39 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       fetchMarketSegmentOptions();
       fetchIndustryOptions();
       fetchCampaignOptions();
-      fetchCustomFields(); // ← loads custom fields on open
-      fetchCustomLayout(); // ← loads custom layout configuration on open
+      fetchCustomFields();
+      fetchCustomLayout();
+      fetchCurrencyOptions();
     }
   }, [isOpen]);
 
-
-  // Unified useEffect to handle returning from any doctype that navigates away
   useEffect(() => {
-    const returningFrom = sessionStorage.getItem('returningFromDoctype');
+    if (formData.country) {
+      fetchStatesForCountry(formData.country);
+    }
+  }, [formData.country]);
+
+  useEffect(() => {
+    const navigatingBack = sessionStorage.getItem('navigatingFromLeadModal') === 'true';
     const savedFormData = sessionStorage.getItem('leadModalFormData');
 
-    if (returningFrom && savedFormData && !isOpen) {
-      // Clear the flag
-      sessionStorage.removeItem('returningFromDoctype');
-
-      // Restore form data
+    if (navigatingBack && savedFormData) {
       try {
         const parsedData = JSON.parse(savedFormData);
         setFormData(parsedData);
-      } catch (e) {
-        console.error("Error restoring form data", e);
-      }
-
-      // Reopen the modal
-      sessionStorage.setItem('leadModalOpen', 'true');
-
-      // Refresh options based on which doctype we were creating
-      if (returningFrom === 'territory') {
-        fetchTerritoryOptions();
-      } else if (returningFrom === 'industry') {
-        fetchIndustryOptions();
-      } else if (returningFrom === 'country') {
-        fetchCountryOptions();
-      } else if (returningFrom === 'marketSegment') {
-        fetchMarketSegmentOptions();
-      } else if (returningFrom === 'state' && formData.country) { // 👇 ADD THIS CHECK
-        fetchStatesForCountry(formData.country);
+        sessionStorage.removeItem('navigatingFromLeadModal');
+        sessionStorage.removeItem('leadModalFormData');
+      } catch (err) {
+        console.error("Error restoring form data:", err);
       }
     }
-  }, [location?.pathname]); // Ensure optional chaining is applied safely
+  }, [isOpen, location.pathname]);
 
 
 
-
-  useEffect(() => {
-    const newMarketSegment = sessionStorage.getItem('newMarketSegmentCreated');
-    if (newMarketSegment && isOpen) {  // Add isOpen check
-      handleChange('marketSegment', newMarketSegment);
-      sessionStorage.removeItem('newMarketSegmentCreated');
-      fetchMarketSegmentOptions();
-    }
-  }, [isOpen, location.pathname]);  // Add isOpen to dependencies
-
-  useEffect(() => {
-    const handlePopState = () => {
-      if (showCreateGenderModal) setShowCreateGenderModal(false);
-      if (showCreateSalutationModal) setShowCreateSalutationModal(false);
-      if (showCreateSourceModal) setShowCreateSourceModal(false);
-      if (showCreateTerritoryModal) setShowCreateTerritoryModal(false);
-      if (showCreateCountryModal) setShowCreateCountryModal(false);
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal, showCreateTerritoryModal, showCreateCountryModal]);
-
-  // ─── Helpers ──────────────────────────────────────────────────────────────
-
-  const handleChange = (field, value) => {
-    setFormData(prev => {
-      let updated = { ...prev, [field]: value };
-
-      // Auto-set salutation dynamically if gender is chosen
-      if (field === "gender" && value) {
-        const valLower = value.toLowerCase();
-        if (valLower === "female") {
-          updated.salutation = "Miss";
-        } else if (valLower === "male") {
-          updated.salutation = "Mr.";
-        }
-      }
-
-      sessionStorage.setItem('leadModalFormData', JSON.stringify(updated));
-      return updated;
-    });
-  };
-
-  // Returns custom fields belonging to a specific section
-  const getCustomFieldsForSection = (sectionLabel) =>
-    customFields.filter(cf => cf.section === sectionLabel);
-
-  // Returns custom sections that are NOT one of the 6 default sections
-  const getExtraSections = () => {
-    const seen = new Set();
-    return customFields
-      .filter(cf => !KNOWN_SECTIONS.includes(cf.section))
-      .map(cf => cf.section)
-      .filter(s => { if (seen.has(s)) return false; seen.add(s); return true; });
+  const getReactDateFormat = (apiFormat) => {
+    if (!apiFormat) return "dd-MM-yyyy";
+    return apiFormat.replace('mm', 'MM').replace('YYYY', 'yyyy');
   };
 
   const renderDefaultField = (fieldname, label) => {
@@ -1884,7 +1943,14 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             {usersLoading ? (
               <input type="text" value="Loading users..." disabled />
             ) : (
-              <LeadOwnerDropdown value={formData.leadOwner} onChange={(val) => handleChange("leadOwner", val)} users={users} onRefreshUsers={fetchUsers} usersLoading={usersLoading} />
+              <LeadOwnerDropdown
+                value={formData.leadOwner}
+                onChange={(val) => handleChange("leadOwner", val)}
+                users={users}
+                onRefreshUsers={fetchUsers}
+                usersLoading={usersLoading}
+                onNavigateToDetail={(id) => navigateAway(`/users/${id}`)}
+              />
             )}
           </div>
         );
@@ -1899,11 +1965,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onChange={(val) => handleChange("salutation", val)}
                 placeholder="Select salutation..."
                 entityName="Salutation"
-                onCreateNew={() => {
-                  setShowCreateSalutationModal(true);
-                  window.history.pushState({ modal: 'salutation' }, '');
-                }}
-                onAdvancedSearch={() => setActiveAdvSearch("salutation")}  // Changed
+                onCreateNew={() => openSubModal('new-salutation')}
+                onAdvancedSearch={() => openAdvSearch("salutation")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToSalutation}
                 loading={salutationsLoading}
@@ -1916,19 +1979,14 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           <div className="form-group" key="gender">
             <label>{label}</label>
             {gendersLoading ? <input type="text" className="searchable-input" value="Loading genders..." disabled /> : (
-              // Replace the old SearchableDropdown with the new one
               <SearchableDropdown
                 options={genderOptions}
                 value={formData.gender}
                 onChange={(val) => handleChange("gender", val)}
                 placeholder="Select gender..."
                 entityName="Gender"
-                onCreateNew={() => {
-                  console.log("Opening gender modal");
-                  setShowCreateGenderModal(true);
-                  window.history.pushState({ modal: 'gender' }, '');
-                }}
-                onAdvancedSearch={() => setActiveAdvSearch("gender")}
+                onCreateNew={() => openSubModal('new-gender')}
+                onAdvancedSearch={() => openAdvSearch("gender")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToGender}
                 loading={gendersLoading}
@@ -1942,6 +2000,22 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             <label>{label} <span className="required-star">*</span></label>
             <select value={formData.status} onChange={(e) => handleChange("status", e.target.value)} required>
               {STATUS_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+            </select>
+          </div>
+        );
+      case "leadCategory":
+        return (
+          <div className="form-group" key="leadCategory">
+            <label>{label}</label>
+            <select
+              value={formData.leadCategory || ""}
+              onChange={(e) => handleChange("leadCategory", e.target.value)}
+              className="searchable-input"
+            >
+              <option value="">Select Lead Category</option>
+              {LEAD_CATEGORY_OPTIONS.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
             </select>
           </div>
         );
@@ -1963,11 +2037,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onChange={(val) => handleChange("source", val)}
                 placeholder="Select lead source..."
                 entityName="Lead Source"
-                onCreateNew={() => {
-                  setShowCreateSourceModal(true);
-                  window.history.pushState({ modal: 'source' }, '');
-                }}
-                onAdvancedSearch={() => setActiveAdvSearch("source")}  // Changed
+                onCreateNew={() => openSubModal('new-source')}
+                onAdvancedSearch={() => openAdvSearch("source")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToSource}
                 loading={sourcesLoading}
@@ -2026,26 +2097,21 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onChange={(e) => handleChange("countryCode", e.target.value)}
                 style={{
                   width: "80px",
-                  height: "52px",
-                  border: "1.5px solid #dee2e6",
+                  height: "44px",
+                  border: "1px solid #cbd5e1",
                   borderRight: "none",
-                  borderRadius: "12px 0 0 12px",
+                  borderRadius: "8px 0 0 8px",
                   background: "#f8f9fa",
                   textAlign: "center",
                   outline: "none"
                 }}
               >
-                {!countriesRawData.some(c => c.phone_code === "+91") && (
-                  <option value="+91">+91</option>
-                )}
-
                 {countriesRawData.length > 0 &&
                   [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean).map(code => (
                     <option key={code} value={code}>{code}</option>
                   ))
                 }
               </select>
-
               <input
                 type="tel"
                 value={formData.mobileNo}
@@ -2056,9 +2122,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 placeholder="Mobile number"
                 style={{
                   flex: 1,
-                  borderRadius: "0 12px 12px 0",
-                  borderLeft: "1.5px solid #dee2e6",
-                  height: "52px"
+                  borderRadius: "0 8px 8px 0",
+                  borderLeft: "none",
+                  height: "44px"
                 }}
               />
             </div>
@@ -2068,7 +2134,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="phone">
             <label>{label}</label>
-            <input type="tel" value={formData.phone} onChange={(e) => handleChange("phone", e.target.value)} placeholder="+91 22 1234 5678" />
+            <input type="tel" value={formData.phone} onChange={(e) => handleChange("phone", e.target.value)} placeholder="Phone number" />
           </div>
         );
       case "website":
@@ -2082,7 +2148,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="whatsapp">
             <label>{label}</label>
-            <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="+91 98765 43210" />
+            <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="WhatsApp number" />
           </div>
         );
       case "phoneExt":
@@ -2117,12 +2183,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onChange={(val) => handleChange("territory", val)}
                 placeholder="Select territory..."
                 entityName="Territory"
-                onCreateNew={() => {
-                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-                  sessionStorage.setItem('returningFromDoctype', 'territory');
-                  setShowCreateTerritoryModal(true);
-                }}
-                onAdvancedSearch={() => setActiveAdvSearch("territory")}
+                onCreateNew={() => openSubModal('new-territory')}
+                onAdvancedSearch={() => openAdvSearch("territory")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToTerritory}
                 loading={territoriesLoading}
@@ -2143,35 +2205,39 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="industry">
             <label>{label}</label>
-            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-              <div style={{ flex: 1 }}>
-                {industriesLoading ? (
-                  <input type="text" className="searchable-input" value="Loading industries..." disabled />
-                ) : (
-                  <SearchableDropdown
-                    options={industryOptions || []}
-                    value={formData.industry || ""}
-                    onChange={(val) => handleChange("industry", val)}
-                    placeholder="Select industry..."
-                    entityName="Industry"
-                    onCreateNew={() => {
-                      sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-                      sessionStorage.setItem('returningFromDoctype', 'industry');
-                      setShowIndustryModal(true);
-                    }}
-                    onAdvancedSearch={() => setActiveAdvSearch("industry")}
-                    canNavigate={true}
-                    onNavigateToDetail={() => {
-                      const sel = industriesRawData.find(i => i.industry_name === formData.industry);
-                      if (sel) {
-                        sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-                        navigate(`/industries/${sel.id}`);
-                      }
-                    }}
-                  />
-                )}
-              </div>
-            </div>
+            {industriesLoading ? (
+              <input type="text" className="searchable-input" value="Loading industries..." disabled />
+            ) : (
+              <SearchableDropdown
+                options={industryOptions || []}
+                value={formData.industry || ""}
+                onChange={(val) => handleChange("industry", val)}
+                placeholder="Select industry..."
+                entityName="Industry"
+                onCreateNew={() => openSubModal('new-industry')}
+                onAdvancedSearch={() => openAdvSearch("industry")}
+                canNavigate={true}
+                onNavigateToDetail={handleNavigateToIndustry}
+              />
+            )}
+          </div>
+        );
+      case "currency":
+        return (
+          <div className="form-group" key="currency">
+            <label>{label}</label>
+            <SearchableDropdown
+              options={currencyOptions}
+              value={formData.currency}
+              onChange={(val) => handleChange("currency", val)}
+              placeholder="Select currency..."
+              entityName="Currency"
+              onAdvancedSearch={() => openAdvSearch("currency")}
+              onCreateNew={() => openSubModal('new-currency')}
+              canNavigate={!!formData.currency && !!currencyIdMap[formData.currency]}
+              onNavigateToDetail={handleNavigateToCurrency}
+              loading={currenciesLoading}
+            />
           </div>
         );
       case "fax":
@@ -2185,60 +2251,37 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="marketSegment">
             <label>{label}</label>
-            <SearchableDropdown
-              options={marketSegmentOptions}
-              value={formData.marketSegment}
-              onChange={(val) => handleChange("marketSegment", val)}
-              placeholder="Select market segment..."
-              entityName="Market Segment"
-              onCreateNew={() => {
-                // 👇 ADD FLAG SETUP HERE BEFORE TOGGLING MODAL
-                sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-                sessionStorage.setItem('returningFromDoctype', 'marketSegment');
-                sessionStorage.setItem('leadModalOpen', 'true');
-                setShowCreateMarketSegmentModal(true);
-              }}
-              onAdvancedSearch={() => setActiveAdvSearch("marketSegment")}
-              canNavigate={true}
-              onNavigateToDetail={handleNavigateToMarketSegment}
-              loading={marketSegmentsLoading}
-            />
+            <select
+              value={formData.marketSegment || ""}
+              onChange={(e) => handleChange("marketSegment", e.target.value)}
+              className="searchable-input"
+            >
+              <option value="">Select Market Segment</option>
+              {marketSegmentOptions.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
           </div>
         );
       case "addressLine1":
         return (
-          <div className="form-group" key="addressLine1" style={{ gridColumn: "span 4" }}>
+          <div className="form-group" key="addressLine1" style={{ gridColumn: "span 2" }}>
             <label>{label}</label>
-            <input
-              type="text"
-              value={formData.addressLine1}
-              onChange={(e) => handleChange("addressLine1", e.target.value)}
-              placeholder="e.g., Flat No, Building Name"
-            />
+            <input type="text" value={formData.addressLine1} onChange={(e) => handleChange("addressLine1", e.target.value)} placeholder="e.g., Flat No, Building Name" />
           </div>
         );
       case "addressLine2":
         return (
-          <div className="form-group" key="addressLine2" style={{ gridColumn: "span 4" }}>
+          <div className="form-group" key="addressLine2" style={{ gridColumn: "span 2" }}>
             <label>{label}</label>
-            <input
-              type="text"
-              value={formData.addressLine2}
-              onChange={(e) => handleChange("addressLine2", e.target.value)}
-              placeholder="e.g., Main Street, Cross Road"
-            />
+            <input type="text" value={formData.addressLine2} onChange={(e) => handleChange("addressLine2", e.target.value)} placeholder="e.g., Main Street, Cross Road" />
           </div>
         );
       case "landmark":
         return (
           <div className="form-group" key="landmark">
             <label>{label}</label>
-            <input
-              type="text"
-              value={formData.landmark}
-              onChange={(e) => handleChange("landmark", e.target.value)}
-              placeholder="Nearby famous place"
-            />
+            <input type="text" value={formData.landmark} onChange={(e) => handleChange("landmark", e.target.value)} placeholder="Nearby famous place" />
           </div>
         );
       case "city":
@@ -2266,9 +2309,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                     alert("Please select a country first");
                     return;
                   }
-                  setShowCreateStateModal(true);
+                  openSubModal('new-state');
                 }}
-                onAdvancedSearch={() => setActiveAdvSearch("state")}
+                onAdvancedSearch={() => openAdvSearch("state")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToState}
               />
@@ -2279,12 +2322,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="postalCode">
             <label>{label}</label>
-            <input
-              type="text"
-              value={formData.postalCode}
-              onChange={(e) => handleChange("postalCode", e.target.value)}
-              placeholder="PIN Code"
-            />
+            <input type="text" value={formData.postalCode} onChange={(e) => handleChange("postalCode", e.target.value)} placeholder="PIN Code" />
           </div>
         );
       case "country":
@@ -2304,19 +2342,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                     if (selectedCountry?.phone_code) {
                       handleChange("countryCode", selectedCountry.phone_code);
                     }
-                    if (selectedCountry?.date_format) {
-                      handleChange("countryDateFormat", selectedCountry.date_format);
-                    }
                   }
                 }}
                 placeholder="Select country..."
                 entityName="Country"
-                onCreateNew={() => {
-                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-                  sessionStorage.setItem('returningFromDoctype', 'country');
-                  setShowCreateCountryModal(true);
-                }}
-                onAdvancedSearch={() => setActiveAdvSearch("country")}
+                onAdvancedSearch={() => openAdvSearch("country")}
                 canNavigate={true}
                 onNavigateToDetail={handleNavigateToCountry}
               />
@@ -2379,20 +2409,12 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onChange={(val) => handleChange("campaignName", val)}
                 placeholder="Select campaign..."
                 entityName="Campaign"
-                onAddNew={(newVal) => {  // ← ADD THIS
-                  handleChange("campaignName", newVal);
-                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-                  navigate("/campaigns/new");
-                }}
-                onCreateNew={() => {
-                  sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
-                  navigate("/campaigns/new");
-                }}
-                onAdvancedSearch={() => setActiveAdvSearch("campaign")}
+                onCreateNew={() => openSubModal('new-campaign')}
+                onAdvancedSearch={() => openAdvSearch("campaign")}
                 canNavigate={true}
                 onNavigateToDetail={() => {
                   const id = campaignIdMap[formData.campaignName];
-                  if (id) navigate(`/campaigns/${id}`);
+                  if (id) navigateAway(`/campaigns/${id}`);
                 }}
               />
             )}
@@ -2407,25 +2429,105 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         );
       case "disabled":
         return (
-          <div className="form-group" key="disabled" style={{ justifyContent: "center" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-              <input type="checkbox" checked={formData.disabled} onChange={(e) => handleChange("disabled", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />{label}
+          <div className="form-group" key="disabled" style={{
+            justifyContent: "flex-start",
+            minHeight: "44px",
+            marginTop: "auto"
+          }}>
+            <label style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              fontWeight: 500,
+              cursor: "pointer",
+              marginBottom: 0,
+              height: "44px"
+            }}>
+              <input
+                type="checkbox"
+                checked={formData.disabled}
+                onChange={(e) => handleChange("disabled", e.target.checked)}
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  accentColor: "#099268",
+                  cursor: "pointer",
+                  margin: 0
+                }}
+              />
+              <span style={{ fontSize: "14px", color: "#1e293b", textTransform: "none", letterSpacing: "normal" }}>
+                {label}
+              </span>
             </label>
           </div>
         );
+
       case "unsubscribed":
         return (
-          <div className="form-group" key="unsubscribed" style={{ justifyContent: "center" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-              <input type="checkbox" checked={formData.unsubscribed} onChange={(e) => handleChange("unsubscribed", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />{label}
+          <div className="form-group" key="unsubscribed" style={{
+            justifyContent: "flex-start",
+            minHeight: "44px",
+            marginTop: "auto"
+          }}>
+            <label style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              fontWeight: 500,
+              cursor: "pointer",
+              marginBottom: 0,
+              height: "44px"
+            }}>
+              <input
+                type="checkbox"
+                checked={formData.unsubscribed}
+                onChange={(e) => handleChange("unsubscribed", e.target.checked)}
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  accentColor: "#099268",
+                  cursor: "pointer",
+                  margin: 0
+                }}
+              />
+              <span style={{ fontSize: "14px", color: "#1e293b", textTransform: "none", letterSpacing: "normal" }}>
+                {label}
+              </span>
             </label>
           </div>
         );
+
       case "blogSubscriber":
         return (
-          <div className="form-group" key="blogSubscriber" style={{ justifyContent: "center" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-              <input type="checkbox" checked={formData.blogSubscriber} onChange={(e) => handleChange("blogSubscriber", e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />{label}
+          <div className="form-group" key="blogSubscriber" style={{
+            justifyContent: "flex-start",
+            minHeight: "44px",
+            marginTop: "auto"
+          }}>
+            <label style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              fontWeight: 500,
+              cursor: "pointer",
+              marginBottom: 0,
+              height: "44px"
+            }}>
+              <input
+                type="checkbox"
+                checked={formData.blogSubscriber}
+                onChange={(e) => handleChange("blogSubscriber", e.target.checked)}
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  accentColor: "#099268",
+                  cursor: "pointer",
+                  margin: 0
+                }}
+              />
+              <span style={{ fontSize: "14px", color: "#1e293b", textTransform: "none", letterSpacing: "normal" }}>
+                {label}
+              </span>
             </label>
           </div>
         );
@@ -2439,6 +2541,147 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       default:
         return null;
     }
+  };
+
+  const renderCustomField = (cf) => {
+    const value = formData.custom_fields?.[cf.fieldname] || "";
+    const setValue = (v) => handleChange("custom_fields", { ...(formData.custom_fields || {}), [cf.fieldname]: v });
+
+    if (cf.fieldtype === "Select") {
+      return (
+        <div className="form-group" key={cf.fieldname}>
+          <label>{cf.label}</label>
+          <select value={value} onChange={e => setValue(e.target.value)}>
+            <option value="">Select...</option>
+            {(cf.options || "").split(",").filter(Boolean).map(opt => (
+              <option key={opt.trim()}>{opt.trim()}</option>
+            ))}
+          </select>
+        </div>
+      );
+    }
+    if (cf.fieldtype === "Check") {
+      return (
+        <div className="form-group" key={cf.fieldname}>
+          <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+            <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} /> {cf.label}
+          </label>
+        </div>
+      );
+    }
+    return (
+      <div className="form-group" key={cf.fieldname}>
+        <label>{cf.label}</label>
+        <input type="text" value={value} onChange={e => setValue(e.target.value)} placeholder={cf.label} />
+      </div>
+    );
+  };
+
+  const renderFieldContainer = (field, sectionIdx, fieldIdx) => {
+    const isEditingThisLabel = editingLabelField &&
+      editingLabelField.sectionIdx === sectionIdx &&
+      editingLabelField.fieldIdx === fieldIdx;
+
+    const getGridSpan = () => {
+      if (["addressLine1", "addressLine2", "notes", "description", "products_services", "tags"].includes(field.fieldname)) {
+        return "span 2";
+      }
+      return "span 1";
+    };
+
+    return (
+      <div
+        key={field.fieldname}
+        className={isCustomizeMode ? "draggable-field-container" : ""}
+        draggable={isCustomizeMode}
+        onDragStart={(e) => handleDragStart(e, sectionIdx, fieldIdx)}
+        onDragOver={(e) => handleDragOver(e, sectionIdx, fieldIdx)}
+        onDrop={(e) => handleDrop(e, sectionIdx, fieldIdx)}
+        onDragEnd={() => setDraggedField(null)}
+        style={{
+          border: isCustomizeMode ? "1.5px dashed #4263eb" : "none",
+          padding: isCustomizeMode ? "8px" : "0",
+          borderRadius: "8px",
+          position: "relative",
+          background: isCustomizeMode ? "#f8f9fa" : "transparent",
+          gridColumn: getGridSpan(),
+          cursor: isCustomizeMode ? "grab" : "default",
+          userSelect: isCustomizeMode ? "none" : "auto",
+          transition: "all 0.2s ease",
+          opacity: draggedField && draggedField.sectionIdx === sectionIdx && draggedField.fieldIdx === fieldIdx ? 0.4 : 1,
+        }}
+      >
+        {isCustomizeMode && (
+          <div style={{
+            display: "flex", justifyContent: "space-between", alignItems: "center",
+            marginBottom: "6px", borderBottom: "1px solid #dee2e6", paddingBottom: "4px"
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>⠿</span>
+              <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
+                {field.is_custom ? "Custom Field" : "Core Field"}
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: "6px" }}>
+              {isEditingThisLabel ? (
+                <button type="button" onClick={saveLabelEdit}
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}>
+                  ✅
+                </button>
+              ) : (
+                <button type="button" onClick={() => startEditingLabel(sectionIdx, fieldIdx, field.label)}
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
+                  title="Rename field label">
+                  ✏️
+                </button>
+              )}
+              {field.is_custom && (
+                <button type="button" onClick={async (e) => {
+                  e.stopPropagation();
+                  if (window.confirm(`Delete custom field "${field.label}"?`)) {
+                    const token = localStorage.getItem('access_token');
+                    const cfRecord = customFields.find(cf => cf.fieldname === field.fieldname);
+                    if (cfRecord && cfRecord.id) {
+                      const res = await fetch(`${API_BASE_URL}/custom-fields/${cfRecord.id}`, {
+                        method: "DELETE", headers: { 'Authorization': `Bearer ${token}` }
+                      });
+                      if (res.ok) {
+                        const updatedLayout = getActiveLayout().map(sec => ({
+                          ...sec, fields: sec.fields.filter(f => f.fieldname !== field.fieldname)
+                        }));
+                        await saveCustomLayout(updatedLayout);
+                        await fetchCustomFields();
+                      }
+                    }
+                  }
+                }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }} title="Delete custom field">
+                  🗑️
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {isEditingThisLabel ? (
+          <div className="form-group" style={{ margin: 0 }}>
+            <label style={{ fontSize: "11px", fontWeight: 600, color: "#495057", marginBottom: "4px" }}>Edit Label</label>
+            <input type="text" value={tempLabelValue}
+              onChange={(e) => setTempLabelValue(e.target.value)}
+              onBlur={saveLabelEdit}
+              onKeyDown={(e) => { if (e.key === 'Enter') saveLabelEdit(); }}
+              autoFocus
+              style={{ height: "36px", fontSize: "13px", padding: "0 10px", border: "1.5px solid #4263eb", borderRadius: "8px", outline: "none" }}
+            />
+          </div>
+        ) : (
+          <div style={{ pointerEvents: isCustomizeMode ? "none" : "auto" }}>
+            {isDefaultField(field.fieldname)
+              ? renderDefaultField(field.fieldname, field.label)
+              : renderCustomField({ fieldname: field.fieldname, label: field.label, fieldtype: field.fieldtype, options: field.options })}
+          </div>
+        )}
+      </div>
+    );
   };
 
   const renderSectionCard = (section, sectionIdx) => {
@@ -2461,30 +2704,24 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         } : {}}
       >
         <div className="section-title-wrapper">
-          <div className="section-icon" style={{
+          <div style={{
             background: isCustomizeMode ? "#adb5bd" : "#099268",
             color: "#ffffff",
-            width: "26px",
-            height: "26px",
-            borderRadius: "50%",
-            fontSize: "13px",
-            fontWeight: "700",
-            fontFamily: "'Sora', sans-serif",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0
+            width: "26px", height: "26px", borderRadius: "50%",
+            fontSize: "13px", fontWeight: "700",
+            display: "flex", alignItems: "center", justifyContent: "center"
           }}>
             {sectionIdx + 1}
           </div>
-          <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "15px", fontWeight: "700", color: "#0f172a" }}>{section.label}</h3>
+          <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "15px", fontWeight: "700", color: "#0f172a" }}>
+            {section.label}
+          </h3>
         </div>
 
         <div className="four-col-grid" style={{ minHeight: isCustomizeMode ? "50px" : "auto" }}>
           {section.fields.map((field, fieldIdx) => renderFieldContainer(field, sectionIdx, fieldIdx))}
         </div>
 
-        {/* Inline adding custom field in customise form mode */}
         {isCustomizeMode && (
           <div style={{ marginTop: "20px", borderTop: "1px dashed #dee2e6", paddingTop: "15px" }}>
             {addingFieldToSection === section.key ? (
@@ -2495,146 +2732,62 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px" }}>
                   <div>
                     <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Label</label>
-                    <input
-                      type="text"
-                      value={newFieldName}
-                      onChange={(e) => setNewFieldName(e.target.value)}
-                      placeholder="e.g. Spouse Name, Alternate Phone"
-                      style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
-                    />
+                    <input type="text" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)}
+                      placeholder="e.g. Spouse Name" style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }} />
                   </div>
                   <div>
                     <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Field Type</label>
-                    <select
-                      value={newFieldType}
-                      onChange={(e) => setNewFieldType(e.target.value)}
-                      style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
-                    >
+                    <select value={newFieldType} onChange={(e) => setNewFieldType(e.target.value)}
+                      style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}>
                       <option value="Data">Data (Text)</option>
                       <option value="Select">Select (Dropdown)</option>
                       <option value="Check">Check (Checkbox)</option>
                     </select>
                   </div>
                 </div>
-
                 {newFieldType === "Select" && (
                   <div style={{ marginBottom: "12px" }}>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Options (Comma-separated)</label>
-                    <input
-                      type="text"
-                      value={newFieldOptions}
-                      onChange={(e) => setNewFieldOptions(e.target.value)}
-                      placeholder="Option 1, Option 2, Option 3"
-                      style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }}
-                    />
+                    <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#495057", marginBottom: "4px" }}>Options (comma separated)</label>
+                    <input type="text" value={newFieldOptions} onChange={(e) => setNewFieldOptions(e.target.value)}
+                      placeholder="Option 1, Option 2" style={{ height: "38px", fontSize: "13px", padding: "0 10px", width: "100%", boxSizing: "border-box" }} />
                   </div>
                 )}
-
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                  <button
-                    type="button"
-                    onClick={() => setAddingFieldToSection(null)}
-                    style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#f1f3f5", color: "#495057", border: "1.5px solid #dee2e6" }}
-                  >
+                <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                  <button type="button" onClick={() => setAddingFieldToSection(null)}
+                    style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#f1f3f5", border: "1px solid #dee2e6" }}>
                     Cancel
                   </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (newFieldName.trim()) {
-                        const slug = "custom_" + newFieldName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
-                        const token = localStorage.getItem('access_token');
-
-                        try {
-                          // First, save the custom field definition to the database so it is registered
-                          const fieldPayload = {
-                            doctype: "Lead",
-                            section: section.label,
-                            label: newFieldName.trim(),
-                            fieldname: slug,
-                            fieldtype: newFieldType,
-                            options: newFieldType === "Select" ? newFieldOptions : null,
-                            idx: section.fields.length
-                          };
-
-                          const postRes = await fetch(`${API_BASE_URL}/custom-fields`, {
-                            method: "POST",
-                            headers: {
-                              "Content-Type": "application/json",
-                              "Authorization": `Bearer ${token}`
-                            },
-                            body: JSON.stringify(fieldPayload)
-                          });
-
-                          if (!postRes.ok) {
-                            console.error("Failed to register custom field in the backend database");
-                          }
-                        } catch (err) {
-                          console.error("Error creating custom field in database:", err);
-                        }
-
-                        const layout = getActiveLayout().map(s => {
-                          if (s.key === section.key) {
-                            return {
-                              ...s,
-                              fields: [...s.fields, {
-                                fieldname: slug,
-                                label: newFieldName.trim(),
-                                is_custom: true,
-                                fieldtype: newFieldType,
-                                options: newFieldType === "Select" ? newFieldOptions : ""
-                              }]
-                            };
-                          }
-                          return s;
-                        });
-
-                        // Add to custom fields definition in state as well
-                        setCustomFields(prev => {
-                          const existing = prev.find(cf => cf.fieldname === slug);
-                          if (existing) return prev;
-                          return [...prev, {
-                            fieldname: slug,
-                            label: newFieldName.trim(),
-                            is_custom: true,
-                            fieldtype: newFieldType,
-                            options: newFieldType === "Select" ? newFieldOptions : ""
-                          }];
-                        });
-                        await saveCustomLayout(layout);
-
-                        setNewFieldName("");
-                        setNewFieldOptions("");
-                        setNewFieldType("Data");
-                        setAddingFieldToSection(null);
-                        await fetchCustomFields();
-                      }
-                    }}
-                    style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}
-                  >
+                  <button type="button" onClick={async () => {
+                    if (!newFieldName.trim()) return;
+                    const token = localStorage.getItem('access_token');
+                    const slug = "custom_" + newFieldName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+                    const payload = {
+                      doctype: "Lead", section: section.label, label: newFieldName.trim(),
+                      fieldname: slug, fieldtype: newFieldType,
+                      options: newFieldType === "Select" ? newFieldOptions : null, idx: section.fields.length
+                    };
+                    const res = await fetch(`${API_BASE_URL}/custom-fields`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+                      body: JSON.stringify(payload)
+                    });
+                    if (res.ok) {
+                      const layout = JSON.parse(JSON.stringify(getActiveLayout()));
+                      layout[sectionIdx].fields.push({ fieldname: slug, label: newFieldName.trim(), is_custom: true, fieldtype: newFieldType, options: newFieldType === "Select" ? newFieldOptions : "" });
+                      await saveCustomLayout(layout);
+                      setNewFieldName(""); setNewFieldOptions(""); setNewFieldType("Data");
+                      setAddingFieldToSection(null);
+                      await fetchCustomFields();
+                    }
+                  }} style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}>
                     Save Field
                   </button>
                 </div>
               </div>
             ) : (
               <div style={{ display: "flex", justifyContent: "center" }}>
-                <button
-                  type="button"
-                  onClick={() => setAddingFieldToSection(section.key)}
-                  style={{
-                    border: "1.5px dashed #099268",
-                    background: "#ebfbee",
-                    color: "#099268",
-                    padding: "8px 16px",
-                    borderRadius: "8px",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    transition: "all 0.2s"
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "#d0ebff"; e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.color = "#099268"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.color = "#099268"; e.currentTarget.style.background = "#ebfbee"; }}
-                >
+                <button type="button" onClick={() => setAddingFieldToSection(section.key)}
+                  style={{ border: "1.5px dashed #099268", background: "#ebfbee", color: "#099268", padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
                   ➕ Add Custom Field to {section.label}
                 </button>
               </div>
@@ -2645,226 +2798,31 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     );
   };
 
-  const renderFieldContainer = (field, sectionIdx, fieldIdx) => {
-    const isEditingThisLabel = editingLabelField && editingLabelField.sectionIdx === sectionIdx && editingLabelField.fieldIdx === fieldIdx;
-
-    return (
-      <div
-        key={field.fieldname}
-        className={isCustomizeMode ? "draggable-field-container" : ""}
-        draggable={isCustomizeMode}
-        onDragStart={(e) => handleDragStart(e, sectionIdx, fieldIdx)}
-        onDragOver={(e) => handleDragOver(e, sectionIdx, fieldIdx)}
-        onDrop={(e) => handleDrop(e, sectionIdx, fieldIdx)}
-        onDragEnd={() => setDraggedField(null)}
-        style={{
-          border: isCustomizeMode ? "1.5px dashed #4263eb" : "none",
-          padding: isCustomizeMode ? "8px" : "0",
-          borderRadius: "8px",
-          position: "relative",
-          background: isCustomizeMode ? "#f8f9fa" : "transparent",
-          gridColumn: (field.fieldname === "addressLine1" || field.fieldname === "addressLine2" || field.fieldname === "notes" || field.fieldname === "description" || field.fieldname === "products_services" || field.fieldname === "tags" || field.fieldname === "landmark") ? "span 2" : "span 1",
-          cursor: isCustomizeMode ? "grab" : "default",
-          userSelect: isCustomizeMode ? "none" : "auto",
-          transition: "all 0.2s ease",
-          opacity: draggedField && draggedField.sectionIdx === sectionIdx && draggedField.fieldIdx === fieldIdx ? 0.4 : 1,
-        }}
-      >
-        {isCustomizeMode && (
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "6px",
-            borderBottom: "1px solid #dee2e6",
-            paddingBottom: "4px"
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>⠿</span>
-              <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
-                {field.is_custom ? "Custom Field" : "Core Field"}
-              </span>
-            </div>
-            <div style={{ display: "flex", gap: "6px" }}>
-              {isEditingThisLabel ? (
-                <button
-                  type="button"
-                  onClick={saveLabelEdit}
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
-                >
-                  ✅
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => startEditingLabel(sectionIdx, fieldIdx, field.label)}
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
-                  title="Rename field label"
-                >
-                  ✏️
-                </button>
-              )}
-              {field.is_custom && (
-                <button
-                  type="button"
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    if (window.confirm(`Are you sure you want to delete custom field "${field.label}"? This will delete all saved data for this field.`)) {
-                      const token = localStorage.getItem('access_token');
-                      const cfRecord = customFields.find(cf => cf.fieldname === field.fieldname);
-                      if (cfRecord && cfRecord.id) {
-                        const res = await fetch(`${API_BASE_URL}/custom-fields/${cfRecord.id}`, {
-                          method: "DELETE",
-                          headers: { 'Authorization': `Bearer ${token}` }
-                        });
-                        if (res.ok) {
-                          const updatedLayout = getActiveLayout().map(sec => {
-                            return {
-                              ...sec,
-                              fields: sec.fields.filter(f => f.fieldname !== field.fieldname)
-                            };
-                          });
-                          await saveCustomLayout(updatedLayout);
-                          await fetchCustomFields();
-                        }
-                      }
-                    }
-                  }}
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
-                  title="Delete custom field"
-                >
-                  🗑️
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {isEditingThisLabel ? (
-          <div className="form-group" style={{ margin: 0 }}>
-            <label style={{ fontSize: "11px", fontWeight: 600, color: "#495057", marginBottom: "4px" }}>Edit Label</label>
-            <input
-              type="text"
-              value={tempLabelValue}
-              onChange={(e) => setTempLabelValue(e.target.value)}
-              onBlur={saveLabelEdit}
-              onKeyDown={(e) => { if (e.key === 'Enter') saveLabelEdit(); }}
-              autoFocus
-              style={{
-                height: "36px",
-                fontSize: "13px",
-                padding: "0 10px",
-                border: "1.5px solid #4263eb",
-                borderRadius: "8px",
-                outline: "none"
-              }}
-            />
-          </div>
-        ) : (
-          <div style={{ pointerEvents: isCustomizeMode ? "none" : "auto" }}>
-            {isDefaultField(field.fieldname) ? renderDefaultField(field.fieldname, field.label) : renderCustomField({ fieldname: field.fieldname, label: field.label, fieldtype: field.fieldtype, options: field.options })}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  // Renders a single custom field input based on its type
-  const renderCustomField = (cf) => {
-    const value = formData.custom_fields?.[cf.fieldname] || "";
-    const setValue = (v) =>
-      handleChange("custom_fields", { ...(formData.custom_fields || {}), [cf.fieldname]: v });
-
-    if (cf.fieldtype === "Select") {
-      return (
-        <div className="form-group" key={cf.fieldname}>
-          <label>{cf.label}</label>
-          <select value={value} onChange={e => setValue(e.target.value)}>
-            <option value="">Select...</option>
-            {(cf.options || "").split("\n").filter(Boolean).map(opt => (
-              <option key={opt.trim()}>{opt.trim()}</option>
-            ))}
-          </select>
-        </div>
-      );
-    }
-    if (cf.fieldtype === "Check") {
-      return (
-        <div className="form-group" key={cf.fieldname} style={{ justifyContent: "center" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 500, cursor: "pointer" }}>
-            <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#4263eb" }} />
-            {cf.label}
-          </label>
-        </div>
-      );
-    }
-    if (cf.fieldtype === "Date") {
-      return (
-        <div className="form-group" key={cf.fieldname}>
-          <label>{cf.label}</label>
-          <input type="date" value={value} onChange={e => setValue(e.target.value)} />
-        </div>
-      );
-    }
-    if (cf.fieldtype === "Text") {
-      return (
-        <div className="form-group" key={cf.fieldname}>
-          <label>{cf.label}</label>
-          <textarea value={value} onChange={e => setValue(e.target.value)} rows={3}
-            style={{ padding: "10px 18px", border: "1.5px solid #dee2e6", borderRadius: 12, fontSize: 16, fontFamily: "Inter, sans-serif", outline: "none", resize: "vertical" }} />
-        </div>
-      );
-    }
-    // Data / Int / Float / Link
-    return (
-      <div className="form-group" key={cf.fieldname}>
-        <label>{cf.label}</label>
-        <input
-          type={cf.fieldtype === "Int" || cf.fieldtype === "Float" ? "number" : "text"}
-          value={value}
-          onChange={e => setValue(e.target.value)}
-          placeholder={cf.label}
-        />
-      </div>
-    );
-  };
-
-  // ─── Submit ───────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
+    if (e) e.preventDefault();
     if (loading) return;
 
-    // Required field validation
     if (!formData.firstName || !formData.status || !formData.organizationName) {
       setError("Please fill all required fields (*)");
       return;
     }
 
-    // 🔥 FRAppe-style owner logic
     let leadOwner = formData.leadOwner;
-    const currentUserEmail = permissions.email;
     const currentUserRole = permissions.role;
 
-    // Rule 1: Sales Users can only create leads for themselves
     if (currentUserRole === 'sales_user') {
-      leadOwner = currentUserEmail;
+      leadOwner = permissions.email;
     }
-
-    // Rule 2: Support agents cannot create leads
     if (currentUserRole === 'support_agent') {
       setError("Support agents cannot create leads");
       return;
     }
-
-    // Rule 3: If no owner selected and user is admin/manager, leave unassigned
-    // (they'll assign later)
 
     setLoading(true);
     setError("");
 
     try {
       const token = localStorage.getItem('access_token');
-
       if (!token) {
         setError("Authentication required. Please log in again.");
         setLoading(false);
@@ -2874,7 +2832,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       const leadData = {
         series: formData.series,
         job_title: formData.jobTitle,
-        lead_owner: leadOwner,  // Use the determined owner
+        lead_owner: leadOwner,
         salutation: formData.salutation,
         gender: formData.gender,
         status: formData.status,
@@ -2884,6 +2842,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         source: formData.source,
         lead_type: formData.leadType,
         request_type: formData.requestType,
+        lead_category: formData.leadCategory || null,
         email: formData.email || null,
         mobile_no: formData.mobileNo || null,
         phone: formData.phone || null,
@@ -2915,9 +2874,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         unsubscribed: formData.unsubscribed,
         blog_subscriber: formData.blogSubscriber,
         custom_fields: formData.custom_fields,
+        currency: formData.currency || null,
       };
 
-      // Remove null/undefined values
       Object.keys(leadData).forEach(k => {
         if (leadData[k] === null || leadData[k] === "" || leadData[k] === undefined) delete leadData[k];
       });
@@ -2953,6 +2912,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       if (!isEditing) setFormData(INITIAL_FORM);
       sessionStorage.removeItem('leadModalFormData');
       sessionStorage.removeItem('leadModalOpen');
+      sessionStorage.removeItem('navigatingFromLeadModal');
       onClose();
     } catch (err) {
       setError(err.message);
@@ -2963,11 +2923,10 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
   if (!isOpen) return null;
 
-  // ─── RENDER ───────────────────────────────────────────────────────────────
   return (
     <>
       <style>{modalCss}</style>
-      <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-overlay" onClick={handleMainClose}>
         <div className="modal-container" onClick={e => e.stopPropagation()}>
           <div className="modal-header">
             <div className="modal-header-left" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -2978,19 +2937,17 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 background: "linear-gradient(135deg, #0e8a66, #0a6b50)",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0
+                justifyContent: "center"
               }}>
-                <svg viewBox="0 0 24 24" style={{ width: "15px", height: "15px", stroke: "#fff", fill: "none", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }}>
+                <svg viewBox="0 0 24 24" style={{ width: "15px", height: "15px", stroke: "#fff", fill: "none", strokeWidth: 2 }}>
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                   <circle cx="8.5" cy="7" r="4" />
                   <line x1="20" y1="8" x2="20" y2="14" />
                   <line x1="23" y1="11" x2="17" y2="11" />
                 </svg>
               </div>
-              <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+              <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#1c1b2e", margin: 0 }}>
                 {isEditing ? "Edit Lead" : "Create New Lead"}
-                <span style={{ fontSize: "12.5px", color: "#9b98b8", fontWeight: 400, fontFamily: "'DM Sans', sans-serif" }}>· Fill all required fields</span>
               </h2>
             </div>
             <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
@@ -3005,224 +2962,232 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                   cursor: "pointer",
                   background: isCustomizeMode ? "#099268" : "#ffffff",
                   color: isCustomizeMode ? "#ffffff" : "#475569",
-                  border: isCustomizeMode ? "none" : "1px solid #cbd5e1",
-                  transition: "all 0.2s",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  boxShadow: isCustomizeMode ? "0 4px 12px rgba(9, 146, 104, 0.2)" : "none",
-                  fontFamily: "'DM Sans', sans-serif"
+                  border: isCustomizeMode ? "none" : "1px solid #cbd5e1"
                 }}
               >
-                <span>⚙️</span>
                 {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
               </button>
               {isCustomizeMode && (
                 <button
                   type="button"
-                  onClick={async () => {
-                    if (window.confirm("Are you sure you want to reset the form layout to default? This will clear custom ordering and layout changes (but won't delete custom fields).")) {
-                      await saveCustomLayout(INITIAL_LAYOUT);
-                    }
-                  }}
+                  onClick={resetToDefaultLayout}
                   style={{
-                    padding: "6px 14px",
-                    borderRadius: "8px",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    background: "#f1f3f5",
-                    color: "#495057",
-                    border: "1px solid #dee2e6",
-                    transition: "all 0.2s",
-                    fontFamily: "'DM Sans', sans-serif"
+                    padding: "6px 14px", borderRadius: "8px", fontSize: "13px", fontWeight: 600,
+                    cursor: "pointer", background: "#f1f3f5", color: "#495057", border: "1px solid #dee2e6"
                   }}
                 >
                   Reset Default Layout
                 </button>
               )}
-              <button className="close-btn" onClick={onClose}>✕</button>
+              <button className="close-btn" onClick={handleMainClose}>✕</button>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="modal-body">
             {error && (
               <div style={{
-                background: "#fff5f5",
-                color: "#e03131",
-                border: "1px solid #ffc9c9",
-                borderRadius: "10px",
-                padding: "12px 16px",
-                fontSize: "14px",
-                fontWeight: 500,
-                marginBottom: "20px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                animation: "fadeIn 0.2s ease-in-out",
-                fontFamily: "'DM Sans', sans-serif"
+                background: "#fff5f5", color: "#e03131", border: "1px solid #ffc9c9",
+                borderRadius: "10px", padding: "12px 16px", marginBottom: "20px",
+                display: "flex", justifyContent: "space-between"
               }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span style={{ fontSize: "16px" }}>⚠️</span>
-                  <span>{error}</span>
-                </div>
-                <button type="button" onClick={() => setError("")} style={{
-                  background: "none",
-                  border: "none",
-                  color: "#fa5252",
-                  cursor: "pointer",
-                  fontSize: "16px",
-                  fontWeight: 700,
-                  padding: "0 4px"
-                }}>✕</button>
+                <span>{error}</span>
+                <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer" }}>×</button>
               </div>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%', marginBottom: '24px' }}>
-              {getActiveLayout().map((section, sectionIdx) => {
-                return renderSectionCard(section, sectionIdx);
-              })}
+
+            {/* --- NEW TABS BAR --- */}
+            <div className="tabs-bar">
+              {TABS.map(tab => (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`tab-btn ${activeTab === tab ? 'active' : ''}`}
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
             </div>
+
+            {/* --- FILTERED SECTIONS --- */}
+            {getActiveLayout().map((section, sectionIdx) => {
+              // Only render the section if it belongs to the currently active tab
+              if (sectionToTabMap[section.key] !== activeTab) return null;
+
+              return renderSectionCard(section, sectionIdx);
+            })}
           </form>
 
           <div className="modal-footer">
-            <div className="modal-footer-hint" style={{ fontSize: "13px", color: "#64748b", fontWeight: 500 }}>
-              Fields marked <span style={{ color: "#ef4444", fontWeight: 700 }}>*</span> are required
+            <div className="modal-footer-hint">
+              Fields marked <span style={{ color: "#ef4444" }}>*</span> are required
             </div>
             <div className="modal-footer-actions" style={{ display: "flex", gap: "12px" }}>
-              <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
+              <button type="button" className="btn btn-secondary" onClick={handleMainClose} disabled={loading}>
                 Cancel
               </button>
               <button type="submit" onClick={handleSubmit} className="btn btn-primary" disabled={loading}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
                 {loading ? (isEditing ? "Saving..." : "Creating...") : (isEditing ? "Update Lead" : "Create Lead")}
               </button>
             </div>
           </div>
 
-          {/* ── Sub-modals ── */}
-          {showCreateGenderModal && (
-            <NewGenderPage
-              isOpen={showCreateGenderModal}
-              onClose={() => setShowCreateGenderModal(false)}
-              onSuccess={(newGender) => {
-                fetchGenderOptions();
-                handleChange('gender', newGender);
-                setShowCreateGenderModal(false);
-              }}
-            />
-          )}
-          {showCreateTerritoryModal && (
-            <NewTerritoryPage
-              isOpen={showCreateTerritoryModal}
-              onClose={() => setShowCreateTerritoryModal(false)}
-              onSuccess={(newTerritory) => {
-                fetchTerritoryOptions();
-                handleChange('territory', newTerritory);
-                setShowCreateTerritoryModal(false);
-              }}
-            />
-          )}
-          {/* Salutation Create Modal */}
-          {showCreateSalutationModal && (
-            <AddSalutation
-              isOpen={showCreateSalutationModal}
-              onClose={() => setShowCreateSalutationModal(false)}
-              onSuccess={(newSalutation) => {
-                fetchSalutationOptions();
-                handleChange('salutation', newSalutation);
-                setShowCreateSalutationModal(false);
-              }}
-            />
-          )}
-          {showCreateSourceModal && (
-            <NewSourcePage
-              isOpen={showCreateSourceModal}
-              onClose={() => setShowCreateSourceModal(false)}
-              onSuccess={(newSource) => {
-                fetchSourceOptions();
-                handleChange('source', newSource);
-                setShowCreateSourceModal(false);
-              }}
-            />
+          {/* Sub-modals controlled by URL params */}
+          {activeSubModal === 'new-territory' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <NewTerritoryPage
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSuccess={async (newTerritory) => {
+                    await fetchTerritoryOptions();
+                    if (newTerritory) handleChange('territory', newTerritory);
+                    closeSubModal();
+                  }}
+                />
+              </div>
+            </div>
           )}
 
-          {showCreateCountryModal && (
-            <CountryCreateForm
-              isOpen={showCreateCountryModal}
-              onClose={() => setShowCreateCountryModal(false)}
-              onSuccess={async (newCountryName) => {
-                await fetchCountryOptions();
-                const name = typeof newCountryName === "string" ? newCountryName : newCountryName?.country_name;
-                if (name) handleChange("country", name);
-                setShowCreateCountryModal(false);
-              }}
-            />
-          )}
-          {showIndustryModal && (
-            <IndustryModal
-              isOpen={showIndustryModal}
-              onClose={() => setShowIndustryModal(false)}
-              onSuccess={async (newIndustry) => {
-                await fetchIndustryOptions();
-                handleChange("industry", newIndustry);
-                setShowIndustryModal(false);
-              }}
-              isEditing={false}
-            />
-          )}
-          {showCreateStateModal && (
-            <StateCreatePage
-              isOpen={showCreateStateModal}
-              onClose={() => setShowCreateStateModal(false)}
-              defaultCountry={formData.country}
-              onSuccess={async (newStateName) => {
-                const name = typeof newStateName === "string" ? newStateName : newStateName?.state_name;
-
-                // 👇 FORCE RE-FETCH DIRECTLY BEFORE CHANGING VALUE
-                if (formData.country) {
-                  await fetchStatesForCountry(formData.country);
-                }
-
-                if (name) {
-                  handleChange("stateProvince", name);
-                }
-                setShowCreateStateModal(false);
-              }}
-            />
-          )}
-          {showCreateMarketSegmentModal && (
-            <NewMarketSegmentPage
-              isOpen={showCreateMarketSegmentModal}
-              onClose={() => {
-                // Clear background cache tags safely
-                sessionStorage.removeItem('returningFromDoctype');
-                setShowCreateMarketSegmentModal(false);
-              }}
-              onSuccess={async (newSegmentName) => {
-                // 1. Force fetch up-to-date options straight from database
-                await fetchMarketSegmentOptions();
-
-                // 2. Resolve both possible database object shapes safely
-                const name = typeof newSegmentName === "string"
-                  ? newSegmentName
-                  : (newSegmentName?.name || newSegmentName?.market_segment_name);
-
-                if (name) {
-                  // This updates formData.marketSegment inline immediately
-                  handleChange("marketSegment", name);
-                }
-
-                // 3. Clean up context tokens completely 
-                sessionStorage.removeItem('returningFromDoctype');
-
-                // 4. Close the segment overlay sheet cleanly
-                setShowCreateMarketSegmentModal(false);
-              }}
-            />
+          {activeSubModal === 'new-industry' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <IndustryModal
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSuccess={async (newIndustry) => {
+                    await fetchIndustryOptions();
+                    if (newIndustry) handleChange("industry", newIndustry);
+                    closeSubModal();
+                  }}
+                  isEditing={false}
+                />
+              </div>
+            </div>
           )}
 
+          {activeSubModal === 'new-currency' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <CurrencyCreateForm
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSuccess={async (newCurrencyName) => {
+                    await fetchCurrencyOptions();
+                    const name = typeof newCurrencyName === "string"
+                      ? newCurrencyName
+                      : (newCurrencyName?.currency_name || newCurrencyName?.name || newCurrencyName?.code);
+                    if (name) handleChange("currency", name);
+                    closeSubModal();
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeSubModal === 'new-country' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <CountryCreateForm
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSuccess={async (newCountryName) => {
+                    await fetchCountryOptions();
+                    const name = typeof newCountryName === "string" ? newCountryName : newCountryName?.country_name;
+                    if (name) handleChange("country", name);
+                    closeSubModal();
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeSubModal === 'new-gender' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <NewGenderPage
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSuccess={(newGender) => {
+                    fetchGenderOptions();
+                    handleChange('gender', newGender);
+                    closeSubModal();
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeSubModal === 'new-salutation' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <AddSalutation
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSuccess={(newSalutation) => {
+                    fetchSalutationOptions();
+                    handleChange('salutation', newSalutation);
+                    closeSubModal();
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeSubModal === 'new-source' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <NewSourcePage
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSuccess={(newSource) => {
+                    fetchSourceOptions();
+                    handleChange('source', newSource);
+                    closeSubModal();
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeSubModal === 'new-state' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                <StateCreatePage
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  defaultCountry={formData.country}
+                  onSuccess={async (newStateName) => {
+                    await fetchStatesForCountry(formData.country);
+                    const name = typeof newStateName === "string" ? newStateName : newStateName?.state_name;
+                    if (name) handleChange("stateProvince", name);
+                    closeSubModal();
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeSubModal === 'new-campaign' && (
+            <div className="sub-modal-overlay" onClick={closeSubModal}>
+              <div onClick={e => e.stopPropagation()}>
+                {/* Campaign Modal component would go here */}
+                <div className="sub-modal">
+                  <div className="sub-modal-header">
+                    <h4>Create Campaign</h4>
+                    <button onClick={closeSubModal}>×</button>
+                  </div>
+                  <div className="sub-modal-body">
+                    <p>Campaign creation modal would be rendered here</p>
+                    <div className="sub-modal-footer">
+                      <button onClick={closeSubModal} className="btn btn-secondary">Cancel</button>
+                      <button onClick={closeSubModal} className="btn btn-primary">Create</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {activeAdvSearch && (
             <AdvancedSearchModal
@@ -3237,21 +3202,18 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                             activeAdvSearch === "campaign" ? campaignOptions :
                               activeAdvSearch === "industry" ? industryOptions :
                                 activeAdvSearch === "state" ? stateOptions :
-                                  []
+                                  activeAdvSearch === "currency" ? currencyOptions :
+                                    []
               }
               onSelect={(val) => {
                 handleChange(activeAdvSearch, val);
-                setActiveAdvSearch(null);
+                closeSubModal();
               }}
-              onClose={() => setActiveAdvSearch(null)}
+              onClose={closeSubModal}
             />
           )}
-
-
-
         </div>
       </div>
-
     </>
   );
 }

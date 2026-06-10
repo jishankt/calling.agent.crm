@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import ReactDOM from "react-dom";
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
 import {
   X, User, Building2, Globe, Phone, Mail,
@@ -17,10 +18,13 @@ import AddSalutation from "../subModals/AddSalutation";
 import NewGenderPage from "../subModals/NewGenderPage";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
+import CampaignModal from "../campaign/CampaignModal";
+import AddressModal from "../addressList/AddressModal";
+import CreateContact from "../contact/CreateContact";
 
 import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModal";
 import SalesStageModal from "../salesStage/SalesStageModal";
-import PriceListModal from "../pricelist/PriceListModal";
+import PriceListModal from "../priceList/PriceListModal";
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -150,6 +154,9 @@ const modalCss = `
     margin-bottom: 24px;
     box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
     position: relative;
+  }
+  .customer-card:focus-within {
+    z-index: 10;
   }
 
   .customer-card-header {
@@ -581,64 +588,87 @@ const modalCss = `
 
 // SearchableSelect component (same as before)
 function SearchableSelect({
-  options = [],
-  value,
-  onChange,
-  placeholder,
-  entityName,
-  onCreateNew,
-  onAdvancedSearch,
-  onNavigateToDetail,
-  canNavigate = false,
-  loading = false,
-  label = "",
-  required = false
+  options = [], value, onChange, placeholder, entityName, onCreateNew,
+  onAdvancedSearch, onNavigateToDetail, canNavigate = false,
+  loading = false, label = "", required = false
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+          inputRef.current && !inputRef.current.contains(event.target)) {
         setIsOpen(false);
+        setSearchTerm("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const displayValue = value || searchTerm;
+  const filteredOptions = (options || []).filter(opt => 
+    opt?.toString().toLowerCase().includes((searchTerm || "").toLowerCase())
+  );
 
-  const filteredOptions = (options || []).filter(opt => {
-    if (!opt || opt === undefined) return false;
-    return opt.toString().toLowerCase().includes((searchTerm || "").toLowerCase());
-  });
+  const handleCreateNew = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsOpen(false);
+    setSearchTerm("");
+    if (onCreateNew) {
+      onCreateNew();
+    }
+  };
+
+  const handleAdvancedSearch = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsOpen(false);
+    setSearchTerm("");
+    if (onAdvancedSearch) {
+      onAdvancedSearch();
+    }
+  };
+
+  const handleSelectOption = (opt) => {
+    onChange(opt);
+    setIsOpen(false);
+    setSearchTerm("");
+  };
 
   return (
     <div className="customer-group">
-      {label && (
-        <label className={`customer-label ${required ? 'customer-label-required' : ''}`}>
-          {label}
-        </label>
-      )}
+      {label && <label className={`customer-label ${required ? 'customer-label-required' : ''}`}>{label}</label>}
       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <div className="searchable-wrapper" ref={dropdownRef} style={{ flex: 1, position: 'relative' }}>
+        <div className="searchable-wrapper" style={{ flex: 1, position: 'relative' }}>
           <input
+            ref={inputRef}
             type="text"
             className="customer-input"
-            value={displayValue}
-            onClick={() => !loading && setIsOpen(true)}
+            value={value || searchTerm || ""}
+            onClick={() => !loading && setIsOpen(!isOpen)}
             onChange={(e) => {
               setSearchTerm(e.target.value);
               onChange(e.target.value);
               setIsOpen(true);
             }}
-            placeholder={loading ? `Loading ${entityName}...` : placeholder}
+            placeholder={loading ? `Loading...` : placeholder}
             disabled={loading}
           />
+          
           {isOpen && !loading && (
-            <div className="dropdown-list">
+            <div 
+              ref={dropdownRef}
+              className="dropdown-list" 
+              style={{
+                zIndex: 2000,
+                maxHeight: '300px',
+                overflowY: 'auto'
+              }}
+            >
               <input
                 type="text"
                 className="customer-input"
@@ -648,76 +678,56 @@ function SearchableSelect({
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onClick={(e) => e.stopPropagation()}
               />
-              {filteredOptions.length > 0 ? (
-                filteredOptions.slice(0, 20).map(opt => (
-                  <div
-                    key={opt}
-                    className="dropdown-item"
-                    onClick={() => {
-                      onChange(opt);
-                      setIsOpen(false);
-                      setSearchTerm("");
-                    }}
-                  >
-                    {opt}
+              <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                {filteredOptions.length > 0 ? (
+                  filteredOptions.slice(0, 20).map(opt => (
+                    <div 
+                      key={opt} 
+                      className="dropdown-item" 
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handleSelectOption(opt);
+                      }}
+                    >
+                      {opt}
+                    </div>
+                  ))
+                ) : (
+                  <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
+                    No results found
                   </div>
-                ))
-              ) : (
-                <div className="dropdown-item" style={{ color: "#868e96", fontStyle: "italic" }}>
-                  No results found
-                </div>
-              )}
+                )}
+              </div>
               <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onClick={() => {
-                  onCreateNew?.();
-                  setIsOpen(false);
-                }}
+              <div 
+                className="dropdown-item" 
+                style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
+                onMouseDown={handleCreateNew}
               >
                 + Create New {entityName}
               </div>
-              <div
-                className="dropdown-item"
-                style={{ color: "#099268", fontWeight: 600 }}
-                onClick={() => {
-                  onAdvancedSearch?.();
-                  setIsOpen(false);
-                }}
+              <div 
+                className="dropdown-item" 
+                style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
+                onMouseDown={handleAdvancedSearch}
               >
                 🔍 Advanced Search
               </div>
             </div>
           )}
         </div>
+        
         {canNavigate && onNavigateToDetail && value && (
-          <button
-            type="button"
-            onClick={onNavigateToDetail}
+          <button 
+            type="button" 
+            onClick={onNavigateToDetail} 
             style={{
-              height: "46px",
-              width: "46px",
-              padding: "0",
-              border: "1.5px solid #e2e8f0",
-              borderRadius: "12px",
-              background: "#fff",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "all 0.2s",
-              flexShrink: 0,
+              height: "46px", width: "46px", border: "1.5px solid #e2e8f0", 
+              borderRadius: "12px", background: "#fff", cursor: "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center"
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#099268"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.borderColor = "#e2e8f0"; }}
-            title={`View ${value} details`}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
+            <Eye size={16} />
           </button>
         )}
       </div>
@@ -835,16 +845,23 @@ function CollapsibleSection({ number, title, badge, children, defaultExpanded = 
 
 export default function CustomerModal({ isOpen, onClose, onSuccess, editingCustomer }) {
   const navigate = useNavigate();
+
+  // Initialize URL Search Params for Modal State Management
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSubModal = searchParams.get('modal');
+  const activeAdvSearch = searchParams.get('adv_search');
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // State for showing add forms
+  // State for showing inline add forms
   const [showAddContact, setShowAddContact] = useState(false);
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [showAddDocument, setShowAddDocument] = useState(false);
   const [showAddBankAccount, setShowAddBankAccount] = useState(false);
-  // Editing states for child tables
+
+  // Editing states for inline child tables
   const [editingContactIndex, setEditingContactIndex] = useState(null);
   const [editingContact, setEditingContact] = useState(null);
 
@@ -856,22 +873,43 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
 
   const [editingDocIndex, setEditingDocIndex] = useState(null);
   const [editingDoc, setEditingDoc] = useState(null);
+  const [genderIdMap, setGenderIdMap] = useState({});
 
-  // Sub-modal visibility
-  const [showCreateTerritoryModal, setShowCreateTerritoryModal] = useState(false);
-  const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
-  const [showCreateSalesStageModal, setShowCreateSalesStageModal] = useState(false);
-  const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
-  const [showCreateSalutationModal, setShowCreateSalutationModal] = useState(false);
-  const [showCreateGenderModal, setShowCreateGenderModal] = useState(false);
-  const [showCreateSourceModal, setShowCreateSourceModal] = useState(false);
-  const [showCreateCustomerGroupModal, setShowCreateCustomerGroupModal] = useState(false);
-  const [showCreateTaxCategoryModal, setShowCreateTaxCategoryModal] = useState(false);
-  const [showCreatePriceListModal, setShowCreatePriceListModal] = useState(false);
-  const [showCreatePaymentTermsTemplateModal, setShowCreatePaymentTermsTemplateModal] = useState(false);
+  const [linkedContactsData, setLinkedContactsData] = useState([]);
+  const [linkedAddressesData, setLinkedAddressesData] = useState([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
 
-  // Advanced search state
-  const [activeAdvSearch, setActiveAdvSearch] = useState(null);
+  // URL Helper Functions
+  const openSubModal = (modalName) => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('modal', modalName);
+    setSearchParams(newParams);
+  };
+
+  const openAdvSearch = (entityName) => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('adv_search', entityName);
+    setSearchParams(newParams);
+  };
+
+  const closeSubModal = () => {
+    const newParams = new URLSearchParams(searchParams);
+    newParams.delete('modal');
+    newParams.delete('adv_search');
+    // Using replace: true cleans the URL without leaving a broken forward-button path
+    setSearchParams(newParams, { replace: true });
+  };
+
+  const handleMainClose = () => {
+    // Wipe any saved state so it doesn't accidentally restore later
+    sessionStorage.removeItem('customerModalFormData');
+    sessionStorage.removeItem('customerModalIsOpen');
+    sessionStorage.removeItem('navigatingFromCustomerModal');
+
+    closeSubModal();
+    onClose();
+  };
 
   // Store full data objects for navigation
   const [territoriesData, setTerritoriesData] = useState([]);
@@ -922,6 +960,10 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
     employee_count: "",
     loyalty_program: "",
     loyalty_tier: "",
+    primary_contact_id: null,
+    primary_contact_name: "",
+    primary_address_id: null,
+    primary_address_text: "",
     documents: [],
     bank_accounts: [],
     disabled: false,
@@ -1002,14 +1044,14 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
     is_primary_account: false
   });
 
-  // Save modal state for navigation
+  // Save modal state for external navigation (used for Campaigns)
   const saveModalState = () => {
     sessionStorage.setItem('customerModalFormData', JSON.stringify(formData));
     sessionStorage.setItem('customerModalIsOpen', 'true');
     sessionStorage.setItem('navigatingFromCustomerModal', 'true');
   };
 
-  // Fetch functions (same as before - keeping them concise)
+  // Fetch functions
   const fetchTerritories = async (token) => {
     try {
       const response = await fetch(`${API_BASE_URL}/territories`, {
@@ -1024,6 +1066,54 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
       console.error("Failed to fetch territories:", err);
     }
     return ["All Territories", "North", "South", "East", "West", "International"];
+  };
+
+  // Fetch linked contacts
+  const fetchLinkedContacts = async (token) => {
+    setLoadingContacts(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/contacts`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const result = await response.json();
+        // Access the nested 'data' array
+        setLinkedContactsData(result.data || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch contacts:", err);
+    } finally {
+      setLoadingContacts(false);
+    }
+  };
+
+  const fetchLinkedAddresses = async (token) => {
+    setLoadingAddresses(true);
+    try {
+      // If you are editing a customer, you likely have the customer code/name
+      // Let's assume you have a way to know the 'customer_code' 
+      // If you are creating a NEW customer, you might just want to see ALL addresses 
+      // or address templates available for selection.
+
+      // For now, try fetching with no filters to get all available addresses:
+      const response = await fetch(`${API_BASE_URL}/addresses/`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Debug: see exactly what you get
+        console.log("DEBUG: Addresses data received:", data);
+
+        // If your API returns just the list, use data.
+        // If it returns a paginated structure { data: [...] }, use data.data
+        setLinkedAddressesData(Array.isArray(data) ? data : (data.data || []));
+      }
+    } catch (err) {
+      console.error("Failed to fetch addresses:", err);
+    } finally {
+      setLoadingAddresses(false);
+    }
   };
 
   const fetchPriceLists = async (token) => {
@@ -1041,6 +1131,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
     }
     return ["Standard", "Wholesale", "Retail", "Premium", "Export"];
   };
+
+
 
   const fetchPaymentTermsTemplates = async (token) => {
     try {
@@ -1092,18 +1184,23 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
 
   const fetchGenders = async (token) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/genders`, {
+      const response = await fetch(`${API_BASE_URL}/genders/details`, { // Use the 'details' endpoint
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const data = await response.json();
+        // Store the full objects
         setGendersData(data);
-        return data;
+        // Create the map
+        const idMap = {};
+        data.forEach(g => { idMap[g.name] = g.id; });
+        setGenderIdMap(idMap);
+        return data.map(g => g.name);
       }
     } catch (err) {
       console.error("Failed to fetch genders:", err);
     }
-    return ["Male", "Female", "Other"];
+    return [];
   };
 
   const fetchCountries = async (token) => {
@@ -1491,16 +1588,26 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
 
   useEffect(() => {
     if (isOpen) {
+      const token = localStorage.getItem('access_token');
+
       const navigatingBack = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
       const savedFormData = sessionStorage.getItem('customerModalFormData');
 
       if (navigatingBack && savedFormData) {
         try {
           const parsedData = JSON.parse(savedFormData);
+
+          // NEW LOGIC: Check if CreateContact passed a new ID back to us
+          const newContactId = sessionStorage.getItem('newlyCreatedContactId');
+          if (newContactId) {
+            parsedData.primary_contact_id = parseInt(newContactId, 10);
+            sessionStorage.removeItem('newlyCreatedContactId'); // Clean up
+          }
+
           setFormData(parsedData);
           sessionStorage.removeItem('navigatingFromCustomerModal');
           sessionStorage.removeItem('customerModalFormData');
-          sessionStorage.removeItem('customerModalIsOpen');
+          // Leave 'customerModalIsOpen' alone so the modal stays open!
         } catch (err) {
           console.error("Error restoring form data:", err);
         }
@@ -1510,8 +1617,27 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
           loadCustomerData();
         }
       }
+
+      // Always fetch fresh contacts/addresses when modal opens or returns
+      fetchLinkedContacts(token);
+      fetchLinkedAddresses(token);
     }
   }, [isOpen, editingCustomer]);
+
+  // Clear modal session storage on page refresh or tab close
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      sessionStorage.removeItem('customerModalFormData');
+      sessionStorage.removeItem('customerModalIsOpen');
+      sessionStorage.removeItem('navigatingFromCustomerModal');
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, []);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -1718,7 +1844,6 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
     }));
   };
 
-  // Add this useEffect to CustomerModal.jsx - it should go after your other useEffects
   useEffect(() => {
     const modalAction = sessionStorage.getItem('modalAction');
     const editingData = sessionStorage.getItem('editingData');
@@ -1726,18 +1851,6 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
 
     if (!isOpen || !modalAction) return;
 
-    // Determine which tab to open
-    if (modalAction.includes('address')) {
-      // Scroll to address section
-    } else if (modalAction.includes('contact')) {
-      // Scroll to contact section
-    } else if (modalAction.includes('document')) {
-      // Scroll to document section
-    } else if (modalAction.includes('bank')) {
-      // Scroll to bank section
-    }
-
-    // For edit actions, pre-fill the edit state (NOT the add form)
     if (modalAction.startsWith('edit_') && editingData) {
       const item = JSON.parse(editingData);
       const index = parseInt(editingIdx);
@@ -1745,7 +1858,6 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
       if (modalAction.includes('contact')) {
         setEditingContactIndex(index);
         setEditingContact(item);
-        // DO NOT set showAddContact to true - we're using inline edit, not add form
       }
 
       if (modalAction.includes('address')) {
@@ -1764,7 +1876,6 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
       }
     }
 
-    // Clear sessionStorage after reading
     setTimeout(() => {
       sessionStorage.removeItem('modalAction');
       sessionStorage.removeItem('editingData');
@@ -1793,51 +1904,11 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
       return;
     }
 
-    if (!formData.mobile_no.trim()) {
-      setError("Mobile number is required");
-      return;
-    }
 
-    if (!formData.email_id.trim()) {
-      setError("Email address is required");
-      return;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email_id.trim())) {
-      setError("Please enter a valid email address");
-      return;
-    }
 
-    const hasPrimaryContact = formData.contacts.some(c => c.is_primary_contact);
-    const hasAnyContact = formData.contacts.length > 0;
-    if (!hasAnyContact) {
-      setError("At least one contact person is required");
-      return;
-    }
-    if (!hasPrimaryContact) {
-      setError("Please mark one contact person as Primary Contact");
-      return;
-    }
 
-    const hasBillingAddress = formData.addresses.some(
-      a => a.address_type === "Billing" || a.is_billing_address
-    );
-    if (formData.addresses.length === 0) {
-      setError("At least one address is required");
-      return;
-    }
-    if (!hasBillingAddress) {
-      setError("A Billing Address is required. Please add an address with type 'Billing'");
-      return;
-    }
 
-    const billingAddress = formData.addresses.find(
-      a => a.address_type === "Billing" || a.is_billing_address
-    );
-    if (!billingAddress?.country?.trim()) {
-      setError("Country is required on the Billing Address");
-      return;
-    }
+
 
     setSaving(true);
     setError("");
@@ -1855,21 +1926,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
         annual_revenue: formData.annual_revenue ? parseFloat(formData.annual_revenue) : null,
         employee_count: formData.employee_count ? parseInt(formData.employee_count) : null,
         trade_license_expiry: formData.trade_license_expiry || null,
-        contacts: formData.contacts.map(contact => ({
-          ...contact,
-          first_name: contact.first_name || null,
-          last_name: contact.last_name || null,
-          email_id: contact.email_id || null,
-          mobile_no: contact.mobile_no || null,
-        })),
-        addresses: formData.addresses.map(address => ({
-          ...address,
-          building_name: address.building_name || null,
-          street: address.street || null,
-          city: address.city || null,
-          state: address.state || null,
-          postal_code: address.postal_code || null,
-        })),
+        primary_contact_id: formData.primary_contact_id,
+        primary_address_id: formData.primary_address_id,
         documents: formData.documents.map(doc => ({
           ...doc,
           document_number: doc.document_number || null,
@@ -1892,7 +1950,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
 
       if (response.ok) {
         if (onSuccess) onSuccess();
-        onClose();
+        handleMainClose();
       } else {
         const errorData = await response.json();
         if (errorData.detail) {
@@ -1982,7 +2040,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
     <>
       <style>{modalCss}</style>
       <style>{addFormStyles}</style>
-      <div className="customer-modal-overlay" onClick={onClose}>
+      <div className="customer-modal-overlay" onClick={handleMainClose}>
         <div className="customer-modal" onClick={e => e.stopPropagation()}>
           <div className="customer-header">
             <div className="customer-header-left">
@@ -1994,7 +2052,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                 <span className="customer-subtitle">· Complete customer profile</span>
               </h2>
             </div>
-            <button className="customer-close" onClick={onClose}>×</button>
+            <button className="customer-close" onClick={handleMainClose}>×</button>
           </div>
 
           <div className="customer-body">
@@ -2042,11 +2100,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("customer_group", val)}
                   placeholder="Select customer group..."
                   entityName="Customer Group"
-                  onCreateNew={() => {
-                    saveModalState();
-                    setShowCreateCustomerGroupModal(true);
-                  }}
-                  onAdvancedSearch={() => setActiveAdvSearch("customer_group")}
+                  onCreateNew={() => openSubModal('new-customer-group')}
+                  onAdvancedSearch={() => openAdvSearch("customer_group")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.customer_group && customerGroupsData.length > 0) {
@@ -2067,8 +2122,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("territory", val)}
                   placeholder="Select territory..."
                   entityName="Territory"
-                  onCreateNew={() => setShowCreateTerritoryModal(true)}
-                  onAdvancedSearch={() => setActiveAdvSearch("territory")}
+                  onCreateNew={() => openSubModal('new-territory')}
+                  onAdvancedSearch={() => openAdvSearch("territory")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.territory && territoriesData.length > 0) {
@@ -2089,8 +2144,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("salutation", val)}
                   placeholder="Select salutation..."
                   entityName="Salutation"
-                  onCreateNew={() => setShowCreateSalutationModal(true)}
-                  onAdvancedSearch={() => setActiveAdvSearch("salutation")}
+                  onCreateNew={() => openSubModal('new-salutation')}
+                  onAdvancedSearch={() => openAdvSearch("salutation")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.salutation && salutationsData.length > 0) {
@@ -2110,16 +2165,18 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("gender", val)}
                   placeholder="Select gender..."
                   entityName="Gender"
-                  onCreateNew={() => setShowCreateGenderModal(true)}
-                  onAdvancedSearch={() => setActiveAdvSearch("gender")}
+                  onCreateNew={() => openSubModal('new-gender')}
+                  onAdvancedSearch={() => openAdvSearch("gender")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
-                    if (formData.gender && gendersData.length > 0) {
-                      const found = gendersData.find(g => g === formData.gender);
-                      if (found) {
-                        saveModalState();
-                        navigate(`/genders/${encodeURIComponent(formData.gender)}`);
-                      }
+                    // Look up the ID in the map we created in step 1
+                    const genderId = genderIdMap[formData.gender];
+
+                    if (genderId) {
+                      saveModalState();
+                      navigate(`/genders/${genderId}`); // Now this will be /genders/1
+                    } else {
+                      alert("Could not find ID for this gender. Please select a valid gender.");
                     }
                   }}
                   label="Gender"
@@ -2132,467 +2189,113 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                     className="customer-input"
                     value={formData.customer_since}
                     onChange={e => handleChange("customer_since", e.target.value)}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
                   />
                 </div>
               </div>
             </CollapsibleSection>
 
             {/* Section 2: Contact Details */}
-            <CollapsibleSection number="2" title="Contact Details" defaultExpanded={true}>
+            <CollapsibleSection number="2" title="Address & Contact" defaultExpanded={true}>
+              <div style={{ marginBottom: '16px' }}>
+                <p style={{ fontSize: '14px', color: '#475569', marginBottom: '16px' }}>
+                  Select, to make the customer searchable with these fields
+                </p>
+              </div>
+
               <div className="customer-grid">
+                {/* Customer Primary Contact - Linked Doctype */}
                 <div className="customer-group">
-                  <label className="customer-label customer-label-required">Mobile Number</label>
-                  <input
-                    type="tel"
-                    className="customer-input"
-                    value={formData.mobile_no}
-                    onChange={e => handleChange("mobile_no", e.target.value)}
-                    placeholder="+91 XXXXXXXXXX"
+                  <label className="customer-label">Customer Primary Contact</label>
+                  <SearchableSelect
+                    options={linkedContactsData.map(c =>
+                      `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
+                    )}
+                    value={formData.primary_contact_id ?
+                      (() => {
+                        const c = linkedContactsData.find(c => c.id === formData.primary_contact_id);
+                        return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
+                      })() : ""}
+                    onChange={(val) => {
+                      const contact = linkedContactsData.find(c =>
+                        `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` === val
+                      );
+                      if (contact) {
+                        handleChange("primary_contact_id", contact.id);
+                        handleChange("primary_contact_name", `${contact.first_name} ${contact.last_name || ''}`);
+                      }
+                    }}
+                    placeholder="Select contact..."
+                    entityName="Contact"
+                    // CHANGE THIS - Navigate instead of opening modal
+                    onCreateNew={() => {
+                      // Save current CustomerModal state before navigating
+                      sessionStorage.setItem('customerModalFormData', JSON.stringify(formData));
+                      sessionStorage.setItem('customerModalIsOpen', 'true');
+                      sessionStorage.setItem('returnToCustomerModal', 'true');
+                      if (editingCustomer?.id) {
+                        sessionStorage.setItem('editingCustomerId', editingCustomer.id);
+                      }
+                      saveModalState();
+                      // Navigate to CreateContact page
+                      navigate('/create-contact');
+                    }}
+                    onAdvancedSearch={() => openAdvSearch("contact")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.primary_contact_id) {
+                        saveModalState();
+                        navigate(`/contact-list?contact_id=${formData.primary_contact_id}`);
+                      }
+                    }}
+                    loading={loadingContacts}
                   />
+                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                    Reselect, if the chosen contact is edited after save
+                  </div>
                 </div>
+
+                {/* Customer Primary Address - Linked Doctype */}
                 <div className="customer-group">
-                  <label className="customer-label customer-label-required">Email ID</label>
-                  <input
-                    type="email"
-                    className="customer-input"
-                    value={formData.email_id}
-                    onChange={e => handleChange("email_id", e.target.value)}
-                    placeholder="customer@example.com"
+                  <label className="customer-label">Customer Primary Address</label>
+                  <SearchableSelect
+                    options={linkedAddressesData.map(a =>
+                      `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}`
+                    )}
+                    // FIX: Ensure the value exactly matches the generated option format
+                    value={formData.primary_address_id ?
+                      (() => {
+                        const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
+                        return a ? `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` : "";
+                      })() : ""}
+                    onChange={(val) => {
+                      // FIX: Match the exact string to avoid splitting errors
+                      const address = linkedAddressesData.find(a =>
+                        `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` === val
+                      );
+                      if (address) {
+                        handleChange("primary_address_id", address.id);
+                        handleChange("primary_address_text", `${address.building_name || ''} ${address.street || ''}`);
+                      }
+                    }}
+                    placeholder="Select address..."
+                    entityName="Address"
+                    onCreateNew={() => openSubModal('new-address')}
+                    onAdvancedSearch={() => openAdvSearch("address")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.primary_address_id) {
+                        // FIX: Added saveModalState before navigating
+                        saveModalState();
+                        navigate(`/addresses/${formData.primary_address_id}`);
+                      }
+                    }}
+                    loading={loadingAddresses}
                   />
-                </div>
-                <div className="customer-group">
-                  <label className="customer-label">Phone Number</label>
-                  <input
-                    type="tel"
-                    className="customer-input"
-                    value={formData.phone_no}
-                    onChange={e => handleChange("phone_no", e.target.value)}
-                    placeholder="Landline number"
-                  />
-                </div>
-                <div className="customer-group">
-                  <label className="customer-label">WhatsApp Number</label>
-                  <input
-                    type="tel"
-                    className="customer-input"
-                    value={formData.whatsapp_no}
-                    onChange={e => handleChange("whatsapp_no", e.target.value)}
-                    placeholder="WhatsApp number"
-                  />
-                </div>
-                <div className="customer-group customer-group-full">
-                  <label className="customer-label">Website</label>
-                  <input
-                    type="url"
-                    className="customer-input"
-                    value={formData.website}
-                    onChange={e => handleChange("website", e.target.value)}
-                    placeholder="https://example.com"
-                  />
-                </div>
-              </div>
-
-              {/* Contact Persons Section */}
-              <div style={{ marginTop: 24 }}>
-                <div className="customer-card-header" style={{ paddingLeft: 0, borderBottom: "2px solid #f1f5f9" }}>
-                  <div className="customer-card-header-left">
-                    <div className="customer-card-number" style={{ width: 28, height: 28, fontSize: 11 }}>2a</div>
-                    <div className="customer-card-title" style={{ fontSize: 13 }}>Contact Persons</div>
+                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                    Reselect, if the chosen address is edited after save
                   </div>
-                  <span style={{ fontSize: 11, color: '#ef4444', fontWeight: 600 }}>
-                    * Primary contact required
-                  </span>
                 </div>
-                <div className="child-table-container">
-                  <table className="child-table">
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Designation</th>
-                        <th>Email</th>
-                        <th>Mobile</th>
-                        <th>Primary</th>
-                        <th style={{ width: '60px' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {formData.contacts.map((contact, idx) => (
-                        <tr key={idx}>
-                          {editingContactIndex === idx ? (
-                            // EDIT ROW
-                            <>
-                              <td colSpan={5}>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, padding: '8px 0' }}>
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="First Name *"
-                                    value={editingContact.first_name}
-                                    onChange={e => setEditingContact({ ...editingContact, first_name: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Last Name"
-                                    value={editingContact.last_name || ''}
-                                    onChange={e => setEditingContact({ ...editingContact, last_name: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Designation"
-                                    value={editingContact.designation || ''}
-                                    onChange={e => setEditingContact({ ...editingContact, designation: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Email"
-                                    value={editingContact.email_id || ''}
-                                    onChange={e => setEditingContact({ ...editingContact, email_id: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Mobile"
-                                    value={editingContact.mobile_no || ''}
-                                    onChange={e => setEditingContact({ ...editingContact, mobile_no: e.target.value })} />
-                                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                                    <input type="checkbox" checked={editingContact.is_primary_contact || false}
-                                      onChange={e => setEditingContact({ ...editingContact, is_primary_contact: e.target.checked })} />
-                                    Primary
-                                  </label>
-                                </div>
-                              </td>
-                              <td>
-                                <div className="child-table-actions">
-                                  <button className="child-btn" title="Save"
-                                    onClick={() => handleUpdateContact()}
-                                    style={{ color: '#099268' }}>
-                                    ✓
-                                  </button>
-                                  <button
-                                    className="child-btn child-btn-delete"
-                                    title="Cancel"
-                                    onClick={() => {
-                                      setEditingContactIndex(null);
-                                      setEditingContact(null);
-                                    }}
-                                  >
-                                    ✕
-                                  </button>
-                                </div>
-                              </td>
-                            </>
-                          ) : (
-                            // VIEW ROW — unchanged display, add Edit button
-                            <>
-                              <td>{contact.first_name} {contact.last_name}</td>
-                              <td>{contact.designation || '—'}</td>
-                              <td>{contact.email_id || '—'}</td>
-                              <td>{contact.mobile_no || '—'}</td>
-                              <td>{contact.is_primary_contact ? '✓' : ''}</td>
-                              <td>
-                                <div className="child-table-actions">
-                                  <button className="child-btn" title="Edit"
-                                    onClick={() => { setEditingContactIndex(idx); setEditingContact({ ...contact }); }}>
-                                    <Edit2 size={13} />
-                                  </button>
-                                  <button className="child-btn child-btn-delete"
-                                    onClick={() => removeContact(idx)}>
-                                    <Trash2 size={14} />
-                                  </button>
-                                </div>
-                              </td>
-                            </>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {!showAddContact ? (
-                  <div className="add-row-btn" onClick={() => setShowAddContact(true)}>
-                    <Plus size={14} /> Add Contact Person
-                  </div>
-                ) : (
-                  <div className="add-form">
-                    <div className="add-form-title">New Contact Person</div>
-                    <div className="add-form-grid">
-                      <input
-                        type="text"
-                        className="customer-input"
-                        placeholder="First Name *"
-                        value={newContact.first_name}
-                        onChange={e => setNewContact({ ...newContact, first_name: e.target.value })}
-                      />
-                      <input
-                        type="text"
-                        className="customer-input"
-                        placeholder="Last Name"
-                        value={newContact.last_name}
-                        onChange={e => setNewContact({ ...newContact, last_name: e.target.value })}
-                      />
-                      <input
-                        type="text"
-                        className="customer-input"
-                        placeholder="Designation"
-                        value={newContact.designation}
-                        onChange={e => setNewContact({ ...newContact, designation: e.target.value })}
-                      />
-                      <input
-                        type="text"
-                        className="customer-input"
-                        placeholder="Department"
-                        value={newContact.department}
-                        onChange={e => setNewContact({ ...newContact, department: e.target.value })}
-                      />
-                      <input
-                        type="email"
-                        className="customer-input"
-                        placeholder="Email"
-                        value={newContact.email_id}
-                        onChange={e => setNewContact({ ...newContact, email_id: e.target.value })}
-                      />
-                      <input
-                        type="tel"
-                        className="customer-input"
-                        placeholder="Mobile"
-                        value={newContact.mobile_no}
-                        onChange={e => setNewContact({ ...newContact, mobile_no: e.target.value })}
-                      />
-                    </div>
-                    <div className="customer-checkbox-group">
-                      <label className="customer-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={newContact.is_primary_contact}
-                          onChange={e => setNewContact({ ...newContact, is_primary_contact: e.target.checked })}
-                        />
-                        <span>Primary Contact</span>
-                      </label>
-                    </div>
-                    <div className="add-form-actions">
-                      <button className="add-form-btn add-form-btn-secondary" onClick={() => setShowAddContact(false)}>
-                        Cancel
-                      </button>
-                      <button className="add-form-btn add-form-btn-primary" onClick={handleAddContact}>
-                        Add Contact
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </CollapsibleSection>
-
-            {/* Section 3: Address Information */}
-            <CollapsibleSection number="3" title="Address Information" defaultExpanded={true}>
-              <div>
-                <div className="customer-card-header" style={{ paddingLeft: 0, borderBottom: "2px solid #f1f5f9" }}>
-                  <div className="customer-card-header-left">
-                    <div className="customer-card-number" style={{ width: 28, height: 28, fontSize: 11 }}>3a</div>
-                    <div className="customer-card-title" style={{ fontSize: 13 }}>Addresses</div>
-                  </div>
-                  <span style={{ fontSize: 11, color: '#ef4444', fontWeight: 600 }}>
-                    * Billing address required
-                  </span>
-                </div>
-                <div className="child-table-container">
-                  <table className="child-table">
-                    <thead>
-                      <tr>
-                        <th>Type</th>
-                        <th>Address</th>
-                        <th>City</th>
-                        <th>Country</th>
-                        <th>Primary</th>
-                        <th style={{ width: '60px' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {formData.addresses.map((address, idx) => (
-                        <tr key={idx}>
-                          {editingAddressIndex === idx ? (
-                            <>
-                              <td colSpan={5}>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, padding: '8px 0' }}>
-                                  <select className="customer-select" style={{ height: 36 }}
-                                    value={editingAddress.address_type}
-                                    onChange={e => setEditingAddress({ ...editingAddress, address_type: e.target.value })}>
-                                    <option>Billing</option><option>Shipping</option><option>Office</option><option>Home</option>
-                                  </select>
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Building Name"
-                                    value={editingAddress.building_name || ''}
-                                    onChange={e => setEditingAddress({ ...editingAddress, building_name: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Street"
-                                    value={editingAddress.street || ''}
-                                    onChange={e => setEditingAddress({ ...editingAddress, street: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="City"
-                                    value={editingAddress.city || ''}
-                                    onChange={e => setEditingAddress({ ...editingAddress, city: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Country"
-                                    value={editingAddress.country || ''}
-                                    onChange={e => setEditingAddress({ ...editingAddress, country: e.target.value })} />
-                                  <input className="customer-input" style={{ height: 36 }} placeholder="Postal Code"
-                                    value={editingAddress.postal_code || ''}
-                                    onChange={e => setEditingAddress({ ...editingAddress, postal_code: e.target.value })} />
-                                </div>
-                              </td>
-                              <td>
-                                <div className="child-table-actions">
-                                  <button className="child-btn" style={{ color: '#099268' }}
-                                    onClick={() => handleUpdateAddress(idx)}>✓</button>
-                                  <button className="child-btn child-btn-delete"
-                                    onClick={() => { setEditingAddressIndex(null); setEditingAddress(null); }}>✕</button>
-                                </div>
-                              </td>
-                            </>
-                          ) : (
-                            <>
-                              <td>{address.address_type}</td>
-                              <td>{address.building_name} {address.street}</td>
-                              <td>{address.city || '—'}</td>
-                              <td>{address.country}</td>
-                              <td>{address.is_primary_address ? '✓' : ''}</td>
-                              <td>
-                                <div className="child-table-actions">
-                                  <button className="child-btn" title="Edit"
-                                    onClick={() => { setEditingAddressIndex(idx); setEditingAddress({ ...address }); }}>
-                                    <Edit2 size={13} />
-                                  </button>
-                                  <button className="child-btn child-btn-delete" onClick={() => removeAddress(idx)}>
-                                    <Trash2 size={14} />
-                                  </button>
-                                </div>
-                              </td>
-                            </>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {!showAddAddress ? (
-                  <div className="add-row-btn" onClick={() => setShowAddAddress(true)}>
-                    <Plus size={14} /> Add Address
-                  </div>
-                ) : (
-                  <div className="add-form">
-                    <div className="add-form-title">New Address</div>
-                    <div className="add-form-grid">
-                      <div>
-                        <span className="customer-label">Type</span>
-                        <select
-                          className="customer-select"
-                          value={newAddress.address_type}
-                          onChange={e => setNewAddress({ ...newAddress, address_type: e.target.value })}
-                        >
-                          <option value="Billing">Billing</option>
-                          <option value="Shipping">Shipping</option>
-                          <option value="Office">Office</option>
-                          <option value="Home">Home</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <span className="customer-label">Building Name</span>
-                        <input
-                          type="text"
-                          className="customer-input"
-                          placeholder="Building Name"
-                          value={newAddress.building_name}
-                          onChange={e => setNewAddress({ ...newAddress, building_name: e.target.value })}
-                        />
-                      </div>
-
-                      <div>
-                        <span className="customer-label">Street</span>
-                        <input
-                          type="text"
-                          className="customer-input"
-                          placeholder="Street"
-                          value={newAddress.street}
-                          onChange={e => setNewAddress({ ...newAddress, street: e.target.value })}
-                        />
-                      </div>
-
-                      <div>
-                        <span className="customer-label">City</span>
-                        <input
-                          type="text"
-                          className="customer-input"
-                          placeholder="City"
-                          value={newAddress.city}
-                          onChange={e => setNewAddress({ ...newAddress, city: e.target.value })}
-                        />
-                      </div>
-
-                      <div>
-                        <span className="customer-label">State</span>
-                        <input
-                          type="text"
-                          className="customer-input"
-                          placeholder="State"
-                          value={newAddress.state}
-                          onChange={e => setNewAddress({ ...newAddress, state: e.target.value })}
-                        />
-                      </div>
-
-                      <div>
-                        <span className="customer-label customer-label-required">Country</span>
-                        <SearchableSelect
-                          options={meta.countries}
-                          value={newAddress.country}
-                          onChange={(val) => setNewAddress({ ...newAddress, country: val })}
-                          placeholder="Select country..."
-                          entityName="Country"
-                          onCreateNew={() => setShowCreateCountryModal(true)}
-                          onAdvancedSearch={() => setActiveAdvSearch("country")}
-                          canNavigate={true}
-                          onNavigateToDetail={() => {
-                            if (newAddress.country && countriesData.length > 0) {
-                              const found = countriesData.find(c => c.country_name === newAddress.country);
-                              if (found?.id) {
-                                saveModalState();
-                                navigate(`/countries/${found.id}`);
-                              }
-                            }
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <span className="customer-label">Postal Code</span>
-                        <input
-                          type="text"
-                          className="customer-input"
-                          placeholder="Postal Code"
-                          value={newAddress.postal_code}
-                          onChange={e => setNewAddress({ ...newAddress, postal_code: e.target.value })}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="customer-checkbox-group">
-                      <label className="customer-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={newAddress.is_primary_address}
-                          onChange={e => setNewAddress({ ...newAddress, is_primary_address: e.target.checked })}
-                        />
-                        <span>Primary Address</span>
-                      </label>
-                      <label className="customer-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={newAddress.is_billing_address}
-                          onChange={e => setNewAddress({ ...newAddress, is_billing_address: e.target.checked })}
-                        />
-                        <span>Billing Address</span>
-                      </label>
-                      <label className="customer-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={newAddress.is_shipping_address}
-                          onChange={e => setNewAddress({ ...newAddress, is_shipping_address: e.target.checked })}
-                        />
-                        <span>Shipping Address</span>
-                      </label>
-                    </div>
-
-                    <div className="add-form-actions">
-                      <button className="add-form-btn add-form-btn-secondary" onClick={() => setShowAddAddress(false)}>
-                        Cancel
-                      </button>
-                      <button className="add-form-btn add-form-btn-primary" onClick={handleAddAddress}>
-                        Add Address
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
             </CollapsibleSection>
 
@@ -2605,11 +2308,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("tax_category", val)}
                   placeholder="Select tax category..."
                   entityName="Tax Category"
-                  onCreateNew={() => {
-                    saveModalState();
-                    setShowCreateTaxCategoryModal(true);
-                  }}
-                  onAdvancedSearch={() => setActiveAdvSearch("tax_category")}
+                  onCreateNew={() => openSubModal('new-tax-category')}
+                  onAdvancedSearch={() => openAdvSearch("tax_category")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.tax_category && taxCategoriesData.length > 0) {
@@ -2652,6 +2352,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                     className="customer-input"
                     value={formData.trade_license_expiry}
                     onChange={e => handleChange("trade_license_expiry", e.target.value)}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
                   />
                 </div>
 
@@ -2678,8 +2379,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("currency", val)}
                   placeholder="Select currency..."
                   entityName="Currency"
-                  onCreateNew={() => setShowCreateCurrencyModal(true)}
-                  onAdvancedSearch={() => setActiveAdvSearch("currency")}
+                  onCreateNew={() => openSubModal('new-currency')}
+                  onAdvancedSearch={() => openAdvSearch("currency")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.currency && currenciesData.length > 0) {
@@ -2699,11 +2400,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("price_list", val)}
                   placeholder="Select price list..."
                   entityName="Price List"
-                  onCreateNew={() => {
-                    saveModalState();
-                    setShowCreatePriceListModal(true);
-                  }}
-                  onAdvancedSearch={() => setActiveAdvSearch("price_list")}
+                  onCreateNew={() => openSubModal('new-price-list')}
+                  onAdvancedSearch={() => openAdvSearch("price_list")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.price_list && priceListsData.length > 0) {
@@ -2723,11 +2421,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("payment_terms_template", val)}
                   placeholder="Select payment terms template..."
                   entityName="Payment Terms Template"
-                  onCreateNew={() => {
-                    saveModalState();
-                    setShowCreatePaymentTermsTemplateModal(true);
-                  }}
-                  onAdvancedSearch={() => setActiveAdvSearch("payment_terms_template")}
+                  onCreateNew={() => openSubModal('new-payment-terms-template')}
+                  onAdvancedSearch={() => openAdvSearch("payment_terms_template")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.payment_terms_template && paymentTermsTemplatesData.length > 0) {
@@ -2920,8 +2615,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("lead_source", val)}
                   placeholder="Select lead source..."
                   entityName="Source"
-                  onCreateNew={() => setShowCreateSourceModal(true)}
-                  onAdvancedSearch={() => setActiveAdvSearch("lead_source")}
+                  onCreateNew={() => openSubModal('new-lead-source')}
+                  onAdvancedSearch={() => openAdvSearch("lead_source")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.lead_source && sourcesData.length > 0) {
@@ -2941,8 +2636,8 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("sales_stage", val)}
                   placeholder="Select sales stage..."
                   entityName="Sales Stage"
-                  onCreateNew={() => setShowCreateSalesStageModal(true)}
-                  onAdvancedSearch={() => setActiveAdvSearch("sales_stage")}
+                  onCreateNew={() => openSubModal('new-sales-stage')}
+                  onAdvancedSearch={() => openAdvSearch("sales_stage")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.sales_stage && salesStagesData.length > 0) {
@@ -2984,16 +2679,16 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                   onChange={(val) => handleChange("campaign", val)}
                   placeholder="Select campaign..."
                   entityName="Campaign"
-                  onCreateNew={() => {
-                    saveModalState();
-                    navigate('/campaigns/new');
-                  }}
-                  onAdvancedSearch={() => setActiveAdvSearch("campaign")}
+                  // 1. Change this from navigate() to openSubModal()
+                  onCreateNew={() => openSubModal('new-campaign')}
+                  onAdvancedSearch={() => openAdvSearch("campaign")}
                   canNavigate={true}
                   onNavigateToDetail={() => {
                     if (formData.campaign && campaignsData.length > 0) {
                       const found = campaignsData.find(c => c.campaign_name === formData.campaign);
                       if (found?.id) {
+                        // Keeping navigation here for detail view is fine, 
+                        // but remember to save state so you can return!
                         saveModalState();
                         navigate(`/campaigns/${found.id}`);
                       }
@@ -3048,7 +2743,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                         new Date(doc.expiry_date) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
                       return editingDocIndex === idx ? (
-                        // EDIT ROW — Align fields with table headers
+                        // EDIT ROW
                         <tr key={idx}>
                           <td>
                             <select className="customer-select" style={{ height: 36, padding: '0 8px', fontSize: 13 }}
@@ -3067,12 +2762,14 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                           <td>
                             <input className="customer-input" style={{ height: 36, padding: '0 8px', fontSize: 13 }} type="date" placeholder="Issue Date"
                               value={editingDoc.issue_date || ''}
-                              onChange={e => setEditingDoc({ ...editingDoc, issue_date: e.target.value })} />
+                              onChange={e => setEditingDoc({ ...editingDoc, issue_date: e.target.value })}
+                              onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
                           </td>
                           <td>
                             <input className="customer-input" style={{ height: 36, padding: '0 8px', fontSize: 13 }} type="date" placeholder="Expiry Date"
                               value={editingDoc.expiry_date || ''}
-                              onChange={e => setEditingDoc({ ...editingDoc, expiry_date: e.target.value })} />
+                              onChange={e => setEditingDoc({ ...editingDoc, expiry_date: e.target.value })}
+                              onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
                           </td>
                           <td>
                             {editingDoc.attachment ? (
@@ -3098,7 +2795,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                           </td>
                         </tr>
                       ) : (
-                        // VIEW ROW — same as before, just add Edit button
+                        // VIEW ROW
                         <tr key={idx}>
                           <td style={{ fontWeight: 500 }}>{doc.document_type}</td>
                           <td>{doc.document_number || '—'}</td>
@@ -3112,7 +2809,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                               </span>
                             ) : '—'}
                           </td>
-                          <td>{/* attachment — unchanged */}
+                          <td>
                             {doc.attachment ? (
                               <a href={doc.attachment.base64} download={doc.attachment.name}
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#099268', fontWeight: 600, textDecoration: 'none', padding: '4px 10px', background: '#ecfdf5', borderRadius: 20, border: '1px solid #6ee7b7' }}>
@@ -3210,6 +2907,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                         value={newDocument.issue_date}
                         max={new Date().toISOString().split('T')[0]}
                         onChange={e => setNewDocument(prev => ({ ...prev, issue_date: e.target.value }))}
+                        onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
                       />
                     </div>
 
@@ -3222,6 +2920,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                         className="customer-input"
                         value={newDocument.expiry_date}
                         onChange={e => setNewDocument(prev => ({ ...prev, expiry_date: e.target.value }))}
+                        onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
                       />
                     </div>
 
@@ -3427,7 +3126,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
               Fields marked <span>*</span> are required
             </div>
             <div className="customer-footer-actions">
-              <button type="button" className="customer-btn customer-btn-secondary" onClick={onClose}>
+              <button type="button" className="customer-btn customer-btn-secondary" onClick={handleMainClose}>
                 Cancel
               </button>
               <button type="button" className="customer-btn customer-btn-primary" onClick={handleSubmit} disabled={saving}>
@@ -3448,100 +3147,98 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
         </div>
       </div>
 
-      {/* Sub-modals - same as before */}
-      {showCreateTerritoryModal && (
-        <div className="sub-modal-overlay" onClick={() => setShowCreateTerritoryModal(false)}>
+      {/* URL Parameter Driven Sub-modals */}
+      {activeSubModal === 'new-territory' && (
+        <div className="sub-modal-overlay" onClick={closeSubModal}>
           <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
             <NewTerritoryPage
-              isOpen={showCreateTerritoryModal}
-              onClose={() => setShowCreateTerritoryModal(false)}
+              isOpen={true}
+              onClose={closeSubModal}
               onSuccess={async (newTerritoryName) => {
                 await refreshTerritories();
                 if (newTerritoryName) {
                   handleChange("territory", newTerritoryName);
                 }
-                setShowCreateTerritoryModal(false);
+                closeSubModal();
               }}
             />
           </div>
         </div>
       )}
 
-{showCreateCurrencyModal && (
-        <CurrencyCreateForm
-          isOpen={showCreateCurrencyModal}
-          onClose={() => {
-            setShowCreateCurrencyModal(false);
-            // Clean up transition state variables if cancelled
-            sessionStorage.removeItem('returningFromDoctype');
-          }}
-          onSuccess={async (newCurrencyName) => {
-            // 1. Force fetch updated options straight out of the database
-            await refreshCurrencies();
-            
-            // 2. Resolve flat string outputs or full object models safely
-            const name = typeof newCurrencyName === "string" 
-              ? newCurrencyName 
-              : (newCurrencyName?.currency_name || newCurrencyName?.name || newCurrencyName?.code);
-            
-            if (name) {
-              // Updates formData.currency context immediately
-              handleChange("currency", name);
+      {/* Add this block to the bottom of CustomerModal.jsx */}
+      {activeSubModal === 'new-campaign' && (
+        <CampaignModal
+          isOpen={true}
+          onClose={closeSubModal}
+          onSubmit={async (newCampaign) => {
+            // 1. Refresh your campaign list
+            await refreshCampaigns();
+
+            // 2. Update the form data with the new campaign name
+            if (newCampaign?.campaign_name) {
+              handleChange("campaign", newCampaign.campaign_name);
             }
-            
-            // 3. Purge volatile navigation tokens completely
-            sessionStorage.removeItem('returningFromDoctype');
-            
-            // 4. Close the form view overlay cleanly
-            setShowCreateCurrencyModal(false);
+
+            // 3. Close the sub-modal
+            closeSubModal();
           }}
         />
       )}
 
-      {showCreateSalesStageModal && (
+      {activeSubModal === 'new-currency' && (
+        <CurrencyCreateForm
+          isOpen={true}
+          onClose={closeSubModal}
+          onSuccess={async (newCurrencyName) => {
+            await refreshCurrencies();
+            const name = typeof newCurrencyName === "string"
+              ? newCurrencyName
+              : (newCurrencyName?.currency_name || newCurrencyName?.name || newCurrencyName?.code);
+            if (name) handleChange("currency", name);
+            closeSubModal();
+          }}
+        />
+      )}
+
+      {activeSubModal === 'new-sales-stage' && (
         <SalesStageModal
-          isOpen={showCreateSalesStageModal}
-          onClose={() => setShowCreateSalesStageModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           isEditing={false}
           editingStage={null}
           onSuccess={async (newName) => {
             await refreshSalesStages();
-            if (newName) {
-              handleChange("sales_stage", newName);
-            }
-            setShowCreateSalesStageModal(false);
+            if (newName) handleChange("sales_stage", newName);
+            closeSubModal();
           }}
         />
       )}
 
-      {showCreateTaxCategoryModal && (
+      {activeSubModal === 'new-tax-category' && (
         <TaxCategoryModal
-          isOpen={showCreateTaxCategoryModal}
-          onClose={() => setShowCreateTaxCategoryModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           onSubmit={async (newTaxCategory) => {
             await refreshTaxCategories();
-            if (newTaxCategory?.title) {
-              handleChange("tax_category", newTaxCategory.title);
-            }
-            setShowCreateTaxCategoryModal(false);
+            if (newTaxCategory?.title) handleChange("tax_category", newTaxCategory.title);
+            closeSubModal();
           }}
           initialData={null}
           isEditing={false}
         />
       )}
 
-      {showCreatePaymentTermsTemplateModal && (
-        <div className="sub-modal-overlay" onClick={() => setShowCreatePaymentTermsTemplateModal(false)}>
+      {activeSubModal === 'new-payment-terms-template' && (
+        <div className="sub-modal-overlay" onClick={closeSubModal}>
           <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 1200 }}>
             <PaymentTermsTemplateModal
-              isOpen={showCreatePaymentTermsTemplateModal}
-              onClose={() => setShowCreatePaymentTermsTemplateModal(false)}
+              isOpen={true}
+              onClose={closeSubModal}
               onSuccess={async (newTemplate) => {
                 await refreshPaymentTermsTemplates();
-                if (newTemplate?.template_name) {
-                  handleChange("payment_terms_template", newTemplate.template_name);
-                }
-                setShowCreatePaymentTermsTemplateModal(false);
+                if (newTemplate?.template_name) handleChange("payment_terms_template", newTemplate.template_name);
+                closeSubModal();
               }}
               isEditing={false}
               initialData={null}
@@ -3550,95 +3247,122 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
         </div>
       )}
 
-      {showCreateSalutationModal && (
+      {activeSubModal === 'new-salutation' && (
         <AddSalutation
-          isOpen={showCreateSalutationModal}
-          onClose={() => setShowCreateSalutationModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           onSuccess={async (newSalutationName) => {
             await refreshSalutations();
-            if (newSalutationName) {
-              handleChange("salutation", newSalutationName);
-            }
-            setShowCreateSalutationModal(false);
+            if (newSalutationName) handleChange("salutation", newSalutationName);
+            closeSubModal();
           }}
         />
       )}
 
-      {showCreateCustomerGroupModal && (
+      {activeSubModal === 'new-address' && (
+        <div className="sub-modal-overlay" onClick={closeSubModal}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
+            <AddressModal
+              isOpen={true}
+              onClose={closeSubModal}
+              // Notice we are using onSubmit here, matching AddressModal's props!
+              onSubmit={async (newAddressData) => {
+                const token = localStorage.getItem('access_token');
+
+                // 1. Extract ID (fallback to address_id or name depending on your API)
+                const addressId = newAddressData?.id || newAddressData?.address_id || newAddressData?.name;
+
+                if (newAddressData && addressId) {
+                  // 2. Inject into local array instantly
+                  setLinkedAddressesData(prev => {
+                    const exists = prev.find(a => a.id === addressId);
+                    return exists ? prev : [...prev, { ...newAddressData, id: addressId }];
+                  });
+
+                  // 3. Auto-select in the main form
+                  handleChange("primary_address_id", addressId);
+
+                  // Format the display text carefully to match the dropdown mapping
+                  const displayText = `${newAddressData.address_type || 'Billing'}: ${newAddressData.address_line1 || newAddressData.building_name || ''} ${newAddressData.address_line2 || newAddressData.street || ''}, ${newAddressData.city || ''}`;
+                  handleChange("primary_address_text", displayText);
+                }
+
+                // 4. Close the modal and silently refresh backend list
+                closeSubModal();
+                await fetchLinkedAddresses(token);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+
+
+      {activeSubModal === 'new-customer-group' && (
         <CustomerGroupModal
-          isOpen={showCreateCustomerGroupModal}
-          onClose={() => setShowCreateCustomerGroupModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           onSubmit={async (newGroup) => {
             await refreshCustomerGroups();
-            if (newGroup?.group_name) {
-              handleChange("customer_group", newGroup.group_name);
-            }
-            setShowCreateCustomerGroupModal(false);
+            if (newGroup?.group_name) handleChange("customer_group", newGroup.group_name);
+            closeSubModal();
           }}
           initialData={null}
           isEditing={false}
         />
       )}
 
-      {showCreateGenderModal && (
+      {activeSubModal === 'new-gender' && (
         <NewGenderPage
-          isOpen={showCreateGenderModal}
-          onClose={() => setShowCreateGenderModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           onSuccess={async (newGenderName) => {
             await refreshGenders();
-            if (newGenderName) {
-              handleChange("gender", newGenderName);
-            }
-            setShowCreateGenderModal(false);
+            if (newGenderName) handleChange("gender", newGenderName);
+            closeSubModal();
           }}
         />
       )}
 
-      {showCreateSourceModal && (
+      {activeSubModal === 'new-lead-source' && (
         <NewSourcePage
-          isOpen={showCreateSourceModal}
-          onClose={() => setShowCreateSourceModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           onSuccess={async (newSourceName) => {
             await refreshSources();
-            if (newSourceName) {
-              handleChange("lead_source", newSourceName);
-            }
-            setShowCreateSourceModal(false);
+            if (newSourceName) handleChange("lead_source", newSourceName);
+            closeSubModal();
           }}
         />
       )}
 
-      {showCreateCountryModal && (
+      {activeSubModal === 'new-country' && (
         <CountryCreateForm
-          isOpen={showCreateCountryModal}
-          onClose={() => setShowCreateCountryModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           onSuccess={async (newCountryName) => {
             await refreshCountries();
-            if (newCountryName) {
-              setNewAddress({ ...newAddress, country: newCountryName });
-            }
-            setShowCreateCountryModal(false);
+            if (newCountryName) setNewAddress({ ...newAddress, country: newCountryName });
+            closeSubModal();
           }}
         />
       )}
 
-      {showCreatePriceListModal && (
+      {activeSubModal === 'new-price-list' && (
         <PriceListModal
-          isOpen={showCreatePriceListModal}
-          onClose={() => setShowCreatePriceListModal(false)}
+          isOpen={true}
+          onClose={closeSubModal}
           onSubmit={async (newPriceList) => {
             await refreshPriceLists();
-            if (newPriceList?.price_list_name) {
-              handleChange("price_list", newPriceList.price_list_name);
-            }
-            setShowCreatePriceListModal(false);
+            if (newPriceList?.price_list_name) handleChange("price_list", newPriceList.price_list_name);
+            closeSubModal();
           }}
           initialData={null}
           isEditing={false}
         />
       )}
 
-      {/* Advanced Search Modal */}
+      {/* Advanced Search Modal (Also controlled by URL) */}
       {activeAdvSearch && (
         <AdvancedSearchModal
           title={activeAdvSearch.replace(/_/g, " ")}
@@ -3655,10 +3379,38 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
                               activeAdvSearch === "salutation" ? meta.salutations :
                                 activeAdvSearch === "gender" ? meta.genders :
                                   activeAdvSearch === "payment_terms_template" ? meta.payment_terms_templates :
-                                    []
+                                    activeAdvSearch === "contact" ? linkedContactsData.map(c =>
+                                      `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
+                                    ) :
+                                      activeAdvSearch === "address" ? linkedAddressesData.map(a =>
+                                        `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}`
+                                      ) :
+                                        []
           }
-          onSelect={(val) => handleChange(activeAdvSearch, val)}
-          onClose={() => setActiveAdvSearch(null)}
+          onSelect={(val) => {
+            if (activeAdvSearch === "contact") {
+              // Find the contact by name and set its ID
+              const contact = linkedContactsData.find(c =>
+                `${c.first_name} ${c.last_name || ''}` === val.split(' - ')[0]
+              );
+              if (contact) {
+                handleChange("primary_contact_id", contact.id);
+                handleChange("primary_contact_name", `${contact.first_name} ${contact.last_name || ''}`);
+              }
+            } else if (activeAdvSearch === "address") {
+              // Find the address by description and set its ID
+              const address = linkedAddressesData.find(a =>
+                `${a.address_type}: ${a.building_name || ''}` === val.split(',')[0]
+              );
+              if (address) {
+                handleChange("primary_address_id", address.id);
+                handleChange("primary_address_text", `${address.building_name || ''} ${address.street || ''}`);
+              }
+            } else {
+              handleChange(activeAdvSearch, val);
+            }
+          }}
+          onClose={closeSubModal}
         />
       )}
     </>

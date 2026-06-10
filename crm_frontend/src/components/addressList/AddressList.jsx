@@ -100,9 +100,9 @@ export default function AddressList({ currentModule, onModuleChange }) {
     }
   };
 
-  const handleRowClick = (id) => {
-    navigate(`/addresses/${id}`);
-  };
+const handleRowClick = (id) => {
+  navigate(`/address/${id}`);  // singular, matches the route
+};
 
   const getAddressTypeIcon = (type) => {
     switch(type?.toLowerCase()) {

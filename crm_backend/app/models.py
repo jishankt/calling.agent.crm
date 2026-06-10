@@ -55,6 +55,7 @@ class User(Base):
 
 class Lead(Base):
     __tablename__ = "leads"
+    __table_args__ = {'extend_existing': True}
     
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     
@@ -72,6 +73,7 @@ class Lead(Base):
     lead_type = Column(String(50), nullable=True)
     request_type = Column(String(100), nullable=True)
     source = Column(String, nullable=True)
+    lead_category = Column(String(50), nullable=True)
 
     # Contact Information
     email = Column(String, unique=True, index=True, nullable=True)
@@ -89,6 +91,7 @@ class Lead(Base):
     industry = Column(String(100), nullable=True)
     fax = Column(String(20), nullable=True)
     market_segment = Column(String(100), nullable=True)
+    currency = Column(String(50), nullable=True)
 
     # Address
     address_line_1 = Column(String(255), nullable=True)
@@ -1303,6 +1306,8 @@ class Quotation(Base):
     medium = Column(String, nullable=True)
     content = Column(String, nullable=True)
     status = Column(String, default="Draft")
+    docstatus = Column(Integer, default=0)  # 0=Draft, 1=Submitted, 2=Cancelled
+    amended_from = Column(Integer, nullable=True)  # ID of cancelled quotation this was amended from
     opportunity = Column(String, nullable=True)
     territory = Column(String, nullable=True)
     supplier_quotation = Column(String, nullable=True)
@@ -1317,6 +1322,12 @@ class QuotationItem(Base):
     id = Column(Integer, primary_key=True, index=True)
     quotation_id = Column(Integer, ForeignKey("quotations.id"))
     item_code = Column(String)
+    item_name = Column(String, nullable=True)
+    uom = Column(String, nullable=True)
+    stock_uom = Column(String, nullable=True)
+    conversion_factor = Column(Float, nullable=True, default=1.0)
+    warehouse = Column(String, nullable=True)
+    valuation_rate = Column(Float, nullable=True)
     qty = Column(Float)
     rate = Column(Float)
     amount = Column(Float)
@@ -1666,6 +1677,8 @@ class Supplier(Base):
     # System Change Auditing Trackers
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    custom_fields = Column(JSON, nullable=True, default={})
 
     # Dynamic Dynamic Mapping Relationships (Bypasses local tables redundancy)
     addresses: Mapped[List["Address"]] = relationship(

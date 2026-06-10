@@ -19,11 +19,13 @@ import AddSalutation from "../subModals/AddSalutation";
 import CountryCreateForm from "../country/CountryCreateForm";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import IndustryModal from "../industry/IndustryModal";
-import NewMarketSegmentPage from "../marketsegments/NewMarketSegmentPage";
+import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
 import CreateOpportunityModal from "../opportunity/CreateOpportunityModal";
 import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
+import CurrencyCreateForm from "../currency/CurrencyCreateForm";
+import CustomerModal from "../customer/CustomerModal";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -819,6 +821,7 @@ const LEAD_TYPE_OPTIONS = ["", "Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
+const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
 
 
 
@@ -944,21 +947,20 @@ function AdvancedSearchableDropdown({
               </div>
             )}
 
-            {/* Create new modal option - always visible */}
-            <div
-              className="dropdown-item"
-              style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
-              onClick={() => {
-                console.log("Create New clicked for:", entityName);
-                if (onCreateNew) {
+
+            {/* In SearchableDropdown, wrap the create new item: */}
+            {onCreateNew && (
+              <div
+                className="dropdown-item"
+                style={{ color: "#099268", fontWeight: 600 }}
+                onClick={() => {
                   onCreateNew();
-                }
-                setIsOpen(false);
-                setSearchTerm("");
-              }}
-            >
-              + Create New {entityName}
-            </div>
+                  setIsOpen(false);
+                }}
+              >
+                + Create New {entityName}
+              </div>
+            )}
 
             {/* Advanced search option */}
             <div
@@ -2334,9 +2336,12 @@ const INITIAL_LAYOUT = [
       { fieldname: "jobTitle", label: "Job Title" },
       { fieldname: "status", label: "Status" },
       { fieldname: "gender", label: "Gender" },
+      { fieldname: "leadCategory", label: "Lead Category" },
       { fieldname: "leadType", label: "Lead Type" },
       { fieldname: "source", label: "Source" },
-      { fieldname: "requestType", label: "Request Type" }
+      { fieldname: "requestType", label: "Request Type" },
+
+
     ]
   }, {
     key: "organization",
@@ -2348,7 +2353,8 @@ const INITIAL_LAYOUT = [
       { fieldname: "noOfEmployees", label: "No of Employees" },
       { fieldname: "industry", label: "Industry" },
       { fieldname: "fax", label: "Fax" },
-      { fieldname: "marketSegment", label: "Market Segment" }
+      { fieldname: "marketSegment", label: "Market Segment" },
+      { fieldname: "currency", label: "Currency" },
     ]
   }, {
     key: "address_contacts",
@@ -2433,6 +2439,12 @@ export default function LeadScreen() {
   const [newFieldType, setNewFieldType] = useState("Data");
   const [newFieldOptions, setNewFieldOptions] = useState("");
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
+  const [prospectCount, setProspectCount] = useState(0);
+
+  const [currencyOptions, setCurrencyOptions] = useState([]);
+  const [currenciesLoading, setCurrenciesLoading] = useState(false);
+  const [currencyIdMap, setCurrencyIdMap] = useState({});
+  const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
 
   const [collapsed, setCollapsed] = useState({
     main: false,
@@ -2529,6 +2541,7 @@ export default function LeadScreen() {
   const [showCreateDropdown, setShowCreateDropdown] = useState(false);
   const [convertModalData, setConvertModalData] = useState(null);
   const [opportunityCount, setOpportunityCount] = useState(0);
+  const [quotationCount, setQuotationCount] = useState(0);
   const [recentOpportunities, setRecentOpportunities] = useState([]);
   const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
   const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
@@ -2536,6 +2549,7 @@ export default function LeadScreen() {
 
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
 
 
 
@@ -2564,6 +2578,81 @@ export default function LeadScreen() {
       console.error("Failed to get user from token:", error);
       const storedEmail = localStorage.getItem("user_email");
       if (storedEmail) setCurrentUserEmail(storedEmail);
+    }
+  };
+
+  const fetchCurrencyOptions = async () => {
+    setCurrenciesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/currencies`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCurrencyOptions(data.map(c => c.currency_name || c.name));
+        const idMap = {};
+        data.forEach(c => { idMap[c.currency_name || c.name] = c.id; });
+        setCurrencyIdMap(idMap);
+      }
+    } catch (err) { console.error(err); }
+    finally { setCurrenciesLoading(false); }
+  };
+
+
+
+  const fetchOpportunityCount = async () => {
+    if (!id || id === 'new') return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/opportunities?lead_id=${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const count = Array.isArray(data) ? data.length : 0;
+        setOpportunityCount(count);
+        // Store in sessionStorage for persistence across refreshes
+        sessionStorage.setItem(`opportunity_count_${id}`, count.toString());
+      }
+    } catch (error) {
+      console.error("Failed to fetch opportunity count:", error);
+    }
+  };
+
+  const fetchQuotationCount = async () => {
+    if (!id || id === 'new') return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/quotations?lead_id=${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const count = Array.isArray(data) ? data.length : 0;
+        setQuotationCount(count);
+        sessionStorage.setItem(`quotation_count_${id}`, count.toString());
+      }
+    } catch (error) {
+      console.error("Failed to fetch quotation count:", error);
+    }
+  };
+
+  const fetchProspectCount = async () => {
+    if (!id || id === 'new') return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/prospects?lead_id=${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const count = Array.isArray(data) ? data.length : 0;
+        setProspectCount(count);
+        sessionStorage.setItem(`prospect_count_${id}`, count.toString());
+      }
+    } catch (error) {
+      console.error("Failed to fetch prospect count:", error);
     }
   };
 
@@ -2756,10 +2845,7 @@ export default function LeadScreen() {
         const data = await res.json();
         const foundState = data.find(s => (s.state_name || s.name) === form.stateProvince);
         if (foundState && foundState.id) {
-          sessionStorage.setItem('returnToLeadScreen', 'true');
-          sessionStorage.setItem('activeTab', activeTab);
-          sessionStorage.setItem('leadFormData', JSON.stringify(form));
-          sessionStorage.setItem('leadId', id);
+          saveCurrentState();
           navigate(`/states/${foundState.id}`);
         } else {
           alert("State details not found in database.");
@@ -3123,8 +3209,12 @@ export default function LeadScreen() {
   // Fetch tasks when lead loads
   useEffect(() => {
     if (id && id !== 'new') {
+      fetchOpportunityCount();
+      fetchQuotationCount();
+      fetchProspectCount();
       fetchTasks();
       fetchAttachments();
+      fetchEvents();
     }
   }, [id]);
 
@@ -3139,6 +3229,7 @@ export default function LeadScreen() {
   const handleNavigateToIndustry = () => {
     const selected = form?.industry;
     if (selected && industryIdMap[selected]) {
+      saveCurrentState();
       navigate(`/industries/${industryIdMap[selected]}`);
     } else {
       alert("Please select valid industry");
@@ -3215,18 +3306,15 @@ export default function LeadScreen() {
 
   const handleNavigateToCountry = () => {
     const selectedCountryName = form?.country;
-
     if (!selectedCountryName) {
       alert("Please select a country first");
       return;
     }
-
     const foundCountry = countriesRawData.find(
       c => c.country_name.toLowerCase() === selectedCountryName.toLowerCase()
     );
-
     if (foundCountry && foundCountry.id) {
-      session_storage_logic();
+      saveCurrentState();
       navigate(`/countries/${foundCountry.id}`);
     } else {
       alert("This country is not registered in the system. Please add it first.");
@@ -3273,6 +3361,13 @@ export default function LeadScreen() {
     finally { setCampaignsLoading(false); }
   };
 
+  const saveCurrentState = () => {
+    sessionStorage.setItem('returnToLeadScreen', 'true');
+    sessionStorage.setItem('activeTab', activeTab);
+    sessionStorage.setItem('leadFormData', JSON.stringify(form));
+    sessionStorage.setItem('leadId', id);
+  };
+
   const fetchMarketSegmentOptions = async () => {
     setMarketSegmentsLoading(true);
     try {
@@ -3302,41 +3397,47 @@ export default function LeadScreen() {
   }, [location.pathname]); // This will trigger when returning from territory page
 
 
+
   useEffect(() => {
-    const handlePopState = () => {
-      // Close all modals when back button is pressed
-      if (showNewTaskModal) { setShowNewTaskModal(false); return; }
-      if (showNewEventModal) { setShowNewEventModal(false); return; }
+    const handlePopState = (event) => {
+      // If any modal is open, close it and stay on page (don't navigate)
+      if (showNewTaskModal || showNewEventModal || showCreateUserModal ||
+        showCreateGenderModal || showCreateSalutationModal || showCreateSourceModal ||
+        showCreateTerritoryModal || showCreateCountryModal || showCreateCurrencyModal ||
+        showIndustryModal || isConvertModalOpen || showShareModal || showAddToDoModal ||
+        showCreateCustomerModal) {
 
-      // 👇 ADD COERCION DISPATCHES FOR CONVERSION MODAL HERE
-      if (isConvertModalOpen) {
+        // Close all modals
+        setShowNewTaskModal(false);
+        setShowNewEventModal(false);
+        setShowCreateUserModal(false);
+        setShowCreateGenderModal(false);
+        setShowCreateSalutationModal(false);
+        setShowCreateSourceModal(false);
+        setShowCreateTerritoryModal(false);
+        setShowCreateCountryModal(false);
+        setShowCreateCurrencyModal(false);
+        setShowIndustryModal(false);
         setIsConvertModalOpen(false);
-        setConvertModalData(null);
-        sessionStorage.removeItem('leadModalFormData');
-        sessionStorage.removeItem('leadModalOpen');
-        sessionStorage.removeItem('navigatingFromModal');
-        return;
-      }
+        setShowShareModal(false);
+        setShowAddToDoModal(false);
+        setShowCreateCustomerModal(false);
 
-      if (showCreateGenderModal) setShowCreateGenderModal(false);
-      if (showCreateSalutationModal) setShowCreateSalutationModal(false);
-      if (showCreateSourceModal) setShowCreateSourceModal(false);
-      if (showCreateUserModal) setShowCreateUserModal(false);
-      if (showGenderAdvSearch) setShowGenderAdvSearch(false);
-      if (showSalutationAdvSearch) setShowSalutationAdvSearch(false);
-      if (showSourceAdvSearch) setShowSourceAdvSearch(false);
-      if (showUserAdvSearch) setShowUserAdvSearch(false);
-      if (showTerritoryAdvSearch) setShowTerritoryAdvSearch(false);
+        // Replace current history to remove the modal state
+        const currentPath = window.location.pathname + window.location.search;
+        window.history.replaceState(null, '', currentPath);
+
+        // Prevent default back navigation
+        event.preventDefault();
+      }
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [
-    showNewTaskModal, showNewEventModal, isConvertModalOpen, // 👈 Added dependency tracking
-    showCreateGenderModal, showCreateSalutationModal, showCreateSourceModal,
-    showCreateUserModal, showGenderAdvSearch, showSalutationAdvSearch,
-    showSourceAdvSearch, showUserAdvSearch, showTerritoryAdvSearch
-  ]);
+  }, [showNewTaskModal, showNewEventModal, showCreateUserModal, showCreateGenderModal,
+    showCreateSalutationModal, showCreateSourceModal, showCreateTerritoryModal,
+    showCreateCountryModal, showCreateCurrencyModal, showIndustryModal,
+    isConvertModalOpen, showShareModal, showAddToDoModal, showCreateCustomerModal]);
 
 
   const fetchTerritoryOptions = async () => {
@@ -3365,11 +3466,8 @@ export default function LeadScreen() {
   const handleNavigateToTerritory = () => {
     const selectedTerritory = form?.territory;
     if (selectedTerritory && territoryIdMap[selectedTerritory]) {
-      const territoryId = territoryIdMap[selectedTerritory];
-      sessionStorage.setItem('returnToLeadScreen', 'true');
-      sessionStorage.setItem('leadFormData', JSON.stringify(form));
-      sessionStorage.setItem('leadId', id);
-      navigate(`/territories/${territoryId}`);
+      saveCurrentState();
+      navigate(`/territories/${territoryIdMap[selectedTerritory]}`);
     } else {
       alert("Please select a valid territory first");
     }
@@ -3473,10 +3571,7 @@ export default function LeadScreen() {
   const handleNavigateToUser = () => {
     const selectedUser = users.find(u => u.email === form?.leadOwner);
     if (selectedUser && selectedUser.id && selectedUser.id > 0) {
-      // Save current state before navigation
-      sessionStorage.setItem('returnToLeadScreen', 'true');
-      sessionStorage.setItem('leadFormData', JSON.stringify(form));
-      sessionStorage.setItem('leadId', id);
+      saveCurrentState(); // Use this instead of manual sessionStorage
       navigate(`/users/${selectedUser.id}`);
     } else {
       alert("Please select a valid user first");
@@ -3486,11 +3581,8 @@ export default function LeadScreen() {
   const handleNavigateToSalutation = () => {
     const selectedSalutation = form?.salutation;
     if (selectedSalutation && salutationIdMap[selectedSalutation]) {
-      const salutationId = salutationIdMap[selectedSalutation];
-      sessionStorage.setItem('returnToLeadScreen', 'true');
-      sessionStorage.setItem('leadFormData', JSON.stringify(form));
-      sessionStorage.setItem('leadId', id);
-      navigate(`/salutations/${salutationId}`);
+      saveCurrentState();
+      navigate(`/salutations/${salutationIdMap[selectedSalutation]}`);
     } else {
       alert("Please select a valid salutation first");
     }
@@ -3499,11 +3591,8 @@ export default function LeadScreen() {
   const handleNavigateToGender = () => {
     const selectedGender = form?.gender;
     if (selectedGender && genderIdMap[selectedGender]) {
-      const genderId = genderIdMap[selectedGender];
-      sessionStorage.setItem('returnToLeadScreen', 'true');
-      sessionStorage.setItem('leadFormData', JSON.stringify(form));
-      sessionStorage.setItem('leadId', id);
-      navigate(`/genders/${genderId}`);  // Navigate to specific gender detail
+      saveCurrentState();
+      navigate(`/genders/${genderIdMap[selectedGender]}`);
     } else {
       alert("Please select a valid gender first");
     }
@@ -3512,14 +3601,13 @@ export default function LeadScreen() {
   const handleNavigateToSource = () => {
     const selectedSource = form?.source;
     if (selectedSource) {
-      sessionStorage.setItem('returnToLeadScreen', 'true');
-      sessionStorage.setItem('leadFormData', JSON.stringify(form));
-      sessionStorage.setItem('leadId', id);
+      saveCurrentState();
       navigate(`/sources/${encodeURIComponent(selectedSource)}`);
     } else {
       alert("Please select a valid source first");
     }
   };
+
 
   useEffect(() => {
     const shouldReturn = sessionStorage.getItem('returnToLeadScreen');
@@ -3566,6 +3654,11 @@ export default function LeadScreen() {
         setShowNewEventModal(true);
       }
 
+      // Refetch counts when returning
+      fetchOpportunityCount();
+      fetchQuotationCount();
+      fetchProspectCount();
+
       fetchLead();
       fetchSalutationOptions();
       fetchGenderOptions();
@@ -3596,6 +3689,36 @@ export default function LeadScreen() {
     fetchCurrentUser();
     fetchActivities();
   }, [id]);
+
+  // Add this inside your component, right after useState declarations
+  useEffect(() => {
+    if (id) {
+      const savedOpportunityCount = sessionStorage.getItem(`opportunity_count_${id}`);
+      const savedQuotationCount = sessionStorage.getItem(`quotation_count_${id}`);
+      const savedProspectCount = sessionStorage.getItem(`prospect_count_${id}`);
+
+      if (savedOpportunityCount) setOpportunityCount(parseInt(savedOpportunityCount));
+      if (savedQuotationCount) setQuotationCount(parseInt(savedQuotationCount));
+      if (savedProspectCount) setProspectCount(parseInt(savedProspectCount));
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (!showNewTaskModal && !showNewEventModal && !showCreateUserModal &&
+      !showCreateGenderModal && !showCreateSalutationModal && !showCreateSourceModal &&
+      !showCreateTerritoryModal && !showCreateCountryModal && !showCreateCurrencyModal &&
+      !showIndustryModal && !isConvertModalOpen && !showShareModal && !showAddToDoModal &&
+      !showCreateCustomerModal) {
+
+      // When all modals are closed, replace the current history state
+      // This removes the modal's pushState from history
+      const currentPath = window.location.pathname + window.location.search;
+      window.history.replaceState(null, '', currentPath);
+    }
+  }, [showNewTaskModal, showNewEventModal, showCreateUserModal, showCreateGenderModal,
+    showCreateSalutationModal, showCreateSourceModal, showCreateTerritoryModal,
+    showCreateCountryModal, showCreateCurrencyModal, showIndustryModal,
+    isConvertModalOpen, showShareModal, showAddToDoModal, showCreateCustomerModal]);
 
 
 
@@ -3635,6 +3758,7 @@ export default function LeadScreen() {
         status: raw.status || "Lead",
         jobTitle: raw.job_title || "",
         leadOwner: raw.lead_owner || "",
+        leadCategory: raw.lead_category || "",
         leadType: raw.lead_type || "",
         requestType: raw.request_type || "",
         source: raw.source || "",
@@ -3651,8 +3775,10 @@ export default function LeadScreen() {
         industry: raw.industry || "",
         fax: raw.fax || "",
         marketSegment: raw.market_segment || "",
+        currency: raw.currency || "USD",
         city: raw.city || "",
         stateProvince: raw.state_province || "",
+        currency: raw.currency || "",
         country: raw.country || "India",
         qualificationStatus: raw.qualification_status || "Unqualified",
         qualifiedBy: raw.qualified_by || "",
@@ -3748,6 +3874,7 @@ export default function LeadScreen() {
         status: form.status,
         job_title: form.jobTitle,
         lead_owner: form.leadOwner,
+        lead_category: form.leadCategory || null,
         lead_type: form.leadType,
         request_type: form.requestType,
         source: form.source,
@@ -3756,8 +3883,10 @@ export default function LeadScreen() {
         website: form.website || null,
         whatsapp: form.whatsapp || null,
         phone_ext: form.phoneExt || null,
+        currency: form.currency || null,
         organization_name: form.organizationName,
         company: form.company || null,
+        currency: form.currency || null,
         annual_revenue: form.annualRevenue || null,
         territory: form.territory || null,
         employee_count: form.noOfEmployees,
@@ -3816,20 +3945,21 @@ export default function LeadScreen() {
   };
 
   const handleConvertToOpportunity = () => {
+    window.history.pushState({ modal: 'opportunity' }, '');
     // Save current lead data to session storage for restoration
     sessionStorage.setItem('leadModalFormData', JSON.stringify(form));
-
-    // 👇 PUSH STATE TO WINDOW HISTORY FOR BACK BUTTON MANAGEMENT
-    window.history.pushState({ modal: 'convertOpportunity' }, '');
+    sessionStorage.setItem('leadModalOpen', 'true');
+    sessionStorage.setItem('navigatingFromModal', 'true');
 
     const partyName = fullName || form?.organizationName || form?.firstName;
 
+    // Prepare the data for the opportunity modal
     const opportunityData = {
       title: "",
-      party: partyName,
+      party: partyName,  // This should be the lead's name
       leadName: partyName,
-      party_id: id,
-      company: form?.organizationName || form?.company,
+      party_id: id,  // Store the lead ID
+      company: form?.organizationName || form?.company,  // This will use organizationName
       source: form?.source,
       leadSource: form?.source,
       opportunityOwner: form?.leadOwner,
@@ -3837,7 +3967,7 @@ export default function LeadScreen() {
       assigned_to: form?.leadOwner,
       lead_id: id,
       industry: form?.industry,
-      marketSegment: form?.marketSegment,
+      marketSegment: form?.marketSegment,  // Make sure this is correctly mapped
       territory: form?.territory,
       country: form?.country,
       stateProvince: form?.stateProvince,
@@ -3853,8 +3983,9 @@ export default function LeadScreen() {
       phone: form?.phone || form?.mobileNo,
       contactPhone: form?.phone || form?.mobileNo,
       contactPerson: partyName,
-      market_segment: form?.marketSegment,
-      organization_name: form?.organizationName
+      // Add these for better mapping
+      market_segment: form?.marketSegment,  // Alternative field name
+      organization_name: form?.organizationName  // For company fallback
     };
 
     console.log("Converting lead with data:", opportunityData);
@@ -4155,6 +4286,7 @@ export default function LeadScreen() {
               placeholder="Select salutation..."
               entityName="Salutation"
               onCreateNew={() => {
+                window.history.pushState({ modal: 'salutation' }, '');
                 setShowCreateSalutationModal(true);
               }}
               onAdvancedSearch={() => setActiveAdvSearch("salutation")}
@@ -4206,6 +4338,22 @@ export default function LeadScreen() {
             />
           </div>
         );
+      case 'leadCategory':
+        return (
+          <div className="form-group" key="leadCategory">
+            <div className="field-label">{label}</div>
+            <select
+              className="field-select"
+              value={form.leadCategory || ""}
+              onChange={e => handleChange('leadCategory', e.target.value)}
+            >
+              <option value="">Select Lead Category</option>
+              {LEAD_CATEGORY_OPTIONS.map(opt => (
+                <option key={opt} value={opt}>{opt}</option>
+              ))}
+            </select>
+          </div>
+        );
       case 'jobTitle':
         return (
           <div className="form-group" key="jobTitle">
@@ -4233,6 +4381,7 @@ export default function LeadScreen() {
               placeholder="Select gender..."
               entityName="Gender"
               onCreateNew={() => {
+                window.history.pushState({ modal: 'gender' }, '');
                 setShowCreateGenderModal(true);
               }}
               onAdvancedSearch={() => setActiveAdvSearch("gender")}
@@ -4262,6 +4411,7 @@ export default function LeadScreen() {
               placeholder="Select source..."
               entityName="Source"
               onCreateNew={() => {
+                window.history.pushState({ modal: 'source' }, '');
                 setShowCreateSourceModal(true);
               }}
               onAdvancedSearch={() => setActiveAdvSearch("source")}
@@ -4390,7 +4540,7 @@ export default function LeadScreen() {
               placeholder="Select territory..."
               entityName="Territory"
               onCreateNew={() => {
-                console.log("Opening territory modal");
+                window.history.pushState({ modal: 'territory' }, '');
                 setShowCreateTerritoryModal(true);
               }}
               onAdvancedSearch={() => setActiveAdvSearch("territory")}
@@ -4421,11 +4571,39 @@ export default function LeadScreen() {
               entityName="Industry"
               loading={industriesLoading}
               onCreateNew={() => {
+                window.history.pushState({ modal: 'industry' }, '');
                 setShowIndustryModal(true);  // Change from setShowCreateIndustryModal
               }}
               onAdvancedSearch={() => setActiveAdvSearch("industry")}
               onNavigateToDetail={handleNavigateToIndustry}
               canNavigate={true}
+            />
+          </div>
+        );
+      case "currency":
+        return (
+          <div className="form-group" key="currency">
+            <div className="field-label">{label}</div>
+            <AdvancedSearchableDropdown
+              options={currencyOptions}
+              value={form.currency}
+              onChange={(val) => handleChange("currency", val)}
+              placeholder="Select currency..."
+              entityName="Currency"
+              onCreateNew={() => {
+                window.history.pushState({ modal: 'currency' }, '');
+                setShowCreateCurrencyModal(true);
+              }}
+              onAdvancedSearch={() => setActiveAdvSearch("currency")}
+              canNavigate={!!form.currency && !!currencyIdMap[form.currency]}
+              onNavigateToDetail={() => {
+                const cid = currencyIdMap[form.currency];
+                if (cid) {
+                  session_storage_logic();
+                  navigate(`/currencies/${cid}`);
+                }
+              }}
+              loading={currenciesLoading}
             />
           </div>
         );
@@ -4437,28 +4615,20 @@ export default function LeadScreen() {
           </div>
         );
       case 'marketSegment':
+        const fixedMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
         return (
           <div className="form-group" key="marketSegment">
             <div className="field-label">{label}</div>
-            <AdvancedSearchableDropdown
-              options={marketSegmentOptions}
-              value={form.marketSegment}
-              onChange={(val) => handleChange('marketSegment', val)}
-              placeholder="Select market segment..."
-              entityName="Market Segment"
-              onCreateNew={() => {
-                setShowCreateMarketSegmentModal(true);
-              }}
-              onAdvancedSearch={() => setActiveAdvSearch("marketSegment")}
-              onNavigateToDetail={() => {
-                const selected = form.marketSegment;
-                if (selected && marketSegmentIdMap[selected]) {
-                  navigate(`/market-segments/${marketSegmentIdMap[selected]}`);
-                }
-              }}
-              canNavigate={true}
-              loading={marketSegmentsLoading}
-            />
+            <select
+              className="field-select"
+              value={form.marketSegment || ""}
+              onChange={(e) => handleChange('marketSegment', e.target.value)}
+            >
+              <option value="">Select Market Segment</option>
+              {fixedMarketSegments.map(segment => (
+                <option key={segment} value={segment}>{segment}</option>
+              ))}
+            </select>
           </div>
         );
       case 'addressLine1':
@@ -4543,9 +4713,6 @@ export default function LeadScreen() {
               placeholder="Select country..."
               entityName="Country"
               loading={countriesLoading}
-              onCreateNew={() => {
-                setShowCreateCountryModal(true);
-              }}
               onAdvancedSearch={() => setActiveAdvSearch("country")}
               canNavigate={true}
               onNavigateToDetail={handleNavigateToCountry}
@@ -5088,8 +5255,9 @@ export default function LeadScreen() {
                     position: 'absolute', top: '100%', right: 0, background: 'white',
                     border: '1px solid #e2e8f0', borderRadius: '10px',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
-                    minWidth: '180px', padding: '8px 0', marginTop: '6px'
+                    minWidth: '200px', padding: '8px 0', marginTop: '6px'
                   }}>
+                    {/* Opportunity */}
                     <div
                       onClick={() => {
                         setShowCreateDropdown(false);
@@ -5104,6 +5272,80 @@ export default function LeadScreen() {
                         <circle cx="12" cy="12" r="3" />
                       </svg>
                       Opportunity
+                    </div>
+
+                    {/* Customer - Modal */}
+                    <div
+                      onClick={() => {
+                        window.history.pushState({ modal: 'customer' }, '');
+                        setShowCreateDropdown(false);
+                        setShowCreateCustomerModal(true);
+                      }}
+                      style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                      Customer
+                    </div>
+
+                    {/* Quotation - Page Navigation */}
+                    <div
+                      onClick={() => {
+                        setShowCreateDropdown(false);
+
+                        // Save lead data for pre-filling
+                        const quotationData = {
+                          lead_id: id,
+                          party: fullName || form?.organizationName || form?.firstName,
+                          customer_name: fullName || form?.organizationName || form?.firstName,
+                          company: form?.organizationName || form?.company,
+                          email: form?.email,
+                          phone: form?.phone || form?.mobileNo,
+                          mobile: form?.mobileNo,
+                          address: form?.addressLine1 ?
+                            `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` :
+                            '',
+                          address_line_1: form?.addressLine1 || '',
+                          address_line_2: form?.addressLine2 || '',
+                          city: form?.city || '',
+                          state: form?.stateProvince || '',
+                          country: form?.country || '',
+                          postal_code: form?.postalCode || '',
+                          currency: form?.currency || 'USD',
+                          source: form?.source || '',
+                          sales_person: form?.leadOwner || '',
+                          territory: form?.territory || '',
+                          industry: form?.industry || '',
+                          website: form?.website || '',
+                          notes: form?.notes || ''
+                        };
+
+                        sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+
+                        // Save current lead state before navigation
+                        saveCurrentState(); // Use your existing saveCurrentState function
+
+                        // Navigate to quotation creation page
+                        navigate(`/quotations/new?lead_id=${id}`);
+                      }}
+                      style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <polyline points="14 2 14 8 20 8" />
+                        <line x1="16" y1="13" x2="8" y2="13" />
+                        <line x1="16" y1="17" x2="8" y2="17" />
+                        <polyline points="10 9 9 9 8 9" />
+                      </svg>
+                      Quotation
                     </div>
                   </div>
                 )}
@@ -5782,16 +6024,15 @@ export default function LeadScreen() {
                     onUploadSuccess={() => { fetchAttachments(); fetchActivities(); }}
                   />
                 )}
-
               </div>
             )}
 
             {activeTab === 'Notes' && (
               <div style={{ padding: '20px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
 
-                {/* New Note Button Header */}
+                {/* New Note Button Header - Only shows when there are notes */}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '15px', width: '100%' }}>
-                  {!isAddingNote && (
+                  {!isAddingNote && notes.length > 0 && (
                     <button
                       onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
                       style={{
@@ -5801,51 +6042,16 @@ export default function LeadScreen() {
                         fontWeight: '500'
                       }}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
                       New Note
                     </button>
                   )}
                 </div>
 
-                {/* Note Editor Box - Full Width */}
-                {isAddingNote && (
-                  <div style={{
-                    width: '100%', // Full screen width
-                    marginBottom: '20px', border: '1px solid #ddd',
-                    padding: '20px', borderRadius: '8px', background: '#fff',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                    borderLeft: '4px solid #3b82f6'
-                  }}>
-                    <textarea
-                      autoFocus
-                      className="note-textarea"
-                      placeholder="Type your note here..."
-                      value={noteInput}
-                      onChange={(e) => setNoteInput(e.target.value)}
-                      style={{
-                        width: '100%', border: 'none', outline: 'none',
-                        minHeight: '120px', fontSize: '15px', lineHeight: '1.6',
-                        color: '#1a1a1a', resize: 'vertical', fontFamily: 'inherit'
-                      }}
-                    />
-                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '15px' }}>
-                      <button
-                        className="tb-btn"
-                        style={{ padding: '8px 20px' }}
-                        onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}>
-                        Cancel
-                      </button>
-                      <button
-                        className="save-btn"
-                        style={{ padding: '8px 25px', background: '#111827' }}
-                        onClick={handleSaveNote}>
-                        {editingNoteId ? "Update Note" : "Save Note"}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Notes List - Full Width Display */}
+                {/* White Box */}
                 <div style={{
                   width: '100%',
                   border: '1px solid #e2e6ea',
@@ -5853,65 +6059,147 @@ export default function LeadScreen() {
                   background: '#fff',
                   overflow: 'hidden'
                 }}>
-                  {notes.length === 0 && !isAddingNote ? (
-                    <div style={{ padding: '100px 0', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
-                      No notes yet. Click 'New Note' to start.
-                    </div>
-                  ) : (
-                    notes.map((note, index) => (
-                      <div key={note.id} style={{
+
+                  {/* When there are NO notes - Show clickable empty state */}
+                  {notes.length === 0 && !isAddingNote && (
+                    <div
+                      onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
+                      style={{
+                        padding: '60px 24px',
+                        cursor: 'pointer',
                         display: 'flex',
-                        padding: '24px 30px',
-                        borderBottom: index === notes.length - 1 ? 'none' : '1px solid #f1f3f5',
-                        alignItems: 'flex-start',
-                      }}>
-                        {/* Left: Avatar */}
-                        <div style={{ marginRight: '20px' }}>
-                          <div style={{
-                            width: '40px', height: '40px', borderRadius: '50%',
-                            background: '#d1fae5', color: '#059669',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: '15px', fontWeight: '700'
-                          }}>
-                            {(note.user_email?.[0] || 'A').toUpperCase()}
-                          </div>
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#9ca3af',
+                        fontSize: '14px',
+                        minHeight: '200px',
+                        transition: 'all 0.2s',
+                        background: '#fff'
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#fafbfc'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                    >
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ marginBottom: '8px' }}>
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2">
+                            <line x1="12" y1="5" x2="12" y2="19" />
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                          </svg>
                         </div>
-
-                        {/* Middle: Content (Spans full width available) */}
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
-                            <span style={{ fontWeight: '700', fontSize: '15px', color: '#111827' }}>
-                              {note.user_email === 'vishu@example.com' ? 'Administrator' : 'Administrator'}
-                            </span>
-                            <span style={{ color: '#4b5563', fontSize: '15px', lineHeight: '1.5' }}>
-                              {note.content}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#9ca3af' }}>
-                            {new Date(note.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })},
-                            {" " + new Date(note.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </div>
-                        </div>
-
-                        {/* Right: Actions */}
-                        <div style={{ display: 'flex', gap: '15px', marginLeft: '20px' }}>
-                          <button
-                            onClick={() => startEditNote(note)}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}
-                            title="Edit"
-                          >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
-                          </button>
-                          <button
-                            onClick={() => deleteNote(note.id)}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}
-                            title="Delete"
-                          >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                          </button>
-                        </div>
+                        <span>No notes yet. Click here to start.</span>
                       </div>
-                    ))
+                    </div>
+                  )}
+
+                  {/* When adding/editing a note - Show editor */}
+                  {isAddingNote && (
+                    <div style={{
+                      padding: '24px',
+                      background: '#fafbfc'
+                    }}>
+                      <textarea
+                        autoFocus
+                        className="note-textarea"
+                        placeholder="Type your note here..."
+                        value={noteInput}
+                        onChange={(e) => setNoteInput(e.target.value)}
+                        style={{
+                          width: '100%',
+                          border: '1px solid #e2e6ea',
+                          borderRadius: '8px',
+                          padding: '12px 16px',
+                          minHeight: '120px',
+                          fontSize: '15px',
+                          lineHeight: '1.6',
+                          color: '#1a1a1a',
+                          resize: 'vertical',
+                          fontFamily: 'inherit',
+                          outline: 'none'
+                        }}
+                        onFocus={e => e.target.style.borderColor = '#099268'}
+                        onBlur={e => e.target.style.borderColor = '#e2e6ea'}
+                      />
+                      <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '12px' }}>
+                        <button
+                          className="tb-btn"
+                          style={{ padding: '8px 20px', fontSize: '13px' }}
+                          onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteInput(""); }}>
+                          Cancel
+                        </button>
+                        <button
+                          className="save-btn"
+                          style={{ padding: '8px 25px', fontSize: '13px', background: '#111827' }}
+                          onClick={handleSaveNote}>
+                          {editingNoteId ? "Update Note" : "Save Note"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* When there ARE notes - Show notes list */}
+                  {notes.length > 0 && !isAddingNote && (
+                    <div>
+                      {notes.map((note, index) => (
+                        <div key={note.id} style={{
+                          display: 'flex',
+                          padding: '20px 24px',
+                          borderBottom: index === notes.length - 1 ? 'none' : '1px solid #f1f3f5',
+                          alignItems: 'flex-start',
+                        }}>
+                          {/* Left: Avatar */}
+                          <div style={{ marginRight: '16px' }}>
+                            <div style={{
+                              width: '36px', height: '36px', borderRadius: '50%',
+                              background: '#d1fae5', color: '#059669',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              fontSize: '14px', fontWeight: '700'
+                            }}>
+                              {(note.user_email?.[0] || 'A').toUpperCase()}
+                            </div>
+                          </div>
+
+                          {/* Middle: Content */}
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+                              <span style={{ fontWeight: '600', fontSize: '14px', color: '#111827' }}>
+                                {note.user_email || 'User'}
+                              </span>
+                              <span style={{ fontSize: '12px', color: '#9ca3af' }}>
+                                {new Date(note.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })},
+                                {" " + new Date(note.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                            <div style={{ color: '#4b5563', fontSize: '14px', lineHeight: '1.6' }}>
+                              {note.content}
+                            </div>
+                          </div>
+
+                          {/* Right: Actions */}
+                          <div style={{ display: 'flex', gap: '8px', marginLeft: '16px' }}>
+                            <button
+                              onClick={() => startEditNote(note)}
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: '4px' }}
+                              title="Edit"
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                              </svg>
+                            </button>
+                            <button
+                              onClick={() => deleteNote(note.id)}
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: '4px' }}
+                              title="Delete"
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
@@ -6064,9 +6352,214 @@ export default function LeadScreen() {
             )}
 
             {activeTab === 'Connections' && (
-              <div style={{ padding: '40px 32px', color: '#9ca3af', fontSize: '15px' }}>No connections yet.</div>
-            )}
+              <div style={{ padding: '32px 40px' }}>
+                <div style={{ marginBottom: '24px' }}>
+                  <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#1e293b', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    Connections <ChevronDown size={18} style={{ display: 'inline' }} />
+                  </h3>
 
+                  {/* Opportunity */}
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    marginBottom: '10px'
+                  }}>
+                    {/* Blue pill - shorter width */}
+                    <div style={{
+                      background: '#e3f2fd',
+                      borderRadius: '6px',
+                      padding: '10px 16px',
+                      width: 'fit-content',  /* This makes it only as wide as the content */
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
+                      onClick={() => {
+                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                        sessionStorage.setItem('activeTab', 'Connections');
+                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                        sessionStorage.setItem('leadId', id);
+                        navigate(`/opportunities?lead_id=${id}`);
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b' }}>Opportunity</span>
+                        <span style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#4361ee',
+                          background: '#e0e7ff',
+                          padding: '2px 8px',
+                          borderRadius: '12px'
+                        }}>
+                          {opportunityCount || 0}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* + button */}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleConvertToOpportunity();
+                      }}
+                      style={{
+                        background: '#f1f3f5',
+                        border: 'none',
+                        borderRadius: '6px',
+                        width: '32px',
+                        height: '32px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        color: '#495057',
+                        transition: 'all 0.2s',
+                        flexShrink: 0
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+
+                  {/* Quotation */}
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    marginBottom: '10px'
+                  }}>
+                    <div style={{
+                      background: '#e3f2fd',
+                      borderRadius: '6px',
+                      padding: '10px 16px',
+                      width: 'fit-content',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
+                      onClick={() => {
+                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                        sessionStorage.setItem('activeTab', 'Connections');
+                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                        sessionStorage.setItem('leadId', id);
+                        navigate(`/quotations?lead_id=${id}`);
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b' }}>Quotation</span>
+                        <span style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#4361ee',
+                          background: '#e0e7ff',
+                          padding: '2px 8px',
+                          borderRadius: '12px'
+                        }}>
+                          {quotationCount || 0}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/quotations/new?lead_id=${id}`);
+                      }}
+                      style={{
+                        background: '#f1f3f5',
+                        border: 'none',
+                        borderRadius: '6px',
+                        width: '32px',
+                        height: '32px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        color: '#495057',
+                        transition: 'all 0.2s',
+                        flexShrink: 0
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+
+                  {/* Prospect */}
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    marginBottom: '10px'
+                  }}>
+                    <div style={{
+                      background: '#e3f2fd',
+                      borderRadius: '6px',
+                      padding: '10px 16px',
+                      width: 'fit-content',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
+                      onClick={() => {
+                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                        sessionStorage.setItem('activeTab', 'Connections');
+                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                        sessionStorage.setItem('leadId', id);
+                        navigate(`/prospects?lead_id=${id}`);
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b' }}>Prospect</span>
+                        <span style={{
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#4361ee',
+                          background: '#e0e7ff',
+                          padding: '2px 8px',
+                          borderRadius: '12px'
+                        }}>
+                          {prospectCount || 0}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/prospects/new?lead_id=${id}`);
+                      }}
+                      style={{
+                        background: '#f1f3f5',
+                        border: 'none',
+                        borderRadius: '6px',
+                        width: '32px',
+                        height: '32px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        color: '#495057',
+                        transition: 'all 0.2s',
+                        flexShrink: 0
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -6097,7 +6590,9 @@ export default function LeadScreen() {
         <CreateOpportunityModal
           isOpen={showCreateOpportunityModal}
           onClose={() => {
+            console.log("Closing opportunity modal from + button");
             setShowCreateOpportunityModal(false);
+            // Clear any saved state
             sessionStorage.removeItem('opportunityModalFormData');
             sessionStorage.removeItem('opportunityModalOpen');
           }}
@@ -6105,18 +6600,20 @@ export default function LeadScreen() {
             console.log("Saving new opportunity from lead:", formData);
             try {
               const payload = {
-                title: formData.title,
+                series: formData.series || "CRM-OPP-.YYYY.-",
                 opportunity_from: "Lead",
-                party: formData.company || formData.leadName,
+                lead_name: formData.leadName || formData.party || "Unknown Lead",
+                title: formData.title,
+                company: formData.company || formData.party || "Unknown Company",
                 status: formData.stage === "Closed Lost" ? "Closed" : "Open",
                 opportunity_type: formData.opportunityType || "Sales",
                 source: formData.leadSource,
                 opportunity_owner: formData.assignedTo,
                 stage: formData.stage,
                 probability: parseFloat(formData.probability || 0),
-                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
-                currency: formData.currency,
-                opportunity_amount: parseFloat(formData.dealValue || 0),
+                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+                currency: formData.currency || "INR",
+                deal_value: parseFloat(formData.dealValue || 0),
                 loss_reason: formData.lossReason || null,
                 lead_id: id
               };
@@ -6190,33 +6687,30 @@ export default function LeadScreen() {
         <CreateOpportunityModal
           isOpen={isConvertModalOpen}
           onClose={() => {
-            // 👇 Clean history layer if closed manually instead of back button
-            if (window.history.state?.modal === 'convertOpportunity') {
-              window.history.back();
-            } else {
-              setIsConvertModalOpen(false);
-              setConvertModalData(null);
-              sessionStorage.removeItem('leadModalFormData');
-              sessionStorage.removeItem('leadModalOpen');
-              sessionStorage.removeItem('navigatingFromModal');
-            }
+            setIsConvertModalOpen(false);
+            setConvertModalData(null);
+            sessionStorage.removeItem('leadModalFormData');
+            sessionStorage.removeItem('leadModalOpen');
+            sessionStorage.removeItem('navigatingFromModal');
           }}
           onSubmit={async (formData) => {
             console.log("Converting lead to opportunity with data:", formData);
             try {
               const payload = {
-                title: formData.title,
+                series: formData.series || "CRM-OPP-.YYYY.-",
                 opportunity_from: "Lead",
-                party: formData.company || formData.leadName,
+                lead_name: formData.leadName || formData.party || "Unknown Lead",
+                title: formData.title,
+                company: formData.company || formData.party || "Unknown Company",
                 status: formData.stage === "Closed Lost" ? "Closed" : "Open",
                 opportunity_type: formData.opportunityType || "Sales",
                 source: formData.leadSource,
                 opportunity_owner: formData.assignedTo,
                 stage: formData.stage,
                 probability: parseFloat(formData.probability || 0),
-                expected_closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString() : null,
-                currency: formData.currency,
-                opportunity_amount: parseFloat(formData.dealValue || 0),
+                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+                currency: formData.currency || "INR",
+                deal_value: parseFloat(formData.dealValue || 0),
                 loss_reason: formData.lossReason || null,
                 lead_id: id
               };
@@ -6308,7 +6802,8 @@ export default function LeadScreen() {
                           activeAdvSearch === "marketSegment" ? marketSegmentOptions :
                             activeAdvSearch === "state" ? stateOptions :
                               activeAdvSearch === "campaign" ? campaignOptions :
-                                []
+                                activeAdvSearch === "currency" ? currencyOptions :
+                                  []
           }
           onSelect={(val) => {
             // Special handling for leadOwner since it needs email mapping
@@ -6359,6 +6854,22 @@ export default function LeadScreen() {
                 navigate(`/lead/${id}`);
               }
             }, 100);
+          }}
+        />
+      )}
+
+      {/* Currency Create Modal */}
+      {showCreateCurrencyModal && (
+        <CurrencyCreateForm
+          isOpen={showCreateCurrencyModal}
+          onClose={() => setShowCreateCurrencyModal(false)}
+          onSuccess={async (newCurrencyName) => {
+            await fetchCurrencyOptions();
+            const name = typeof newCurrencyName === "string"
+              ? newCurrencyName
+              : (newCurrencyName?.currency_name || newCurrencyName?.name || newCurrencyName?.code);
+            if (name) handleChange("currency", name);
+            setShowCreateCurrencyModal(false);
           }}
         />
       )}
@@ -6446,6 +6957,49 @@ export default function LeadScreen() {
           onClose={() => setShowShareModal(false)}
           leadId={id}
           leadSeries={lead?.series || "Lead"}
+        />
+      )}
+      {showCreateCustomerModal && (
+        <CustomerModal
+          isOpen={showCreateCustomerModal}
+          onClose={() => setShowCreateCustomerModal(false)}
+          onSuccess={async (newCustomer) => {
+            // Customer created successfully
+            setShowCreateCustomerModal(false);
+            // You can add a success message or refresh customer count here
+            alert('Customer created successfully!');
+          }}
+          initialData={{
+            customer_name: fullName || form?.organizationName || form?.firstName || '',
+            customer_type: 'Individual',
+            customer_group: 'All Customer Groups',
+            territory: 'All Territories',
+            salutation: form?.salutation || '',
+            gender: form?.gender || '',
+            mobile_no: form?.mobileNo || '',
+            email_id: form?.email || '',
+            phone_no: form?.phone || '',
+            whatsapp_no: form?.whatsapp || '',
+            website: form?.website || '',
+            address_line_1: form?.addressLine1 || '',
+            address_line_2: form?.addressLine2 || '',
+            city: form?.city || '',
+            state: form?.stateProvince || '',
+            country: form?.country || '',
+            postal_code: form?.postalCode || '',
+            lead_source: form?.source || '',
+            sales_person: form?.leadOwner || '',
+            industry: form?.industry || '',
+            territory: form?.territory || '',
+            currency: form?.currency || 'INR',
+            annual_revenue: form?.annualRevenue || '',
+            employee_count: form?.noOfEmployees || '',
+            notes: form?.notes || '',
+            disabled: form?.disabled || false,
+            is_frozen: false,
+            is_internal_customer: false
+          }}
+          editingCustomer={null}
         />
       )}
 

@@ -692,7 +692,7 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
                     </thead>
                     <tbody>
                       {filteredContacts.map((contact) => (
-                        <tr key={contact.id}>
+                        <tr key={contact.id} onClick={() => navigate(`/contact-list/${contact.id}`)}>
                           <td>
                             <div className="contact-identity">
                               <div className="contact-icon-box">
@@ -711,7 +711,7 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
                           <td>
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#4361ee', fontWeight: 600 }}>
                               <Mail size={14} />
-                              <a href={`mailto:${contact.email_address}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                              <a href={`mailto:${contact.email_address}`} onClick={(e) => e.stopPropagation()} style={{ color: 'inherit', textDecoration: 'none' }}>
                                 {contact.email_address}
                               </a>
                             </div>
@@ -746,6 +746,7 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="social-tag"
+                                    onClick={(e) => e.stopPropagation()}
                                   >
                                     <span>{s.platform}</span>
                                     <ExternalLink size={10} />
@@ -766,10 +767,10 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
                           </td>
                           <td>
                             <div className="action-cell">
-                              <button className="btn-icon" title="View Details">
+                              <button className="btn-icon" onClick={(e) => { e.stopPropagation(); navigate(`/contact-list/${contact.id}`); }} title="View Details">
                                 <Eye size={16} />
                               </button>
-                              <button className="btn-icon" title="More Options">
+                              <button className="btn-icon" onClick={(e) => e.stopPropagation()} title="More Options">
                                 <MoreHorizontal size={16} />
                               </button>
                             </div>

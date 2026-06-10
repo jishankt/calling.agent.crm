@@ -14,7 +14,7 @@ import UOMModal from "../uom/UOMModal";
 import WarehouseModal from "../warehouse/WarehouseModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import AddToDoModal from "../lead/AddToDoModal";
-import PriceListModal from "../pricelist/PriceListModal";
+import PriceListModal from "../priceList/PriceListModal";
 
 function SearchableSelect({
     options = [],

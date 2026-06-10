@@ -2,6 +2,8 @@
 import { API_BASE_URL } from "../../config";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import CustomizeFormModal from "../CustomizeFormModal";
+import { SUPPLIER_DEFAULT_SECTIONS } from "./SupplierDefaults";
 import "./SupplierModal.css";
 
 export default function SupplierModal() {
@@ -9,6 +11,8 @@ export default function SupplierModal() {
   const { id } = useParams();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [customFields, setCustomFields] = useState([]);
   
   // Tab state navigation manager
   const [activeTab, setActiveTab] = useState('identity');
@@ -33,6 +37,14 @@ export default function SupplierModal() {
 
   const [namingSeriesOptions, setNamingSeriesOptions] = useState([]);
 
+  // === START: OPERATING BASE CURRENCY LINK EDIT ===
+  // 🌿 Mapped Currency dropdown lookup parameters
+  const [masterCurrencies, setMasterCurrencies] = useState([]);
+  const [currencySearchQuery, setCurrencySearchQuery] = useState('INR');
+  const [showCurrencyDropdown, setShowCurrencyDropdown] = useState(false);
+  const currencyDropdownRef = useRef(null);
+  // === END: OPERATING BASE CURRENCY LINK EDIT ===
+
   // Core State Matrix mapping your updated SQLAlchemy database fields
   const [formData, setFormData] = useState({
     supplier_code: '', naming_series: 'SUP-.YYYY.-.#####', supplier_name: '', legal_name: '', supplier_type: 'Company',
@@ -45,7 +57,8 @@ export default function SupplierModal() {
     currency: 'INR', payment_terms: '', payment_terms_template_id: null, credit_days: 0, credit_limit: 0.00, default_payable_account: '',
     tax_template: '', bank_details: '', iban: '', swift_code: '',
     purchase_category: '', lead_time_days: 0, pref_delivery_method: '', supplier_rating: 5.00, is_preferred: false, moq: 0.00, incoterms: '',
-    is_frozen: false, is_disabled: false, block_supplier: false, allow_purchase_invoice_without_po: false, allow_purchase_invoice_without_pr: false, freeze_reason: '', internal_notes: '', approved_by: '', approval_date: ''
+    is_frozen: false, is_disabled: false, block_supplier: false, allow_purchase_invoice_without_po: false, allow_purchase_invoice_without_pr: false, freeze_reason: '', internal_notes: '', approved_by: '', approval_date: '',
+    custom_fields: {}
   });
 
   const [addresses, setAddresses] = useState([]);
@@ -152,6 +165,42 @@ export default function SupplierModal() {
     }
   };
 
+  // === START: OPERATING BASE CURRENCY LINK EDIT ===
+  const fetchCurrenciesPool = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/currencies`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const result = await response.json();
+        const dataArray = Array.isArray(result) ? result : (result.data || []);
+        setMasterCurrencies(dataArray);
+
+        if (formData.currency) {
+          const matched = dataArray.find(c => c.currency_name === formData.currency);
+          if (matched) setCurrencySearchQuery(matched.currency_name);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to sync currencies mapping:", err);
+    }
+  };
+  // === END: OPERATING BASE CURRENCY LINK EDIT ===
+
+  const fetchCustomFields = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/custom-fields/Supplier`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCustomFields(data);
+      }
+    } catch (e) { console.error(e); }
+  };
+
   useEffect(() => {
     const returningFromSubModal = sessionStorage.getItem('navigatingFromSupplierWizard') === 'true';
     const cachedForm = sessionStorage.getItem('supplierModalFormData');
@@ -203,6 +252,10 @@ export default function SupplierModal() {
     fetchSupplierGroupsPool();
     fetchNamingSeriesPool();
     fetchPaymentTermsTemplates();
+    // === START: OPERATING BASE CURRENCY LINK EDIT ===
+    fetchCurrenciesPool();
+    // === END: OPERATING BASE CURRENCY LINK EDIT ===
+    fetchCustomFields();
 
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -217,10 +270,15 @@ export default function SupplierModal() {
       if (paymentTermsDropdownRef.current && !paymentTermsDropdownRef.current.contains(e.target)) {
         setShowPaymentTermsDropdown(false);
       }
+      // === START: OPERATING BASE CURRENCY LINK EDIT ===
+      if (currencyDropdownRef.current && !currencyDropdownRef.current.contains(e.target)) {
+        setShowCurrencyDropdown(false);
+      }
+      // === END: OPERATING BASE CURRENCY LINK EDIT ===
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [formData.territory_id]);
+  }, [formData.territory_id, formData.currency]);
 
   useEffect(() => {
     if (id) {
@@ -243,6 +301,9 @@ export default function SupplierModal() {
               if (data.trade_license_expiry) updated.trade_license_expiry = data.trade_license_expiry.split('T')[0];
               if (data.approval_date) updated.approval_date = data.approval_date.slice(0, 16);
               if (data.supplier_group) setSupplierGroupSearchQuery(data.supplier_group);
+              // === START: OPERATING BASE CURRENCY LINK EDIT ===
+              if (data.currency) setCurrencySearchQuery(data.currency);
+              // === END: OPERATING BASE CURRENCY LINK EDIT ===
               return updated;
             });
             if (data.addresses) setAddresses(data.addresses);
@@ -295,6 +356,13 @@ export default function SupplierModal() {
     saveSupplierFormSessionState();
     navigate('/payment-terms-templates');
   };
+
+  // === START: OPERATING BASE CURRENCY LINK EDIT ===
+  const launchDirectCurrencyCreationForm = () => {
+    saveSupplierFormSessionState();
+    navigate('/currencies/new');
+  };
+  // === END: OPERATING BASE CURRENCY LINK EDIT ===
 
   const updateAddressField = (index, field, value) => {
     setAddresses(prev => prev.map((addr, i) => i === index ? { ...addr, [field]: value } : addr));
@@ -387,6 +455,68 @@ export default function SupplierModal() {
     t.template_name?.toLowerCase().includes(paymentTermsSearchQuery.toLowerCase())
   );
 
+  // === START: OPERATING BASE CURRENCY LINK EDIT ===
+  const filteredCurrencyOptions = masterCurrencies.filter(c =>
+    c.currency_name?.toLowerCase().includes(currencySearchQuery.toLowerCase())
+  );
+  // === END: OPERATING BASE CURRENCY LINK EDIT ===
+
+  const renderCustomFieldsForSection = (sectionName) => {
+    const fields = customFields.filter(f => f.section === sectionName);
+    if (fields.length === 0) return null;
+    
+    return (
+      <div style={{ marginTop: '24px', paddingTop: '24px', borderTop: '1px solid #e5e7eb' }}>
+        <h3 className="card-group-title" style={{ marginBottom: '16px' }}>Custom Fields</h3>
+        <div className="grid-layout-2-cols-fixed">
+          {fields.map(cf => {
+            const value = formData.custom_fields?.[cf.fieldname] || '';
+            const setValue = (val) => setFormData(prev => ({ ...prev, custom_fields: { ...prev.custom_fields, [cf.fieldname]: val } }));
+
+            if (cf.fieldtype === 'Select') {
+              return (
+                <div className="input-field-element" key={cf.fieldname}>
+                  <label>{cf.label}</label>
+                  <select value={value} onChange={e => setValue(e.target.value)}>
+                    <option value="">Select...</option>
+                    {(cf.options || '').split('\n').filter(Boolean).map(opt => (
+                      <option key={opt.trim()}>{opt.trim()}</option>
+                    ))}
+                  </select>
+                </div>
+              );
+            }
+            if (cf.fieldtype === 'Check') {
+              return (
+                <div className="input-field-element" key={cf.fieldname} style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} style={{ width: '16px', height: '16px' }} />
+                    <span style={{ fontWeight: 600, color: '#4b5563' }}>{cf.label}</span>
+                  </label>
+                </div>
+              );
+            }
+            if (cf.fieldtype === 'Date') {
+              return (
+                <div className="input-field-element" key={cf.fieldname}>
+                  <label>{cf.label}</label>
+                  <input type="date" value={value} onChange={e => setValue(e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                </div>
+              );
+            }
+            return (
+              <div className="input-field-element" key={cf.fieldname}>
+                <label>{cf.label}</label>
+                <input type="text" value={value} onChange={e => setValue(e.target.value)} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+
   return (
     <div className="erp-page-viewport-wrapper text-layout-system">
       
@@ -397,6 +527,7 @@ export default function SupplierModal() {
           <h1 className="workspace-main-title-text">{id ? 'Update Supplier Master Profile' : 'Onboard Supplier Master Profile'}</h1>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
+          <button type="button" className="btn-secondary" onClick={() => setShowCustomizeModal(true)}>✨ Customize Form</button>
           <button type="submit" form="supplier-comprehensive-form" className="theme-btn-primary" disabled={submitting}>Save</button>
         </div>
       </div>
@@ -411,7 +542,8 @@ export default function SupplierModal() {
           { id: 'procurement', label: '3. Procurement Configurations' },
           { id: 'address_compliance', label: '4. Addresses & KYC Docs' },
           { id: 'accounting', label: '5. Accounting' },
-          { id: 'settings', label: '6. Settings' }
+          { id: 'settings', label: '6. Settings' },
+          ...(customFields.length > 0 ? [{ id: 'custom_fields', label: '7. Custom Fields' }] : [])
         ].map(tab => (
           <button
             key={tab.id}
@@ -539,7 +671,7 @@ export default function SupplierModal() {
                   )}
                 </div>
 
-                <div className="input-field-element"><label>Supplier Since</label><input type="date" name="supplier_since" value={formData.supplier_since} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>Supplier Since</label><input type="date" name="supplier_since" value={formData.supplier_since} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></div>
               </div>
             </div>
 
@@ -560,6 +692,8 @@ export default function SupplierModal() {
                   </select>
                 </div>
               </div>
+              
+              {renderCustomFieldsForSection("Core Identity & Contact")}
             </div>
           </div>
         )}
@@ -572,7 +706,7 @@ export default function SupplierModal() {
               <div className="grid-layout-2-cols-fixed">
                 <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>TRN / VAT Identification Number {formData.supplier_type === 'Company' ? '*' : ''}</label><input type="text" name="trn_vat_number" value={formData.trn_vat_number} onChange={handleInputChange} className="monospace-text-font" /></div>
                 <div className="input-field-element"><label>Trade License ID Code</label><input type="text" name="trade_license_no" value={formData.trade_license_no} onChange={handleInputChange} /></div>
-                <div className="input-field-element"><label>Trade License Expiry Date</label><input type="date" name="trade_license_expiry" value={formData.trade_license_expiry} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>Trade License Expiry Date</label><input type="date" name="trade_license_expiry" value={formData.trade_license_expiry} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></div>
                 <div className="input-field-element"><label>Company Registration Index Number</label><input type="text" name="company_reg_no" value={formData.company_reg_no} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Tax Category Model</label><input type="text" name="tax_category" value={formData.tax_category} onChange={handleInputChange} /></div>
                 <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>Global Customs Handling Code</label><input type="text" name="customs_code" value={formData.customs_code} onChange={handleInputChange} /></div>
@@ -582,7 +716,48 @@ export default function SupplierModal() {
             <div className="workspace-data-card">
               <h3 className="card-group-title">Financial Ledger &amp; Settlement Account Matrix</h3>
               <div className="grid-layout-2-cols-fixed">
-                <div className="input-field-element"><label>Operating Base Currency *</label><input type="text" name="currency" required value={formData.currency} onChange={handleInputChange} /></div>
+                {/* === START: OPERATING BASE CURRENCY LINK EDIT === */}
+                <div className="input-field-element search-field-control-container" ref={currencyDropdownRef}>
+                  <label>Operating Base Currency *</label>
+                  <input 
+                    type="text" 
+                    className="search-as-you-type-input-box"
+                    placeholder="Search currencies pool..." 
+                    value={currencySearchQuery}
+                    onFocus={() => setShowCurrencyDropdown(true)}
+                    onChange={(e) => {
+                      setCurrencySearchQuery(e.target.value);
+                      setShowCurrencyDropdown(true);
+                      if(e.target.value === "") setFormData(prev => ({ ...prev, currency: "" }));
+                    }} 
+                    required
+                  />
+                  
+                  {showCurrencyDropdown && (
+                    <div className="dropdown-options-floating-matrix-box">
+                      {filteredCurrencyOptions.length > 0 ? (
+                        filteredCurrencyOptions.map(c => (
+                          <div key={c.id} className="dropdown-option-row-item" onClick={() => {
+                            setFormData(prev => ({ ...prev, currency: c.currency_name }));
+                            setCurrencySearchQuery(c.currency_name);
+                            setShowCurrencyDropdown(false);
+                          }}>
+                            <div className="title-bold">{c.currency_name} {c.symbol ? `(${c.symbol})` : ''}</div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="no-records-matched-row">No matching currencies registered in database.</div>
+                      )}
+                      
+                      {(!currencySearchQuery || !Array.isArray(masterCurrencies) || !masterCurrencies.some(c => c.currency_name?.toLowerCase() === currencySearchQuery.toLowerCase())) && (
+                        <div className="dropdown-action-option-footer-row" onClick={launchDirectCurrencyCreationForm}>
+                          ✨ ➕ Create new Currency ↗
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {/* === END: OPERATING BASE CURRENCY LINK EDIT === */}
                 <div className="input-field-element"><label>Payment Terms Template Mapping</label><input type="text" name="payment_terms" value={formData.payment_terms} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Allowed Credit Days Limit</label><input type="number" name="credit_days" value={formData.credit_days} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Assigned Credit Value Cap Amount</label><input type="number" name="credit_limit" step="0.01" value={formData.credit_limit} onChange={handleInputChange} /></div>
@@ -599,6 +774,8 @@ export default function SupplierModal() {
               </div>
               <div className="input-field-element mt-3"><label>Comprehensive Bank Settlement Account Specifications</label><textarea name="bank_details" value={formData.bank_details} onChange={handleInputChange} rows={2} /></div>
             </div>
+            
+            {renderCustomFieldsForSection("Tax, Ledgers & Banking")}
           </div>
         )}
 
@@ -637,6 +814,8 @@ export default function SupplierModal() {
               )}
               <div className="input-field-element mt-3"><label>Internal Procurement Notes Memo</label><textarea name="internal_notes" value={formData.internal_notes} onChange={handleInputChange} rows={2} /></div>
             </div>
+            
+            {renderCustomFieldsForSection("Procurement Configurations")}
           </div>
         )}
 
@@ -729,7 +908,7 @@ export default function SupplierModal() {
                           </select>
                         </td>
                         <td><input type="text" required value={doc.document_number} onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)} /></td>
-                        <td><input type="date" value={doc.expiry_date} onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)} /></td>
+                        <td><input type="date" value={doc.expiry_date} onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></td>
                         <td><input type="url" required value={doc.attachment_url} onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)} className="monospace-text-font" /></td>
                         <td>
                           <select value={doc.verification_status} onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}>
@@ -906,11 +1085,74 @@ export default function SupplierModal() {
                 <span style={{ fontWeight: '600', color: '#4b5563' }}>Block Supplier</span>
               </label>
             </div>
+            
+            {renderCustomFieldsForSection("Settings")}
           </div>
         )}
 
 
+        {/* ==================== TAB VIEW CONTAINER 7: CUSTOM FIELDS ==================== */}
+        {activeTab === 'custom_fields' && (
+          <div className="tab-pane-view-deck anim-fade-in">
+            <h2 className="tab-section-header-title">Custom Fields</h2>
+            <div className="workspace-data-card" style={{ padding: '24px', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
+              <div className="grid-layout-2-cols-fixed">
+                {customFields.map(cf => {
+                  const value = formData.custom_fields?.[cf.fieldname] || '';
+                  const setValue = (val) => setFormData(prev => ({ ...prev, custom_fields: { ...prev.custom_fields, [cf.fieldname]: val } }));
+
+                  if (cf.fieldtype === 'Select') {
+                    return (
+                      <div className="input-field-element" key={cf.fieldname}>
+                        <label>{cf.label}</label>
+                        <select value={value} onChange={e => setValue(e.target.value)}>
+                          <option value="">Select...</option>
+                          {(cf.options || '').split('\n').filter(Boolean).map(opt => (
+                            <option key={opt.trim()}>{opt.trim()}</option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  }
+                  if (cf.fieldtype === 'Check') {
+                    return (
+                      <div className="input-field-element" key={cf.fieldname} style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={!!value} onChange={e => setValue(e.target.checked)} style={{ width: '16px', height: '16px' }} />
+                          <span style={{ fontWeight: 600, color: '#4b5563' }}>{cf.label}</span>
+                        </label>
+                      </div>
+                    );
+                  }
+                  if (cf.fieldtype === 'Date') {
+                    return (
+                      <div className="input-field-element" key={cf.fieldname}>
+                        <label>{cf.label}</label>
+                        <input type="date" value={value} onChange={e => setValue(e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="input-field-element" key={cf.fieldname}>
+                      <label>{cf.label}</label>
+                      <input type="text" value={value} onChange={e => setValue(e.target.value)} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
       </form>
+      
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Supplier"
+        defaultSections={SUPPLIER_DEFAULT_SECTIONS}
+        onSave={() => fetchCustomFields()}
+      />
     </div>
   );
 }

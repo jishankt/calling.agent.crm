@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { API_BASE_URL } from "../../config";
 
-const CampaignModal = () => {
-  const navigate = useNavigate();
+const CampaignModal = ({ isOpen, onClose, onSubmit }) => {
+  if (!isOpen) return null;
 
   // --- State Management ---
   const [name, setName] = useState('');
@@ -69,7 +69,8 @@ const CampaignModal = () => {
       });
 
       if (response.ok) {
-        navigate(-1);
+        const newCampaign = await response.json(); 
+        onSubmit(newCampaign); 
       } else {
         const errorData = await response.json();
         alert(`Error: ${errorData.message || "Failed to save"}`);
@@ -499,7 +500,7 @@ const CampaignModal = () => {
         }
       `}</style>
 
-      <div className="campaign-overlay" onClick={() => navigate(-1)}>
+      <div className="campaign-overlay" onClick={onClose}>
         <div className="campaign-modal" onClick={e => e.stopPropagation()}>
           {/* Header */}
           <div className="campaign-header">
@@ -512,7 +513,7 @@ const CampaignModal = () => {
                 <span className="campaign-subtitle">· Define outreach stages and schedule</span>
               </h2>
             </div>
-            <button className="campaign-close" onClick={() => navigate(-1)}>×</button>
+            <button className="campaign-close" onClick={onClose}>×</button>
           </div>
 
           {/* Body */}
@@ -627,7 +628,7 @@ const CampaignModal = () => {
             <button 
               type="button" 
               className="campaign-btn campaign-btn-secondary" 
-              onClick={() => navigate(-1)}
+              onClick={onClose}
             >
               Cancel
             </button>

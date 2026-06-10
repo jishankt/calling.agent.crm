@@ -17,7 +17,7 @@ import { API_BASE_URL } from "../../config";
 
 // Import your modal components
 import CompanyCreateModal from "../company/CompanyCreateModal";
-import PriceListModal from "../pricelist/PriceListModal";
+import PriceListModal from "../priceList/PriceListModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import TaxTemplateModal from "../tax/TaxTemplateModal";
 

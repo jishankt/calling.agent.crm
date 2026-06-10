@@ -1474,7 +1474,7 @@ export default function DetailOpportunityPage() {
                             </div>
                             <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
                               <div 
-                                onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/create'); }}
+                                onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/new'); }}
                                 style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
                                 onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
                               >
@@ -1870,13 +1870,13 @@ export default function DetailOpportunityPage() {
                                 ))}
                             </div>
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div 
+                              {/* <div 
                                 onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
                                 style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                 onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                               >
                                 <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
-                              </div>
+                              </div> */}
                               <div 
                                 onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }}
                                 style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}

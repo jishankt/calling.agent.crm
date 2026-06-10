@@ -14,27 +14,32 @@ import {
   User,
   MoreHorizontal,
   Filter,
-  Eye
+  Eye,
+  LayoutGrid,
+  List,
+  Layout,
+  Grid3x3
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CustomerModal from "./CustomerModal";
-import Sidebar from "../Sidebar"; // Add this import
+import Sidebar from "../Sidebar";
 
-export default function CustomerListScreen({ currentModule, onModuleChange }) { // Add props
+export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const itemsPerPage = 12;
+  const [showCreateModal, setShowCreateModal] = useState(() => {
+    return sessionStorage.getItem('customerModalIsOpen') === 'true';
+  });
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState(null);
   const [error, setError] = useState("");
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
-  const [filterType, setFilterType] = useState("all"); // all, individual, company
-  const [filterStatus, setFilterStatus] = useState("all"); // all, active, disabled
-  const [filterWorkflow, setFilterWorkflow] = useState("all");
+  const [filterType, setFilterType] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [viewMode, setViewMode] = useState("list"); // list, card, kanban
 
   useEffect(() => {
     fetchCustomers();
@@ -75,7 +80,6 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
 
       if (response.ok) {
         fetchCustomers();
-        setShowDeleteConfirm(null);
       } else {
         const errorData = await response.json();
         setError(errorData.detail || 'Failed to delete');
@@ -86,6 +90,14 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
     }
   };
 
+  useEffect(() => {
+    const shouldReopen = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
+    if (shouldReopen) {
+      setIsEditing(false);
+      setShowCreateModal(true);
+    }
+  }, []);
+
   const filteredCustomers = customers.filter(customer => {
     const matchesSearch =
       customer.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -94,14 +106,9 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
       customer.customer_code?.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesType = filterType === "all" || customer.customer_type === filterType;
+    const matchesStatus = filterStatus === "all" || customer.status === filterStatus;
 
-    const matchesStatus = filterStatus === "all" ||
-      (filterStatus === "active" && !customer.disabled) ||
-      (filterStatus === "disabled" && customer.disabled);
-
-    const matchesWorkflow = filterWorkflow === "all" || customer.status === filterWorkflow;
-
-    return matchesSearch && matchesType && matchesStatus && matchesWorkflow;
+    return matchesSearch && matchesType && matchesStatus;
   });
 
   const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage);
@@ -116,7 +123,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
       c.customer_type || "Individual",
       c.email_id || "",
       c.mobile_no || "",
-      c.disabled ? "Disabled" : "Active",
+      c.disabled ? "Disabled" : (c.status || "Draft"),
       c.created_at ? new Date(c.created_at).toLocaleDateString() : "",
       c.territory || "",
       c.customer_group || ""
@@ -137,7 +144,221 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
   const formatDate = (dateString) => {
     if (!dateString) return '—';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const getStatusColor = (status, disabled) => {
+    if (disabled) return { bg: '#fef2f2', color: '#dc2626', label: 'Disabled' };
+    switch (status) {
+      case 'Active': return { bg: '#f0fdf4', color: '#16a34a', label: 'Active' };
+      case 'Draft': return { bg: '#f1f5f9', color: '#475569', label: 'Draft' };
+      case 'Pending Verification': return { bg: '#fffbeb', color: '#d97706', label: 'Pending Verification' };
+      case 'Pending Approval': return { bg: '#eff6ff', color: '#2563eb', label: 'Pending Approval' };
+      case 'On Hold': return { bg: '#fff7ed', color: '#ea580c', label: 'On Hold' };
+      case 'Blacklisted': return { bg: '#fef2f2', color: '#991b1b', label: 'Blacklisted' };
+      default: return { bg: '#f1f5f9', color: '#475569', label: status || 'Draft' };
+    }
+  };
+
+  // List View Component
+  const ListView = () => (
+    <div className="glass-table-container">
+      <table className="premium-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th style={{ textAlign: 'right' }}>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {currentItems.map((customer) => {
+            const statusInfo = getStatusColor(customer.status, customer.disabled);
+            return (
+              <tr key={customer.id} onClick={() => navigate(`/customers/${customer.id}`)}>
+                <td>
+                  <div className="customer-identity">
+                    <div className="customer-icon-box">
+                      {customer.customer_type === 'Company' ? <Building2 size={20} /> : <User size={20} />}
+                    </div>
+                    <div className="customer-info">
+                      <div className="customer-name">{customer.customer_name}</div>
+                      <div className="customer-id">Code: {customer.customer_code || '—'}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span className={`badge ${customer.customer_type === 'Company' ? 'badge-company' : 'badge-individual'}`}>
+                    {customer.customer_type || 'Individual'}
+                  </span>
+                </td>
+                <td>
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '4px 10px',
+                    borderRadius: 8,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    background: statusInfo.bg,
+                    color: statusInfo.color,
+                  }}>
+                    {statusInfo.label}
+                  </span>
+                </td>
+                <td>{formatDate(customer.created_at)}</td>
+                <td>
+                  <div className="action-cell">
+                    <button className="btn-icon" onClick={(e) => { e.stopPropagation(); navigate(`/customers/${customer.id}`); }} title="View">
+                      <Eye size={16} />
+                    </button>
+                    <button className="btn-icon" onClick={(e) => { e.stopPropagation(); setEditData(customer); setIsEditing(true); setShowCreateModal(true); }} title="Edit">
+                      <MoreHorizontal size={16} />
+                    </button>
+                    <button className="btn-icon btn-icon-delete" onClick={(e) => handleDelete(customer.id, e)} title="Delete">
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+          {currentItems.length === 0 && (
+            <tr>
+              <td colSpan="5" style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>
+                No customers found. Click "Add New Customer" to create one.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  // Card View Component
+  const CardView = () => (
+    <div className="card-grid">
+      {currentItems.map((customer) => {
+        const statusInfo = getStatusColor(customer.status, customer.disabled);
+        return (
+          <div key={customer.id} className="customer-card" onClick={() => navigate(`/customers/${customer.id}`)}>
+            <div className="card-header">
+              <div className="card-avatar">
+                {customer.customer_type === 'Company' ? <Building2 size={24} /> : <User size={24} />}
+              </div>
+              <div className="card-actions">
+                <button className="card-action-btn" onClick={(e) => { e.stopPropagation(); setEditData(customer); setIsEditing(true); setShowCreateModal(true); }}>
+                  <MoreHorizontal size={16} />
+                </button>
+                <button className="card-action-btn delete" onClick={(e) => handleDelete(customer.id, e)}>
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+            <div className="card-body">
+              <h3 className="card-name">{customer.customer_name}</h3>
+              <div className="card-code">Code: {customer.customer_code || '—'}</div>
+              <div className="card-badges">
+                <span className={`badge-type ${customer.customer_type === 'Company' ? 'company' : 'individual'}`}>
+                  {customer.customer_type || 'Individual'}
+                </span>
+                <span className="badge-status" style={{ background: statusInfo.bg, color: statusInfo.color }}>
+                  {statusInfo.label}
+                </span>
+              </div>
+              <div className="card-info">
+                {customer.email_id && (
+                  <div className="card-info-item">
+                    <Mail size={14} />
+                    <span>{customer.email_id}</span>
+                  </div>
+                )}
+                {customer.mobile_no && (
+                  <div className="card-info-item">
+                    <Phone size={14} />
+                    <span>{customer.mobile_no}</span>
+                  </div>
+                )}
+              </div>
+              <div className="card-footer">
+                <span>Created: {formatDate(customer.created_at)}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {currentItems.length === 0 && (
+        <div className="empty-state-card">
+          <Building2 size={48} style={{ opacity: 0.3, marginBottom: 16 }} />
+          <p>No customers found</p>
+          <button className="btn-premium btn-primary" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
+            <Plus size={18} /> Add New Customer
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  // Kanban View Component (grouped by status)
+  const KanbanView = () => {
+    const statusGroups = {
+      'Draft': { title: 'Draft', color: '#475569', bg: '#f1f5f9' },
+      'Pending Verification': { title: 'Pending Verification', color: '#d97706', bg: '#fffbeb' },
+      'Pending Approval': { title: 'Pending Approval', color: '#2563eb', bg: '#eff6ff' },
+      'Active': { title: 'Active', color: '#16a34a', bg: '#f0fdf4' },
+      'On Hold': { title: 'On Hold', color: '#ea580c', bg: '#fff7ed' },
+      'Blacklisted': { title: 'Blacklisted', color: '#991b1b', bg: '#fef2f2' }
+    };
+
+    const groupedCustomers = {};
+    Object.keys(statusGroups).forEach(status => { groupedCustomers[status] = []; });
+    filteredCustomers.forEach(customer => {
+      const status = customer.disabled ? 'Disabled' : (customer.status || 'Draft');
+      if (groupedCustomers[status]) groupedCustomers[status].push(customer);
+      else groupedCustomers['Draft'].push(customer);
+    });
+
+    return (
+      <div className="kanban-board">
+        {Object.entries(statusGroups).map(([status, config]) => (
+          <div key={status} className="kanban-column">
+            <div className="kanban-header" style={{ background: config.bg }}>
+              <h3>{config.title}</h3>
+              <span className="kanban-count">{groupedCustomers[status]?.length || 0}</span>
+            </div>
+            <div className="kanban-cards">
+              {groupedCustomers[status]?.map((customer) => (
+                <div key={customer.id} className="kanban-card" onClick={() => navigate(`/customers/${customer.id}`)}>
+                  <div className="kanban-card-header">
+                    <div className="kanban-card-icon">
+                      {customer.customer_type === 'Company' ? <Building2 size={16} /> : <User size={16} />}
+                    </div>
+                    <div className="kanban-card-title">{customer.customer_name}</div>
+                    <button className="kanban-card-menu" onClick={(e) => { e.stopPropagation(); setEditData(customer); setIsEditing(true); setShowCreateModal(true); }}>
+                      <MoreHorizontal size={14} />
+                    </button>
+                  </div>
+                  <div className="kanban-card-code">{customer.customer_code || '—'}</div>
+                  <div className="kanban-card-type">
+                    <span className={`type-badge ${customer.customer_type === 'Company' ? 'company' : 'individual'}`}>
+                      {customer.customer_type || 'Individual'}
+                    </span>
+                  </div>
+                  <div className="kanban-card-footer">
+                    <span>Created: {formatDate(customer.created_at)}</span>
+                  </div>
+                </div>
+              ))}
+              {(!groupedCustomers[status] || groupedCustomers[status].length === 0) && (
+                <div className="kanban-empty">No items</div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   };
 
   return (
@@ -145,14 +366,12 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
-        /* App Container Layout */
         .app-container {
           display: flex;
           height: calc(100vh - 72px);
           overflow: hidden;
         }
 
-        /* Main Content */
         .main-content {
           flex: 1;
           display: flex;
@@ -195,6 +414,35 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           gap: 12px;
         }
 
+        .view-toggle {
+          display: flex;
+          gap: 8px;
+          background: white;
+          padding: 4px;
+          border-radius: 12px;
+          border: 1px solid #e2e8f0;
+        }
+
+        .view-btn {
+          padding: 8px 16px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+          background: transparent;
+          border: none;
+          color: #64748b;
+        }
+
+        .view-btn.active {
+          background: #4361ee;
+          color: white;
+        }
+
         .btn-premium {
           height: 48px;
           padding: 0 24px;
@@ -210,15 +458,14 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
         }
 
         .btn-primary {
-          background: #4361ee;
+          background: #099268;
           color: white;
-          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
+          box-shadow: 0 10px 15px -3px rgba(9, 146, 104, 0.3);
         }
 
         .btn-primary:hover {
-          background: #3651d1;
+          background: #087f5b;
           transform: translateY(-2px);
-          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
         }
 
         .btn-outline {
@@ -230,7 +477,6 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
         .btn-outline:hover {
           background: #f8fafc;
           border-color: #cbd5e1;
-          color: #1e293b;
         }
 
         .filter-bar {
@@ -243,9 +489,6 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           align-items: center;
           justify-content: flex-start;
           gap: 16px;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-          width: 100%;
-          box-sizing: border-box;
           flex-wrap: wrap;
         }
 
@@ -261,12 +504,9 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           top: 50%;
           transform: translateY(-50%);
           color: #94a3b8;
-          z-index: 5;
-          pointer-events: none;
         }
 
         .search-input {
-          display: block;
           width: 100%;
           height: 46px;
           padding: 0 16px 0 46px;
@@ -275,16 +515,13 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           border-radius: 14px;
           font-size: 14px;
           font-weight: 600;
-          color: #0f172a;
           outline: none;
-          transition: all 0.2s ease;
-          box-sizing: border-box;
         }
 
         .search-input:focus {
           background: white;
-          border-color: #4361ee;
-          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.08);
+          border-color: #099268;
+          box-shadow: 0 0 0 4px rgba(9, 146, 104, 0.08);
         }
 
         .filter-select {
@@ -296,14 +533,8 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           background: #f8fafc;
           font-size: 13px;
           font-weight: 600;
-          color: #1e293b;
           outline: none;
           cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .filter-select:hover {
-          border-color: #cbd5e1;
         }
 
         .glass-table-container {
@@ -311,13 +542,11 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           border-radius: 24px;
           border: 1px solid #e2e8f0;
           overflow: hidden;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
         }
 
         .premium-table {
           width: 100%;
           border-collapse: collapse;
-          text-align: left;
         }
 
         .premium-table th {
@@ -335,15 +564,10 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
         .premium-table td {
           padding: 18px 24px;
           font-size: 14px;
-          color: #1e293b;
           border-bottom: 1px solid #f1f5f9;
-          font-weight: 500;
         }
 
-        .premium-table tr:hover { 
-          background: #f8fafc; 
-          cursor: pointer; 
-        }
+        .premium-table tr:hover { background: #f8fafc; cursor: pointer; }
 
         .customer-identity {
           display: flex;
@@ -360,78 +584,23 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1px solid #e0e7ff;
         }
 
-        .customer-info {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .customer-name { 
-          font-weight: 700; 
-          color: #0f172a;
-          font-size: 14px;
-        }
-
-        .customer-id {
-          font-size: 11px;
-          color: #94a3b8;
-          margin-top: 2px;
-          font-family: monospace;
-        }
-
-        .contact-info {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-
-        .contact-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 12px;
-          color: #64748b;
-        }
+        .customer-name { font-weight: 700; color: #0f172a; font-size: 14px; }
+        .customer-id { font-size: 11px; color: #94a3b8; margin-top: 2px; }
 
         .badge {
           display: inline-flex;
-          align-items: center;
           padding: 4px 10px;
           border-radius: 8px;
           font-size: 11px;
           font-weight: 700;
         }
 
-        .badge-active {
-          background: #f0fdf4;
-          color: #16a34a;
-          border: 1px solid #bbf7d0;
-        }
+        .badge-individual { background: #eef2ff; color: #4361ee; }
+        .badge-company { background: #fef3c7; color: #d97706; }
 
-        .badge-disabled {
-          background: #fef2f2;
-          color: #dc2626;
-          border: 1px solid #fecaca;
-        }
-
-        .badge-individual {
-          background: #eef2ff;
-          color: #4361ee;
-        }
-
-        .badge-company {
-          background: #fef3c7;
-          color: #d97706;
-        }
-
-        .action-cell {
-          display: flex;
-          gap: 8px;
-          justify-content: flex-end;
-        }
-
+        .action-cell { display: flex; gap: 8px; justify-content: flex-end; }
         .btn-icon {
           width: 34px;
           height: 34px;
@@ -440,12 +609,10 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           align-items: center;
           justify-content: center;
           color: #94a3b8;
-          transition: 0.2s;
-          border: none;
           background: transparent;
           cursor: pointer;
+          border: none;
         }
-
         .btn-icon:hover { background: #f1f5f9; color: #1e293b; }
         .btn-icon-delete:hover { background: #fff1f2; color: #e11d48; }
 
@@ -454,7 +621,6 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           display: flex;
           justify-content: space-between;
           align-items: center;
-          background: white;
           border-top: 1px solid #e2e8f0;
         }
 
@@ -466,32 +632,223 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           background: white;
           border: 1.5px solid #e2e8f0;
           cursor: pointer;
-          transition: 0.2s;
         }
 
-        .page-btn:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
-        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        .spinner {
-          width: 40px;
-          height: 40px;
-          border: 4px solid #f1f5f9;
-          border-top-color: #4361ee;
-          border-radius: 50%;
-          animation: spin 0.8s linear infinite;
+        /* Card View Styles */
+        .card-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+          gap: 20px;
         }
-        
-        @keyframes spin { to { transform: rotate(360deg); } }
 
-        .error-banner {
-          background: #fef2f2;
-          color: #991b1b;
-          padding: 12px 16px;
-          border-radius: 12px;
-          margin-bottom: 20px;
+        .customer-card {
+          background: white;
+          border-radius: 20px;
+          border: 1px solid #e2e8f0;
+          overflow: hidden;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .customer-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 24px -8px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+          padding: 16px 20px;
           display: flex;
           justify-content: space-between;
           align-items: center;
+          border-bottom: 1px solid #f1f5f9;
+        }
+
+        .card-avatar {
+          width: 48px;
+          height: 48px;
+          background: #eef2ff;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #4361ee;
+        }
+
+        .card-actions {
+          display: flex;
+          gap: 4px;
+        }
+
+        .card-action-btn {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          color: #94a3b8;
+        }
+
+        .card-action-btn:hover { background: #f1f5f9; color: #1e293b; }
+        .card-action-btn.delete:hover { background: #fff1f2; color: #e11d48; }
+
+        .card-body { padding: 16px 20px; }
+        .card-name { font-size: 16px; font-weight: 700; margin: 0 0 4px 0; color: #0f172a; }
+        .card-code { font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
+        .card-badges { display: flex; gap: 8px; margin-bottom: 16px; }
+
+        .badge-type {
+          padding: 4px 10px;
+          border-radius: 8px;
+          font-size: 11px;
+          font-weight: 700;
+        }
+        .badge-type.individual { background: #eef2ff; color: #4361ee; }
+        .badge-type.company { background: #fef3c7; color: #d97706; }
+
+        .badge-status { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+
+        .card-info { margin-bottom: 16px; }
+        .card-info-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #64748b; margin-bottom: 8px; }
+        .card-footer { padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: 11px; color: #94a3b8; }
+
+        /* Kanban View Styles */
+        .kanban-board {
+          display: flex;
+          gap: 20px;
+          overflow-x: auto;
+          padding-bottom: 8px;
+        }
+
+        .kanban-column {
+          min-width: 300px;
+          background: #f8fafc;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+          overflow: hidden;
+        }
+
+        .kanban-header {
+          padding: 14px 16px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .kanban-header h3 {
+          font-size: 14px;
+          font-weight: 700;
+          margin: 0;
+        }
+
+        .kanban-count {
+          background: white;
+          padding: 2px 8px;
+          border-radius: 12px;
+          font-size: 12px;
+          font-weight: 600;
+        }
+
+        .kanban-cards {
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          min-height: 400px;
+        }
+
+        .kanban-card {
+          background: white;
+          border-radius: 12px;
+          padding: 12px;
+          border: 1px solid #e2e8f0;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+
+        .kanban-card:hover {
+          transform: translateX(2px);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .kanban-card-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 8px;
+        }
+
+        .kanban-card-icon {
+          width: 28px;
+          height: 28px;
+          background: #eef2ff;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #4361ee;
+        }
+
+        .kanban-card-title {
+          flex: 1;
+          font-size: 14px;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .kanban-card-menu {
+          width: 24px;
+          height: 24px;
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          color: #94a3b8;
+        }
+
+        .kanban-card-code {
+          font-size: 10px;
+          color: #94a3b8;
+          margin-bottom: 8px;
+        }
+
+        .kanban-card-type { margin-bottom: 8px; }
+        .type-badge {
+          padding: 2px 8px;
+          border-radius: 6px;
+          font-size: 10px;
+          font-weight: 600;
+        }
+        .type-badge.individual { background: #eef2ff; color: #4361ee; }
+        .type-badge.company { background: #fef3c7; color: #d97706; }
+
+        .kanban-card-footer {
+          font-size: 10px;
+          color: #94a3b8;
+          padding-top: 8px;
+          border-top: 1px solid #f1f5f9;
+        }
+
+        .kanban-empty {
+          text-align: center;
+          padding: 32px;
+          color: #94a3b8;
+          font-size: 12px;
+        }
+
+        .empty-state-card {
+          text-align: center;
+          padding: 60px;
+          background: white;
+          border-radius: 20px;
+          border: 1px solid #e2e8f0;
         }
 
         .stat-cards {
@@ -517,7 +874,6 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           color: #64748b;
           margin: 0;
           text-transform: uppercase;
-          letter-spacing: 0.5px;
         }
 
         .stat-number {
@@ -538,30 +894,40 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
           color: #4361ee;
         }
 
+        .spinner {
+          width: 40px;
+          height: 40px;
+          border: 4px solid #f1f5f9;
+          border-top-color: #4361ee;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .error-banner {
+          background: #fef2f2;
+          color: #991b1b;
+          padding: 12px 16px;
+          border-radius: 12px;
+          margin-bottom: 20px;
+          display: flex;
+          justify-content: space-between;
+        }
+
         @media (max-width: 1024px) {
-          .customer-page-root {
-            padding: 24px;
-          }
-          .filter-bar {
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .search-area {
-            width: 100%;
-          }
-          .filter-select {
-            width: 100%;
-          }
+          .customer-page-root { padding: 24px; }
+          .filter-bar { flex-direction: column; align-items: stretch; }
+          .search-area { width: 100%; }
+          .filter-select { width: 100%; }
+          .stat-cards { flex-wrap: wrap; }
         }
 
         @media (max-width: 768px) {
-          .premium-table th,
-          .premium-table td {
-            padding: 12px 16px;
-          }
-          .stat-cards {
-            flex-direction: column;
-          }
+          .premium-table th, .premium-table td { padding: 12px 16px; }
+          .card-grid { grid-template-columns: 1fr; }
+          .kanban-board { flex-direction: column; }
+          .kanban-column { min-width: 100%; }
         }
       `}</style>
 
@@ -575,93 +941,56 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
                 <p>Manage customer profiles and contact information</p>
               </div>
               <div className="actions">
+                <div className="view-toggle">
+                  <button className={`view-btn ${viewMode === 'list' ? 'active' : ''}`} onClick={() => setViewMode('list')}>
+                    <List size={16} /> List
+                  </button>
+                  <button className={`view-btn ${viewMode === 'card' ? 'active' : ''}`} onClick={() => setViewMode('card')}>
+                    <Layout size={16} /> Card
+                  </button>
+                  <button className={`view-btn ${viewMode === 'kanban' ? 'active' : ''}`} onClick={() => setViewMode('kanban')}>
+                    <Grid3x3 size={16} /> Kanban
+                  </button>
+                </div>
                 <button className="btn-premium btn-outline" onClick={fetchCustomers}>
-                  <RefreshCw size={18} />
-                  Refresh
+                  <RefreshCw size={18} /> Refresh
                 </button>
-                <button className="btn-premium btn-primary" onClick={() => {
-                  setIsEditing(false);
-                  setEditData(null);
-                  setShowCreateModal(true);
-                }}>
-                  <Plus size={18} />
-                  Add New Customer
+                <button className="btn-premium btn-primary" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
+                  <Plus size={18} /> Add New Customer
                 </button>
               </div>
             </div>
 
-            {/* Stats Cards */}
             <div className="stat-cards">
               <div className="stat-card">
-                <div className="stat-info">
-                  <h4>Total Customers</h4>
-                  <div className="stat-number">{customers.length}</div>
-                </div>
+                <div className="stat-info"><h4>Total Customers</h4><div className="stat-number">{customers.length}</div></div>
                 <div className="stat-icon"><Building2 size={24} /></div>
               </div>
               <div className="stat-card">
-                <div className="stat-info">
-                  <h4>Active</h4>
-                  <div className="stat-number" style={{ color: '#16a34a' }}>
-                    {customers.filter(c => c.status === 'Active').length}
-                  </div>
-                </div>
-                <div className="stat-icon" style={{ background: '#f0fdf4', color: '#16a34a' }}>
-                  <User size={24} />
-                </div>
+                <div className="stat-info"><h4>Active</h4><div className="stat-number" style={{ color: '#16a34a' }}>{customers.filter(c => c.status === 'Active').length}</div></div>
+                <div className="stat-icon" style={{ background: '#f0fdf4', color: '#16a34a' }}><User size={24} /></div>
               </div>
               <div className="stat-card">
-                <div className="stat-info">
-                  <h4>Pending</h4>
-                  <div className="stat-number" style={{ color: '#d97706' }}>
-                    {customers.filter(c =>
-                      c.status === 'Pending Verification' || c.status === 'Pending Approval'
-                    ).length}
-                  </div>
-                </div>
-                <div className="stat-icon" style={{ background: '#fffbeb', color: '#d97706' }}>
-                  <SlidersHorizontal size={24} />
-                </div>
+                <div className="stat-info"><h4>Pending</h4><div className="stat-number" style={{ color: '#d97706' }}>{customers.filter(c => c.status === 'Pending Verification' || c.status === 'Pending Approval').length}</div></div>
+                <div className="stat-icon" style={{ background: '#fffbeb', color: '#d97706' }}><SlidersHorizontal size={24} /></div>
               </div>
               <div className="stat-card">
-                <div className="stat-info">
-                  <h4>Blacklisted</h4>
-                  <div className="stat-number" style={{ color: '#dc2626' }}>
-                    {customers.filter(c => c.status === 'Blacklisted').length}
-                  </div>
-                </div>
-                <div className="stat-icon" style={{ background: '#fef2f2', color: '#dc2626' }}>
-                  <Filter size={24} />
-                </div>
+                <div className="stat-info"><h4>Blacklisted</h4><div className="stat-number" style={{ color: '#dc2626' }}>{customers.filter(c => c.status === 'Blacklisted').length}</div></div>
+                <div className="stat-icon" style={{ background: '#fef2f2', color: '#dc2626' }}><Filter size={24} /></div>
               </div>
             </div>
 
             <div className="filter-bar">
               <div className="search-area">
                 <Search className="search-icon" size={18} />
-                <input
-                  className="search-input"
-                  placeholder="Search by name, email or phone..."
-                  value={searchTerm}
-                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                />
+                <input className="search-input" placeholder="Search by name, email or phone..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }} />
               </div>
-
-              <select
-                className="filter-select"
-                value={filterType}
-                onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}
-              >
+              <select className="filter-select" value={filterType} onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}>
                 <option value="all">All Types</option>
                 <option value="Individual">Individual</option>
                 <option value="Company">Company</option>
               </select>
-
-              <select
-                className="filter-select"
-                value={filterStatus}
-                onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }}
-              >
+              <select className="filter-select" value={filterStatus} onChange={(e) => { setFilterStatus(e.target.value); setCurrentPage(1); }}>
                 <option value="all">All Workflow</option>
                 <option value="Draft">Draft</option>
                 <option value="Pending Verification">Pending Verification</option>
@@ -670,182 +999,45 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) { 
                 <option value="On Hold">On Hold</option>
                 <option value="Blacklisted">Blacklisted</option>
               </select>
-
               <button className="btn-premium btn-outline" onClick={handleExport} style={{ marginLeft: 'auto' }}>
-                <FileSpreadsheet size={18} />
-                Export
+                <FileSpreadsheet size={18} /> Export
               </button>
             </div>
 
             {error && (
-              <div className="error-banner">
-                <span>⚠️ {error}</span>
-                <button onClick={() => setError('')} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }}>×</button>
-              </div>
+              <div className="error-banner"><span>⚠️ {error}</span><button onClick={() => setError('')}>×</button></div>
             )}
 
-            <div className="glass-table-container">
-              {loading ? (
-                <div style={{ padding: '80px', textAlign: 'center' }}>
-                  <div className="spinner" style={{ margin: '0 auto 20px' }}></div>
-                  <p style={{ color: '#64748b', fontWeight: 600 }}>Loading customers...</p>
-                </div>
-              ) : (
-                <>
-                  <table className="premium-table">
-                    <thead>
-                      <tr>
-                        <th>Customer</th>
-                        <th>Contact</th>
-                        <th>Type</th>
-                        <th>Status</th>
-                        <th>Created</th>
-                        <th style={{ textAlign: 'right' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {currentItems.map((customer) => (
-                        <tr
-                          key={customer.id}
-                          onClick={() => navigate(`/customers/${customer.id}`)}
-                          className="cursor-pointer"
-                        >
-                          <td>
-                            <div className="customer-identity">
-                              <div className="customer-icon-box">
-                                {customer.customer_type === 'Company' ? <Building2 size={20} /> : <User size={20} />}
-                              </div>
-                              <div className="customer-info">
-                                <div className="customer-name">{customer.customer_name}</div>
-                                <div className="customer-id">ID: {customer.id?.substring(0, 8)}...</div>
-                              </div>
-                            </div>
-                          </td>
-                          <td>
-                            <div className="contact-info">
-                              {customer.email_id && (
-                                <div className="contact-item">
-                                  <Mail size={12} />
-                                  <span>{customer.email_id}</span>
-                                </div>
-                              )}
-                              {customer.mobile_no && (
-                                <div className="contact-item">
-                                  <Phone size={12} />
-                                  <span>{customer.mobile_no}</span>
-                                </div>
-                              )}
-                              {!customer.email_id && !customer.mobile_no && <span className="contact-item">—</span>}
-                            </div>
-                          </td>
-                          <td>
-                            <span className={`badge ${customer.customer_type === 'Company' ? 'badge-company' : 'badge-individual'}`}>
-                              {customer.customer_type || 'Individual'}
-                            </span>
-                          </td>
-                          <td>
-                            <span style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              padding: '4px 10px',
-                              borderRadius: 8,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              background:
-                                customer.disabled ? '#fef2f2' :
-                                  customer.status === 'Active' ? '#f0fdf4' :
-                                    customer.status === 'Pending Verification' ? '#fffbeb' :
-                                      customer.status === 'Pending Approval' ? '#eff6ff' :
-                                        customer.status === 'On Hold' ? '#fff7ed' :
-                                          customer.status === 'Blacklisted' ? '#fef2f2' : '#f1f5f9',
-                              color:
-                                customer.disabled ? '#dc2626' :
-                                  customer.status === 'Active' ? '#16a34a' :
-                                    customer.status === 'Pending Verification' ? '#d97706' :
-                                      customer.status === 'Pending Approval' ? '#2563eb' :
-                                        customer.status === 'On Hold' ? '#ea580c' :
-                                          customer.status === 'Blacklisted' ? '#991b1b' : '#475569',
-                            }}>
-                              {customer.disabled ? 'Disabled' : (customer.status || 'Draft')}
-                            </span>
-                          </td>
-                          <td>{formatDate(customer.created_at)}</td>
-                          <td>
-                            <div className="action-cell">
-                              <button
-                                className="btn-icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  navigate(`/customers/${customer.id}`);
-                                }}
-                              >
-                                <Eye size={16} />
-                              </button>
-                              <button
-                                className="btn-icon"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditData(customer);
-                                  setIsEditing(true);
-                                  setShowCreateModal(true);
-                                }}
-                              >
-                                <MoreHorizontal size={16} />
-                              </button>
-                              <button
-                                className="btn-icon btn-icon-delete"
-                                onClick={(e) => handleDelete(customer.id, e)}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                      {currentItems.length === 0 && (
-                        <tr>
-                          <td colSpan="6" style={{ textAlign: 'center', padding: '60px', color: '#94a3b8' }}>
-                            No customers found. Click "Add New Customer" to create one.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+            {loading ? (
+              <div style={{ padding: '80px', textAlign: 'center' }}>
+                <div className="spinner" style={{ margin: '0 auto 20px' }}></div>
+                <p style={{ color: '#64748b', fontWeight: 600 }}>Loading customers...</p>
+              </div>
+            ) : (
+              <>
+                {viewMode === 'list' && <ListView />}
+                {viewMode === 'card' && <CardView />}
+                {viewMode === 'kanban' && <KanbanView />}
 
-                  {filteredCustomers.length > itemsPerPage && (
-                    <div className="pagination">
-                      <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
-                        Showing {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredCustomers.length)} of {filteredCustomers.length} records
-                      </span>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
-                          Prev
-                        </button>
-                        <button className="page-btn" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>
-                          Next
-                        </button>
-                      </div>
+                {filteredCustomers.length > itemsPerPage && viewMode !== 'kanban' && (
+                  <div className="pagination">
+                    <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
+                      Showing {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredCustomers.length)} of {filteredCustomers.length} records
+                    </span>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button className="page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>Prev</button>
+                      <button className="page-btn" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>Next</button>
                     </div>
-                  )}
-                </>
-              )}
-            </div>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Create/Edit Modal */}
       {showCreateModal && (
-        <CustomerModal
-          isOpen={showCreateModal}
-          onClose={() => setShowCreateModal(false)}
-          isEditing={isEditing}
-          editingCustomer={editData}
-          onSuccess={() => {
-            setShowCreateModal(false);
-            fetchCustomers();
-          }}
-        />
+        <CustomerModal isOpen={showCreateModal} onClose={() => { setShowCreateModal(false); sessionStorage.removeItem('customerModalIsOpen'); sessionStorage.removeItem('customerModalFormData'); sessionStorage.removeItem('navigatingFromCustomerModal'); }} isEditing={isEditing} editingCustomer={editData} onSuccess={() => { setShowCreateModal(false); sessionStorage.removeItem('customerModalIsOpen'); sessionStorage.removeItem('customerModalFormData'); sessionStorage.removeItem('navigatingFromCustomerModal'); fetchCustomers(); }} />
       )}
     </>
   );

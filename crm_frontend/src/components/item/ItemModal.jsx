@@ -42,7 +42,7 @@ import UOMModal from "../uom/UOMModal";
 import WarehouseModal from "../warehouse/WarehouseModal";
 import AccountModal from "../accounts/AccountModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
-import PriceListModal from "../pricelist/PriceListModal";
+import PriceListModal from "../priceList/PriceListModal";
 
 
 const INITIAL_FORM = {
@@ -2457,7 +2457,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
                         // Find the newly created UOM
                         const targetName = typeof newUom === "string" ? newUom : newUom?.uom_name;
-                        const foundUom = freshData.find(u => u.uom_name === targetName);
+                        let foundUom = freshData.find(u => u.uom_name === targetName);
 
                         if (!foundUom && targetName) {
                             // Try to find by name match

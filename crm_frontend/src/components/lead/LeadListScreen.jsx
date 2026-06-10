@@ -1439,11 +1439,12 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(() => {
-    const shouldOpen = sessionStorage.getItem('leadModalOpen') === 'true';
-    if (shouldOpen) {
-      sessionStorage.removeItem('navigatingFromModal');
-    }
-    return shouldOpen;
+    const leadModalOpen = sessionStorage.getItem('leadModalOpen') === 'true';
+    const navigatingFromLeadModal = sessionStorage.getItem('navigatingFromLeadModal') === 'true';
+
+
+
+    return leadModalOpen && navigatingFromLeadModal;
   });
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
@@ -1458,6 +1459,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   });
   const [isFilterActive, setIsFilterActive] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
@@ -1747,6 +1749,8 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
     </svg>
   );
+
+  
 
   if (loading) {
     return (

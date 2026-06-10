@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 from app import models, schemas
 from app.database import engine, get_db
+from app.api.naming_series import make_autoname
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -14,8 +15,10 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
     try:
         valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if data.valid_till else None
 
+        generated_series = make_autoname(data.series, db)
+
         db_quotation = models.Quotation(
-            series=data.series,
+            series=generated_series,
             date=data.date,
             order_type=data.order_type,
             quotation_to=data.quotation_to,
@@ -27,13 +30,12 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             incoterm=data.incoterm,
             tax_template=data.tax_template,
             disable_rounded_total=data.disable_rounded_total,
+            amended_from=data.amended_from,
             
-            # 👇 --- NEWLY ADDED FIELDS --- 👇
             currency=data.currency,
             price_list=data.price_list,
             exchange_rate=data.exchange_rate,
             ignore_pricing_rule=data.ignore_pricing_rule,
-            # 👆 -------------------------- 👆
             
             # Totals
             total_qty=data.totals.total_qty,
@@ -59,7 +61,8 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             campaign=data.moreInfoData.campaign,
             medium=data.moreInfoData.medium,
             content=data.moreInfoData.content,
-            status=data.moreInfoData.status,
+            status="Draft",
+            docstatus=0,
             opportunity=data.moreInfoData.opportunity,
             territory=data.moreInfoData.territory,
             supplier_quotation=data.moreInfoData.supplier_quotation
@@ -73,6 +76,12 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             db_item = models.QuotationItem(
                 quotation_id=db_quotation.id,
                 item_code=item.item_code,
+                item_name=item.item_name,
+                uom=item.uom,
+                stock_uom=item.stock_uom,
+                conversion_factor=item.conversion_factor,
+                warehouse=item.warehouse,
+                valuation_rate=item.valuation_rate,
                 qty=item.qty,
                 rate=item.rate,
                 amount=item.amount
@@ -114,8 +123,6 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
 
 
 
-
-
 @router.get("/api/quotations/")
 def get_all_quotations(db: Session = Depends(get_db)):
     try:
@@ -132,25 +139,24 @@ def get_quotation_by_id(quotation_id: int, db: Session = Depends(get_db)):
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
     
-    # Pydantic's "from_attributes=True" will automatically map the flattened 
-    # DB columns to the flattened schema fields without any extra mapping code.
     return quotation
 
 
 
 @router.put("/api/quotations/{quotation_id}")
 def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Session = Depends(get_db)):
-    # Check if quotation exists
     db_quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     
     if not db_quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+    
+    # Only allow editing Draft quotations
+    if db_quotation.docstatus != 0:
+        raise HTTPException(status_code=400, detail="Cannot edit a submitted or cancelled quotation. Use Amend to create a new version.")
 
     try:
         valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if data.valid_till else None
 
-        # 1. Update Header Fields
-        db_quotation.series = data.series
         db_quotation.date = data.date
         db_quotation.order_type = data.order_type
         db_quotation.quotation_to = data.quotation_to
@@ -187,45 +193,37 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db_quotation.campaign = data.moreInfoData.campaign
         db_quotation.medium = data.moreInfoData.medium
         db_quotation.content = data.moreInfoData.content
-        db_quotation.status = data.moreInfoData.status
         db_quotation.opportunity = data.moreInfoData.opportunity
         db_quotation.territory = data.moreInfoData.territory
         db_quotation.supplier_quotation = data.moreInfoData.supplier_quotation
 
-        # 2. Clear Existing Child Tables (Safest way to update arrays)
+        # Clear and reinsert child tables
         db.query(models.QuotationItem).filter(models.QuotationItem.quotation_id == quotation_id).delete()
         db.query(models.QuotationTax).filter(models.QuotationTax.quotation_id == quotation_id).delete()
         db.query(models.QuotationPaymentSchedule).filter(models.QuotationPaymentSchedule.quotation_id == quotation_id).delete()
 
-        # 3. Insert New Child Arrays
         for item in data.items:
             db.add(models.QuotationItem(
                 quotation_id=quotation_id,
-                item_code=item.item_code,
-                qty=item.qty,
-                rate=item.rate,
-                amount=item.amount
+                item_code=item.item_code, item_name=item.item_name, uom=item.uom,
+                stock_uom=item.stock_uom, conversion_factor=item.conversion_factor,
+                warehouse=item.warehouse, valuation_rate=item.valuation_rate,
+                qty=item.qty, rate=item.rate, amount=item.amount
             ))
 
         for tax in data.taxes:
             db.add(models.QuotationTax(
                 quotation_id=quotation_id,
-                type=tax.type,
-                account_head=tax.account_head,
-                tax_rate=tax.tax_rate,
-                net_amount=tax.net_amount,
-                amount=tax.amount,
-                total=tax.total
+                type=tax.type, account_head=tax.account_head, tax_rate=tax.tax_rate,
+                net_amount=tax.net_amount, amount=tax.amount, total=tax.total
             ))
 
         for schedule in data.paymentSchedules:
             due_date_val = datetime.strptime(schedule.due_date, "%Y-%m-%d").date() if schedule.due_date else None
             db.add(models.QuotationPaymentSchedule(
                 quotation_id=quotation_id,
-                payment_term=schedule.payment_term,
-                description=schedule.description,
-                due_date=due_date_val,
-                invoice_portion=schedule.invoice_portion,
+                payment_term=schedule.payment_term, description=schedule.description,
+                due_date=due_date_val, invoice_portion=schedule.invoice_portion,
                 payment_amount=schedule.payment_amount
             ))
 
@@ -253,3 +251,79 @@ def delete_quotation(quotation_id: int, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail="An error occurred while deleting the quotation")
+
+
+# ==================== DOCUMENT WORKFLOW ENDPOINTS ====================
+
+@router.post("/api/quotations/{quotation_id}/submit")
+def submit_quotation(quotation_id: int, db: Session = Depends(get_db)):
+    """Submit a Draft quotation (docstatus 0 → 1)"""
+    quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
+    if not quotation:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+    if quotation.docstatus != 0:
+        raise HTTPException(status_code=400, detail="Only Draft quotations can be submitted")
+    
+    quotation.docstatus = 1
+    quotation.status = "Submitted"
+    db.commit()
+    return {"message": "Quotation submitted successfully", "quotation_id": quotation.id, "status": "Submitted", "docstatus": 1}
+
+
+@router.post("/api/quotations/{quotation_id}/cancel")
+def cancel_quotation(quotation_id: int, db: Session = Depends(get_db)):
+    """Cancel a Submitted quotation (docstatus 1 → 2)"""
+    quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
+    if not quotation:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+    if quotation.docstatus != 1:
+        raise HTTPException(status_code=400, detail="Only Submitted quotations can be cancelled")
+    
+    quotation.docstatus = 2
+    quotation.status = "Cancelled"
+    db.commit()
+    return {"message": "Quotation cancelled successfully", "quotation_id": quotation.id, "status": "Cancelled", "docstatus": 2}
+
+
+@router.post("/api/quotations/{quotation_id}/amend")
+def amend_quotation(quotation_id: int, db: Session = Depends(get_db)):
+    """Amend a Cancelled quotation — makes the existing document editable again (reverts to Draft)"""
+    quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
+    if not quotation:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+    if quotation.docstatus != 2:
+        raise HTTPException(status_code=400, detail="Only Cancelled quotations can be amended")
+    
+    quotation.docstatus = 0
+    quotation.status = "Draft"
+    # Note: amended_from tracking is removed since we edit in-place
+    db.commit()
+
+    return {"message": "Quotation amended successfully, now editable", "quotation_id": quotation.id}
+
+
+from pydantic import BaseModel as PydanticBaseModel
+from typing import Optional as OptType, List as ListType
+
+class LostReasonPayload(PydanticBaseModel):
+    lost_reasons: str
+    competitors: OptType[str] = None
+    detailed_reason: OptType[str] = None
+
+@router.post("/api/quotations/{quotation_id}/lost")
+def mark_quotation_lost(quotation_id: int, payload: LostReasonPayload, db: Session = Depends(get_db)):
+    """Mark a Submitted quotation as Lost"""
+    quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
+    if not quotation:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+    if quotation.docstatus != 1:
+        raise HTTPException(status_code=400, detail="Only Submitted quotations can be marked as Lost")
+    
+    quotation.status = "Lost"
+    quotation.lost_reasons = payload.lost_reasons
+    if payload.competitors:
+        quotation.competitors = payload.competitors
+    if payload.detailed_reason:
+        quotation.content = payload.detailed_reason
+    db.commit()
+    return {"message": "Quotation marked as Lost", "quotation_id": quotation.id, "status": "Lost"}

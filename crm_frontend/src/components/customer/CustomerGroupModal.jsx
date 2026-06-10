@@ -13,7 +13,7 @@ import {
 import { API_BASE_URL } from "../../config";
 
 
-import PriceListModal from "../pricelist/PriceListModal";
+import PriceListModal from "../priceList/PriceListModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 
 const INITIAL_FORM = {

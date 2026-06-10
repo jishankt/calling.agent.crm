@@ -84,6 +84,7 @@ def create_supplier(
             is_frozen=payload.is_frozen,
             freeze_reason=payload.freeze_reason if payload.is_frozen else None,
             internal_notes=payload.internal_notes,
+            custom_fields=payload.custom_fields,
             default_payable_account=f"Creditors - {payload.supplier_name.strip().upper()}"
         )
 

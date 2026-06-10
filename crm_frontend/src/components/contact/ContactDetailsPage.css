@@ -1,0 +1,282 @@
+/* ContactDetails.css */
+
+/* Main Page Container Layout */
+.contact-details-container {
+  padding: 40px 24px;
+  background-color: #f4f6f8;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Loading and Error States Layouts */
+.contact-loading-wrapper, 
+.contact-error-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+  gap: 8px;
+  font-family: sans-serif;
+}
+
+.contact-error-banner {
+  background-color: #fce8e6;
+  color: #c5221f;
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid #fad2cf;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Top Toolbar Action Header Layout */
+.contact-details-header {
+  max-width: 1000px;
+  margin: 0 auto 24px auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn-back-nav {
+  padding: 8px;
+  border-radius: 50%;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-back-nav:hover {
+  background-color: #f3f4f6;
+}
+
+.btn-back-nav:active {
+  transform: scale(0.95);
+}
+
+.contact-header-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.contact-header-subtitle {
+  margin: 4px 0 0 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+/* Operational Status Badge Pills */
+.status-badge-pill {
+  margin-left: auto;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  border: 1px solid #e5e7eb;
+}
+
+.status-badge-pill.active {
+  background-color: #e6f4ea;
+  color: #137333;
+  border-color: #ceead6;
+}
+
+.status-badge-pill.inactive {
+  background-color: #f3f4f6;
+  color: #4b5563;
+}
+
+/* Base Two-Column Layout Grid Setup */
+.contact-details-grid {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.contact-grid-main-col,
+.contact-grid-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Clean UI Standard Box Module Card Styling */
+.contact-info-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.contact-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 20px 0;
+  border-bottom: 1px solid #f3f4f6;
+  padding-bottom: 10px;
+}
+
+/* Field Parameter Subgrids */
+.profile-parameters-subgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 16px;
+}
+
+.info-field-wrapper label {
+  font-size: 12px;
+  color: #6b7280;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.info-field-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #111827;
+  font-weight: 500;
+}
+
+/* Mapped Telecommunication Lists / Grid Layouts */
+.phone-records-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.phone-records-table th {
+  padding: 10px 12px;
+  font-weight: 600;
+  color: #4b5563;
+  background-color: #fafafa;
+}
+
+.phone-records-table tr {
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.phone-type-badge {
+  background-color: #f3f4f6;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.phone-number-string {
+  padding: 12px;
+  color: #111827;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Nested Social Link Channel Layouts */
+.social-channels-subgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.social-channel-item {
+  padding: 12px;
+  border: 1px solid #f3f4f6;
+  border-radius: 6px;
+  background-color: #fafafa;
+}
+
+.social-platform-label {
+  font-size: 11px;
+  color: #6b7280;
+  text-transform: uppercase;
+  display: block;
+  font-weight: 700;
+}
+
+.social-profile-link {
+  font-size: 13px;
+  color: #00897b;
+  text-decoration: none;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.social-profile-link:hover {
+  text-decoration: underline;
+}
+
+/* Right Column Mapped Associations Matrix List */
+.linkage-matrix-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.matrix-row-item {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dashed #f3f4f6;
+  padding-bottom: 8px;
+}
+
+.matrix-row-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.matrix-row-value {
+  font-weight: 700;
+  color: #111827;
+  font-family: monospace;
+}
+
+.empty-records-fallback {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 14px;
+  font-style: italic;
+}
+
+/* Animations Rules */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Responsive Scaling View Breakpoints */
+@media (max-width: 768px) {
+  .contact-details-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .profile-parameters-subgrid,
+  .social-channels-subgrid {
+    grid-template-columns: 1fr;
+  }
+}

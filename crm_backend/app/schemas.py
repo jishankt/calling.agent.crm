@@ -87,6 +87,7 @@ class LeadBase(BaseModel):
     lead_type: Optional[str] = None
     request_type: Optional[str] = None
     source: Optional[str] = None
+    lead_category: Optional[str] = None
 
     # Contact Information
     email: Optional[EmailStr] = None
@@ -104,6 +105,7 @@ class LeadBase(BaseModel):
     industry: Optional[str] = None
     fax: Optional[str] = None
     market_segment: Optional[str] = None
+    currency: Optional[str] = None
 
     # Address
     city: Optional[str] = None
@@ -128,7 +130,6 @@ class LeadBase(BaseModel):
     unsubscribed: Optional[bool] = False
     blog_subscriber: Optional[bool] = False
     custom_fields: Optional[dict] = {}
-
 
 class LeadCreate(LeadBase):
     pass
@@ -1602,7 +1603,7 @@ class ContactBaseSchema(BaseModel):
     gender: ContactGender = ContactGender.NOT_SPECIFIED
     status: ContactStatus = ContactStatus.OPEN
     company_name: Optional[str] = Field(None, max_length=200)
-    address_id: Optional[int] = None
+    address_id: Optional[str] = None
     supplier_id: Optional[int] = None
 
 # Creation Payload Schema (Accepts arrays of child inputs)
@@ -2061,6 +2062,12 @@ from datetime import date
 # Child Schemas
 class ItemSchema(BaseModel):
     item_code: str
+    item_name: Optional[str] = None
+    uom: Optional[str] = None
+    stock_uom: Optional[str] = None
+    conversion_factor: Optional[float] = 1.0
+    warehouse: Optional[str] = None
+    valuation_rate: Optional[float] = None
     qty: float
     rate: float
     amount: float
@@ -2125,6 +2132,7 @@ class QuotationCreate(BaseModel):
     incoterm: Optional[str] = None
     tax_template: Optional[str] = None
     disable_rounded_total: bool = False
+    amended_from: Optional[int] = None
     
     # --- NEWLY ADDED FIELDS ---
     currency: Optional[str] = None
@@ -2191,6 +2199,8 @@ class QuotationResponse(BaseModel):
     medium: Optional[str] = None
     content: Optional[str] = None
     status: str = "Draft"
+    docstatus: int = 0
+    amended_from: Optional[int] = None
     opportunity: Optional[str] = None
     territory: Optional[str] = None
     supplier_quotation: Optional[str] = None
@@ -2529,6 +2539,7 @@ class SupplierBaseSchema(BaseModel):
     block_supplier: bool = False
     freeze_reason: Optional[str] = None
     internal_notes: Optional[str] = None
+    custom_fields: Optional[dict] = {}
 
     @field_validator('mobile_number')
     def validate_mobile_format(cls, v):

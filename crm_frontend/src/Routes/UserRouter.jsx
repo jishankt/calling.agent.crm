@@ -93,6 +93,15 @@ import CreateOpportunityModal from '../components/opportunity/CreateOpportunityM
 import OpportunitiesListScreen from '../components/opportunity/OpportunitiesListScreen'
 import DetailOpportunityPage from '../components/opportunity/DetailOppurtunityPage'
 import CompanyCreateModal from '../components/company/CompanyCreateModal'
+import SupplierGroupList from '../components/supplier/SupplierGroupList'
+import SupplierGroupDetailsPage from '../components/supplier/SupplierGroupDetailsPage'
+import ContactDetailsPage from '../components/contact/ContactDetailsPage'
+
+import CreateUserModal from '../components/user/CreateUserModal'
+import NewMarketSegmentPage from '../components/marketSegments/NewMarketSegmentPage'
+import OpportunityTypeModal from '../components/opportunity/OpportunityTypeModal'
+import SalesStageModal from '../components/salesStage/SalesStageModal'
+
 
 function UserRouter() {
   const location = useLocation();
@@ -188,6 +197,27 @@ function UserRouter() {
         <Route path="/create-supplier-group" element={<SupplierGroup />} />
         <Route path="/supplier-details/:id" element={<SupplierDeatails/>}/>
         <Route path="/naming-series" element={<NamingSeries/>}/>
+        <Route path="/supplier-group-list" element={<SupplierGroupList/>}/>
+        <Route path="/supplier-group-list/:id" element={<SupplierGroupDetailsPage/>}/>
+        <Route path="/address" element={<AddressList />} />
+        <Route path="/addresses" element={<AddressList />} />
+        <Route path="/address/:id" element={<AddressDetail />} />
+        <Route path="/addresses/:id" element={<AddressDetail />} />
+        <Route path="/contact-list/:id" element={<ContactDetailsPage />} />
+        
+
+             <Route path="/users/create" element={<CreateUserModal isOpen={true} close={() => window.history.back()} />}/>
+        <Route path="/create-source" element={<NewSourcePage isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/currencies/new" element={<CurrencyCreateForm  isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/territories/new" element={<NewTerritoryPage  isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/market-segments/new" element={<NewMarketSegmentPage isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/industries/new" element={<IndustryModal isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/states/new" element={<StateCreatePage  isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/opportunity-types/new" element={<OpportunityTypeModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/sales-stages/create" element={<SalesStageModal  isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/create-source" element={<NewSourcePage isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()}/>}/>
+        <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
       </Routes>
     </>
   )

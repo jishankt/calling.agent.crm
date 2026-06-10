@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { 
-  User, 
-  Mail, 
-  Phone, 
-  Globe, 
-  MapPin, 
-  Briefcase, 
-  Trash2, 
-  Plus, 
-  CheckCircle2, 
+import {
+  User,
+  Mail,
+  Phone,
+  Globe,
+  MapPin,
+  Briefcase,
+  Trash2,
+  Plus,
+  CheckCircle2,
   X,
   ChevronLeft
 } from "lucide-react";
@@ -41,8 +41,8 @@ export default function CreateContact() {
     gender: 'Prefer not to say',
     status: 'Open',
     company_name: '',
-    address_id: '', 
-    custom_address_text: '', 
+    address_id: '',
+    custom_address_text: '',
     supplier_id: '',
     phone_numbers: [{ phone_type: 'Mobile', phone_number: '' }],
     social_links: [{ platform: 'LinkedIn', profile_url: '' }]
@@ -53,7 +53,7 @@ export default function CreateContact() {
     const fetchCRMDependencies = async () => {
       try {
         const token = localStorage.getItem('access_token');
-        
+
         const [addrRes, suppRes] = await Promise.all([
           fetch(`${API_BASE_URL}/addresses?skip=0&limit=100`, {
             headers: { 'Authorization': `Bearer ${token}` }
@@ -66,12 +66,12 @@ export default function CreateContact() {
         if (addrRes.ok && suppRes.ok) {
           const addrResult = await addrRes.json();
           const suppResult = await suppRes.json();
-          
+
           const addrList = addrResult.data || addrResult || [];
           const suppList = suppResult.data || suppResult || [];
-          
+
           setSavedAddresses(addrList);
-          setFilteredAddresses(addrList); 
+          setFilteredAddresses(addrList);
           setSavedSuppliers(suppList);
 
           // Auto-restore draft text if returning backwards from the address wizard window
@@ -86,7 +86,7 @@ export default function CreateContact() {
               if (targetedObj) {
                 parsedForm.address_id = targetedObj.id;
                 setAddressSearchQuery(targetedObj.address_title);
-                
+
                 const addressLines = [
                   targetedObj.address_title,
                   `Type: ${targetedObj.address_type}`,
@@ -96,7 +96,7 @@ export default function CreateContact() {
                   targetedObj.state,
                   `${targetedObj.country} - ${targetedObj.postal_code}`
                 ].filter(line => line && line.trim() !== '');
-                
+
                 setSelectedAddressPreview(addressLines.join('\n'));
               }
             } else if (parsedForm.custom_address_text) {
@@ -142,16 +142,16 @@ export default function CreateContact() {
       return;
     }
 
-    const matched = savedAddresses.filter(addr => 
+    const matched = savedAddresses.filter(addr =>
       addr.address_title?.toLowerCase().includes(query.toLowerCase()) ||
       addr.address_type?.toLowerCase().includes(query.toLowerCase())
     );
     setFilteredAddresses(matched);
 
-    setFormData({ 
-      ...formData, 
-      address_id: '', 
-      custom_address_text: query 
+    setFormData({
+      ...formData,
+      address_id: '',
+      custom_address_text: query
     });
     setSelectedAddressPreview(`Custom address input entered:\n${query}`);
   };
@@ -215,7 +215,7 @@ export default function CreateContact() {
     e.preventDefault();
     try {
       const token = localStorage.getItem('access_token');
-      
+
       const payloadData = {
         first_name: formData.first_name.trim(),
         middle_name: formData.middle_name ? formData.middle_name.trim() : null,
@@ -225,8 +225,8 @@ export default function CreateContact() {
         gender: formData.gender,
         status: formData.status,
         company_name: formData.company_name ? formData.company_name.trim() : null,
-        
-        address_id: formData.address_id ? parseInt(formData.address_id) : null,
+
+        address_id: formData.address_id || null,
         supplier_id: formData.supplier_id ? parseInt(formData.supplier_id) : null,
 
         phone_numbers: formData.phone_numbers.map(p => ({
@@ -241,7 +241,7 @@ export default function CreateContact() {
 
       const response = await fetch(`${API_BASE_URL}/contacts`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
@@ -249,8 +249,25 @@ export default function CreateContact() {
       });
 
       if (response.ok) {
-        alert("Success! Contact form record processed smoothly.");
-        navigate('/contact-list');
+        const result = await response.json(); // Capture the API response to get the new ID
+        const newContactId = result.id || result.contact_id || result.data?.id; // Extract ID
+
+        alert("Contact Created!");
+
+        // 1. Check if we navigated here from the Customer Modal
+        const isFromCustomerModal = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
+
+        if (isFromCustomerModal) {
+          // 2. Save the new ID to session storage so Customer Modal can pick it up
+          if (newContactId) {
+            sessionStorage.setItem('newlyCreatedContactId', newContactId);
+          }
+          // 3. Navigate back to the previous page (which will reopen the modal)
+          navigate(-1);
+        } else {
+          // Normal behavior
+          navigate('/contact-list');
+        }
       } else {
         const result = await response.json();
         console.error("Validation Details:", result.detail);
@@ -663,50 +680,50 @@ export default function CreateContact() {
         <div className="contact-body">
           <div className="contact-container">
             <form onSubmit={handleSubmit}>
-              
+
               {/* SECTION 1: IDENTITY SPECIFICATIONS */}
               <div className="contact-card">
                 <div className="contact-card-header">
                   <div className="contact-card-number">1</div>
                   <div className="contact-card-title">Personal Identity Coordinates</div>
                 </div>
-                
+
                 <div className="contact-card-body">
                   <div className="contact-grid" style={{ marginBottom: '20px' }}>
                     <div className="contact-group">
                       <label className="contact-label contact-label-required">First Name</label>
-                      <input 
-                        type="text" 
-                        name="first_name" 
-                        required 
-                        value={formData.first_name} 
-                        onChange={handleInputChange} 
-                        className="contact-input" 
-                        placeholder="e.g. John" 
+                      <input
+                        type="text"
+                        name="first_name"
+                        required
+                        value={formData.first_name}
+                        onChange={handleInputChange}
+                        className="contact-input"
+                        placeholder="e.g. John"
                         autoFocus
                       />
                     </div>
                     <div className="contact-group">
                       <label className="contact-label">Middle Name</label>
-                      <input 
-                        type="text" 
-                        name="middle_name" 
-                        value={formData.middle_name} 
-                        onChange={handleInputChange} 
-                        className="contact-input" 
+                      <input
+                        type="text"
+                        name="middle_name"
+                        value={formData.middle_name}
+                        onChange={handleInputChange}
+                        className="contact-input"
                         placeholder="e.g. Robert"
                       />
                     </div>
                     <div className="contact-group">
                       <label className="contact-label contact-label-required">Last Name</label>
-                      <input 
-                        type="text" 
-                        name="last_name" 
-                        required 
-                        value={formData.last_name} 
-                        onChange={handleInputChange} 
-                        className="contact-input" 
-                        placeholder="e.g. Doe" 
+                      <input
+                        type="text"
+                        name="last_name"
+                        required
+                        value={formData.last_name}
+                        onChange={handleInputChange}
+                        className="contact-input"
+                        placeholder="e.g. Doe"
                       />
                     </div>
                   </div>
@@ -714,14 +731,14 @@ export default function CreateContact() {
                   <div className="contact-grid" style={{ marginBottom: '20px' }}>
                     <div className="contact-group">
                       <label className="contact-label contact-label-required">Email Address</label>
-                      <input 
-                        type="email" 
-                        name="email_address" 
-                        required 
-                        value={formData.email_address} 
-                        onChange={handleInputChange} 
-                        className="contact-input" 
-                        placeholder="john.doe@company.com" 
+                      <input
+                        type="email"
+                        name="email_address"
+                        required
+                        value={formData.email_address}
+                        onChange={handleInputChange}
+                        className="contact-input"
+                        placeholder="john.doe@company.com"
                       />
                     </div>
                     <div className="contact-group">
@@ -746,24 +763,24 @@ export default function CreateContact() {
                   <div className="contact-grid-2col">
                     <div className="contact-group">
                       <label className="contact-label">Designation / Corporate Role</label>
-                      <input 
-                        type="text" 
-                        name="designation" 
-                        value={formData.designation} 
-                        onChange={handleInputChange} 
-                        className="contact-input" 
-                        placeholder="e.g. Chief Procurement Analyst" 
+                      <input
+                        type="text"
+                        name="designation"
+                        value={formData.designation}
+                        onChange={handleInputChange}
+                        className="contact-input"
+                        placeholder="e.g. Chief Procurement Analyst"
                       />
                     </div>
                     <div className="contact-group">
                       <label className="contact-label">Company Name Fallback</label>
-                      <input 
-                        type="text" 
-                        name="company_name" 
-                        value={formData.company_name} 
-                        onChange={handleInputChange} 
-                        className="contact-input" 
-                        placeholder="Textual reference fallback title" 
+                      <input
+                        type="text"
+                        name="company_name"
+                        value={formData.company_name}
+                        onChange={handleInputChange}
+                        className="contact-input"
+                        placeholder="Textual reference fallback title"
                       />
                     </div>
                   </div>
@@ -850,10 +867,10 @@ export default function CreateContact() {
 
                     <div className="contact-group" style={{ height: '100%' }}>
                       <label className="contact-label">Full Address Profile Summary Preview</label>
-                      <textarea 
-                        readOnly 
-                        value={selectedAddressPreview} 
-                        placeholder="Search and select an address name to populate properties here..." 
+                      <textarea
+                        readOnly
+                        value={selectedAddressPreview}
+                        placeholder="Search and select an address name to populate properties here..."
                         className="contact-textarea uneditable"
                         style={{ height: '160px' }}
                       />
@@ -883,19 +900,19 @@ export default function CreateContact() {
                         <option value="WhatsApp">WhatsApp Business</option>
                         <option value="Landline">Home Landline</option>
                       </select>
-                      <input 
-                        type="text" 
-                        required 
-                        value={phone.phone_number} 
-                        onChange={(e) => handlePhoneRowChange(idx, 'phone_number', e.target.value)} 
-                        className="contact-input" 
+                      <input
+                        type="text"
+                        required
+                        value={phone.phone_number}
+                        onChange={(e) => handlePhoneRowChange(idx, 'phone_number', e.target.value)}
+                        className="contact-input"
                         style={{ height: '40px' }}
-                        placeholder="Enter contact digits (e.g. +919445011223)" 
+                        placeholder="Enter contact digits (e.g. +919445011223)"
                       />
-                      <button 
-                        type="button" 
-                        disabled={formData.phone_numbers.length === 1} 
-                        onClick={() => removePhoneRow(idx)} 
+                      <button
+                        type="button"
+                        disabled={formData.phone_numbers.length === 1}
+                        onClick={() => removePhoneRow(idx)}
                         className="contact-remove-btn"
                       >
                         <Trash2 size={16} />
@@ -926,19 +943,19 @@ export default function CreateContact() {
                         <option value="GitHub">GitHub Handle</option>
                         <option value="Portfolio">Professional Portfolio</option>
                       </select>
-                      <input 
-                        type="url" 
-                        required 
-                        value={social.profile_url} 
-                        onChange={(e) => handleSocialRowChange(idx, 'profile_url', e.target.value)} 
-                        className="contact-input" 
+                      <input
+                        type="url"
+                        required
+                        value={social.profile_url}
+                        onChange={(e) => handleSocialRowChange(idx, 'profile_url', e.target.value)}
+                        className="contact-input"
                         style={{ height: '40px' }}
-                        placeholder="https://platform.com/username" 
+                        placeholder="https://platform.com/username"
                       />
-                      <button 
-                        type="button" 
-                        disabled={formData.social_links.length === 1} 
-                        onClick={() => removeSocialRow(idx)} 
+                      <button
+                        type="button"
+                        disabled={formData.social_links.length === 1}
+                        onClick={() => removeSocialRow(idx)}
                         className="contact-remove-btn"
                       >
                         <Trash2 size={16} />
