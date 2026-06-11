@@ -321,7 +321,13 @@ async def get_leads(
             print(f" Filtering leads for: {user_email}")
             query = query.filter(models.Lead.lead_owner == user_email)
     
-    leads = query.order_by(models.Lead.created_at.desc()).all()
+    try:
+        leads = query.order_by(models.Lead.created_at.desc()).all()
+    except Exception as e:
+        import traceback
+        with open("error_log.txt", "w") as f_err:
+            traceback.print_exc(file=f_err)
+        raise
     print(f" Returning {len(leads)} leads for {user_email}")
     return leads
 
