@@ -20,6 +20,7 @@ import CompanyCreateModal from "../company/CompanyCreateModal";
 import PriceListModal from "../priceList/PriceListModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import TaxTemplateModal from "../tax/TaxTemplateModal";
+import WarehouseModal from "../warehouse/WarehouseModal";
 
 const INITIAL_FORM = {
   name: "",
@@ -325,6 +326,8 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
   const [groupsData, setGroupsData] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [companiesData, setCompaniesData] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
+  const [warehousesData, setWarehousesData] = useState([]);
   const [priceLists, setPriceLists] = useState([]);
   const [priceListsData, setPriceListsData] = useState([]);
   const [taxTemplates, setTaxTemplates] = useState([]);
@@ -343,9 +346,13 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
   // Sub-modal visibility
   const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
+  const [showCreateWarehouseModal, setShowCreateWarehouseModal] = useState(false);
   const [showCreatePriceListModal, setShowCreatePriceListModal] = useState(false);
   const [showCreateTaxTemplateModal, setShowCreateTaxTemplateModal] = useState(false);
   const [showCreateTaxCategoryModal, setShowCreateTaxCategoryModal] = useState(false);
+
+  // Track which field triggered warehouse modal
+  const [pendingWarehouseRowIndex, setPendingWarehouseRowIndex] = useState(null);
 
   // Advanced search state
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
@@ -353,7 +360,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
-  // Helper to get display names with better null handling
+  // Helper functions
   const getGroupName = (id) => {
     if (!id) return "";
     const found = groupsData.find(g => g.id === id);
@@ -365,6 +372,19 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
     if (typeof id === 'string' && companies.includes(id)) return id;
     const found = companiesData.find(c => c.id === id || c.company_name === id);
     return found?.company_name || id;
+  };
+
+  const getWarehouseName = (id) => {
+    if (!id) return "";
+    if (typeof id === 'string' && warehouses.includes(id)) return id;
+    const found = warehousesData.find(w => w.id === id || w.warehouse_name === id);
+    return found?.warehouse_name || id;
+  };
+
+  const getWarehouseId = (name) => {
+    if (!name) return "";
+    const found = warehousesData.find(w => w.warehouse_name === name);
+    return found?.id || name;
   };
 
   const getPriceListName = (id) => {
@@ -390,12 +410,12 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
 
   // Save modal state for navigation
   const saveModalState = () => {
-    // Save the current form data with resolved names instead of IDs
     const dataToSave = {
       ...formData,
       defaults: formData.defaults.map(d => ({
         ...d,
         company_id: getCompanyName(d.company_id),
+        warehouse_id: getWarehouseName(d.warehouse_id),
         price_list_id: getPriceListName(d.price_list_id)
       })),
       taxes: formData.taxes.map(t => ({
@@ -412,14 +432,15 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
   // Sync IDs when data is loaded
   useEffect(() => {
     if (isDataLoaded && formData) {
-
       // Sync company IDs
       const syncedDefaults = formData.defaults.map(d => {
         const company = companiesData.find(c => c.company_name === d.company_id || c.id === d.company_id);
+        const warehouse = warehousesData.find(w => w.warehouse_name === d.warehouse_id || w.id === d.warehouse_id);
         const priceList = priceListsData.find(pl => pl.price_list_name === d.price_list_id || pl.id === d.price_list_id);
         return {
           ...d,
           company_id: company?.id || d.company_id,
+          warehouse_id: warehouse?.id || d.warehouse_id,
           price_list_id: priceList?.id || d.price_list_id
         };
       });
@@ -436,7 +457,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       });
 
       if (JSON.stringify(syncedDefaults) !== JSON.stringify(formData.defaults) ||
-        JSON.stringify(syncedTaxes) !== JSON.stringify(formData.taxes)) {
+          JSON.stringify(syncedTaxes) !== JSON.stringify(formData.taxes)) {
         setFormData(prev => ({
           ...prev,
           defaults: syncedDefaults,
@@ -444,7 +465,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         }));
       }
     }
-  }, [groupsData, companiesData, priceListsData, taxTemplatesData, taxCategoriesData, isDataLoaded]);
+  }, [groupsData, companiesData, warehousesData, priceListsData, taxTemplatesData, taxCategoriesData, isDataLoaded]);
 
   useEffect(() => {
     if (isOpen) {
@@ -459,7 +480,6 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
           sessionStorage.removeItem('itemGroupModalFormData');
           sessionStorage.removeItem('itemGroupModalIsOpen');
 
-          // Refresh all data after restoring
           fetchData();
         } catch (err) {
           console.error("Error restoring form data:", err);
@@ -489,11 +509,12 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
     setLoading(true);
     try {
       const [
-        groupsRes, companiesRes,
+        groupsRes, companiesRes, warehousesRes,
         priceListsRes, taxTemplatesRes, taxCategoriesRes
       ] = await Promise.all([
         fetch(`${API_BASE_URL}/items/groups/`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/companies`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE_URL}/warehouses`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/price-lists`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/tax-templates`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/tax-categories`, { headers: { Authorization: `Bearer ${token}` } })
@@ -508,6 +529,11 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         const data = await companiesRes.json();
         setCompaniesData(data);
         setCompanies(data.map(c => c.company_name));
+      }
+      if (warehousesRes.ok) {
+        const data = await warehousesRes.json();
+        setWarehousesData(data);
+        setWarehouses(data.map(w => w.warehouse_name));
       }
       if (priceListsRes.ok) {
         const data = await priceListsRes.json();
@@ -543,6 +569,21 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         const data = await res.json();
         setCompaniesData(data);
         setCompanies(data.map(c => c.company_name));
+        return data;
+      }
+    } catch (err) { console.error(err); }
+    return [];
+  };
+
+  const refreshWarehouses = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/warehouses`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setWarehousesData(data);
+        setWarehouses(data.map(w => w.warehouse_name));
         return data;
       }
     } catch (err) { console.error(err); }
@@ -638,39 +679,40 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
     setFormData(prev => ({ ...prev, taxes: updatedTaxes }));
   };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setSaving(true);
-  setError("");
-  setSuccess("");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    setSuccess("");
 
-  if (!formData.name.trim()) {
-    setError("Item Group Name is required");
-    setSaving(false);
-    return;
-  }
+    if (!formData.name.trim()) {
+      setError("Item Group Name is required");
+      setSaving(false);
+      return;
+    }
 
-  // Resolve names → IDs at submit time (safety net)
-  const resolvedDefaults = formData.defaults.map(d => ({
-    ...d,
-    company_id: companiesData.find(c => c.company_name === d.company_id || c.id === d.company_id)?.id || d.company_id,
-    price_list_id: priceListsData.find(pl => pl.price_list_name === d.price_list_id || pl.id === d.price_list_id)?.id || d.price_list_id,
-  }));
+    // Resolve names → IDs at submit time
+    const resolvedDefaults = formData.defaults.map(d => ({
+      ...d,
+      company_id: companiesData.find(c => c.company_name === d.company_id || c.id === d.company_id)?.id || d.company_id,
+      warehouse_id: warehousesData.find(w => w.warehouse_name === d.warehouse_id || w.id === d.warehouse_id)?.id || d.warehouse_id,
+      price_list_id: priceListsData.find(pl => pl.price_list_name === d.price_list_id || pl.id === d.price_list_id)?.id || d.price_list_id,
+    }));
 
-  const resolvedTaxes = formData.taxes.map(t => ({
-    ...t,
-    item_tax_template_id: taxTemplatesData.find(tm => tm.name === t.item_tax_template_id || tm.id === t.item_tax_template_id)?.id || t.item_tax_template_id,
-    tax_category: taxCategoriesData.find(tc => (tc.title || tc.name) === t.tax_category || tc.id === t.tax_category)?.id || t.tax_category,
-  }));
+    const resolvedTaxes = formData.taxes.map(t => ({
+      ...t,
+      item_tax_template_id: taxTemplatesData.find(tm => tm.name === t.item_tax_template_id || tm.id === t.item_tax_template_id)?.id || t.item_tax_template_id,
+      tax_category: taxCategoriesData.find(tc => (tc.title || tc.name) === t.tax_category || tc.id === t.tax_category)?.id || t.tax_category,
+    }));
 
-  const filteredDefaults = resolvedDefaults
-  .filter(d => d.company_id && d.company_id !== "")
-  .map(d => ({
-    ...d,
-    price_list_id: d.price_list_id === "" ? null : d.price_list_id,
-    warehouse_id:  d.warehouse_id  === "" ? null : d.warehouse_id,
-  }));
-  const filteredTaxes = resolvedTaxes.filter(t => t.item_tax_template_id && t.item_tax_template_id !== "");
+    const filteredDefaults = resolvedDefaults
+      .filter(d => d.company_id && d.company_id !== "")
+      .map(d => ({
+        ...d,
+        price_list_id: d.price_list_id === "" ? null : d.price_list_id,
+        warehouse_id: d.warehouse_id === "" ? null : d.warehouse_id,
+      }));
+    const filteredTaxes = resolvedTaxes.filter(t => t.item_tax_template_id && t.item_tax_template_id !== "");
 
     try {
       const url = isEditing
@@ -688,8 +730,6 @@ const handleSubmit = async (e) => {
         taxes: filteredTaxes
       };
 
-      console.log("Submitting payload:", payload);
-
       const response = await fetch(url, {
         method,
         headers: {
@@ -701,7 +741,6 @@ const handleSubmit = async (e) => {
 
       if (response.ok) {
         const result = await response.json();
-        console.log("Save successful:", result);
 
         sessionStorage.removeItem('itemGroupModalFormData');
         sessionStorage.removeItem('navigatingFromItemGroupModal');
@@ -709,12 +748,11 @@ const handleSubmit = async (e) => {
 
         setSuccess(isEditing ? "Item group updated successfully!" : "Item group created successfully!");
         setTimeout(() => {
-          onSuccess && onSuccess();
+          onSuccess && onSuccess(result);
           onClose();
         }, 1500);
       } else {
         const err = await response.json();
-        console.error("Server error:", err);
         setError(err.detail || "Failed to save item group");
       }
     } catch (err) {
@@ -1377,7 +1415,7 @@ const handleSubmit = async (e) => {
                   </div>
                 </CollapsibleSection>
 
-                {/* Section 2: Defaults Table */}
+                {/* Section 2: Defaults Table with Warehouse as SearchableSelect */}
                 <CollapsibleSection number="2" title="Defaults" defaultExpanded={true}>
                   <div className="child-table-container">
                     <table className="child-table">
@@ -1423,14 +1461,33 @@ const handleSubmit = async (e) => {
                                 }}
                               />
                             </td>
-                            <td>
-                              <input
-                                type="text"
-                                className="itemgroup-input"
-                                value={defaultRow.warehouse_id || ""}
-                                onChange={e => handleDefaultChange(index, 'warehouse_id', e.target.value)}
-                                placeholder="Enter warehouse name or ID"
-                                style={{ height: '46px' }}
+                            <td style={{ minWidth: '200px', overflow: 'visible' }}>
+                              <SearchableSelect
+                                options={warehouses}
+                                value={getWarehouseName(defaultRow.warehouse_id)}
+                                onChange={(val) => {
+                                  let found = warehousesData.find(w => w.warehouse_name === val);
+                                  if (!found) found = warehousesData.find(w => w.id === val);
+                                  handleDefaultChange(index, 'warehouse_id', found?.id || val);
+                                }}
+                                placeholder="Select Warehouse..."
+                                entityName="Warehouse"
+                                onCreateNew={() => {
+                                  saveModalState();
+                                  setPendingWarehouseRowIndex(index);
+                                  setShowCreateWarehouseModal(true);
+                                }}
+                                onAdvancedSearch={() => {
+                                  setAdvSearchOptions(warehouses);
+                                  setActiveAdvSearch("warehouse");
+                                }}
+                                canNavigate={true}
+                                onNavigateToDetail={() => {
+                                  if (defaultRow.warehouse_id) {
+                                    saveModalState();
+                                    navigate(`/warehouses/${defaultRow.warehouse_id}`);
+                                  }
+                                }}
                               />
                             </td>
                             <td style={{ minWidth: '200px', overflow: 'visible' }}>
@@ -1659,6 +1716,28 @@ const handleSubmit = async (e) => {
         </div>
       )}
 
+      {showCreateWarehouseModal && (
+        <div className="sub-modal-overlay" onClick={() => setShowCreateWarehouseModal(false)}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
+            <WarehouseModal
+              isOpen={showCreateWarehouseModal}
+              onClose={() => setShowCreateWarehouseModal(false)}
+              onSuccess={async (newWarehouse) => {
+                const updatedWarehouses = await refreshWarehouses();
+                if (newWarehouse?.warehouse_name && pendingWarehouseRowIndex !== null) {
+                  const found = updatedWarehouses?.find(w => w.warehouse_name === newWarehouse.warehouse_name);
+                  if (found) {
+                    handleDefaultChange(pendingWarehouseRowIndex, 'warehouse_id', found.id);
+                    setPendingWarehouseRowIndex(null);
+                  }
+                }
+                setShowCreateWarehouseModal(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {showCreatePriceListModal && (
         <PriceListModal
           isOpen={showCreatePriceListModal}
@@ -1735,6 +1814,11 @@ const handleSubmit = async (e) => {
               const found = companiesData.find(c => c.company_name === val);
               if (found && editingDefaultRowIndex !== null) {
                 handleDefaultChange(editingDefaultRowIndex, 'company_id', found.id);
+              }
+            } else if (activeAdvSearch === "warehouse") {
+              const found = warehousesData.find(w => w.warehouse_name === val);
+              if (found && pendingWarehouseRowIndex !== null) {
+                handleDefaultChange(pendingWarehouseRowIndex, 'warehouse_id', found.id);
               }
             } else if (activeAdvSearch === "price_list") {
               const found = priceListsData.find(pl => pl.price_list_name === val);

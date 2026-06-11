@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import Sidebar from "../Sidebar";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { QUOTATION_DEFAULT_SECTIONS } from "./QuotationDefaults";
 import { usePermissions } from "../../hooks/usePermissions";
 
 const css = `
@@ -740,6 +741,7 @@ const mapQuotation = (raw) => {
     commentCount: raw.comment_count || 0,
     timeElapsed: calculateTimeElapsed(raw.created_at),
     rawDate: raw.date,
+    quotationTo: raw.quotation_to || 'Customer',
   };
 };
 
@@ -807,6 +809,12 @@ const QuotationList = ({ currentModule }) => {
   };
 
   const handleBulkDelete = async () => {
+  const submittedQuots = quotations.filter(q => selectedQuotations.includes(q.id) && (q.status === 'Submitted' || q.docstatus === 1));
+  if (submittedQuots.length > 0) {
+    alert(`Cannot delete ${submittedQuots.length} submitted document(s). Please cancel them first before deleting.`);
+    return;
+  }
+
   if (!window.confirm(`Delete ${selectedQuotations.length} quotations?`)) return;
 
   setDeleteLoading(true);
@@ -865,6 +873,12 @@ const QuotationList = ({ currentModule }) => {
   const handleDeleteQuotation = async (quotationId, event) => {
   if (event) event.stopPropagation();
 
+  const quotation = quotations.find(q => q.id === quotationId);
+  if (quotation && (quotation.status === 'Submitted' || quotation.docstatus === 1)) {
+    alert('Cannot delete a submitted document. Please cancel it first before deleting.');
+    return;
+  }
+
   if (!window.confirm('Are you sure you want to delete this quotation?')) return;
 
   setDeleteLoading(true);
@@ -916,16 +930,35 @@ const QuotationList = ({ currentModule }) => {
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/quotations/`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const [quotationsRes, customersRes, leadsRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/quotations/`, { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch(`${API_BASE_URL}/customers/`, { headers: { 'Authorization': `Bearer ${token}` } }),
+        fetch(`${API_BASE_URL}/leads/`, { headers: { 'Authorization': `Bearer ${token}` } })
+      ]);
 
-      if (response.status === 403) throw new Error('403');
-      if (!response.ok) throw new Error(`Failed to fetch quotations: ${response.status}`);
+      if (quotationsRes.status === 403) throw new Error('403');
+      if (!quotationsRes.ok) throw new Error(`Failed to fetch quotations: ${quotationsRes.status}`);
 
-      const data = await response.json();
+      const data = await quotationsRes.json();
+      let customers = [];
+      let leads = [];
+      
+      if (customersRes.ok) customers = await customersRes.json();
+      if (leadsRes.ok) leads = await leadsRes.json();
+
       const raw = data.data || data;
-      setQuotations(Array.isArray(raw) ? raw.map(mapQuotation) : [mapQuotation(raw)]);
+      const mappedQuots = (Array.isArray(raw) ? raw : [raw]).map(mapQuotation).map(q => {
+        let displayName = q.customer;
+        if (q.quotationTo === 'Customer') {
+          const c = customers.find(c => c.id === q.customer);
+          if (c) displayName = c.customer_name || c.full_name || c.name || q.customer;
+        } else {
+          const l = leads.find(l => String(l.id) === String(q.customer));
+          if (l) displayName = l.lead_name || l.first_name + ' ' + (l.last_name || '') || l.name || q.customer;
+        }
+        return { ...q, customer: displayName };
+      });
+      setQuotations(mappedQuots);
     } catch (err) {
       console.error('Error fetching quotations:', err);
       setError(err.message);
@@ -1448,6 +1481,7 @@ const QuotationList = ({ currentModule }) => {
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         doctype="Quotation"
+        defaultSections={QUOTATION_DEFAULT_SECTIONS}
         onSave={() => {
           setSuccessMessage("Form layout saved");
           setShowSuccess(true);

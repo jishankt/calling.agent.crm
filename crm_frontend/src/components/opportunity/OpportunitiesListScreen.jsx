@@ -3,6 +3,7 @@ import CreateOpportunityModal from "./CreateOpportunityModal";
 import { useParams, useNavigate,useSearchParams } from "react-router-dom";
 import Sidebar from "../Sidebar";
 import { API_BASE_URL } from "../../config";
+import CustomizeFormModal from "../CustomizeFormModal";
 
 const css = `
   * {
@@ -493,6 +494,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const [currentPage, setCurrentPage] = useState(1);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
@@ -731,6 +733,14 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
             <div className="top-bar-actions">
               <button className="btn btn-secondary">Import</button>
               <button className="btn btn-secondary">Export</button>
+
+              <button 
+                className="btn btn-secondary" 
+                onClick={() => setShowCustomizeModal(true)}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                ⚙ Customize
+              </button>
               <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
                 + Create Opportunity
               </button>
@@ -914,6 +924,16 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         </div>
       </div>
 
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Opportunity"
+        onSave={() => {
+          // Optional: show a success message if you want
+          console.log("Opportunity List layout saved");
+        }}
+      />
+
       <CreateOpportunityModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
@@ -922,7 +942,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
       {showSuccess && (
         <div className="success-toast">
-          Opportunity created successfully!
+          Opportunity Deleted successfully!
         </div>
       )}
     </>

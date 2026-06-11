@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Building2,
     AlertCircle,
@@ -12,7 +12,7 @@ import CompanyCreateModal from "../company/CompanyCreateModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 
 // ─────────────────────────────────────────────
-//  SearchableSelect — mirrors PriceListModal pattern with info button support
+//  SearchableSelect — with scroll handling and navigation fix
 // ─────────────────────────────────────────────
 function SearchableSelect({
     options = [],
@@ -34,17 +34,6 @@ function SearchableSelect({
     const inputRef = useRef(null);
     const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
 
-    useEffect(() => {
-        const handler = (e) => {
-            if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
-                setIsOpen(false);
-                setSearchTerm("");
-            }
-        };
-        document.addEventListener("mousedown", handler);
-        return () => document.removeEventListener("mousedown", handler);
-    }, []);
-
     const calculatePosition = () => {
         if (inputRef.current) {
             const rect = inputRef.current.getBoundingClientRect();
@@ -56,8 +45,33 @@ function SearchableSelect({
         }
     };
 
-    const displayValue = value || "";
+    useEffect(() => {
+        if (!isOpen) return;
+        
+        const handleScroll = () => calculatePosition();
+        const handleResize = () => calculatePosition();
+        
+        window.addEventListener('scroll', handleScroll, true);
+        window.addEventListener('resize', handleResize);
+        
+        return () => {
+            window.removeEventListener('scroll', handleScroll, true);
+            window.removeEventListener('resize', handleResize);
+        };
+    }, [isOpen]);
 
+    useEffect(() => {
+        const handler = (e) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+                setIsOpen(false);
+                setSearchTerm("");
+            }
+        };
+        document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, []);
+
+    const displayValue = value || "";
     const filtered = options.filter((opt) =>
         opt?.toString().toLowerCase().includes(searchTerm.toLowerCase())
     );
@@ -103,9 +117,17 @@ function SearchableSelect({
                                 left: dropdownPosition.left,
                                 width: dropdownPosition.width,
                                 zIndex: 99999,
+                                maxHeight: "280px",
+                                overflow: "hidden",
+                                display: "flex",
+                                flexDirection: "column",
+                                background: "#fff",
+                                border: "1.5px solid #e2e8f0",
+                                borderRadius: "12px",
+                                boxShadow: "0 10px 25px rgba(0,0,0,0.15)"
                             }}
                         >
-                            <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <input
                                     type="text"
                                     className="ac-input"
@@ -117,7 +139,7 @@ function SearchableSelect({
                                     autoFocus
                                 />
                             </div>
-                            <div style={{ maxHeight: 200, overflowY: "auto" }}>
+                            <div style={{ maxHeight: 200, overflowY: "auto", flex: 1 }}>
                                 {filtered.length > 0 ? (
                                     filtered.slice(0, 20).map((opt) => (
                                         <div
@@ -139,14 +161,16 @@ function SearchableSelect({
                                     </div>
                                 )}
                             </div>
-                            <div style={{ borderTop: "1px solid #e2e8f0" }}>
-                                <div
-                                    className="ac-dropdown-item"
-                                    style={{ color: "#0e8a66", fontWeight: 600 }}
-                                    onMouseDown={(e) => { e.preventDefault(); onCreateNew?.(); setIsOpen(false); }}
-                                >
-                                    + Create New {entityName}
-                                </div>
+                            <div style={{ borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
+                                {onCreateNew && (
+                                    <div
+                                        className="ac-dropdown-item"
+                                        style={{ color: "#0e8a66", fontWeight: 600 }}
+                                        onMouseDown={(e) => { e.preventDefault(); onCreateNew?.(); setIsOpen(false); }}
+                                    >
+                                        + Create New {entityName}
+                                    </div>
+                                )}
                                 {onAdvancedSearch && (
                                     <div
                                         className="ac-dropdown-item"
@@ -171,8 +195,6 @@ function SearchableSelect({
                             display: "flex", alignItems: "center", justifyContent: "center",
                             transition: "all 0.2s",
                         }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#099268"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.borderColor = "#e2e8f0"; }}
                         title={`View ${value} details`}
                     >
                         <Eye size={16} />
@@ -184,7 +206,7 @@ function SearchableSelect({
 }
 
 // ─────────────────────────────────────────────
-//  AdvancedSearchModal (same as PriceListModal)
+//  AdvancedSearchModal (with better styling)
 // ─────────────────────────────────────────────
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
     const [pattern, setPattern] = useState("");
@@ -199,37 +221,28 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
         return s.includes(clean);
     });
 
+    const examplePatterns = [
+        { label: "Starts with", pattern: "Tech%" },
+        { label: "Ends with", pattern: "%Corp" },
+        { label: "Contains", pattern: "%Solutions%" },
+        { label: "Exact match", pattern: "Premium" }
+    ];
+
     return (
         <div className="ac-suboverlay" onClick={onClose}>
-            <div
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                    background: "white", borderRadius: 20, width: 600,
-                    maxWidth: "90vw", maxHeight: "80vh", overflow: "hidden",
-                    display: "flex", flexDirection: "column",
-                    boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
-                }}
-            >
+            <div onClick={(e) => e.stopPropagation()} style={{
+                background: "white", borderRadius: "20px", width: "600px",
+                maxWidth: "90vw", maxHeight: "80vh", overflow: "hidden",
+                display: "flex", flexDirection: "column",
+                boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
+            }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 24px", borderBottom: "1px solid #e2e8f0" }}>
-                    <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: 18, fontWeight: 600 }}>
-                        Advanced Search — {title}
-                    </h4>
-                    <button onClick={onClose} style={{
-                        background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#64748b",
-                        padding: "4px 8px", borderRadius: "8px", transition: "all 0.15s"
-                    }}
-                        onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                    >
-                        ×
-                    </button>
+                    <h4 style={{ margin: 0, fontSize: "18px", fontWeight: 600 }}>Advanced Search — {title}</h4>
+                    <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer" }}>×</button>
                 </div>
-                <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                    <div style={{ marginBottom: 16 }}>
-                        <label style={{
-                            fontSize: 12, fontWeight: 600, color: "#475569",
-                            textTransform: "uppercase", letterSpacing: "0.5px", display: "block", marginBottom: 8
-                        }}>
+                <div style={{ padding: "24px", flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                    <div style={{ marginBottom: "16px" }}>
+                        <label style={{ fontSize: "12px", fontWeight: 600, color: "#475569", textTransform: "uppercase", marginBottom: "8px", display: "block" }}>
                             Search Pattern (use % for wildcard)
                         </label>
                         <input
@@ -240,58 +253,36 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                             onChange={(e) => setPattern(e.target.value)}
                             placeholder="Examples: Tech%, %Corp, %Solutions%"
                         />
-                        <div style={{ fontSize: 11, color: "#9ca3af", marginTop: 6 }}>
+                        <div style={{ fontSize: "11px", color: "#9ca3af", marginTop: "6px" }}>
                             Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
                         </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
+                            {examplePatterns.map((ex, idx) => (
+                                <span
+                                    key={idx}
+                                    onClick={() => setPattern(ex.pattern)}
+                                    style={{ background: "#f1f5f9", padding: "4px 10px", borderRadius: "6px", fontSize: "11px", cursor: "pointer" }}
+                                >
+                                    {ex.label}: {ex.pattern}
+                                </span>
+                            ))}
+                        </div>
                     </div>
-                    <div style={{
-                        flex: 1, overflowY: "auto", border: "1px solid #e2e8f0",
-                        borderRadius: 12, marginBottom: 16, padding: "4px"
-                    }}>
+                    <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "12px", marginBottom: "16px" }}>
                         {filtered.length > 0 ? filtered.map((opt) => (
-                            <div
-                                key={opt}
-                                onClick={() => { onSelect(opt); onClose(); }}
-                                style={{
-                                    padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                    fontSize: 14, transition: "background 0.15s"
-                                }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-                                onMouseLeave={(e) => e.currentTarget.style.background = "white"}
+                            <div key={opt} onClick={() => { onSelect(opt); onClose(); }}
+                                style={{ padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px" }}
+                                onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
                             >
                                 {opt}
                             </div>
                         )) : (
-                            <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
-                                No results found
-                            </div>
+                            <div style={{ padding: "40px", textAlign: "center", color: "#9ca3af" }}>No results found</div>
                         )}
                     </div>
-                    <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-                        <button
-                            onClick={onClose}
-                            className="ac-btn ac-btn-secondary"
-                            style={{
-                                padding: "10px 24px",
-                                borderRadius: "10px",
-                                fontSize: "14px",
-                                fontWeight: 600,
-                            }}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={onClose}
-                            className="ac-btn ac-btn-primary"
-                            style={{
-                                padding: "10px 24px",
-                                borderRadius: "10px",
-                                fontSize: "14px",
-                                fontWeight: 600,
-                            }}
-                        >
-                            Close
-                        </button>
+                    <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
+                        <button onClick={onClose} className="ac-btn ac-btn-secondary">Cancel</button>
+                        <button onClick={onClose} className="ac-btn ac-btn-primary">Close</button>
                     </div>
                 </div>
             </div>
@@ -307,10 +298,10 @@ const INITIAL_FORM = {
     account_number: "",
     is_group: false,
     disabled: false,
-    company: "",          // stores ID
-    parent_account: "",   // stores ID
+    company: "",
+    parent_account: "",
     account_type: "",
-    account_currency: "", // stores ID
+    account_currency: "",
     tax_rate: "",
     balance_must_be: "",
 };
@@ -329,15 +320,14 @@ const ACCOUNT_TYPE_OPTIONS = [
 // ─────────────────────────────────────────────
 export default function AccountModal({ isOpen, onClose, onSuccess, initialData, isEditing }) {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [formData, setFormData] = useState(INITIAL_FORM);
 
-    // Raw data arrays (objects from API)
     const [companiesData, setCompaniesData] = useState([]);
     const [parentAccountsData, setParentAccountsData] = useState([]);
     const [currenciesData, setCurrenciesData] = useState([]);
 
-    // Display name arrays (strings) — fed directly to SearchableSelect
     const [companyNames, setCompanyNames] = useState([]);
     const [parentAccountNames, setParentAccountNames] = useState([]);
     const [currencyNames, setCurrencyNames] = useState([]);
@@ -356,41 +346,27 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     const [showCreateCurrencyModal, setShowCreateCurrencyModal] = useState(false);
 
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    const currentPathRef = useRef(window.location.pathname + window.location.search);
 
-    // ── helpers: resolve ID → display name ──────
+    // ── Resolve Helpers ──────
     const getCompanyDisplayName = (id) => {
         if (!id) return "";
-        if (typeof id === 'string' && companyNames.includes(id)) return id;
         const found = companiesData.find((c) => c.id === id);
         return found?.company_name || id;
     };
 
     const getParentAccountDisplayName = (id) => {
         if (!id) return "";
-        if (typeof id === 'string' && parentAccountNames.includes(id)) return id;
         const found = parentAccountsData.find((a) => a.id === id);
         return found?.account_name || id;
     };
 
     const getCurrencyDisplayName = (value) => {
         if (!value) return "";
-
-        // If it's already a name (not a UUID), return it
-        if (typeof value === 'string' && !value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)) {
-            return value;
-        }
-
-        // If it's a UUID, find the name
         const found = currenciesData.find((c) => c.id === value);
-        if (found?.currency_name) {
-            return found.currency_name;
-        }
-
-        // Fallback
-        return value;
+        return found?.currency_name || value;
     };
 
-    // ── helpers: resolve display name → ID ──────
     const getCompanyIdFromName = (name) => {
         if (!name) return null;
         const found = companiesData.find((c) => c.company_name === name);
@@ -405,13 +381,11 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
 
     const getCurrencyIdFromName = (name) => {
         if (!name) return null;
-        if (name.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)) return name;
-        // Always return the currency_name string — API expects name, not numeric ID
         const found = currenciesData.find((c) => c.currency_name === name);
-        return found?.currency_name ?? name;
+        return found?.id || name;
     };
 
-    // ── session storage (same pattern as PriceListModal) ──
+    // ── Session Handling & Navigation Tracking ──
     const saveModalState = () => {
         sessionStorage.setItem("accountModalFormData", JSON.stringify(formData));
         sessionStorage.setItem("navigatingFromAccountModal", "true");
@@ -420,7 +394,6 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     const restoreModalState = () => {
         const navigatingBack = sessionStorage.getItem("navigatingFromAccountModal") === "true";
         const saved = sessionStorage.getItem("accountModalFormData");
-
         if (navigatingBack && saved) {
             try {
                 const parsed = JSON.parse(saved);
@@ -428,12 +401,39 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 sessionStorage.removeItem("navigatingFromAccountModal");
                 sessionStorage.removeItem("accountModalFormData");
                 return true;
-            } catch (_) { }
+            } catch (e) { console.error("Failed to parse cached form data", e); }
         }
         return false;
     };
 
-    // ── fetch helpers ────────────────────────────
+    // ── Handle return from detail page ──
+    useEffect(() => {
+        const shouldReturn = sessionStorage.getItem("returnToAccountModal");
+        const savedFormData = sessionStorage.getItem("accountModalFormData");
+        
+        if (shouldReturn === "true" && savedFormData && isOpen) {
+            try {
+                const parsed = JSON.parse(savedFormData);
+                setFormData(parsed);
+                sessionStorage.removeItem("returnToAccountModal");
+                sessionStorage.removeItem("accountModalFormData");
+                // Refresh reference data
+                fetchCompanies();
+                fetchParentAccounts();
+                fetchCurrencies();
+            } catch (err) {
+                console.error("Error restoring data:", err);
+            }
+        }
+    }, [location.pathname, isOpen]);
+
+    const handleNavigateToDetail = (path) => {
+        saveModalState();
+        sessionStorage.setItem("returnToAccountModal", "true");
+        navigate(path);
+    };
+
+    // ── Data Fetching ────────────────────────────
     const fetchCompanies = async () => {
         setLoadingCompanies(true);
         try {
@@ -457,7 +457,6 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             });
             if (res.ok) {
                 const data = await res.json();
-                // Exclude current account when editing
                 const filtered = isEditing && initialData?.id
                     ? data.filter((a) => a.id !== initialData.id)
                     : data;
@@ -485,21 +484,52 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         return [];
     };
 
-    // ── set default company for new form ─────────
-    useEffect(() => {
-        if (!isEditing && companiesData.length > 0 && !formData.company) {
-            setFormData(prev => ({ ...prev, company: companiesData[0].id }));
-        }
-    }, [companiesData, isEditing]);
+    // ── Browser Back Button Handling ──
+    const isSubmodalOpen = showCreateCompanyModal || showCreateCurrencyModal || !!activeAdvSearch;
 
-    // ── open effect (with restore logic) ─────────
+    useEffect(() => {
+        if (!isOpen) return;
+
+        // Push state when modal opens
+        if (!window.history.state?.modal === 'account') {
+            window.history.pushState({ modal: 'account' }, '', window.location.href);
+            currentPathRef.current = window.location.pathname + window.location.search;
+        }
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        if (isSubmodalOpen) {
+            window.history.pushState({ modal: 'account', submodal: true }, '', window.location.href);
+        }
+    }, [isSubmodalOpen, isOpen]);
+
+    useEffect(() => {
+        const handlePopState = (event) => {
+            if (!isOpen) return;
+
+            if (showCreateCompanyModal || showCreateCurrencyModal || activeAdvSearch) {
+                setShowCreateCompanyModal(false);
+                setShowCreateCurrencyModal(false);
+                setActiveAdvSearch(null);
+                window.history.replaceState({ modal: 'account' }, '', currentPathRef.current);
+                event.preventDefault();
+            } else {
+                onClose();
+            }
+        };
+
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, [isOpen, showCreateCompanyModal, showCreateCurrencyModal, activeAdvSearch, onClose]);
+
+    // ── Open Lifecycle and Restorations ──
     useEffect(() => {
         if (!isOpen) return;
 
         const restored = restoreModalState();
-
         if (!restored) {
-            // Fresh open
             if (isEditing && initialData) {
                 setFormData({
                     account_name: initialData.account_name || "",
@@ -513,12 +543,11 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                     tax_rate: initialData.tax_rate ?? "",
                     balance_must_be: initialData.balance_must_be || "",
                 });
-            } else if (!isEditing) {
+            } else {
                 setFormData(INITIAL_FORM);
             }
         }
 
-        // Always refresh dropdown data on open
         fetchCompanies();
         fetchParentAccounts();
         fetchCurrencies();
@@ -526,7 +555,6 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         setSuccess("");
     }, [isOpen]);
 
-    // Additional effect to set default company after fetch when fresh open and not restored
     useEffect(() => {
         if (isOpen && !isEditing && companiesData.length > 0 && !formData.company && !sessionStorage.getItem("navigatingFromAccountModal")) {
             setFormData(prev => ({ ...prev, company: companiesData[0].id }));
@@ -535,15 +563,11 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
 
     const handleChange = (field, value) => setFormData((p) => ({ ...p, [field]: value }));
 
-
-    // ── submit ────────────────────────────────────
+    // ── Form Submit ──
     const handleSubmit = async () => {
         setSaving(true);
         setError("");
         setSuccess("");
-
-        console.log("formData.company at submit:", formData.company);
-        console.log("companiesData at submit:", companiesData.map(c => ({ id: c.id, name: c.company_name })));
 
         if (!formData.account_name.trim()) {
             setError("Account Name is required");
@@ -556,25 +580,15 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             return;
         }
 
-        // ── UUID detector ────────────────────────────
-        const isUUID = (v) =>
-            typeof v === "string" &&
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-
+        const isUUID = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
         let companyId = formData.company;
-        console.log("companyId before resolution:", companyId, "isUUID:", isUUID(companyId));
         if (companyId && !isUUID(companyId)) {
-            const freshRes = await fetch(`${API_BASE_URL}/companies`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const freshRes = await fetch(`${API_BASE_URL}/companies`, { headers: { Authorization: `Bearer ${token}` } });
             const freshCompanies = freshRes.ok ? await freshRes.json() : companiesData;
-            console.log("freshCompanies:", freshCompanies.map(c => ({ id: c.id, name: c.company_name })));
             const found = freshCompanies.find(c => c.company_name === companyId);
-            console.log("found company:", found);
             companyId = found?.id ?? null;
         }
-        console.log("final companyId:", companyId);
 
         if (!companyId) {
             setError("Could not resolve company. Please re-select the company.");
@@ -582,30 +596,23 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             return;
         }
 
-        // ── Resolve currency name → ID ───────────────
         let currencyValue = undefined;
         if (formData.account_currency) {
             const v = String(formData.account_currency);
-            if (/^\d+$/.test(v)) {
-                const freshRes = await fetch(`${API_BASE_URL}/currencies`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                const freshCurrencies = freshRes.ok ? await freshRes.json() : currenciesData;
-                const found = freshCurrencies.find(c => String(c.id) === v);
+            if (isUUID(v)) {
+                const found = currenciesData.find(c => c.id === v);
                 currencyValue = found?.currency_name ?? undefined;
             } else {
-                currencyValue = v; // Already a name string
+                currencyValue = v;
             }
         }
 
-        // ── Resolve parent account name → ID ─────────
         let parentId = formData.parent_account || null;
         if (parentId && !isUUID(parentId)) {
             const found = parentAccountsData.find(a => a.account_name === parentId);
             parentId = found?.id || null;
         }
 
-        // ── Group logic ──────────────────────────────
         const isRootAccount = !parentId;
         const isGroupValue = isRootAccount ? true : Boolean(formData.is_group);
 
@@ -618,27 +625,17 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             parent_account: parentId,
             account_type: formData.account_type || null,
             ...(currencyValue ? { account_currency: currencyValue } : {}),
-            tax_rate:
-                formData.tax_rate !== "" && formData.tax_rate != null
-                    ? parseFloat(formData.tax_rate)
-                    : null,
+            tax_rate: formData.account_type === "Tax" && formData.tax_rate !== "" ? parseFloat(formData.tax_rate) : null,
             balance_must_be: formData.balance_must_be || null,
         };
 
-        console.log("Submitting payload:", JSON.stringify(payload, null, 2));
-
         try {
-            const url = isEditing
-                ? `${API_BASE_URL}/accounts/${initialData.id}`
-                : `${API_BASE_URL}/accounts/`;
+            const url = isEditing ? `${API_BASE_URL}/accounts/${initialData.id}` : `${API_BASE_URL}/accounts/`;
             const method = isEditing ? "PUT" : "POST";
 
             const res = await fetch(url, {
                 method,
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify(payload),
             });
 
@@ -651,28 +648,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 let errorMessage = "Failed to save account";
                 try {
                     const err = await res.json();
-                    console.error("API Error Response:", err);
-                    if (err.detail) {
-                        if (Array.isArray(err.detail)) {
-                            errorMessage = err.detail
-                                .map(e => {
-                                    if (typeof e === "object" && e.msg) {
-                                        const field = e.loc ? e.loc.join(".") : "field";
-                                        return `${field}: ${e.msg}`;
-                                    }
-                                    return typeof e === "object" ? JSON.stringify(e) : String(e);
-                                })
-                                .join("; ");
-                        } else if (typeof err.detail === "string") {
-                            errorMessage = err.detail;
-                        } else {
-                            errorMessage = JSON.stringify(err.detail);
-                        }
-                    } else if (err.message) {
-                        errorMessage = err.message;
-                    } else {
-                        errorMessage = JSON.stringify(err);
-                    }
+                    errorMessage = err.detail || err.message || JSON.stringify(err);
                 } catch (_) {
                     errorMessage = `Server error: ${res.status} ${res.statusText}`;
                 }
@@ -685,9 +661,9 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             setSaving(false);
         }
     };
+
     if (!isOpen) return null;
 
-    // ── derived display values (always fresh) ────
     const companyDisplay = getCompanyDisplayName(formData.company);
     const parentDisplay = getParentAccountDisplayName(formData.parent_account);
     const currencyDisplay = getCurrencyDisplayName(formData.account_currency);
@@ -695,182 +671,67 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     return (
         <>
             <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-
-        .ac-overlay {
-          position: fixed; inset: 0; background: #f5f4fb;
-          display: flex; align-items: stretch; justify-content: center;
-          z-index: 1000;
-        }
-        .ac-modal {
-          background: #f5f4fb; width: 100%; height: 100%;
-          display: flex; flex-direction: column;
-          font-family: 'DM Sans', sans-serif; overflow: hidden;
-        }
-        .ac-header {
-          padding: 20px 40px; border-bottom: 1px solid #e4e2f0;
-          background: #fff; display: flex; align-items: center;
-          justify-content: space-between; flex-shrink: 0;
-        }
-        .ac-header-left { display: flex; align-items: center; gap: 14px; }
-        .ac-header-icon {
-          width: 36px; height: 36px; border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex; align-items: center; justify-content: center;
-        }
-        .ac-title {
-          font-family: 'Sora', sans-serif; font-size: 18px;
-          font-weight: 600; color: #1c1b2e; margin: 0;
-        }
-        .ac-subtitle { font-size: 12px; color: #9b98b8; margin-left: 8px; }
-        .ac-close {
-          width: 34px; height: 34px; border-radius: 8px;
-          background: #f5f4fb; border: 1px solid #e4e2f0;
-          display: flex; align-items: center; justify-content: center;
-          cursor: pointer; font-size: 20px; color: #7a788e; transition: all 0.15s;
-        }
-        .ac-close:hover { background: #edeaf8; color: #1c1b2e; border-color: #c0bde0; }
-
-        .ac-body {
-          flex: 1; overflow-y: auto; overflow-x: visible;
-          padding: 32px 40px; position: relative;
-        }
-        .ac-body::-webkit-scrollbar { width: 6px; }
-        .ac-body::-webkit-scrollbar-thumb { background: #d0cde8; border-radius: 10px; }
-
-        .ac-section {
-          background: #fff; border: 1px solid #e4e2f0;
-          border-radius: 16px; overflow: visible; margin-bottom: 24px;
-        }
-        .ac-section-header {
-          display: flex; align-items: center; gap: 12px;
-          padding: 16px 24px; border-bottom: 1px solid #f0eef8; background: #fefefe;
-        }
-        .ac-section-num {
-          width: 28px; height: 28px; border-radius: 8px; background: #0e8a66;
-          color: #fff; font-family: 'Sora', sans-serif; font-size: 12px;
-          font-weight: 700; display: flex; align-items: center; justify-content: center;
-        }
-        .ac-section-title {
-          font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600;
-          color: #1c1b2e; text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .ac-section-body { padding: 24px; overflow: visible; }
-
-        .ac-grid {
-          display: grid; grid-template-columns: repeat(2, 1fr);
-          gap: 24px; overflow: visible;
-        }
-        .ac-grid-full { grid-column: span 2; }
-
-        .ac-group {
-          display: flex; flex-direction: column; gap: 8px;
-          overflow: visible; position: relative;
-        }
-        .ac-label {
-          font-size: 12px; font-weight: 700; color: #475569;
-          text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .ac-label-req::after { content: ' *'; color: #ef4444; }
-
-        .ac-input, .ac-select {
-          height: 46px; padding: 0 18px;
-          border: 1.5px solid #e2e8f0; border-radius: 12px;
-          font-size: 15px; font-family: 'DM Sans', sans-serif;
-          color: #1e293b; background: #fff; outline: none;
-          transition: all 0.2s; width: 100%; box-sizing: border-box;
-        }
-        .ac-input:focus, .ac-select:focus {
-          border-color: #0e8a66; box-shadow: 0 0 0 3px rgba(14,138,102,0.1);
-        }
-        .ac-input:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
-
-        .ac-checkbox {
-          display: flex; align-items: center; gap: 12px;
-          cursor: pointer; padding: 12px 16px;
-          border: 1.5px solid #e2e8f0; border-radius: 10px;
-          background: #faf9fd; transition: all 0.15s;
-        }
-        .ac-checkbox:hover { background: #f5f4fb; border-color: #c0bde0; }
-        .ac-checkbox input { width: 18px; height: 18px; accent-color: #0e8a66; cursor: pointer; }
-        .ac-checkbox span { font-size: 13px; font-weight: 500; color: #2d2a44; }
-
-        /* Dropdown */
-        .ac-dropdown {
-          position: fixed;
-          background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px;
-          box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-          max-height: 280px;
-          overflow: hidden;
-        }
-        .ac-dropdown-item {
-          padding: 12px 18px; cursor: pointer; font-size: 14px;
-          border-bottom: 1px solid #f1f5f9; transition: all 0.15s;
-        }
-        .ac-dropdown-item:hover { background: #f8fafc; color: #0e8a66; }
-
-        /* Alerts */
-        .ac-alert {
-          padding: 12px 18px; border-radius: 12px; margin-bottom: 20px;
-          display: flex; align-items: center; gap: 10px; font-size: 13px;
-        }
-        .ac-alert-error  { background: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444; }
-        .ac-alert-success { background: #e0f2e9; color: #0a6b50; border-left: 4px solid #0e8a66; }
-
-        /* Footer */
-        .ac-footer {
-          padding: 16px 40px; border-top: 1px solid #e2e8f0;
-          background: #fff; display: flex; align-items: center;
-          justify-content: space-between; gap: 12px; flex-shrink: 0;
-        }
-        .ac-footer-hint { font-size: 14px; color: #64748b; font-weight: 500; }
-        .ac-footer-hint span { color: #ef4444; }
-        .ac-footer-actions { display: flex; gap: 14px; }
-
-        .ac-btn {
-          height: 46px; padding: 0 32px; border-radius: 12px;
-          font-size: 15px; font-weight: 600; cursor: pointer;
-          display: inline-flex; align-items: center; gap: 8px;
-          transition: all 0.2s; font-family: 'DM Sans', sans-serif; border: none;
-        }
-        .ac-btn-secondary {
-          background: #fff; border: 1.5px solid #e2e8f0; color: #475569;
-        }
-        .ac-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-        .ac-btn-primary {
-          background: #099268; color: #fff;
-          font-family: 'Sora', sans-serif; box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25);
-        }
-        .ac-btn-primary:hover:not(:disabled) { background: #087f5b; transform: translateY(-1px); }
-        .ac-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-
-        .ac-spinner {
-          width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3);
-          border-top-color: white; border-radius: 50%;
-          animation: acspin 0.6s linear infinite;
-        }
-        @keyframes acspin { to { transform: rotate(360deg); } }
-
-        .ac-suboverlay {
-          position: fixed; inset: 0; background: rgba(15,14,30,0.5);
-          display: flex; align-items: center; justify-content: center;
-          z-index: 1100; backdrop-filter: blur(4px);
-        }
-
-        @media (max-width: 768px) {
-          .ac-header, .ac-body, .ac-footer { padding-left: 20px; padding-right: 20px; }
-          .ac-grid { grid-template-columns: 1fr; }
-          .ac-grid-full { grid-column: span 1; }
-          .ac-footer { flex-direction: column-reverse; }
-          .ac-footer-actions { width: 100%; }
-          .ac-btn { flex: 1; justify-content: center; }
-        }
-      `}</style>
+                @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+                .ac-overlay { position: fixed; inset: 0; background: #f5f4fb; display: flex; align-items: stretch; justify-content: center; z-index: 1000; }
+                .ac-modal { background: #f5f4fb; width: 100%; height: 100%; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; overflow: hidden; }
+                .ac-header { padding: 20px 40px; border-bottom: 1px solid #e4e2f0; background: #fff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+                .ac-header-left { display: flex; align-items: center; gap: 14px; }
+                .ac-header-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; }
+                .ac-title { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 600; color: #1c1b2e; margin: 0; }
+                .ac-subtitle { font-size: 12px; color: #9b98b8; margin-left: 8px; }
+                .ac-close { width: 34px; height: 34px; border-radius: 8px; background: #f5f4fb; border: 1px solid #e4e2f0; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 20px; color: #7a788e; transition: all 0.15s; }
+                .ac-close:hover { background: #edeaf8; color: #1c1b2e; border-color: #c0bde0; }
+                .ac-body { flex: 1; overflow-y: auto; overflow-x: visible; padding: 32px 40px; position: relative; }
+                .ac-body::-webkit-scrollbar { width: 6px; }
+                .ac-body::-webkit-scrollbar-thumb { background: #d0cde8; border-radius: 10px; }
+                .ac-section { background: #fff; border: 1px solid #e4e2f0; border-radius: 16px; overflow: visible; margin-bottom: 24px; }
+                .ac-section-header { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #f0eef8; background: #fefefe; }
+                .ac-section-num { width: 28px; height: 28px; border-radius: 8px; background: #0e8a66; color: #fff; font-family: 'Sora', sans-serif; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+                .ac-section-title { font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 600; color: #1c1b2e; text-transform: uppercase; letter-spacing: 0.5px; }
+                .ac-section-body { padding: 24px; overflow: visible; }
+                .ac-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; overflow: visible; }
+                .ac-grid-full { grid-column: span 2; }
+                .ac-group { display: flex; flex-direction: column; gap: 8px; overflow: visible; position: relative; }
+                .ac-label { font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
+                .ac-label-req::after { content: ' *'; color: #ef4444; }
+                .ac-input, .ac-select { height: 46px; padding: 0 18px; border: 1.5px solid #e2e8f0; border-radius: 12px; font-size: 15px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #fff; outline: none; transition: all 0.2s; width: 100%; box-sizing: border-box; }
+                .ac-input:focus, .ac-select:focus { border-color: #0e8a66; box-shadow: 0 0 0 3px rgba(14,138,102,0.1); }
+                .ac-input:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+                .ac-checkbox { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 12px 16px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #faf9fd; transition: all 0.15s; }
+                .ac-checkbox:hover { background: #f5f4fb; border-color: #c0bde0; }
+                .ac-checkbox input { width: 18px; height: 18px; accent-color: #0e8a66; cursor: pointer; }
+                .ac-checkbox span { font-size: 13px; font-weight: 500; color: #2d2a44; }
+                .ac-dropdown-item { padding: 12px 18px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f1f5f9; transition: all 0.15s; }
+                .ac-dropdown-item:hover { background: #f8fafc; color: #0e8a66; }
+                .ac-alert { padding: 12px 18px; border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+                .ac-alert-error { background: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444; }
+                .ac-alert-success { background: #e0f2e9; color: #0a6b50; border-left: 4px solid #0e8a66; }
+                .ac-footer { padding: 16px 40px; border-top: 1px solid #e2e8f0; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+                .ac-footer-hint { font-size: 14px; color: #64748b; font-weight: 500; }
+                .ac-footer-hint span { color: #ef4444; }
+                .ac-footer-actions { display: flex; gap: 14px; }
+                .ac-btn { height: 46px; padding: 0 32px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: 'DM Sans', sans-serif; border: none; }
+                .ac-btn-secondary { background: #fff; border: 1.5px solid #e2e8f0; color: #475569; }
+                .ac-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
+                .ac-btn-primary { background: #099268; color: #fff; font-family: 'Sora', sans-serif; box-shadow: 0 4px 12px rgba(9, 146, 104, 0.25); }
+                .ac-btn-primary:hover:not(:disabled) { background: #087f5b; transform: translateY(-1px); }
+                .ac-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+                .ac-spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: acspin 0.6s linear infinite; }
+                @keyframes acspin { to { transform: rotate(360deg); } }
+                .ac-suboverlay { position: fixed; inset: 0; background: rgba(15,14,30,0.5); display: flex; align-items: center; justify-content: center; z-index: 1100; backdrop-filter: blur(4px); }
+                @media (max-width: 768px) {
+                    .ac-header, .ac-body, .ac-footer { padding-left: 20px; padding-right: 20px; }
+                    .ac-grid { grid-template-columns: 1fr; }
+                    .ac-grid-full { grid-column: span 1; }
+                    .ac-footer { flex-direction: column-reverse; }
+                    .ac-footer-actions { width: 100%; }
+                    .ac-btn { flex: 1; justify-content: center; }
+                }
+            `}</style>
 
             <div className="ac-overlay">
                 <div className="ac-modal">
-
-                    {/* ── Header ── */}
+                    {/* Header */}
                     <div className="ac-header">
                         <div className="ac-header-left">
                             <div className="ac-header-icon"><Building2 size={18} color="#fff" /></div>
@@ -884,9 +745,9 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                         <button className="ac-close" onClick={onClose}>×</button>
                     </div>
 
-                    {/* ── Body ── */}
+                    {/* Body */}
                     <div className="ac-body">
-                        {error && <div className="ac-alert ac-alert-error">  <AlertCircle size={16} /> {error}   <button onClick={() => setError("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>×</button></div>}
+                        {error && <div className="ac-alert ac-alert-error"> <AlertCircle size={16} /> {error} <button onClick={() => setError("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>×</button></div>}
                         {success && <div className="ac-alert ac-alert-success"><CheckCircle2 size={16} /> {success} <button onClick={() => setSuccess("")} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 18 }}>×</button></div>}
 
                         {/* Section 1: Basic Info */}
@@ -897,15 +758,12 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                             </div>
                             <div className="ac-section-body">
                                 <div className="ac-grid">
-
-                                    {/* Flags row */}
                                     <div className="ac-group">
                                         <label className="ac-checkbox">
                                             <input
                                                 type="checkbox"
                                                 checked={(!formData.parent_account || formData.parent_account === "") ? true : formData.is_group}
                                                 onChange={(e) => {
-                                                    // Only allow changing if there's a parent account
                                                     if (formData.parent_account && formData.parent_account !== "") {
                                                         handleChange("is_group", e.target.checked);
                                                     }
@@ -924,104 +782,64 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                                     </div>
                                     <div className="ac-group">
                                         <label className="ac-checkbox">
-                                            <input type="checkbox" checked={formData.disabled}
-                                                onChange={(e) => handleChange("disabled", e.target.checked)} />
+                                            <input type="checkbox" checked={formData.disabled} onChange={(e) => handleChange("disabled", e.target.checked)} />
                                             <span>Disable Account</span>
                                         </label>
                                     </div>
 
-                                    {/* Account Name */}
                                     <div className="ac-group">
                                         <label className="ac-label ac-label-req">Account Name</label>
-                                        <input type="text" className="ac-input"
-                                            value={formData.account_name}
-                                            onChange={(e) => handleChange("account_name", e.target.value)}
-                                            placeholder="e.g., Cash, Bank, Tax Payable" />
+                                        <input type="text" className="ac-input" value={formData.account_name} onChange={(e) => handleChange("account_name", e.target.value)} placeholder="e.g., Cash, Bank, Tax Payable" />
                                     </div>
 
-                                    {/* Account Number */}
                                     <div className="ac-group">
                                         <label className="ac-label">Account Number</label>
-                                        <input type="text" className="ac-input"
-                                            value={formData.account_number}
-                                            onChange={(e) => handleChange("account_number", e.target.value)}
-                                            placeholder="e.g., 1010, 2100" />
+                                        <input type="text" className="ac-input" value={formData.account_number} onChange={(e) => handleChange("account_number", e.target.value)} placeholder="e.g., 1010, 2100" />
                                     </div>
 
-                                    {/* Company */}
                                     <SearchableSelect
                                         options={companyNames}
                                         value={companyDisplay}
-                                        onChange={(val) => {
-                                            const id = getCompanyIdFromName(val);
-                                            handleChange("company", id || val);
-                                        }}
+                                        onChange={(val) => handleChange("company", getCompanyIdFromName(val) || val)}
                                         placeholder="Select company..."
                                         entityName="Company"
                                         loading={loadingCompanies}
-                                        onCreateNew={() => { saveModalState(); setShowCreateCompanyModal(true); }}
+                                        onCreateNew={() => setShowCreateCompanyModal(true)}
                                         onAdvancedSearch={() => { setAdvSearchOptions(companyNames); setActiveAdvSearch("company"); }}
                                         canNavigate={true}
-                                        onNavigateToDetail={() => {
-                                            if (formData.company) {
-                                                saveModalState();
-                                                navigate(`/company/${formData.company}`);
-                                            }
-                                        }}
+                                        onNavigateToDetail={() => formData.company && handleNavigateToDetail(`/company/${formData.company}`)}
                                         label="Company"
                                         required={true}
                                     />
 
-                                    {/* Currency - Now with INFO button (Eye) */}
                                     <SearchableSelect
                                         options={currencyNames}
                                         value={currencyDisplay}
-                                        onChange={(val) => {
-                                            const id = getCurrencyIdFromName(val);
-                                            handleChange("account_currency", id || val);
-                                        }}
+                                        onChange={(val) => handleChange("account_currency", getCurrencyIdFromName(val) || val)}
                                         placeholder="Select currency..."
                                         entityName="Currency"
                                         loading={loadingCurrencies}
-                                        onCreateNew={() => { saveModalState(); setShowCreateCurrencyModal(true); }}
+                                        onCreateNew={() => setShowCreateCurrencyModal(true)}
                                         onAdvancedSearch={() => { setAdvSearchOptions(currencyNames); setActiveAdvSearch("currency"); }}
-                                        canNavigate={true}  // ← Changed from false to true
-                                        onNavigateToDetail={() => {
-                                            if (formData.account_currency) {
-                                                saveModalState();
-                                                // Find currency ID properly
-                                                const currencyId = formData.account_currency;
-                                                navigate(`/currencies/${currencyId}`);
-                                            }
-                                        }}
+                                        canNavigate={true}
+                                        onNavigateToDetail={() => formData.account_currency && handleNavigateToDetail(`/currencies/${formData.account_currency}`)}
                                         label="Currency"
                                     />
 
-                                    {/* Parent Account — full width */}
                                     <div className="ac-grid-full">
                                         <SearchableSelect
                                             options={parentAccountNames}
                                             value={parentDisplay}
-                                            onChange={(val) => {
-                                                const id = getParentAccountIdFromName(val);
-                                                handleChange("parent_account", id || val);
-                                            }}
+                                            onChange={(val) => handleChange("parent_account", getParentAccountIdFromName(val) || val)}
                                             placeholder="Select parent account (leave blank for root)..."
                                             entityName="Account"
                                             loading={loadingAccounts}
-                                            onCreateNew={() => { }}
                                             onAdvancedSearch={() => { setAdvSearchOptions(parentAccountNames); setActiveAdvSearch("parent_account"); }}
                                             canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                if (formData.parent_account) {
-                                                    saveModalState();
-                                                    navigate(`/accounts/${formData.parent_account}`);
-                                                }
-                                            }}
+                                            onNavigateToDetail={() => formData.parent_account && handleNavigateToDetail(`/accounts/${formData.parent_account}`)}
                                             label="Parent Account"
                                         />
                                     </div>
-
                                 </div>
                             </div>
                         </div>
@@ -1034,30 +852,21 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                             </div>
                             <div className="ac-section-body">
                                 <div className="ac-grid">
-
-                                    {/* Account Type */}
                                     <div className="ac-group">
                                         <label className="ac-label">Account Type</label>
-                                        <select className="ac-select" value={formData.account_type}
-                                            onChange={(e) => handleChange("account_type", e.target.value)}>
+                                        <select className="ac-select" value={formData.account_type} onChange={(e) => handleChange("account_type", e.target.value)}>
                                             <option value="">— Select Account Type —</option>
-                                            {ACCOUNT_TYPE_OPTIONS.map((opt) => (
-                                                <option key={opt} value={opt}>{opt}</option>
-                                            ))}
+                                            {ACCOUNT_TYPE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                                         </select>
                                     </div>
 
-                                    {/* Tax Rate — only relevant for Tax type */}
                                     <div className="ac-group">
                                         <label className="ac-label">
-                                            Tax Rate (%)
-                                            {formData.account_type !== "Tax" && (
-                                                <span style={{ fontSize: 10, color: "#94a3b8", marginLeft: 6, textTransform: "none" }}>
-                                                    applicable when Account Type = Tax
-                                                </span>
-                                            )}
+                                            Tax Rate (%) {formData.account_type !== "Tax" && <span style={{ fontSize: 10, color: "#94a3b8", marginLeft: 6, textTransform: "none" }}>applicable when Account Type = Tax</span>}
                                         </label>
-                                        <input type="number" className="ac-input"
+                                        <input
+                                            type="number"
+                                            className="ac-input"
                                             value={formData.tax_rate}
                                             onChange={(e) => handleChange("tax_rate", e.target.value)}
                                             placeholder="e.g., 18"
@@ -1067,62 +876,48 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                                         />
                                     </div>
 
-                                    {/* Balance Must Be */}
                                     <div className="ac-group">
                                         <label className="ac-label">Balance Must Be</label>
-                                        <select className="ac-select" value={formData.balance_must_be}
-                                            onChange={(e) => handleChange("balance_must_be", e.target.value)}>
+                                        <select className="ac-select" value={formData.balance_must_be} onChange={(e) => handleChange("balance_must_be", e.target.value)}>
                                             <option value="">— No Restriction —</option>
                                             <option value="Debit">Debit</option>
                                             <option value="Credit">Credit</option>
                                         </select>
                                     </div>
-
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* ── Footer ── */}
+                    {/* Footer */}
                     <div className="ac-footer">
                         <div className="ac-footer-hint">Fields marked <span>*</span> are required</div>
                         <div className="ac-footer-actions">
                             <button className="ac-btn ac-btn-secondary" onClick={onClose}>Cancel</button>
                             <button className="ac-btn ac-btn-primary" onClick={handleSubmit} disabled={saving}>
-                                {saving ? (
-                                    <><div className="ac-spinner" /> Saving...</>
-                                ) : (
-                                    <><Save size={16} /> {isEditing ? "Update Account" : "Create Account"}</>
-                                )}
+                                {saving ? <><div className="ac-spinner" /> Saving...</> : <><Save size={16} /> {isEditing ? "Update Account" : "Create Account"}</>}
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Advanced Search */}
+            {/* Advanced Search Overlay */}
             {activeAdvSearch && (
                 <AdvancedSearchModal
                     title={activeAdvSearch.replace(/_/g, " ")}
                     options={advSearchOptions}
                     onSelect={(val) => {
-                        if (activeAdvSearch === "company") {
-                            const id = getCompanyIdFromName(val);
-                            handleChange("company", id || val);
-                        } else if (activeAdvSearch === "parent_account") {
-                            const id = getParentAccountIdFromName(val);
-                            handleChange("parent_account", id || val);
-                        } else if (activeAdvSearch === "currency") {
-                            const id = getCurrencyIdFromName(val);
-                            handleChange("account_currency", id || val);
-                        }
+                        if (activeAdvSearch === "company") handleChange("company", getCompanyIdFromName(val) || val);
+                        else if (activeAdvSearch === "parent_account") handleChange("parent_account", getParentAccountIdFromName(val) || val);
+                        else if (activeAdvSearch === "currency") handleChange("account_currency", getCurrencyIdFromName(val) || val);
                         setActiveAdvSearch(null);
                     }}
                     onClose={() => setActiveAdvSearch(null)}
                 />
             )}
 
-            {/* Company Create Modal */}
+            {/* Cascading Creation Modals */}
             {showCreateCompanyModal && (
                 <div className="ac-suboverlay" onClick={() => setShowCreateCompanyModal(false)}>
                     <div onClick={(e) => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
@@ -1143,7 +938,6 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 </div>
             )}
 
-            {/* Currency Create Modal */}
             {showCreateCurrencyModal && (
                 <CurrencyCreateForm
                     isOpen={showCreateCurrencyModal}

@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from 'react-router-dom';
 import {
@@ -32,7 +31,6 @@ import {
     Barcode,
     ChevronDown,
     ChevronUp,
-
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -43,7 +41,8 @@ import WarehouseModal from "../warehouse/WarehouseModal";
 import AccountModal from "../accounts/AccountModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import PriceListModal from "../priceList/PriceListModal";
-
+import SupplierModal from "../supplier/SupplierModal";
+import TaxCategoryModal from "../tax/TaxCategoryModal";
 
 const INITIAL_FORM = {
     item_code: "",
@@ -95,6 +94,8 @@ const INITIAL_FORM = {
     default_material_request_type: "Purchase",
     warranty_period: null,
     allow_negative_stock: false,
+    delivered_by_supplier: false,
+    supplier_items: [],
     uoms: [],
     barcodes: []
 };
@@ -119,8 +120,6 @@ function SearchableSelect({
     const [dropdownStyle, setDropdownStyle] = useState({});
     const dropdownRef = useRef(null);
     const inputRef = useRef(null);
-
-
 
     useEffect(() => {
         if (isOpen && inputRef.current) {
@@ -310,13 +309,11 @@ function SearchableSelect({
     );
 }
 
-
 function RichTextEditor({ value, onChange, placeholder }) {
     const editorRef = useRef(null);
     const [showColorPicker, setShowColorPicker] = useState(false);
     const isInitialized = useRef(false);
 
-    // Only set content on first mount, never again
     useEffect(() => {
         if (editorRef.current && !isInitialized.current) {
             editorRef.current.innerHTML = value || '';
@@ -525,6 +522,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const navigate = useNavigate();
     const [formData, setFormData] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
+    const [activeTab, setActiveTab] = useState("details"); // Setup our state tab tracking variable
 
     // Reference data
     const [itemGroups, setItemGroups] = useState([]);
@@ -571,6 +569,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [editingWarehouseIndex, setEditingWarehouseIndex] = useState(null);
     const [editingPriceListIndex, setEditingPriceListIndex] = useState(null);
 
+    // Add with your other reference data states (around line 150)
+    const [taxCategories, setTaxCategories] = useState([]);
+    const [taxCategoriesData, setTaxCategoriesData] = useState([]);
+
+    // Add modal state for tax category
+    const [showCreateTaxCategoryModal, setShowCreateTaxCategoryModal] = useState(false);
+    const [pendingTaxCategoryField, setPendingTaxCategoryField] = useState(null);
+
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
     useEffect(() => {
@@ -590,28 +596,61 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     setFormData(INITIAL_FORM);
                     setImagePreview(null);
                 }
+                setActiveTab("details");
             }
             fetchReferenceData();
         }
     }, [isOpen, initialData, isEditing]);
 
+    const handleClose = () => {
+        if (window.location.hash === '#itemModal') {
+            window.history.back(); // This removes the hash and triggers popstate, calling onClose
+        } else {
+            onClose();
+        }
+    };
+
+    useEffect(() => {
+        if (isOpen) {
+            // Push hash so browser back button closes modal instead of navigating away
+            if (window.location.hash !== '#itemModal') {
+                window.location.hash = 'itemModal';
+            }
+            
+            const handlePopState = () => {
+                if (window.location.hash !== '#itemModal') {
+                    onClose();
+                }
+            };
+            
+            window.addEventListener('popstate', handlePopState);
+            return () => {
+                window.removeEventListener('popstate', handlePopState);
+            };
+        }
+    }, [isOpen, onClose]);
+
     const saveModalState = () => {
         sessionStorage.setItem('itemModalFormData', JSON.stringify(formData));
         sessionStorage.setItem('itemModalIsOpen', 'true');
         sessionStorage.setItem('navigatingFromItemModal', 'true');
+        sessionStorage.setItem('itemModalActiveTab', activeTab); // Persist current active tab
     };
 
     const restoreModalState = () => {
         const savedFormData = sessionStorage.getItem('itemModalFormData');
         const navigatingBack = sessionStorage.getItem('navigatingFromItemModal') === 'true';
+        const savedTab = sessionStorage.getItem('itemModalActiveTab');
 
         if (navigatingBack && savedFormData) {
             try {
                 const parsedData = JSON.parse(savedFormData);
                 setFormData(parsedData);
+                if (savedTab) setActiveTab(savedTab);
                 sessionStorage.removeItem('navigatingFromItemModal');
                 sessionStorage.removeItem('itemModalFormData');
                 sessionStorage.removeItem('itemModalIsOpen');
+                sessionStorage.removeItem('itemModalActiveTab');
                 return true;
             } catch (err) {
                 console.error("Error restoring form data:", err);
@@ -621,6 +660,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const fetchReferenceData = async () => {
+        // Helper function to extract array from response
+        const extractDataArray = (responseData) => {
+            if (Array.isArray(responseData)) return responseData;
+            if (responseData?.data && Array.isArray(responseData.data)) return responseData.data;
+            if (responseData?.results && Array.isArray(responseData.results)) return responseData.results;
+            if (responseData?.items && Array.isArray(responseData.items)) return responseData.items;
+            console.warn("Unexpected response structure:", responseData);
+            return [];
+        };
+
         // Item Groups
         try {
             const res = await fetch(`${API_BASE_URL}/items/groups/?limit=500`, {
@@ -628,8 +677,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             });
             if (res.ok) {
                 const data = await res.json();
-                setItemGroupsData(data);
-                setItemGroups(data.map(g => g.name));
+                const dataArray = extractDataArray(data);
+                setItemGroupsData(dataArray);
+                setItemGroups(dataArray.map(g => g.name));
             } else {
                 setItemGroups(["Raw Materials", "Finished Goods", "Subcontracted Items", "Services", "Trading Goods"]);
             }
@@ -645,8 +695,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             });
             if (res.ok) {
                 const data = await res.json();
-                setUomsData(data);
-                setUoms(data.map(u => u.uom_name));
+                const dataArray = extractDataArray(data);
+                setUomsData(dataArray);
+                setUoms(dataArray.map(u => u.uom_name));
             } else {
                 setUoms(["Nos", "Kg", "Gram", "Liter", "Meter", "Box", "Pallet"]);
             }
@@ -662,8 +713,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             });
             if (res.ok) {
                 const data = await res.json();
-                setWarehousesData(data);
-                setWarehouses(data.map(w => w.warehouse_name));
+                const dataArray = extractDataArray(data);
+                setWarehousesData(dataArray);
+                setWarehouses(dataArray.map(w => w.warehouse_name));
             }
         } catch (e) { console.error("Warehouses fetch error:", e); }
 
@@ -674,8 +726,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             });
             if (res.ok) {
                 const data = await res.json();
-                setAccountsData(data);
-                setAccounts(data.map(a => a.account_name));
+                const dataArray = extractDataArray(data);
+                setAccountsData(dataArray);
+                setAccounts(dataArray.map(a => a.account_name));
             }
         } catch (e) { console.error("Accounts fetch error:", e); }
 
@@ -686,21 +739,37 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             });
             if (res.ok) {
                 const data = await res.json();
-                setSuppliersData(data);
-                setSuppliers(data.map(s => s.supplier_name));
+                const dataArray = extractDataArray(data);
+                setSuppliersData(dataArray);
+                setSuppliers(dataArray.map(s => s.supplier_name));
             }
         } catch (e) { console.error("Suppliers fetch error:", e); }
 
+        // Companies
         try {
             const res = await fetch(`${API_BASE_URL}/companies?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
                 const data = await res.json();
-                setCompaniesData(data);
-                setCompanies(data.map(c => c.company_name));
+                const dataArray = extractDataArray(data);
+                setCompaniesData(dataArray);
+                setCompanies(dataArray.map(c => c.company_name));
             }
         } catch (e) { console.error("Companies fetch error:", e); }
+
+        // Tax Categories
+        try {
+            const taxRes = await fetch(`${API_BASE_URL}/tax-categories?limit=500`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (taxRes.ok) {
+                const data = await taxRes.json();
+                const dataArray = extractDataArray(data);
+                setTaxCategoriesData(dataArray);
+                setTaxCategories(dataArray.map(t => t.name));
+            }
+        } catch (e) { console.error("Tax categories fetch error:", e); }
 
         // Price Lists
         try {
@@ -709,8 +778,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             });
             if (res.ok) {
                 const data = await res.json();
-                setPriceListsData(data);
-                setPriceLists(data.map(pl => pl.price_list_name));
+                const dataArray = extractDataArray(data);
+                setPriceListsData(dataArray);
+                setPriceLists(dataArray.map(pl => pl.price_list_name));
             }
         } catch (e) { console.error("Price lists fetch error:", e); }
     };
@@ -728,26 +798,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         } catch (e) { console.error("Error refreshing item groups:", e); }
     };
 
-
-
     const refreshUOMs = async () => {
-        console.log("Refreshing UOMs...");
         try {
             const res = await fetch(`${API_BASE_URL}/uom?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
                 const data = await res.json();
-                console.log("UOMs refreshed, count:", data.length);
-                setUomsData(prev => {
-                    console.log("Updating uomsData from", prev?.length, "to", data.length);
-                    return data;
-                });
-                const names = data.map(u => u.uom_name);
-                setUoms(names);
+                setUomsData(data);
+                setUoms(data.map(u => u.uom_name));
                 return data;
-            } else {
-                console.error("Failed to refresh UOMs, status:", res.status);
             }
         } catch (e) {
             console.error("Error refreshing UOMs:", e);
@@ -788,8 +848,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             });
             if (res.ok) {
                 const data = await res.json();
-                setSuppliersData(data);
-                setSuppliers(data.map(s => s.supplier_name));
+                const dataArray = Array.isArray(data) ? data : (data?.data || data?.results || []);
+                setSuppliersData(dataArray);
+                setSuppliers(dataArray.map(s => s.supplier_name));
             }
         } catch (e) { console.error("Error refreshing suppliers:", e); }
     };
@@ -864,13 +925,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const handleChange = (field, value) => {
-        // For numeric fields, handle empty string properly
         const numericFields = ['opening_stock', 'valuation_rate', 'standard_rate', 'max_discount',
             'min_order_qty', 'safety_stock', 'lead_time_days', 'weight_per_unit',
             'reorder_level', 'standard_buying_rate', 'warranty_period'];
 
         if (numericFields.includes(field)) {
-            // Allow empty string for backspace, convert to 0 only on blur
             if (value === "" || value === null || value === undefined) {
                 setFormData(prev => ({ ...prev, [field]: "" }));
             } else {
@@ -882,8 +941,26 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         }
     };
 
+    const handleSupplierItemChange = (index, field, value) => {
+        const updated = [...(formData.supplier_items || [])];
+        updated[index] = { ...updated[index], [field]: value };
+        setFormData(prev => ({ ...prev, supplier_items: updated }));
+    };
+
+    const addSupplierItemRow = () => {
+        setFormData(prev => ({
+            ...prev,
+            supplier_items: [...(prev.supplier_items || []), { supplier: "", supplier_part_no: "" }]
+        }));
+    };
+
+    const removeSupplierItemRow = (index) => {
+        const updated = [...(formData.supplier_items || [])];
+        updated.splice(index, 1);
+        setFormData(prev => ({ ...prev, supplier_items: updated }));
+    };
+
     const handleNumberBlur = (field) => {
-        // When input loses focus, convert empty string to 0
         if (formData[field] === "" || formData[field] === null || formData[field] === undefined) {
             setFormData(prev => ({ ...prev, [field]: 0 }));
         }
@@ -935,14 +1012,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const handleImageUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
-            // Validate file size (max 5MB)
             if (file.size > 5 * 1024 * 1024) {
                 alert('Image size should be less than 5MB');
                 if (fileInputRef.current) fileInputRef.current.value = '';
                 return;
             }
 
-            // Validate file type
             const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
             if (!allowedTypes.includes(file.type)) {
                 alert('Please upload a valid image file (JPG, PNG, GIF, WEBP)');
@@ -972,7 +1047,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const getUomId = (name) => {
-        if (!name) return null;  // Return null instead of empty string
+        if (!name) return null;
         const found = uomsData.find(u => u.uom_name === name);
         return found?.id || null;
     };
@@ -1013,15 +1088,34 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         return found?.supplier_name || id;
     };
 
+    const getTaxCategoryId = (name) => {
+        if (!name) return "";
+        const found = taxCategoriesData.find(t => t.name === name);
+        return found?.id || name;
+    };
+
+    const getTaxCategoryName = (id) => {
+        if (!id) return "";
+        const found = taxCategoriesData.find(t => t.id === id);
+        return found?.name || id;
+    };
+
+    const refreshTaxCategories = async () => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/tax-categories?limit=500`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setTaxCategoriesData(data);
+                setTaxCategories(data.map(t => t.name));
+            }
+        } catch (e) { console.error("Error refreshing tax categories:", e); }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        // DEBUG: Log form data before any processing
-        console.log("=== DEBUG: Raw form data ===");
-        console.log("opening_stock raw:", formData.opening_stock, "type:", typeof formData.opening_stock);
-        console.log("valuation_rate raw:", formData.valuation_rate, "type:", typeof formData.valuation_rate);
-
-        // Convert empty numeric fields to 0 before submit
         const numericFields = ['opening_stock', 'valuation_rate', 'standard_rate', 'max_discount',
             'min_order_qty', 'safety_stock', 'lead_time_days', 'weight_per_unit',
             'reorder_level', 'standard_buying_rate', 'warranty_period'];
@@ -1032,21 +1126,13 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             }
         });
 
-        // DEBUG: Log after conversion
-        console.log("=== DEBUG: After conversion ===");
-        console.log("opening_stock after:", formData.opening_stock);
-        console.log("valuation_rate after:", formData.valuation_rate);
-
         setLoading(true);
-
-        // Helper function to convert empty strings to null
         const emptyToNull = (value) => {
             if (value === "" || value === null || value === undefined) return null;
             return value;
         };
 
         const payload = {
-            // Basic Information
             item_code: formData.item_code,
             item_name: formData.item_name,
             description: emptyToNull(formData.description),
@@ -1057,8 +1143,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             is_zero_rated: formData.is_zero_rated,
             is_exempt: formData.is_exempt,
             stock_uom_id: formData.stock_uom_id,
-
-            // Classification
             is_stock_item: formData.is_stock_item,
             is_sales_item: formData.is_sales_item,
             is_purchase_item: formData.is_purchase_item,
@@ -1066,20 +1150,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             disabled: formData.disabled,
             allow_alternative_item: formData.allow_alternative_item,
             has_variants: formData.has_variants,
-
-            // Stock Information
             opening_stock: parseFloat(formData.opening_stock) || 0,
             valuation_rate: parseFloat(formData.valuation_rate) || 0,
             standard_rate: parseFloat(formData.standard_rate) || 0,
-
-            // Batch/Serial
             has_batch_no: formData.has_batch_no,
             has_serial_no: formData.has_serial_no,
             has_expiry_date: formData.has_expiry_date,
             shelf_life_in_days: formData.shelf_life_in_days ? parseInt(formData.shelf_life_in_days) : null,
             valuation_method: formData.valuation_method,
-
-            // Purchase Information
             purchase_uom_id: emptyToNull(formData.purchase_uom_id),
             min_order_qty: parseFloat(formData.min_order_qty) || 0,
             safety_stock: parseFloat(formData.safety_stock) || 0,
@@ -1088,12 +1166,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             supplier: emptyToNull(formData.supplier),
             default_material_request_type: formData.default_material_request_type,
             is_customer_provided_item: formData.is_customer_provided_item,
-
-            // Sales Information
             max_discount: parseFloat(formData.max_discount) || 0,
             customer_item_code: emptyToNull(formData.customer_item_code),
-
-            // Inventory Settings
             weight_per_unit: formData.weight_per_unit ? parseFloat(formData.weight_per_unit) : null,
             weight_uom_id: emptyToNull(formData.weight_uom_id),
             default_warehouse: emptyToNull(formData.default_warehouse),
@@ -1101,22 +1175,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             end_of_life: emptyToNull(formData.end_of_life),
             warranty_period: formData.warranty_period ? parseInt(formData.warranty_period) : null,
             allow_negative_stock: formData.allow_negative_stock,
-
-            // Accounting Settings
             income_account: emptyToNull(formData.income_account),
             expense_account: emptyToNull(formData.expense_account),
             tax_category: emptyToNull(formData.tax_category),
-
-            // Deferred Accounting
-            // enable_deferred_expense: formData.enable_deferred_expense,
-            // enable_deferred_revenue: formData.enable_deferred_revenue,
-            // item_defaults: (formData.item_defaults || []).map(item => ({
-            //     company_id: item.company_id,
-            //     default_warehouse: item.default_warehouse,
-            //     default_price_list: item.default_price_list
-            // })),
-
-            // Child Tables
             uom_conversions: (formData.uoms || []).map(u => ({
                 uom_id: u.uom_id,
                 conversion_factor: parseFloat(u.conversion_factor) || 1
@@ -1125,21 +1186,19 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 barcode: b.barcode,
                 barcode_type: b.barcode_type,
                 uom_id: b.uom_id
+            })),
+            delivered_by_supplier: formData.delivered_by_supplier,
+            supplier_items: (formData.supplier_items || []).map(si => ({
+                supplier: si.supplier, // This links to your existing Supplier doctype/state
+                supplier_part_no: si.supplier_part_no
             }))
         };
 
-        // Remove any undefined or null values (but keep false/0)
         Object.keys(payload).forEach(key => {
             if (payload[key] === undefined || payload[key] === null) {
                 delete payload[key];
             }
         });
-
-        // DEBUG: Log final payload
-        console.log("=== DEBUG: Final payload ===");
-        console.log("opening_stock in payload:", payload.opening_stock);
-        console.log("valuation_rate in payload:", payload.valuation_rate);
-        console.log("Full payload:", JSON.stringify(payload, null, 2));
 
         try {
             const url = isEditing ? `${API_BASE_URL}/items/${initialData.item_code}` : `${API_BASE_URL}/items/`;
@@ -1153,19 +1212,15 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
             if (response.ok) {
                 const responseData = await response.json();
-                console.log("=== DEBUG: Response from server ===");
-                console.log("Response opening_stock:", responseData.opening_stock);
-                console.log("Response valuation_rate:", responseData.valuation_rate);
-
                 sessionStorage.removeItem('itemModalFormData');
                 sessionStorage.removeItem('navigatingFromItemModal');
                 sessionStorage.removeItem('itemModalIsOpen');
+                sessionStorage.removeItem('itemModalActiveTab');
                 onSubmit(responseData);
                 if (!isEditing) setFormData(INITIAL_FORM);
-                onClose();
+                handleClose();
             } else {
                 const err = await response.json();
-                console.error("Server error:", err);
                 if (err.detail) {
                     if (Array.isArray(err.detail)) {
                         const errors = err.detail.map(e => `${e.loc.join('.')}: ${e.msg}`).join('\n');
@@ -1184,6 +1239,29 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             setLoading(false);
         }
     };
+
+    // Add this after your existing useEffects in ItemModal
+    useEffect(() => {
+        // Check if we're returning from supplier creation
+        const returningFromSupplier = sessionStorage.getItem('returningFromSupplier') === 'true';
+        const newSupplierData = sessionStorage.getItem('newSupplierData');
+
+        if (returningFromSupplier && newSupplierData && isOpen) {
+            try {
+                const supplier = JSON.parse(newSupplierData);
+                // Update the supplier field with the new supplier
+                handleChange("supplier", supplier.id);
+                // Refresh the suppliers list
+                refreshSuppliers();
+                // Clear session storage
+                sessionStorage.removeItem('returningFromSupplier');
+                sessionStorage.removeItem('newSupplierData');
+            } catch (error) {
+                console.error("Error restoring supplier data:", error);
+            }
+        }
+    }, [isOpen]);
+
     if (!isOpen) return null;
 
     return (
@@ -1200,8 +1278,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     flex-direction: column; font-family: 'DM Sans', sans-serif; overflow: hidden;
                 }
                 .item-header {
-                    padding: 16px 32px; border-bottom: 1px solid #e4e2f0; background: #fff;
-                    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+                    padding: 16px 32px 0px 32px; border-bottom: 1px solid #e4e2f0; background: #fff;
+                    display: flex; flex-direction: column; flex-shrink: 0; gap: 16px;
+                }
+                .item-header-top {
+                    display: flex; align-items: center; justify-content: space-between; width: 100%;
                 }
                 .item-header-left { display: flex; align-items: center; gap: 12px; }
                 .item-header-icon {
@@ -1219,6 +1300,22 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 }
                 .item-close:hover { background: #edeaf8; color: #1c1b2e; border-color: #c0bde0; }
                 
+                /* Tabs Navigation Style definitions */
+                .item-tabs-nav {
+                    display: flex; gap: 24px; margin-bottom: -1px;
+                }
+                .item-tab-btn {
+                    padding: 12px 4px; font-size: 14px; font-weight: 600; color: #64748b;
+                    background: none; border: none; cursor: pointer; position: relative;
+                    transition: color 0.2s; font-family: 'DM Sans', sans-serif;
+                }
+                .item-tab-btn:hover { color: #1c1b2e; }
+                .item-tab-btn.active { color: #099268; }
+                .item-tab-btn.active::after {
+                    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+                    height: 3px; background: #099268; border-radius: 3px 3px 0 0;
+                }
+
                 .item-body { flex: 1; overflow-y: auto; padding: 24px 32px; scroll-behavior: smooth; }
                 .item-body::-webkit-scrollbar { width: 6px; }
                 .item-body::-webkit-scrollbar-thumb { background: #d0cde8; border-radius: 10px; }
@@ -1332,15 +1429,15 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     box-shadow: 0 0 0 2px #099268;
                 }
 
-.rich-editor-content:empty::before {
-    content: attr(data-placeholder);
-    color: #94a3b8;
-    pointer-events: none;
-}
-.rich-editor-content:has(br):only-child:before {
-    content: attr(data-placeholder);
-    color: #94a3b8;
-}
+                .rich-editor-content:empty::before {
+                    content: attr(data-placeholder);
+                    color: #94a3b8;
+                    pointer-events: none;
+                }
+                .rich-editor-content:has(br):only-child:before {
+                    content: attr(data-placeholder);
+                    color: #94a3b8;
+                }
                 .rich-editor-content img {
                     max-width: 100%;
                     height: auto;
@@ -1421,22 +1518,19 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     display: flex; align-items: center; justify-content: center;
                     z-index: 1100; backdrop-filter: blur(4px);
                 }
-                    .rich-editor-content {
-    min-height: 150px;
-    padding: 12px;
-    outline: none;
-    font-size: 14px;
-    line-height: 1.6;
-}
+                .rich-editor-content {
+                    min-height: 150px;
+                    padding: 12px;
+                    outline: none;
+                    font-size: 14px;
+                    line-height: 1.6;
+                }
 
-
-
-/* Also handle when it has only line breaks */
-.rich-editor-content:has(br):only-child:before {
-    content: "Write a detailed description of the item...";
-    color: #94a3b8;
-    pointer-events: none;
-}
+                .rich-editor-content:has(br):only-child:before {
+                    content: "Write a detailed description of the item...";
+                    color: #94a3b8;
+                    pointer-events: none;
+                }
                 
                 .item-footer {
                     padding: 16px 32px; border-top: 1px solid #e4e2f0; background: #fff;
@@ -1464,830 +1558,583 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             <div className="item-overlay">
                 <div className="item-modal">
                     <div className="item-header">
-                        <div className="item-header-left">
-                            <div className="item-header-icon"><Package size={18} /></div>
-                            <h2 className="item-title">
-                                {isEditing ? "Edit Item" : "New Item"}
-                                <span className="item-subtitle">· {isEditing ? "Modify item details" : "Create product master"}</span>
-                            </h2>
+                        <div className="item-header-top">
+                            <div className="item-header-left">
+                                <div className="item-header-icon"><Package size={18} /></div>
+                                <h2 className="item-title">
+                                    {isEditing ? "Edit Item" : "New Item"}
+                                    <span className="item-subtitle">· {isEditing ? "Modify item details" : "Create product master"}</span>
+                                </h2>
+                            </div>
+                            <button className="item-close" onClick={handleClose}>×</button>
                         </div>
-                        <button className="item-close" onClick={onClose}>×</button>
+
+                        {/* Interactive Tab Headers */}
+                        <div className="item-tabs-nav">
+                            <button
+                                type="button"
+                                className={`item-tab-btn ${activeTab === 'details' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('details')}
+                            >
+                                Details
+                            </button>
+                            <button
+                                type="button"
+                                className={`item-tab-btn ${activeTab === 'inventory' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('inventory')}
+                            >
+                                Inventory
+                            </button>
+                            <button
+                                type="button"
+                                className={`item-tab-btn ${activeTab === 'accounting' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('accounting')}
+                            >
+                                Accounting
+                            </button>
+                            <button
+                                type="button"
+                                className={`item-tab-btn ${activeTab === 'purchasing' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('purchasing')}
+                            >
+                                Purchasing
+                            </button>
+                        </div>
                     </div>
 
                     <div className="item-body">
-                        {/* Section 1: Basic Information */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><Package size={14} /></div>
-                                <div className="item-section-title">Basic Information</div>
-                            </div>
-                            <div className="item-section-body">
-                                <div className="item-grid">
-                                    <div className="item-field">
-                                        <label className="item-label item-label-required">Item Code</label>
-                                        <input type="text" className="item-input" value={formData.item_code || ''}
-                                            onChange={e => handleChange("item_code", e.target.value)}
-                                            placeholder="e.g., ITEM-001, APPLE-1KG" disabled={isEditing} />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Item Name</label>
-                                        <input type="text" className="item-input" value={formData.item_name || ''}
-                                            onChange={e => handleChange("item_name", e.target.value)}
-                                            placeholder="Product name" />
-                                    </div>
-                                    <div className="item-field">
-                                        <SearchableSelect
-                                            options={itemGroups}
-                                            value={getGroupName(formData.item_group_id)}
-                                            onChange={(val) => handleChange("item_group_id", getGroupId(val))}
-                                            placeholder="Select item group..."
-                                            entityName="Item Group"
-                                            onCreateNew={() => {
-                                                saveModalState();
-                                                setShowCreateItemGroupModal(true);
-                                            }}
-                                            onAdvancedSearch={() => handleAdvancedSearch('item_group', itemGroups)}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                if (formData.item_group_id) {
-                                                    saveModalState();
-                                                    navigate(`/item-groups/${formData.item_group_id}`);
-                                                }
-                                            }}
-                                            label="Item Group"
-                                            required={true}
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Tax Code</label>
-                                        <input type="text" className="item-input" value={formData.tax_code || ''}
-                                            onChange={e => handleChange("tax_code", e.target.value)}
-                                            placeholder="e.g., GST-18%, VAT-5%" />
-                                    </div>
-                                    <div className="item-field">
-                                        <div className="item-checkbox">
-                                            <input type="checkbox" checked={formData.is_zero_rated} onChange={e => handleChange("is_zero_rated", e.target.checked)} />
-                                            <span>Is Zero Rated</span>
-                                        </div>
-                                    </div>
-                                    <div className="item-field">
-                                        <div className="item-checkbox">
-                                            <input type="checkbox" checked={formData.is_exempt} onChange={e => handleChange("is_exempt", e.target.checked)} />
-                                            <span>Is Exempt</span>
-                                        </div>
-                                    </div>
-                                    <div className="item-field">
-                                        <SearchableSelect
-                                            options={uoms}
-                                            value={getUomName(formData.stock_uom_id)}
-                                            onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
-                                            placeholder="Select unit of measure..."
-                                            entityName="UOM"
-                                            onCreateNew={() => {
-                                                saveModalState();
-                                                setPendingUomField('stock_uom');
-                                                setShowCreateUomModal(true);
-                                            }}
-                                            onAdvancedSearch={() => {
-                                                setPendingUomField('stock_uom');
-                                                handleAdvancedSearch('uom', uoms);
-                                            }}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                if (formData.stock_uom_id) {
-                                                    saveModalState();
-                                                    navigate(`/uom/${formData.stock_uom_id}`);
-                                                }
-                                            }}
-                                            label="Default Unit of Measure"
-                                            required={true}
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <div className="item-checkbox">
-                                            <input type="checkbox" checked={formData.disabled} onChange={e => handleChange("disabled", e.target.checked)} />
-                                            <span>Disabled</span>
-                                        </div>
-                                    </div>
-                                    <div className="item-field">
-                                        <div className="item-checkbox">
-                                            <input type="checkbox" checked={formData.allow_alternative_item} onChange={e => handleChange("allow_alternative_item", e.target.checked)} />
-                                            <span>Allow Alternative Item</span>
-                                        </div>
-                                    </div>
-                                    <div className="item-field">
-                                        <div className="item-checkbox">
-                                            <input type="checkbox" checked={formData.is_stock_item} onChange={e => handleChange("is_stock_item", e.target.checked)} />
-                                            <span>Maintain Stock</span>
-                                        </div>
-                                    </div>
-                                    <div className="item-field">
-                                        <div className="item-checkbox">
-                                            <input type="checkbox" checked={formData.has_variants} onChange={e => handleChange("has_variants", e.target.checked)} />
-                                            <span>Has Variants</span>
-                                        </div>
-                                    </div>
-                                    <div className="item-field">
-                                        <div className="item-checkbox">
-                                            <input type="checkbox" checked={formData.is_fixed_asset} onChange={e => handleChange("is_fixed_asset", e.target.checked)} />
-                                            <span>Is Fixed Asset</span>
-                                        </div>
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Opening Stock</label>
-                                        <input
-                                            type="number"
-                                            className="item-input"
-                                            value={formData.opening_stock === 0 ? "" : formData.opening_stock}
-                                            onChange={(e) => {
-                                                console.log("Opening stock onChange:", e.target.value);
-                                                handleChange("opening_stock", e.target.value);
-                                            }}
-                                            onBlur={() => handleNumberBlur("opening_stock")}
-                                            placeholder="0"
-                                            step="any"
-                                        />
-                                    </div>
 
-                                    <div className="item-field">
-                                        <label className="item-label">Valuation Rate</label>
-                                        <input
-                                            type="number"
-                                            className="item-input"
-                                            value={formData.valuation_rate === 0 ? "" : formData.valuation_rate}
-                                            onChange={(e) => {
-                                                console.log("Valuation rate onChange:", e.target.value);
-                                                handleChange("valuation_rate", e.target.value);
-                                            }}
-                                            onBlur={() => handleNumberBlur("valuation_rate")}
-                                            placeholder="0"
-                                            step="any"
-                                        />
+                        {/* ================= TAB 1: DETAILS ================= */}
+                        {activeTab === "details" && (
+                            <>
+                                {/* Basic Information */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Package size={14} /></div>
+                                        <div className="item-section-title">Basic Information</div>
                                     </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Standard Selling Rate</label>
-                                        <input
-                                            type="number"
-                                            className="item-input"
-                                            value={formData.standard_rate === 0 ? "" : formData.standard_rate}
-                                            onChange={e => handleChange("standard_rate", e.target.value)}
-                                            onBlur={() => handleNumberBlur("standard_rate")}
-                                            placeholder="0"
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Brand</label>
-                                        <input type="text" className="item-input" value={formData.brand || ''}
-                                            onChange={e => handleChange("brand", e.target.value)} placeholder="Brand name" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Section 2: Description */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><Tag size={14} /></div>
-                                <div className="item-section-title">Description</div>
-                            </div>
-                            <div className="item-section-body">
-                                <div className="item-field">
-                                    <label className="item-label">Description</label>
-                                    <RichTextEditor
-                                        value={formData.description}
-                                        onChange={(val) => handleChange("description", val)}
-                                        placeholder="Write a detailed description of the item..."
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Section 3: UOMs (Child Table) */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><Scale size={14} /></div>
-                                <div className="item-section-title">Unit of Measure Conversions</div>
-                            </div>
-                            <div className="item-section-body">
-                                <div className="helper-text">Will also apply for variants</div>
-                                <div className="uom-table-container">
-                                    <table className="uom-table">
-                                        <thead>
-                                            <tr>
-                                                <th style={{ width: '45%' }}>UOM</th>
-                                                <th style={{ width: '45%' }}>Conversion Factor</th>
-                                                <th style={{ width: '10%' }}></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {(formData.uoms || []).map((uom, index) => (
-                                                <tr key={index}>
-                                                    <td>
-                                                        <SearchableSelect
-                                                            options={uoms}
-                                                            value={getUomName(uom.uom_id)}
-                                                            onChange={(val) => handleUomChange(index, "uom_id", getUomId(val))}
-                                                            placeholder="Select UOM..."
-                                                            entityName="UOM"
-                                                            onCreateNew={() => {
-                                                                saveModalState();
-                                                                setPendingUomField(`uom_conversion_${index}`);
-                                                                setShowCreateUomModal(true);
-                                                            }}
-                                                            onAdvancedSearch={() => handleAdvancedSearch('uom', uoms)}
-                                                            canNavigate={true}
-                                                            onNavigateToDetail={() => {
-                                                                if (uom.uom_id) {
-                                                                    saveModalState();
-                                                                    navigate(`/uom/${uom.uom_id}`);
-                                                                }
-                                                            }}
-                                                            label=""
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <input
-                                                            type="number"
-
-                                                            step="1"
-                                                            className="item-input"
-
-
-                                                            value={formData.uoms?.[index]?.conversion_factor ?? ""}
-
-                                                            onChange={(e) => {
-                                                                console.log("Conversion factor onChange:", e.target.value);
-                                                                // Allow raw text values (even empty or incomplete decimal strings) to live in state while editing
-                                                                const val = e.target.value;
-                                                                handleUomChange(index, "conversion_factor", val === "" ? "" : parseFloat(val));
-                                                            }}
-                                                            onBlur={(e) => {
-
-                                                                const parsed = parseFloat(e.target.value);
-                                                                if (e.target.value === "" || isNaN(parsed) || parsed <= 0) {
-                                                                    handleUomChange(index, "conversion_factor", 1);
-                                                                }
-                                                            }}
-                                                            placeholder="1"
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <button type="button" className="delete-row-btn" onClick={() => removeUomRow(index)}>
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                                <button type="button" className="add-row-btn" onClick={addUomRow}>
-                                    <Plus size={14} /> Add Row
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Section 4: Barcodes */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><Barcode size={14} /></div>
-                                <div className="item-section-title">Barcodes</div>
-                            </div>
-                            <div className="item-section-body">
-                                <div className="uom-table-container">
-                                    <table className="uom-table">
-                                        <thead>
-                                            <tr>
-                                                <th style={{ width: '35%' }}>Barcode <span className="item-label-required" ></span></th>
-                                                <th style={{ width: '35%' }}>Barcode Type</th>
-                                                <th style={{ width: '25%' }}>UOM</th>
-                                                <th style={{ width: '5%' }}></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {(formData.barcodes || []).map((barcode, index) => (
-                                                <tr key={index}>
-                                                    <td>
-                                                        <input
-                                                            type="text"
-                                                            className="item-input"
-                                                            value={barcode.barcode || ''}
-                                                            onChange={(e) => handleBarcodeChange(index, "barcode", e.target.value)}
-                                                            placeholder="Enter barcode"
-                                                            required
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <select
-                                                            className="item-select"
-                                                            value={barcode.barcode_type || ''}
-                                                            onChange={(e) => handleBarcodeChange(index, "barcode_type", e.target.value)}
-                                                        >
-                                                            <option value="">Select Type</option>
-                                                            <option value="EAN">EAN</option>
-                                                            <option value="UPC-A">UPC-A</option>
-                                                            <option value="CODE-39">CODE-39</option>
-                                                            <option value="EAN-12">EAN-12</option>
-                                                            <option value="EAN-8">EAN-8</option>
-                                                            <option value="GS1">GS1</option>
-                                                            <option value="GTIN">GTIN</option>
-                                                            <option value="ISBN">ISBN</option>
-                                                            <option value="ISBN-10">ISBN-10</option>
-                                                            <option value="ISBN-13">ISBN-13</option>
-                                                            <option value="ISSN">ISSN</option>
-                                                            <option value="JAN">JAN</option>
-                                                            <option value="PZN">PZN</option>
-                                                            <option value="UPC">UPC</option>
-                                                        </select>
-                                                    </td>
-                                                    <td>
-                                                        <SearchableSelect
-                                                            options={uoms}
-                                                            value={getUomName(barcode.uom_id)}
-                                                            onChange={(val) => handleBarcodeChange(index, "uom_id", getUomId(val))}
-                                                            placeholder="Select UOM..."
-                                                            entityName="UOM"
-                                                            label=""
-                                                            onCreateNew={() => {
-                                                                saveModalState();
-                                                                setPendingUomField(`barcode_uom_${index}`);
-                                                                setShowCreateUomModal(true);
-                                                            }}
-                                                            onAdvancedSearch={() => {
-                                                                setPendingUomField(`barcode_uom_${index}`);
-                                                                handleAdvancedSearch('uom', uoms);
-                                                            }}
-                                                            canNavigate={true}
-                                                            onNavigateToDetail={() => {
-                                                                if (barcode.uom_id) {
-                                                                    saveModalState();
-                                                                    navigate(`/uom/${barcode.uom_id}`);
-                                                                }
-                                                            }}
-                                                        />
-                                                    </td>
-                                                    <td>
-                                                        <button type="button" className="delete-row-btn" onClick={() => removeBarcodeRow(index)}>
-                                                            <Trash2 size={14} />
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                                <button type="button" className="add-row-btn" onClick={addBarcodeRow}>
-                                    <Plus size={14} /> Add Barcode
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Section 5: Image */}
-                        {/* Section 5: Image */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><ImageIcon size={14} /></div>
-                                <div className="item-section-title">Image</div>
-                            </div>
-                            <div className="item-section-body">
-                                <div className="item-field">
-                                    {/* Image Preview with delete option */}
-                                    {imagePreview ? (
-                                        <div style={{ position: 'relative', display: 'inline-block' }}>
-                                            <img src={imagePreview} alt="Preview" className="image-preview" style={{ maxWidth: '200px', maxHeight: '200px', objectFit: 'contain' }} />
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setImagePreview(null);
-                                                    handleChange("image", "");
-                                                    if (fileInputRef.current) fileInputRef.current.value = '';
-                                                }}
-                                                style={{
-                                                    position: 'absolute',
-                                                    top: '-10px',
-                                                    right: '-10px',
-                                                    width: '30px',
-                                                    height: '30px',
-                                                    borderRadius: '50%',
-                                                    background: '#ef4444',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    cursor: 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    fontSize: '16px',
-                                                    fontWeight: 'bold'
-                                                }}
-                                                onMouseEnter={(e) => e.currentTarget.style.background = '#dc2626'}
-                                                onMouseLeave={(e) => e.currentTarget.style.background = '#ef4444'}
-                                                title="Remove image"
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <div
-                                            className="image-upload"
-                                            onClick={() => fileInputRef.current?.click()}
-                                            style={{
-                                                border: '2px dashed #e2e8f0',
-                                                borderRadius: '10px',
-                                                padding: '32px',
-                                                textAlign: 'center',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.2s'
-                                            }}
-                                        >
-                                            <Upload size={32} color="#9ca3af" style={{ margin: '0 auto' }} />
-                                            <div style={{ fontSize: '13px', color: '#9ca3af', marginTop: '12px' }}>
-                                                Click to upload image
+                                    <div className="item-section-body">
+                                        <div className="item-grid">
+                                            <div className="item-field">
+                                                <label className="item-code item-label item-label-required">Item Code</label>
+                                                <input type="text" className="item-input" value={formData.item_code || ''}
+                                                    onChange={e => handleChange("item_code", e.target.value)}
+                                                    placeholder="e.g., ITEM-001, APPLE-1KG" disabled={isEditing} />
                                             </div>
-                                            <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '4px' }}>
-                                                Supported formats: JPG, PNG, GIF (Max 5MB)
+                                            <div className="item-field">
+                                                <label className="item-label">Item Name</label>
+                                                <input type="text" className="item-input" value={formData.item_name || ''}
+                                                    onChange={e => handleChange("item_name", e.target.value)}
+                                                    placeholder="Product name" />
+                                            </div>
+                                            <div className="item-field">
+                                                <SearchableSelect
+                                                    options={itemGroups}
+                                                    value={getGroupName(formData.item_group_id)}
+                                                    onChange={(val) => handleChange("item_group_id", getGroupId(val))}
+                                                    placeholder="Select item group..."
+                                                    entityName="Item Group"
+                                                    onCreateNew={() => {
+                                                        saveModalState();
+                                                        setShowCreateItemGroupModal(true);
+                                                    }}
+                                                    onAdvancedSearch={() => handleAdvancedSearch('item_group', itemGroups)}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() => {
+                                                        if (formData.item_group_id) {
+                                                            saveModalState();
+                                                            navigate(`/item-groups/${formData.item_group_id}`);
+                                                        }
+                                                    }}
+                                                    label="Item Group"
+                                                    required={true}
+                                                />
+                                            </div>
+                                            <div className="item-field">
+                                                <SearchableSelect
+                                                    options={uoms}
+                                                    value={getUomName(formData.stock_uom_id)}
+                                                    onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
+                                                    placeholder="Select unit of measure..."
+                                                    entityName="UOM"
+                                                    onCreateNew={() => {
+                                                        saveModalState();
+                                                        setPendingUomField('stock_uom');
+                                                        setShowCreateUomModal(true);
+                                                    }}
+                                                    onAdvancedSearch={() => {
+                                                        setPendingUomField('stock_uom');
+                                                        handleAdvancedSearch('uom', uoms);
+                                                    }}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() => {
+                                                        if (formData.stock_uom_id) {
+                                                            saveModalState();
+                                                            navigate(`/uom/${formData.stock_uom_id}`);
+                                                        }
+                                                    }}
+                                                    label="Default Unit of Measure"
+                                                    required={true}
+                                                />
+                                            </div>
+                                            <div className="item-field">
+                                                <div className="item-checkbox" style={{ marginTop: '24px' }}>
+                                                    <input type="checkbox" checked={formData.disabled} onChange={e => handleChange("disabled", e.target.checked)} />
+                                                    <span>Disabled</span>
+                                                </div>
+                                            </div>
+                                            <div className="item-field">
+                                                <div className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.has_variants} onChange={e => handleChange("has_variants", e.target.checked)} />
+                                                    <span>Has Variants</span>
+                                                </div>
+                                            </div>
+                                            <div className="item-field">
+                                                <div className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.allow_alternative_item} onChange={e => handleChange("allow_alternative_item", e.target.checked)} />
+                                                    <span>Allow Alternative Item</span>
+                                                </div>
                                             </div>
                                         </div>
-                                    )}
-
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        accept="image/*"
-                                        style={{ display: 'none' }}
-                                        onChange={handleImageUpload}
-                                    />
-
-                                    {/* Replace button when image exists */}
-                                    {imagePreview && (
-                                        <div style={{ marginTop: '12px', display: 'flex', gap: '8px' }}>
-                                            <button
-                                                type="button"
-                                                onClick={() => fileInputRef.current?.click()}
-                                                style={{
-                                                    padding: '8px 16px',
-                                                    borderRadius: '8px',
-                                                    fontSize: '13px',
-                                                    fontWeight: 500,
-                                                    background: '#f1f5f9',
-                                                    border: '1px solid #e2e8f0',
-                                                    color: '#475569',
-                                                    cursor: 'pointer'
-                                                }}
-                                                onMouseEnter={(e) => { e.currentTarget.style.background = '#e2e8f0'; }}
-                                                onMouseLeave={(e) => { e.currentTarget.style.background = '#f1f5f9'; }}
-                                            >
-                                                Change Image
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Section 6: Inventory Settings */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><Box size={14} /></div>
-                                <div className="item-section-title">Inventory Settings</div>
-                            </div>
-                            <div className="item-section-body">
-                                <div className="item-grid">
-                                    <div className="item-field">
-                                        <label className="item-checkbox">
-                                            <input type="checkbox" checked={formData.has_batch_no} onChange={e => handleChange("has_batch_no", e.target.checked)} />
-                                            <span>Has Batch Number</span>
-                                        </label>
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-checkbox">
-                                            <input type="checkbox" checked={formData.has_serial_no} onChange={e => handleChange("has_serial_no", e.target.checked)} />
-                                            <span>Has Serial Number</span>
-                                        </label>
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-checkbox">
-                                            <input type="checkbox" checked={formData.has_expiry_date} onChange={e => handleChange("has_expiry_date", e.target.checked)} />
-                                            <span>Has Expiry Date</span>
-                                        </label>
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Shelf Life (Days)</label>
-                                        <input type="number" className="item-input" value={formData.shelf_life_in_days || ''}
-                                            onChange={e => handleChange("shelf_life_in_days", e.target.value ? parseInt(e.target.value) : null)} />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">End of Life</label>
-                                        <input
-                                            type="date"
-                                            className="item-input"
-                                            value={formData.end_of_life}
-                                            onChange={e => handleChange("end_of_life", e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Default Material Request Type</label>
-                                        <select
-                                            className="item-select"
-                                            value={formData.default_material_request_type || 'Purchase'}
-                                            onChange={e => handleChange("default_material_request_type", e.target.value)}
-                                        >
-                                            <option value="Purchase">Purchase</option>
-                                            <option value="Material Transfer">Material Transfer</option>
-                                            <option value="Material Issue">Material Issue</option>
-                                            <option value="Manufacture">Manufacture</option>
-                                            <option value="Customer Provided">Customer Provided</option>
-                                        </select>
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Valuation Method</label>
-                                        <select className="item-select" value={formData.valuation_method} onChange={e => handleChange("valuation_method", e.target.value)}>
-                                            <option value="FIFO">FIFO (First In, First Out)</option>
-                                            <option value="Moving Average">Moving Average</option>
-                                            <option value="LIFO">LIFO (Last In, First Out)</option>
-                                        </select>
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Warranty Period (Days)</label>
-                                        <input
-                                            type="number"
-                                            className="item-input"
-                                            value={formData.warranty_period || ''}
-                                            onChange={e => handleChange("warranty_period", e.target.value ? parseInt(e.target.value) : null)}
-                                            placeholder="Enter warranty period in days"
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Weight per Unit</label>
-                                        <input
-                                            type="number"
-                                            className="item-input"
-                                            value={formData.weight_per_unit === null || formData.weight_per_unit === 0 ? "" : formData.weight_per_unit}
-                                            onChange={e => handleChange("weight_per_unit", e.target.value)}
-                                            onBlur={() => handleNumberBlur("weight_per_unit")}
-                                            placeholder="0"
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <SearchableSelect
-                                            options={uoms}
-                                            value={getUomName(formData.weight_uom_id)}
-                                            onChange={(val) => handleChange("weight_uom_id", getUomId(val))}
-                                            placeholder="Select weight UOM..."
-                                            entityName="UOM"
-                                            onCreateNew={() => {
-                                                saveModalState();
-                                                setPendingUomField('weight_uom');
-                                                setShowCreateUomModal(true);
-                                            }}
-                                            onAdvancedSearch={() => {
-                                                setPendingUomField('weight_uom');
-                                                handleAdvancedSearch('uom', uoms);
-                                            }}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                if (formData.weight_uom_id) {
-                                                    saveModalState();
-                                                    navigate(`/uom/${formData.weight_uom_id}`);
-                                                }
-                                            }}
-                                            label="Weight UOM"
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-checkbox">
-                                            <input type="checkbox" checked={formData.allow_negative_stock} onChange={e => handleChange("allow_negative_stock", e.target.checked)} />
-                                            <span>Allow Negative Stock</span>
-                                        </label>
-                                    </div>
-
-                                    <div className="item-field">
-                                        <SearchableSelect
-                                            options={warehouses}
-                                            value={getWarehouseName(formData.default_warehouse)}
-                                            onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))}
-                                            placeholder="Select default warehouse..."
-                                            entityName="Warehouse"
-                                            onCreateNew={() => {
-                                                saveModalState();
-                                                setPendingWarehouseField('default_warehouse');  // Simple string identifier
-                                                setShowCreateWarehouseModal(true);
-                                            }}
-                                            onAdvancedSearch={() => handleAdvancedSearch('warehouse', warehouses)}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                if (formData.default_warehouse) {
-                                                    saveModalState();
-                                                    navigate(`/warehouses/${formData.default_warehouse}`);
-                                                }
-                                            }}
-                                            label="Default Warehouse"
-                                        />
-                                    </div>
-                                    <div className="item-field">
-                                        <label className="item-label">Reorder Level</label>
-                                        <input
-                                            type="number"
-                                            className="item-input"
-                                            value={formData.reorder_level === 0 ? "" : formData.reorder_level}
-                                            onChange={e => handleChange("reorder_level", e.target.value)}
-                                            onBlur={() => handleNumberBlur("reorder_level")}
-                                            placeholder="0"
-                                        />
                                     </div>
                                 </div>
-                            </div>
-                        </div>
 
-
-
-                        {/* Section: Purchase Information */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><Truck size={14} /></div>
-                                <div className="item-section-title">Purchase Information</div>
-                            </div>
-                            <div className="item-section-body">
-                                <div className="item-grid">
-                                    {/* Default Purchase Unit of Measure - Add this */}
-                                    <div className="item-field">
-                                        <SearchableSelect
-                                            options={uoms}
-                                            value={getUomName(formData.purchase_uom_id) || ""}
-                                            onChange={(val) => handleChange("purchase_uom_id", getUomId(val))}
-                                            placeholder="Select purchase UOM..."
-                                            entityName="UOM"
-                                            onCreateNew={() => {
-                                                saveModalState();
-                                                setPendingUomField('purchase_uom');
-                                                setShowCreateUomModal(true);
-                                            }}
-                                            onAdvancedSearch={() => {
-                                                setPendingUomField('purchase_uom');
-                                                handleAdvancedSearch('uom', uoms);
-                                            }}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                if (formData.purchase_uom_id) {
-                                                    saveModalState();
-                                                    navigate(`/uom/${formData.purchase_uom_id}`);
-                                                }
-                                            }}
-                                            label="Default Purchase Unit of Measure"
-                                        />
+                                {/* Rich Text Description */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Tag size={14} /></div>
+                                        <div className="item-section-title">Description</div>
                                     </div>
-
-                                    {/* Minimum Order Qty */}
-                                    <div className="item-field">
-                                        <label className="item-label">Minimum Order Qty</label>
-                                        <input
-                                            type="number"
-                                            step="0.001"
-                                            className="item-input"
-                                            value={formData.min_order_qty === 0 ? "" : formData.min_order_qty}
-                                            onChange={e => handleChange("min_order_qty", e.target.value)}
-                                            onBlur={() => handleNumberBlur("min_order_qty")}
-                                            placeholder="0.000"
-                                        />
-                                        <div className="helper-text" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
-                                            Minimum quantity should be as per Stock UOM
-                                        </div>
-                                    </div>
-
-                                    {/* Safety Stock */}
-                                    <div className="item-field">
-                                        <label className="item-label">Safety Stock</label>
-                                        <input
-                                            type="number"
-                                            step="0.001"
-                                            className="item-input"
-                                            value={formData.safety_stock === 0 ? "" : formData.safety_stock}
-                                            onChange={e => handleChange("safety_stock", e.target.value)}
-                                            onBlur={() => handleNumberBlur("safety_stock")}
-                                            placeholder="0"
-                                        />
-                                    </div>
-
-                                    {/* Standard Buying Rate */}
-                                    <div className="item-field">
-                                        <label className="item-label">Standard Buying Rate</label>
-                                        <input
-                                            type="number"
-                                            step="0.01"
-                                            className="item-input"
-                                            value={formData.standard_buying_rate === 0 ? "" : formData.standard_buying_rate}
-                                            onChange={e => handleChange("standard_buying_rate", e.target.value)}
-                                            onBlur={() => handleNumberBlur("standard_buying_rate")}
-                                            placeholder="0.00"
-                                        />
-                                    </div>
-
-
-
-                                    {/* Lead Time in Days */}
-                                    <div className="item-field">
-                                        <label className="item-label">Lead Time (Days)</label>
-                                        <input
-                                            type="number"
-                                            className="item-input"
-                                            value={formData.lead_time_days === 0 ? "" : formData.lead_time_days}
-                                            onChange={e => handleChange("lead_time_days", e.target.value)}
-                                            onBlur={() => handleNumberBlur("lead_time_days")}
-                                            placeholder="0"
-                                        />
-                                        <div className="helper-text" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
-                                            Average time taken by the supplier to deliver
-                                        </div>
-                                    </div>
-
-                                    {/* Allow Purchase Checkbox */}
-                                    <div className="item-field">
-                                        <label className="item-checkbox">
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.is_purchase_item !== false}
-                                                onChange={e => handleChange("is_purchase_item", e.target.checked)}
-                                            />
-                                            <span>Allow Purchase</span>
-                                        </label>
-                                        <div className="helper-text" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
-                                            Determines whether this item can be selected in purchasing transactions
-                                        </div>
-                                    </div>
-
-                                    {/* Is Customer Provided Item */}
-                                    <div className="item-field">
-                                        <label className="item-checkbox">
-                                            <input
-                                                type="checkbox"
-                                                checked={formData.is_customer_provided_item || false}
-                                                onChange={e => handleChange("is_customer_provided_item", e.target.checked)}
-                                            />
-                                            <span>Is Customer Provided Item</span>
-                                        </label>
-                                        <div className="helper-text" style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
-                                            Identifies if the item is supplied directly by a customer
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Section: Accounting Settings */}
-                        <div className="item-section">
-                            <div className="item-section-header">
-                                <div className="item-section-icon"><DollarSign size={14} /></div>
-                                <div className="item-section-title">Accounting Settings</div>
-                            </div>
-                            <div className="item-section-body">
-                                {/* Deferred Accounting Sub-section */}
-                                <div style={{ marginBottom: '24px' }}>
-                                    <div style={{
-                                        fontSize: '13px',
-                                        fontWeight: 600,
-                                        color: '#1c1b2e',
-                                        marginBottom: '16px',
-                                        paddingBottom: '8px',
-                                        borderBottom: '1px solid #e2e8f0'
-                                    }}>
-                                        Deferred Accounting
-                                    </div>
-                                    <div className="item-grid">
+                                    <div className="item-section-body">
                                         <div className="item-field">
-                                            <label className="item-checkbox">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={formData.enable_deferred_expense || false}
-                                                    onChange={e => handleChange("enable_deferred_expense", e.target.checked)}
-                                                />
-                                                <span>Enable Deferred Expense</span>
-                                            </label>
-                                        </div>
-                                        <div className="item-field">
-                                            <label className="item-checkbox">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={formData.enable_deferred_revenue || false}
-                                                    onChange={e => handleChange("enable_deferred_revenue", e.target.checked)}
-                                                />
-                                                <span>Enable Deferred Revenue</span>
-                                            </label>
+                                            <RichTextEditor
+                                                value={formData.description}
+                                                onChange={(val) => handleChange("description", val)}
+                                                placeholder="Write a detailed description of the item..."
+                                            />
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Item Defaults Sub-section */}
-                                <div>
-                                    <div style={{
-                                        fontSize: '13px',
-                                        fontWeight: 600,
-                                        color: '#1c1b2e',
-                                        marginBottom: '16px',
-                                        paddingBottom: '8px',
-                                        borderBottom: '1px solid #e2e8f0'
-                                    }}>
-                                        Item Defaults
+                                {/* Product Image Upload */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><ImageIcon size={14} /></div>
+                                        <div className="item-section-title">Image Master</div>
                                     </div>
-                                    <div style={{ overflow: 'visible' }}>
+                                    <div className="item-section-body">
+                                        <div className="item-field">
+                                            {imagePreview ? (
+                                                <div style={{ position: 'relative', display: 'inline-block' }}>
+                                                    <img src={imagePreview} alt="Preview" className="image-preview" style={{ maxWidth: '200px', maxHeight: '200px', objectFit: 'contain' }} />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setImagePreview(null);
+                                                            handleChange("image", "");
+                                                            if (fileInputRef.current) fileInputRef.current.value = '';
+                                                        }}
+                                                        style={{
+                                                            position: 'absolute', top: '-10px', right: '-10px', width: '30px', height: '30px',
+                                                            borderRadius: '50%', background: '#ef4444', color: 'white', border: 'none',
+                                                            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                            fontSize: '16px', fontWeight: 'bold'
+                                                        }}
+                                                        onMouseEnter={(e) => e.currentTarget.style.background = '#dc2626'}
+                                                        onMouseLeave={(e) => e.currentTarget.style.background = '#ef4444'}
+                                                        title="Remove image"
+                                                    >
+                                                        ×
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="image-upload" onClick={() => fileInputRef.current?.click()} style={{ padding: '32px' }}>
+                                                    <Upload size={32} color="#9ca3af" style={{ margin: '0 auto' }} />
+                                                    <div style={{ fontSize: '13px', color: '#9ca3af', marginTop: '12px' }}>Click to upload image</div>
+                                                    <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '4px' }}>Supported formats: JPG, PNG, GIF (Max 5MB)</div>
+                                                </div>
+                                            )}
+                                            <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
+                                            {imagePreview && (
+                                                <div style={{ marginTop: '12px' }}>
+                                                    <button type="button" onClick={() => fileInputRef.current?.click()} style={{ padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 500, background: '#f1f5f9', border: '1px solid #e2e8f0', color: '#475569', cursor: 'pointer' }}>
+                                                        Change Image
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        {/* ================= TAB 2: INVENTORY ================= */}
+                        {activeTab === "inventory" && (
+                            <>
+                                {/* Core Inventory Settings */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Box size={14} /></div>
+                                        <div className="item-section-title">Stock Status & Parameters</div>
+                                    </div>
+                                    <div className="item-section-body">
+                                        <div className="item-grid">
+                                            <div className="item-field">
+                                                <div className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.is_stock_item} onChange={e => handleChange("is_stock_item", e.target.checked)} />
+                                                    <span>Maintain Stock</span>
+                                                </div>
+                                            </div>
+                                            <div className="item-field">
+                                                <div className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.allow_negative_stock} onChange={e => handleChange("allow_negative_stock", e.target.checked)} />
+                                                    <span>Allow Negative Stock</span>
+                                                </div>
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Opening Stock</label>
+                                                <input type="number" className="item-input" value={formData.opening_stock === 0 ? "" : formData.opening_stock}
+                                                    onChange={(e) => handleChange("opening_stock", e.target.value)} onBlur={() => handleNumberBlur("opening_stock")} placeholder="0" step="any" />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Valuation Rate</label>
+                                                <input type="number" className="item-input" value={formData.valuation_rate === 0 ? "" : formData.valuation_rate}
+                                                    onChange={(e) => handleChange("valuation_rate", e.target.value)} onBlur={() => handleNumberBlur("valuation_rate")} placeholder="0" step="any" />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Valuation Method</label>
+                                                <select className="item-select" value={formData.valuation_method} onChange={e => handleChange("valuation_method", e.target.value)}>
+                                                    <option value="FIFO">FIFO (First In, First Out)</option>
+                                                    <option value="Moving Average">Moving Average</option>
+                                                    <option value="LIFO">LIFO (Last In, First Out)</option>
+                                                </select>
+                                            </div>
+                                            <div className="item-field">
+                                                <SearchableSelect
+                                                    options={warehouses}
+                                                    value={getWarehouseName(formData.default_warehouse)}
+                                                    onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))}
+                                                    placeholder="Select default warehouse..."
+                                                    entityName="Warehouse"
+                                                    onCreateNew={() => {
+                                                        saveModalState();
+                                                        setPendingWarehouseField('default_warehouse');
+                                                        setShowCreateWarehouseModal(true);
+                                                    }}
+                                                    onAdvancedSearch={() => handleAdvancedSearch('warehouse', warehouses)}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() => {
+                                                        if (formData.default_warehouse) {
+                                                            saveModalState();
+                                                            navigate(`/warehouses/${formData.default_warehouse}`);
+                                                        }
+                                                    }}
+                                                    label="Default Warehouse"
+                                                />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Reorder Level</label>
+                                                <input type="number" className="item-input" value={formData.reorder_level === 0 ? "" : formData.reorder_level}
+                                                    onChange={e => handleChange("reorder_level", e.target.value)} onBlur={() => handleNumberBlur("reorder_level")} placeholder="0" />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Safety Stock</label>
+                                                <input type="number" step="0.001" className="item-input" value={formData.safety_stock === 0 ? "" : formData.safety_stock}
+                                                    onChange={e => handleChange("safety_stock", e.target.value)} onBlur={() => handleNumberBlur("safety_stock")} placeholder="0" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Life-cycle & Traceability Management */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Layers size={14} /></div>
+                                        <div className="item-section-title">Batch, Serial & Lifespan</div>
+                                    </div>
+                                    <div className="item-section-body">
+                                        <div className="item-grid">
+                                            <div className="item-field">
+                                                <label className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.has_batch_no} onChange={e => handleChange("has_batch_no", e.target.checked)} />
+                                                    <span>Has Batch Number</span>
+                                                </label>
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.has_serial_no} onChange={e => handleChange("has_serial_no", e.target.checked)} />
+                                                    <span>Has Serial Number</span>
+                                                </label>
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.has_expiry_date} onChange={e => handleChange("has_expiry_date", e.target.checked)} />
+                                                    <span>Has Expiry Date</span>
+                                                </label>
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Shelf Life (Days)</label>
+                                                <input type="number" className="item-input" value={formData.shelf_life_in_days || ''}
+                                                    onChange={e => handleChange("shelf_life_in_days", e.target.value ? parseInt(e.target.value) : null)} />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">End of Life</label>
+                                                <input type="date" className="item-input" value={formData.end_of_life} onChange={e => handleChange("end_of_life", e.target.value)} />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Warranty Period (Days)</label>
+                                                <input type="number" className="item-input" value={formData.warranty_period || ''}
+                                                    onChange={e => handleChange("warranty_period", e.target.value ? parseInt(e.target.value) : null)} placeholder="Enter warranty period in days" />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Weight per Unit</label>
+                                                <input type="number" className="item-input" value={formData.weight_per_unit === null || formData.weight_per_unit === 0 ? "" : formData.weight_per_unit}
+                                                    onChange={e => handleChange("weight_per_unit", e.target.value)} onBlur={() => handleNumberBlur("weight_per_unit")} placeholder="0" />
+                                            </div>
+                                            <div className="item-field">
+                                                <SearchableSelect
+                                                    options={uoms}
+                                                    value={getUomName(formData.weight_uom_id)}
+                                                    onChange={(val) => handleChange("weight_uom_id", getUomId(val))}
+                                                    placeholder="Select weight UOM..."
+                                                    entityName="UOM"
+                                                    onCreateNew={() => {
+                                                        saveModalState();
+                                                        setPendingUomField('weight_uom');
+                                                        setShowCreateUomModal(true);
+                                                    }}
+                                                    onAdvancedSearch={() => {
+                                                        setPendingUomField('weight_uom');
+                                                        handleAdvancedSearch('uom', uoms);
+                                                    }}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() => {
+                                                        if (formData.weight_uom_id) {
+                                                            saveModalState();
+                                                            navigate(`/uom/${formData.weight_uom_id}`);
+                                                        }
+                                                    }}
+                                                    label="Weight UOM"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Conversions Child Table Component */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Scale size={14} /></div>
+                                        <div className="item-section-title">Unit of Measure Conversions</div>
+                                    </div>
+                                    <div className="item-section-body">
+                                        <div className="helper-text">Will also apply for variants</div>
+                                        <div className="uom-table-container">
+                                            <table className="uom-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ width: '45%' }}>UOM</th>
+                                                        <th style={{ width: '45%' }}>Conversion Factor</th>
+                                                        <th style={{ width: '10%' }}></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {(formData.uoms || []).map((uom, index) => (
+                                                        <tr key={index}>
+                                                            <td>
+                                                                <SearchableSelect
+                                                                    options={uoms}
+                                                                    value={getUomName(uom.uom_id)}
+                                                                    onChange={(val) => handleUomChange(index, "uom_id", getUomId(val))}
+                                                                    placeholder="Select UOM..."
+                                                                    entityName="UOM"
+                                                                    onCreateNew={() => {
+                                                                        saveModalState();
+                                                                        setPendingUomField(`uom_conversion_${index}`);
+                                                                        setShowCreateUomModal(true);
+                                                                    }}
+                                                                    onAdvancedSearch={() => handleAdvancedSearch('uom', uoms)}
+                                                                    canNavigate={true}
+                                                                    onNavigateToDetail={() => {
+                                                                        if (uom.uom_id) {
+                                                                            saveModalState();
+                                                                            navigate(`/uom/${uom.uom_id}`);
+                                                                        }
+                                                                    }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <input type="number" step="1" className="item-input" value={formData.uoms?.[index]?.conversion_factor ?? ""}
+                                                                    onChange={(e) => handleUomChange(index, "conversion_factor", e.target.value === "" ? "" : parseFloat(e.target.value))}
+                                                                    onBlur={(e) => {
+                                                                        const parsed = parseFloat(e.target.value);
+                                                                        if (e.target.value === "" || isNaN(parsed) || parsed <= 0) {
+                                                                            handleUomChange(index, "conversion_factor", 1);
+                                                                        }
+                                                                    }} placeholder="1" />
+                                                            </td>
+                                                            <td>
+                                                                <button type="button" className="delete-row-btn" onClick={() => removeUomRow(index)}><Trash2 size={14} /></button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <button type="button" className="add-row-btn" onClick={addUomRow}><Plus size={14} /> Add Row</button>
+                                    </div>
+                                </div>
+
+                                {/* Barcode Child Table Grid */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Barcode size={14} /></div>
+                                        <div className="item-section-title">Barcodes</div>
+                                    </div>
+                                    <div className="item-section-body">
+                                        <div className="uom-table-container">
+                                            <table className="uom-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style={{ width: '35%' }}>Barcode</th>
+                                                        <th style={{ width: '35%' }}>Barcode Type</th>
+                                                        <th style={{ width: '25%' }}>UOM</th>
+                                                        <th style={{ width: '5%' }}></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {(formData.barcodes || []).map((barcode, index) => (
+                                                        <tr key={index}>
+                                                            <td>
+                                                                <input type="text" className="item-input" value={barcode.barcode || ''} onChange={(e) => handleBarcodeChange(index, "barcode", e.target.value)} placeholder="Enter barcode" required />
+                                                            </td>
+                                                            <td>
+                                                                <select className="item-select" value={barcode.barcode_type || ''} onChange={(e) => handleBarcodeChange(index, "barcode_type", e.target.value)}>
+                                                                    <option value="">Select Type</option>
+                                                                    <option value="EAN">EAN</option>
+                                                                    <option value="UPC-A">UPC-A</option>
+                                                                    <option value="CODE-39">CODE-39</option>
+                                                                    <option value="EAN-12">EAN-12</option>
+                                                                    <option value="EAN-8">EAN-8</option>
+                                                                    <option value="GS1">GS1</option>
+                                                                    <option value="GTIN">GTIN</option>
+                                                                    <option value="ISBN">ISBN</option>
+                                                                    <option value="ISBN-10">ISBN-10</option>
+                                                                    <option value="ISBN-13">ISBN-13</option>
+                                                                    <option value="ISSN">ISSN</option>
+                                                                    <option value="JAN">JAN</option>
+                                                                    <option value="PZN">PZN</option>
+                                                                    <option value="UPC">UPC</option>
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <SearchableSelect
+                                                                    options={uoms}
+                                                                    value={getUomName(barcode.uom_id)}
+                                                                    onChange={(val) => handleBarcodeChange(index, "uom_id", getUomId(val))}
+                                                                    placeholder="Select UOM..."
+                                                                    entityName="UOM"
+                                                                    onCreateNew={() => {
+                                                                        saveModalState();
+                                                                        setPendingUomField(`barcode_uom_${index}`);
+                                                                        setShowCreateUomModal(true);
+                                                                    }}
+                                                                    onAdvancedSearch={() => {
+                                                                        setPendingUomField(`barcode_uom_${index}`);
+                                                                        handleAdvancedSearch('uom', uoms);
+                                                                    }}
+                                                                    canNavigate={true}
+                                                                    onNavigateToDetail={() => {
+                                                                        if (barcode.uom_id) {
+                                                                            saveModalState();
+                                                                            navigate(`/uom/${barcode.uom_id}`);
+                                                                        }
+                                                                    }}
+                                                                />
+                                                            </td>
+                                                            <td>
+                                                                <button type="button" className="delete-row-btn" onClick={() => removeBarcodeRow(index)}><Trash2 size={14} /></button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <button type="button" className="add-row-btn" onClick={addBarcodeRow}><Plus size={14} /> Add Barcode</button>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        {/* ================= TAB 3: ACCOUNTING ================= */}
+                        {activeTab === "accounting" && (
+                            <>
+                                {/* Core Bookkeeping Elements */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><DollarSign size={14} /></div>
+                                        <div className="item-section-title">General Ledger Posting Rules</div>
+                                    </div>
+                                    <div className="item-section-body">
+                                        <div className="item-grid">
+                                            <div className="item-field">
+                                                <SearchableSelect
+                                                    options={taxCategories}
+                                                    value={getTaxCategoryName(formData.tax_category)}
+                                                    onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))}
+                                                    placeholder="Select tax category..."
+                                                    entityName="Tax Category"
+                                                    onCreateNew={() => {
+                                                        saveModalState();
+                                                        setPendingTaxCategoryField('tax_category');
+                                                        setShowCreateTaxCategoryModal(true);
+                                                    }}
+                                                    onAdvancedSearch={() => handleAdvancedSearch('tax_category', taxCategories)}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() => {
+                                                        if (formData.tax_category) {
+                                                            saveModalState();
+                                                            sessionStorage.setItem('returnToModal', 'true');
+                                                            navigate(`/tax-categories/${formData.tax_category}`);
+                                                        }
+                                                    }}
+                                                    label="Tax Category"
+                                                />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Tax Code Ref</label>
+                                                <input type="text" className="item-input" value={formData.tax_code || ''} onChange={e => handleChange("tax_code", e.target.value)} placeholder="Tax configuration identifier" />
+                                            </div>
+                                            <div className="item-field">
+                                                <div className="item-checkbox" style={{ marginTop: '24px' }}>
+                                                    <input type="checkbox" checked={formData.is_zero_rated} onChange={e => handleChange("is_zero_rated", e.target.checked)} />
+                                                    <span>Is Zero Rated Product</span>
+                                                </div>
+                                            </div>
+                                            <div className="item-field">
+                                                <div className="item-checkbox" style={{ marginTop: '24px' }}>
+                                                    <input type="checkbox" checked={formData.is_exempt} onChange={e => handleChange("is_exempt", e.target.checked)} />
+                                                    <span>Is Exempt From Tax Duty</span>
+                                                </div>
+                                            </div>
+                                            <div className="item-field">
+                                                <div className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.is_fixed_asset} onChange={e => handleChange("is_fixed_asset", e.target.checked)} />
+                                                    <span>Is Capital Asset / Fixed Asset</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+
+                                {/* Multi-company Fallbacks and defaults nested table */}
+                                <div className="item-section" style={{ overflow: 'visible' }}>
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Building2 size={14} /></div>
+                                        <div className="item-section-title">Item Defaults Mapping per Entity</div>
+                                    </div>
+                                    <div className="item-section-body" style={{ overflow: 'visible' }}>
                                         <div className="uom-table-container" style={{ overflow: 'visible' }}>
                                             <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
                                                 <table className="uom-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -2326,7 +2173,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                                                     navigate(`/companies/${defaultItem.company_id}`);
                                                                                 }
                                                                             }}
-                                                                            label=""
                                                                             required={true}
                                                                         />
                                                                     </div>
@@ -2341,7 +2187,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                                             entityName="Warehouse"
                                                                             onCreateNew={() => {
                                                                                 saveModalState();
-                                                                                setPendingWarehouseField(`item_default_${index}`);  // Keep this with index
+                                                                                setPendingWarehouseField(`item_default_${index}`);
                                                                                 setShowCreateWarehouseModal(true);
                                                                             }}
                                                                             onAdvancedSearch={() => {
@@ -2355,7 +2201,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                                                     navigate(`/warehouses/${defaultItem.default_warehouse}`);
                                                                                 }
                                                                             }}
-                                                                            label=""
                                                                         />
                                                                     </div>
                                                                 </td>
@@ -2386,14 +2231,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                                                     }
                                                                                 }
                                                                             }}
-                                                                            label=""
                                                                         />
                                                                     </div>
                                                                 </td>
                                                                 <td>
-                                                                    <button type="button" className="delete-row-btn" onClick={() => removeItemDefaultRow(index)}>
-                                                                        <Trash2 size={14} />
-                                                                    </button>
+                                                                    <button type="button" className="delete-row-btn" onClick={() => removeItemDefaultRow(index)}><Trash2 size={14} /></button>
                                                                 </td>
                                                             </tr>
                                                         ))}
@@ -2401,17 +2243,204 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 </table>
                                             </div>
                                         </div>
-                                        <button type="button" className="add-row-btn" onClick={addItemDefaultRow}>
-                                            <Plus size={14} /> Add Row
-                                        </button>
+                                        <button type="button" className="add-row-btn" onClick={addItemDefaultRow}><Plus size={14} /> Add Row</button>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
+                            </>
+                        )}
+
+                        {/* ================= TAB 4: PURCHASING ================= */}
+                        {activeTab === "purchasing" && (
+                            <>
+                                {/* Core Sourcing and Pricing Rules */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><ShoppingCart size={14} /></div>
+                                        <div className="item-section-title">Procurement & Sourcing Constraints</div>
+                                    </div>
+                                    <div className="item-section-body">
+                                        <div className="item-grid">
+                                            <div className="item-field">
+                                                <SearchableSelect
+                                                    options={uoms}
+                                                    value={getUomName(formData.purchase_uom_id) || ""}
+                                                    onChange={(val) => handleChange("purchase_uom_id", getUomId(val))}
+                                                    placeholder="Select purchase UOM..."
+                                                    entityName="UOM"
+                                                    onCreateNew={() => {
+                                                        saveModalState();
+                                                        setPendingUomField('purchase_uom');
+                                                        setShowCreateUomModal(true);
+                                                    }}
+                                                    onAdvancedSearch={() => {
+                                                        setPendingUomField('purchase_uom');
+                                                        handleAdvancedSearch('uom', uoms);
+                                                    }}
+                                                    canNavigate={true}
+                                                    onNavigateToDetail={() => {
+                                                        if (formData.purchase_uom_id) {
+                                                            saveModalState();
+                                                            navigate(`/uom/${formData.purchase_uom_id}`);
+                                                        }
+                                                    }}
+                                                    label="Default Purchase Unit of Measure"
+                                                />
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Minimum Order Qty</label>
+                                                <input type="number" step="0.001" className="item-input" value={formData.min_order_qty === 0 ? "" : formData.min_order_qty}
+                                                    onChange={e => handleChange("min_order_qty", e.target.value)} onBlur={() => handleNumberBlur("min_order_qty")} placeholder="0.000" />
+                                                <div className="helper-text">Minimum quantity should be as per Stock UOM</div>
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Standard Buying Rate</label>
+                                                <input type="number" step="0.01" className="item-input" value={formData.standard_buying_rate === 0 ? "" : formData.standard_buying_rate}
+                                                    onChange={e => handleChange("standard_buying_rate", e.target.value)} onBlur={() => handleNumberBlur("standard_buying_rate")} placeholder="0.00" />
+                                            </div>
+
+                                            <div className="item-field">
+                                                <label className="item-label">Lead Time (Days)</label>
+                                                <input type="number" className="item-input" value={formData.lead_time_days === 0 ? "" : formData.lead_time_days}
+                                                    onChange={e => handleChange("lead_time_days", e.target.value)} onBlur={() => handleNumberBlur("lead_time_days")} placeholder="0" />
+                                                <div className="helper-text">Average time taken by the supplier to deliver</div>
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Default Material Request Action</label>
+                                                <select className="item-select" value={formData.default_material_request_type || 'Purchase'} onChange={e => handleChange("default_material_request_type", e.target.value)}>
+                                                    <option value="Purchase">Purchase</option>
+                                                    <option value="Material Transfer">Material Transfer</option>
+                                                    <option value="Material Issue">Material Issue</option>
+                                                    <option value="Manufacture">Manufacture</option>
+                                                    <option value="Customer Provided">Customer Provided</option>
+                                                </select>
+                                            </div>
+                                            <div className="item-field">
+                                                <label className="item-label">Max Allowable Discount Margin (%)</label>
+                                                <input type="number" className="item-input" value={formData.max_discount === 0 ? "" : formData.max_discount}
+                                                    onChange={e => handleChange("max_discount", e.target.value)} onBlur={() => handleNumberBlur("max_discount")} placeholder="0" />
+                                            </div>
+                                            <div className="item-field" style={{ justifyContent: 'center' }}>
+                                                <label className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.is_purchase_item !== false} onChange={e => handleChange("is_purchase_item", e.target.checked)} />
+                                                    <span>Allow Purchase</span>
+                                                </label>
+                                                <div className="helper-text" style={{ margin: 0 }}>Determines visibility in purchase ordering pipelines</div>
+                                            </div>
+                                            <div className="item-field" style={{ justifyContent: 'center' }}>
+                                                <label className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.is_customer_provided_item || false} onChange={e => handleChange("is_customer_provided_item", e.target.checked)} />
+                                                    <span>Is Customer Provided Item</span>
+                                                </label>
+                                                <div className="helper-text" style={{ margin: 0 }}>Identifies if the item is supplied directly by a customer</div>
+                                            </div>
+                                            <div className="item-field" style={{ justifyContent: 'center' }}>
+                                                <label className="item-checkbox">
+                                                    <input type="checkbox" checked={formData.is_sales_item !== false} onChange={e => handleChange("is_sales_item", e.target.checked)} />
+                                                    <span>Allow Sales</span>
+                                                </label>
+                                                <div className="helper-text" style={{ margin: 0 }}>Determines visibility in client sales invoicing order lines</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Supplier Details Section */}
+                                <div className="item-section">
+                                    <div className="item-section-header">
+                                        <div className="item-section-icon"><Truck size={14} /></div>
+                                        <div className="item-section-title">Supplier Details</div>
+                                    </div>
+                                    <div className="item-section-body">
+                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+
+                                            {/* Left side checkbox */}
+                                            <div>
+                                                <label className="item-checkbox">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={formData.delivered_by_supplier || false}
+                                                        onChange={e => handleChange("delivered_by_supplier", e.target.checked)}
+                                                    />
+                                                    <span>Delivered by Supplier (Drop Ship)</span>
+                                                </label>
+                                            </div>
+
+                                            {/* Right side child table grid */}
+                                            <div>
+                                                <label className="item-label" style={{ marginBottom: '8px', display: 'block' }}>Supplier Items</label>
+                                                <div className="uom-table-container">
+                                                    <table className="uom-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style={{ width: '50%' }}>Supplier <span style={{ color: '#ef4444' }}>*</span></th>
+                                                                <th style={{ width: '40%' }}>Supplier Part Number</th>
+                                                                <th style={{ width: '10%' }}></th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {(formData.supplier_items || []).map((item, index) => (
+                                                                <tr key={index}>
+                                                                    <td>
+                                                                        {/* Linking your existing supplier list here */}
+
+
+                                                                        <SearchableSelect
+                                                                            options={suppliers}
+                                                                            value={getSupplierName(formData.supplier)}
+                                                                            onChange={(val) => handleChange("supplier", getSupplierId(val))}
+                                                                            placeholder="Select Supplier..."
+                                                                            entityName="Supplier"
+                                                                            onCreateNew={() => {
+                                                                                // Save current modal state before navigating
+                                                                                saveModalState();
+                                                                                // Navigate to create-supplier page with return parameter
+                                                                                navigate('/create-supplier?returnTo=item');
+                                                                            }}
+                                                                            onAdvancedSearch={() => handleAdvancedSearch('supplier', suppliers)}
+                                                                        />
+                                                                    </td>
+                                                                    <td>
+                                                                        <input
+                                                                            type="text"
+                                                                            className="item-input"
+                                                                            value={item.supplier_part_no || ""}
+                                                                            onChange={e => handleSupplierItemChange(index, "supplier_part_no", e.target.value)}
+                                                                            placeholder="Supplier Part Number"
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ textAlign: 'center' }}>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="delete-row-btn"
+                                                                            onClick={() => removeSupplierItemRow(index)}
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    className="add-row-btn"
+                                                    onClick={addSupplierItemRow}
+                                                >
+                                                    <Plus size={14} /> Add Row
+                                                </button>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
                     </div>
 
                     <div className="item-footer">
-                        <button className="item-btn item-btn-secondary" onClick={onClose}>Cancel</button>
+                        <button className="item-btn item-btn-secondary" onClick={handleClose}>Cancel</button>
                         <button className="item-btn item-btn-primary" onClick={handleSubmit} disabled={loading || !formData.item_code || !formData.item_group_id || !formData.stock_uom_id}>
                             {loading ? <><div className="item-spinner"></div> Saving...</> : <><CheckCircle2 size={16} /> {isEditing ? "Update Item" : "Create Item"}</>}
                         </button>
@@ -2434,7 +2463,24 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 />
             )}
 
-
+            {/* Create Tax Category Modal */}
+            {showCreateTaxCategoryModal && (
+                <TaxCategoryModal
+                    isOpen={showCreateTaxCategoryModal}
+                    onClose={() => {
+                        setShowCreateTaxCategoryModal(false);
+                        setPendingTaxCategoryField(null);
+                    }}
+                    onSuccess={async (newTaxCategory) => {
+                        await refreshTaxCategories();
+                        if (newTaxCategory?.name && pendingTaxCategoryField === 'tax_category') {
+                            handleChange("tax_category", newTaxCategory.id);
+                            setPendingTaxCategoryField(null);
+                        }
+                        setShowCreateTaxCategoryModal(false);
+                    }}
+                />
+            )}
 
             {showCreateUomModal && (
                 <UOMModal
@@ -2444,36 +2490,22 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         setPendingUomField(null);
                     }}
                     onSuccess={async (newUom) => {
-                        console.log("UOM created:", newUom);
-
-                        // Fetch fresh data and wait
                         const freshData = await refreshUOMs();
-
                         if (!freshData || freshData.length === 0) {
-                            console.error("Failed to fetch fresh UOM data");
                             setShowCreateUomModal(false);
                             return;
                         }
 
-                        // Find the newly created UOM
                         const targetName = typeof newUom === "string" ? newUom : newUom?.uom_name;
                         let foundUom = freshData.find(u => u.uom_name === targetName);
 
                         if (!foundUom && targetName) {
-                            // Try to find by name match
-                            const matchedUom = freshData.find(u =>
-                                u.uom_name.toLowerCase() === targetName.toLowerCase()
-                            );
-                            if (matchedUom) {
-                                foundUom = matchedUom;
-                            }
+                            const matchedUom = freshData.find(u => u.uom_name.toLowerCase() === targetName.toLowerCase());
+                            if (matchedUom) foundUom = matchedUom;
                         }
 
                         const newUomId = foundUom ? foundUom.id : (newUom?.id || null);
 
-                        console.log("Setting UOM ID:", newUomId, "for field:", pendingUomField);
-
-                        // Update the appropriate field
                         if (pendingUomField === 'stock_uom') {
                             handleChange("stock_uom_id", newUomId);
                         } else if (pendingUomField === 'weight_uom') {
@@ -2482,14 +2514,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             handleChange("purchase_uom_id", newUomId);
                         } else if (pendingUomField && pendingUomField.startsWith('uom_conversion_')) {
                             const index = parseInt(pendingUomField.split('_')[2]);
-                            if (!isNaN(index)) {
-                                handleUomChange(index, "uom_id", newUomId);
-                            }
+                            if (!isNaN(index)) handleUomChange(index, "uom_id", newUomId);
                         } else if (pendingUomField && pendingUomField.startsWith('barcode_uom_')) {
                             const index = parseInt(pendingUomField.split('_')[2]);
-                            if (!isNaN(index)) {
-                                handleBarcodeChange(index, "uom_id", newUomId);
-                            }
+                            if (!isNaN(index)) handleBarcodeChange(index, "uom_id", newUomId);
                         }
 
                         setPendingUomField(null);
@@ -2511,16 +2539,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         if (newWarehouse?.warehouse_name && pendingWarehouseField) {
                             const newWarehouseId = getWarehouseId(newWarehouse.warehouse_name);
 
-                            // Handle default warehouse (single field)
                             if (pendingWarehouseField === 'default_warehouse') {
                                 handleChange("default_warehouse", newWarehouseId);
-                            }
-                            // Handle warehouse in item defaults table (with index)
-                            else if (pendingWarehouseField && pendingWarehouseField.startsWith('item_default_')) {
+                            } else if (pendingWarehouseField && pendingWarehouseField.startsWith('item_default_')) {
                                 const index = parseInt(pendingWarehouseField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleItemDefaultChange(index, "default_warehouse", newWarehouseId);
-                                }
+                                if (!isNaN(index)) handleItemDefaultChange(index, "default_warehouse", newWarehouseId);
                             }
                             setPendingWarehouseField(null);
                         }
@@ -2556,7 +2579,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 />
             )}
 
-
             {/* Advanced Search Modal */}
             {activeAdvSearch && (
                 <AdvancedSearchModal
@@ -2566,16 +2588,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         if (activeAdvSearch === 'item_group') {
                             handleChange("item_group_id", getGroupId(val));
                         } else if (activeAdvSearch === 'warehouse') {
-                            // Handle default warehouse (single field)
                             if (pendingWarehouseField === 'default_warehouse') {
                                 handleChange("default_warehouse", getWarehouseId(val));
-                            }
-                            // Handle warehouse in item defaults table (with index)
-                            else if (pendingWarehouseField && pendingWarehouseField.startsWith('item_default_')) {
+                            } else if (pendingWarehouseField && pendingWarehouseField.startsWith('item_default_')) {
                                 const index = parseInt(pendingWarehouseField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleItemDefaultChange(index, "default_warehouse", getWarehouseId(val));
-                                }
+                                if (!isNaN(index)) handleItemDefaultChange(index, "default_warehouse", getWarehouseId(val));
                             }
                             setPendingWarehouseField(null);
                         } else if (activeAdvSearch === 'supplier') {
@@ -2583,30 +2600,24 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         } else if (activeAdvSearch === 'company') {
                             if (pendingCompanyField && pendingCompanyField.startsWith('item_default_')) {
                                 const index = parseInt(pendingCompanyField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleItemDefaultChange(index, "company_id", getCompanyId(val));
-                                }
+                                if (!isNaN(index)) handleItemDefaultChange(index, "company_id", getCompanyId(val));
                             }
                             setPendingCompanyField(null);
                         } else if (activeAdvSearch === 'price_list') {
                             if (pendingPriceListField && pendingPriceListField.startsWith('item_default_')) {
                                 const index = parseInt(pendingPriceListField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleItemDefaultChange(index, "default_price_list", val);
-                                }
+                                if (!isNaN(index)) handleItemDefaultChange(index, "default_price_list", val);
                             }
                             setPendingPriceListField(null);
+                        } else if (activeAdvSearch === 'tax_category') {
+                            handleChange("tax_category", getTaxCategoryId(val));
                         } else if (activeAdvSearch === 'uom') {
                             if (pendingUomField && pendingUomField.startsWith('uom_conversion_')) {
                                 const index = parseInt(pendingUomField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleUomChange(index, "uom_id", getUomId(val));
-                                }
+                                if (!isNaN(index)) handleUomChange(index, "uom_id", getUomId(val));
                             } else if (pendingUomField && pendingUomField.startsWith('barcode_uom_')) {
                                 const index = parseInt(pendingUomField.split('_')[2]);
-                                if (!isNaN(index)) {
-                                    handleBarcodeChange(index, "uom_id", getUomId(val));
-                                }
+                                if (!isNaN(index)) handleBarcodeChange(index, "uom_id", getUomId(val));
                             } else if (pendingUomField === 'stock_uom') {
                                 handleChange("stock_uom_id", getUomId(val));
                             } else if (pendingUomField === 'weight_uom') {
@@ -2621,6 +2632,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     onClose={() => setActiveAdvSearch(null)}
                 />
             )}
+
             {/* Create Company Modal */}
             {showCreateCompanyModal && (
                 <CompanyCreateModal

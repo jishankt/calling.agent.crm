@@ -177,6 +177,14 @@ class Opportunity(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
+    addresses = relationship(
+        "Address",
+        secondary="address_links",
+        primaryjoin="and_(AddressLink.link_doctype=='Opportunity', foreign(AddressLink.link_name)==Opportunity.id)",
+        secondaryjoin="Address.id==foreign(AddressLink.address_id)",
+        viewonly=True
+    )
+
 class GenderMaster(Base):
     __tablename__ = "gender_master"
     
@@ -1131,6 +1139,7 @@ class ItemMaster(Base):
     opening_stock = Column(Float, default=0.0)
     valuation_rate = Column(Float, default=0.0)
     default_warehouse = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    delivered_by_supplier = Column(Boolean, default=False)
     
 
  

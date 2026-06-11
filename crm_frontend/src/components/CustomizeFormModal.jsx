@@ -150,8 +150,8 @@ const css = `
 
   .cfm-doctype-badge {
     font-size: 11px;
-    background: #e8f0fe;
-    color: #1a56db;
+    background: #ecfdf5;
+    color: #099268;
     padding: 3px 10px;
     border-radius: 20px;
     font-weight: 600;
@@ -185,10 +185,10 @@ const css = `
   .cfm-btn-ghost:hover { background: #f4f5f7; }
 
   .cfm-btn-primary {
-    background: #111827;
+    background: #099268;
     color: #fff;
   }
-  .cfm-btn-primary:hover { background: #1f2937; }
+  .cfm-btn-primary:hover { background: #087f5b; }
 
   .cfm-btn-danger {
     background: none;
@@ -252,9 +252,9 @@ const css = `
   }
   .cfm-section-tab:hover { background: #f4f5f7; }
   .cfm-section-tab.active {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border-left-color: #1d4ed8;
+    background: #ecfdf5;
+    color: #099268;
+    border-left-color: #099268;
     font-weight: 600;
   }
 
@@ -268,8 +268,8 @@ const css = `
     font-weight: 600;
   }
   .cfm-section-tab.active .field-count {
-    background: #bfdbfe;
-    color: #1d4ed8;
+    background: #d1fae5;
+    color: #099268;
   }
 
   .cfm-add-section {
@@ -287,7 +287,7 @@ const css = `
     transition: all 0.15s;
     font-weight: 600;
   }
-  .cfm-add-section:hover { border-color: #1d4ed8; color: #1d4ed8; background: #eff6ff; }
+  .cfm-add-section:hover { border-color: #099268; color: #099268; background: #ecfdf5; }
 
   /* Main content area */
   .cfm-main {
@@ -323,7 +323,7 @@ const css = `
     min-width: 80px;
   }
   .cfm-section-name-input:hover { background: #f4f5f7; }
-  .cfm-section-name-input:focus { background: #eff6ff; }
+  .cfm-section-name-input:focus { background: #ecfdf5; }
 
   .cfm-hint {
     font-size: 11px;
@@ -358,12 +358,12 @@ const css = `
     border-style: dashed;
   }
   .cfm-field-card.drag-over {
-    border-color: #1d4ed8;
-    background: #eff6ff;
+    border-color: #099268;
+    background: #ecfdf5;
   }
   .cfm-field-card.custom-field {
-    border-color: #a5b4fc;
-    background: #fafafe;
+    border-color: #34d399;
+    background: #f0fdf4;
   }
 
   .cfm-field-drag-handle {

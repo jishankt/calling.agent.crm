@@ -27,13 +27,50 @@ DOCTYPES = [
 def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Depends(get_db)):
     try:
         print("Backend Received Payload:", opportunity.model_dump())
-        db_opportunity = models.Opportunity(**opportunity.model_dump())
+        opp_data = opportunity.model_dump(exclude={"addresses"})
+        db_opportunity = models.Opportunity(**opp_data)
         
         db.add(db_opportunity)
-        db.commit()
+        db.flush()
+        
+        if opportunity.addresses:
+            for addr_payload in opportunity.addresses:
+                addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+                if not addr_id:
+                    db_address = models.Address(
+                        address_title=addr_payload.get('address_title') or opportunity.company,
+                        address_type=addr_payload.get('address_type'),
+                        address_line1=addr_payload.get('address_line1', ''),
+                        address_line2=addr_payload.get('address_line2'),
+                        city=addr_payload.get('city', ''),
+                        state=addr_payload.get('state', ''),
+                        country=addr_payload.get('country', 'India'),
+                        email_id=opportunity.contact_email,
+                        phone=opportunity.contact_phone,
+                        is_primary_address=addr_payload.get('is_primary_address', False),
+                        is_shipping_address=addr_payload.get('is_shipping_address', False)
+                    )
+                    db.add(db_address)
+                    db.flush()
+                    addr_id = db_address.id
+                
+                db_link = models.AddressLink(
+                    address_id=addr_id,
+                    link_doctype="Opportunity",
+                    link_name=db_opportunity.id,
+                    link_title=opportunity.title
+                )
+                db.add(db_link)
+
+        db.flush() # Flush address links just in case
         db.refresh(db_opportunity)
         
-        return db_opportunity
+        # Format addresses for response
+        resp_opp = schemas.OpportunityResponse.model_validate(db_opportunity)
+        resp_opp.addresses = [{"id": a.id, "address_title": a.address_title, "city": a.city, "country": a.country, "address_type": a.address_type, "is_primary_address": a.is_primary_address, "is_shipping_address": a.is_shipping_address} for a in db_opportunity.addresses] if db_opportunity.addresses else []
+        
+        db.commit()
+        return resp_opp
 
     except Exception as e:
         db.rollback()
@@ -61,13 +98,52 @@ async def update_opportunity(
     if not db_opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
 
-    update_data = opp_update.model_dump(exclude_unset=True)
+    update_data = opp_update.model_dump(exclude_unset=True, exclude={"addresses"})
     for key, value in update_data.items():
         setattr(db_opp, key, value)
 
-    db.commit()
+    if opp_update.addresses is not None:
+        db.query(models.AddressLink).filter(
+            models.AddressLink.link_doctype == "Opportunity",
+            models.AddressLink.link_name == opp_id
+        ).delete()
+        
+        for addr_payload in opp_update.addresses:
+            addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+            if not addr_id:
+                db_address = models.Address(
+                    address_title=addr_payload.get('address_title') or opp_update.company,
+                    address_type=addr_payload.get('address_type'),
+                    address_line1=addr_payload.get('address_line1', ''),
+                    address_line2=addr_payload.get('address_line2'),
+                    city=addr_payload.get('city', ''),
+                    state=addr_payload.get('state', ''),
+                    country=addr_payload.get('country', 'India'),
+                    email_id=opp_update.contact_email,
+                    phone=opp_update.contact_phone,
+                    is_primary_address=addr_payload.get('is_primary_address', False),
+                    is_shipping_address=addr_payload.get('is_shipping_address', False)
+                )
+                db.add(db_address)
+                db.flush()
+                addr_id = db_address.id
+            
+            db_link = models.AddressLink(
+                address_id=addr_id,
+                link_doctype="Opportunity",
+                link_name=opp_id,
+                link_title=opp_update.title
+            )
+            db.add(db_link)
+
+    db.flush()
     db.refresh(db_opp)
-    return db_opp
+    
+    resp_opp = schemas.OpportunityResponse.model_validate(db_opp)
+    resp_opp.addresses = [{"id": a.id, "address_title": a.address_title, "city": a.city, "country": a.country, "address_type": a.address_type, "is_primary_address": a.is_primary_address, "is_shipping_address": a.is_shipping_address} for a in db_opp.addresses] if db_opp.addresses else []
+    
+    db.commit()
+    return resp_opp
 
 
 
@@ -170,12 +246,15 @@ def delete_opportunity_as_admin(opp_id: str, company_schema: str, db: Session = 
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/api/opportunities/{opp_id}", response_model=schemas.OpportunityBase)
+@router.get("/api/opportunities/{opp_id}", response_model=schemas.OpportunityResponse)
 def get_opportunity(opp_id: str, db: Session = Depends(get_db)):
     opportunity = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
     if not opportunity:
         raise HTTPException(status_code=404, detail="Opportunity not found")
-    return opportunity
+        
+    resp_opp = schemas.OpportunityResponse.model_validate(opportunity)
+    resp_opp.addresses = [{"id": a.id, "address_title": a.address_title, "city": a.city, "country": a.country, "address_type": a.address_type, "is_primary_address": a.is_primary_address, "is_shipping_address": a.is_shipping_address} for a in opportunity.addresses] if opportunity.addresses else []
+    return resp_opp
 
 # ==================== OPPORTUNITY TYPE ENDPOINTS ====================
 from app.models import OpportunityType

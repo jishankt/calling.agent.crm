@@ -13,7 +13,7 @@ router = APIRouter()
 @router.post("/api/quotations/")
 def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db)):
     try:
-        valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if data.valid_till else None
+        valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if isinstance(data.valid_till, str) else data.valid_till
 
         generated_series = make_autoname(data.series, db)
 
@@ -101,7 +101,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             db.add(db_tax)
 
         for schedule in data.paymentSchedules:
-            due_date_val = datetime.strptime(schedule.due_date, "%Y-%m-%d").date() if schedule.due_date else None
+            due_date_val = datetime.strptime(schedule.due_date, "%Y-%m-%d").date() if isinstance(schedule.due_date, str) else schedule.due_date
             db_schedule = models.QuotationPaymentSchedule(
                 quotation_id=db_quotation.id,
                 payment_term=schedule.payment_term,
@@ -155,7 +155,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         raise HTTPException(status_code=400, detail="Cannot edit a submitted or cancelled quotation. Use Amend to create a new version.")
 
     try:
-        valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if data.valid_till else None
+        valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if isinstance(data.valid_till, str) else data.valid_till
 
         db_quotation.date = data.date
         db_quotation.order_type = data.order_type
@@ -219,7 +219,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
             ))
 
         for schedule in data.paymentSchedules:
-            due_date_val = datetime.strptime(schedule.due_date, "%Y-%m-%d").date() if schedule.due_date else None
+            due_date_val = datetime.strptime(schedule.due_date, "%Y-%m-%d").date() if isinstance(schedule.due_date, str) else schedule.due_date
             db.add(models.QuotationPaymentSchedule(
                 quotation_id=quotation_id,
                 payment_term=schedule.payment_term, description=schedule.description,

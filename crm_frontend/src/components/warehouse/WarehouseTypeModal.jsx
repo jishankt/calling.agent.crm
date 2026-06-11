@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
     X,
     Warehouse,
@@ -15,34 +15,16 @@ const INITIAL_FORM = {
 
 export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
     const navigate = useNavigate();
+    const location = useLocation();
     const [formData, setFormData] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-
-    useEffect(() => {
-        if (isOpen) {
-            // Check if we're returning from navigation
-            const restored = restoreModalState();
-
-            if (!restored) {
-                // Fresh open - load data
-                if (initialData) {
-                    setFormData({
-                        warehouse_type_name: initialData.warehouse_type_name || "",
-                        description: initialData.description || ""
-                    });
-                } else {
-                    setFormData(INITIAL_FORM);
-                }
-            }
-        }
-    }, [isOpen, initialData]);
+    const currentPathRef = useRef(window.location.pathname + window.location.search);
 
     // Save modal state before navigation
     const saveModalState = () => {
         sessionStorage.setItem('warehouseTypeModalFormData', JSON.stringify(formData));
-        sessionStorage.setItem('warehouseTypeModalIsOpen', 'true');
         sessionStorage.setItem('navigatingFromWarehouseTypeModal', 'true');
     };
 
@@ -54,10 +36,8 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
             try {
                 const parsedData = JSON.parse(savedFormData);
                 setFormData(parsedData);
-                // Clear session storage after restoring
                 sessionStorage.removeItem('navigatingFromWarehouseTypeModal');
                 sessionStorage.removeItem('warehouseTypeModalFormData');
-                sessionStorage.removeItem('warehouseTypeModalIsOpen');
                 return true;
             } catch (err) {
                 console.error("Error restoring form data:", err);
@@ -65,6 +45,65 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
         }
         return false;
     };
+
+    // Handle return from detail page
+    useEffect(() => {
+        const shouldReturn = sessionStorage.getItem('returnToWarehouseTypeModal');
+        const savedFormData = sessionStorage.getItem('warehouseTypeModalFormData');
+        
+        if (shouldReturn === 'true' && savedFormData && isOpen) {
+            try {
+                setFormData(JSON.parse(savedFormData));
+                sessionStorage.removeItem('returnToWarehouseTypeModal');
+                sessionStorage.removeItem('warehouseTypeModalFormData');
+            } catch (err) {
+                console.error("Error restoring data:", err);
+            }
+        }
+    }, [location.pathname, isOpen]);
+
+    const handleNavigateToDetail = (path) => {
+        saveModalState();
+        sessionStorage.setItem('returnToWarehouseTypeModal', 'true');
+        navigate(path);
+    };
+
+    // Browser back button handling
+    useEffect(() => {
+        if (!isOpen) return;
+
+        if (!window.history.state?.modal === 'warehouseType') {
+            window.history.pushState({ modal: 'warehouseType' }, '', window.location.href);
+            currentPathRef.current = window.location.pathname + window.location.search;
+        }
+    }, [isOpen]);
+
+    useEffect(() => {
+        const handlePopState = (event) => {
+            if (!isOpen) return;
+            onClose();
+        };
+
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, [isOpen, onClose]);
+
+    useEffect(() => {
+        if (isOpen) {
+            const restored = restoreModalState();
+
+            if (!restored) {
+                if (initialData) {
+                    setFormData({
+                        warehouse_type_name: initialData.warehouse_type_name || "",
+                        description: initialData.description || ""
+                    });
+                } else {
+                    setFormData(INITIAL_FORM);
+                }
+            }
+        }
+    }, [isOpen, initialData]);
 
     const handleChange = (field, value) => {
         setFormData(prev => ({ ...prev, [field]: value }));
@@ -95,10 +134,9 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
             });
 
             if (response.ok) {
-                // Clear session storage on successful submit
                 sessionStorage.removeItem('warehouseTypeModalFormData');
                 sessionStorage.removeItem('navigatingFromWarehouseTypeModal');
-                sessionStorage.removeItem('warehouseTypeModalIsOpen');
+                sessionStorage.removeItem('returnToWarehouseTypeModal');
 
                 const result = await response.json();
                 onSubmit(result);
@@ -166,7 +204,7 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                     width: 36px;
                     height: 36px;
                     border-radius: 10px;
-                    background: linear-gradient(135deg, #475569, #334155);
+                    background: linear-gradient(135deg, #0e8a66, #0a6b50);
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -251,7 +289,7 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                     width: 28px;
                     height: 28px;
                     border-radius: 8px;
-                    background: #475569;
+                    background: #0e8a66;
                     color: #fff;
                     font-family: 'Sora', sans-serif;
                     font-size: 12px;
@@ -309,8 +347,8 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                 }
 
                 .wt-input:focus {
-                    border-color: #475569;
-                    box-shadow: 0 0 0 3px rgba(71, 85, 105, 0.1);
+                    border-color: #0e8a66;
+                    box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
                 }
 
                 .wt-textarea {
@@ -329,8 +367,8 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                 }
 
                 .wt-textarea:focus {
-                    border-color: #475569;
-                    box-shadow: 0 0 0 3px rgba(71, 85, 105, 0.1);
+                    border-color: #0e8a66;
+                    box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
                 }
 
                 .wt-footer {
@@ -371,14 +409,14 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                 }
 
                 .wt-btn-primary {
-                    background: #475569;
+                    background: #0e8a66;
                     color: #fff;
                     font-family: 'Sora', sans-serif;
-                    box-shadow: 0 4px 12px rgba(71, 85, 105, 0.25);
+                    box-shadow: 0 4px 12px rgba(14, 138, 102, 0.25);
                 }
 
                 .wt-btn-primary:hover:not(:disabled) {
-                    background: #334155;
+                    background: #0a6b50;
                     transform: translateY(-1px);
                 }
 
@@ -394,6 +432,17 @@ export default function WarehouseTypeModal({ isOpen, onClose, onSubmit, initialD
                     border-top-color: white;
                     border-radius: 50%;
                     animation: spin 0.6s linear infinite;
+                }
+
+                .sub-modal-overlay {
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(15, 14, 30, 0.5);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 1100;
+                    backdrop-filter: blur(4px);
                 }
 
                 @keyframes spin {

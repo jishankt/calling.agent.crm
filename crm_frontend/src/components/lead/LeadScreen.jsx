@@ -3844,6 +3844,13 @@ export default function LeadScreen() {
     setIsDirty(true);
   };
 
+  const formatIndianNumber = (value) => {
+    if (!value) return '';
+    const numericValue = value.toString().replace(/[^0-9]/g, '');
+    if (!numericValue) return '';
+    return new Intl.NumberFormat('en-IN').format(numericValue);
+  };
+
   const handleChange = (field, value) => {
     setForm(prev => {
       let updated = { ...prev, [field]: value };
@@ -4526,7 +4533,7 @@ export default function LeadScreen() {
         return (
           <div className="form-group" key="annualRevenue">
             <div className="field-label">{label}</div>
-            <input className="field-input" value={form.annualRevenue} onChange={e => handleChange('annualRevenue', e.target.value)} />
+            <input className="field-input" value={form.annualRevenue} onChange={e => handleChange('annualRevenue', formatIndianNumber(e.target.value))} />
           </div>
         );
       case 'territory':

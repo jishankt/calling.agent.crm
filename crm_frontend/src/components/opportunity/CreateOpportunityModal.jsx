@@ -1,6 +1,8 @@
 import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import CustomizeFormModal from "../CustomizeFormModal";
+
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -19,10 +21,25 @@ const modalCss = `
     backdrop-filter: blur(8px);
     animation: fadeIn 0.3s ease-out;
   }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+    display: none;
+    -webkit-appearance: none;
+  }
 
   @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
+  }
+
+  /* ── REMOVE NUMBER INPUT ARROWS ── */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield; /* For Firefox */
   }
 
   .modal-container {
@@ -390,10 +407,13 @@ const defaultFormState = {
   products: '',
   tags: '',
   notes: '',
+  address: '',
 };
 
 export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmit, initialData }) {
   const navigate = useNavigate();
+  // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
+const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState(() => {
     // 1. ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ പഴയ ഡാറ്റ എടുക്കാൻ
     const savedData = sessionStorage.getItem('oppFormData');
@@ -533,13 +553,60 @@ export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmi
   const [activeTab, setActiveTab] = useState("Details");
   const [items, setItems] = useState([]);
 
-  // Naming Series State
-  const [seriesOptions, setSeriesOptions] = useState([
-    "CRM-OPP-.YYYY.-",
-    "CRM-OPP-.YYYY.-.#####",
-    "CRM-OPP-.YYYYMM.-",
-    "CRM-OPP-.YYYYMM.-.#####"
-  ]);
+
+  // Item States
+  const [itemsFullData, setItemsFullData] = useState([]); // API-യിൽ നിന്നുള്ള മുഴുവൻ ഡാറ്റ
+  const [itemsOptions, setItemsOptions] = useState([]); // ഡ്രോപ്പ്ഡൗണിൽ കാണിക്കാനുള്ള പേരുകൾ (Item Codes)
+  const [activeItemRowId, setActiveItemRowId] = useState(null); // ഏത് വരിയിലെ ഡ്രോപ്പ്ഡൗൺ ആണ് തുറന്നിരിക്കുന്നത് എന്ന് തിരിച്ചറിയാൻ
+  const [itemSearchTerm, setItemSearchTerm] = useState("");
+  const [isItemAdvSearchOpen, setIsItemAdvSearchOpen] = useState(false);
+  const [activeItemAdvSearch, setActiveItemAdvSearch] = useState(null);
+  const [itemAdvSearchTerm, setItemAdvSearchTerm] = useState("");
+  const [isCustomizeMode, setIsCustomizeMode] = useState(false);
+
+
+  // Address States
+  const [addressOptions, setAddressOptions] = useState([]);
+  const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
+  const [addressSearchTerm, setAddressSearchTerm] = useState("");
+  const [isAddressAdvSearchOpen, setIsAddressAdvSearchOpen] = useState(false);
+  const [addressAdvSearchTerm, setAddressAdvSearchTerm] = useState("");
+  const [addressLoading, setAddressLoading] = useState(false);
+  
+  // Dynamic Mapped Office Locations States
+  const [addresses, setAddresses] = useState(initialData?.addresses || []);
+  const [addressSearchQuery, setAddressSearchQuery] = useState('');
+  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+  
+  const filteredSearchOptions = addressOptions.filter(addr =>
+    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
+    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
+  );
+
+  const selectExistingAddressRow = (selectedAddr) => {
+    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
+      setAddresses(prev => [...prev, {
+        address_id: selectedAddr.id,
+        address_title: selectedAddr.address_title,
+        city: selectedAddr.city,
+        country: selectedAddr.country,
+        address_type: "Office",
+        is_primary_address: false,
+        is_shipping_address: false
+      }]);
+    }
+    setAddressSearchQuery('');
+    setShowAddressDropdown(false);
+  };
+
+  const updateAddressField = (index, field, value) => {
+    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+  };
+
+  const launchDirectAddressCreationForm = () => {
+    setShowAddressDropdown(false);
+    navigate('/addresses/new');
+  };
 
 
 
@@ -563,7 +630,7 @@ export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmi
   };
 
   const handleItemChange = (id, field, value) => {
-    setItems(items.map(item => 
+    setItems(prevItems => prevItems.map(item => 
       item.id === id ? { ...item, [field]: value } : item
     ));
   };
@@ -574,44 +641,50 @@ export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmi
 
 
   useEffect(() => {
-    const fetchNamingSeries = async () => {
+    const fetchAddresses = async () => {
+      setAddressLoading(true);
       try {
         const token = localStorage.getItem('access_token');
-        
-        // നിങ്ങളുടെ ബാക്കെൻഡ് റൂട്ട് കൃത്യമായി നൽകുന്നു
-        const response = await fetch(`${API_BASE_URL}/api/naming-series-setup/Opportunity`, {
+        const response = await fetch(`${API_BASE_URL}/addresses`, { 
+          headers: { 'Authorization': `Bearer ${token}` } 
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setAddressOptions(data); // Store raw objects
+        }
+      } catch (err) { console.error("Failed to fetch addresses:", err); }
+      finally { setAddressLoading(false); }
+    };
+    
+    if (isOpen) fetchAddresses();
+  }, [isOpen]);
+
+
+  useEffect(() => {
+    const fetchItems = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/items`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
         if (response.ok) {
           const data = await response.json();
+          const rawItems = data.data || data.items || (Array.isArray(data) ? data : []);
           
-          // data.series_list ഒരു സ്ട്രിംഗ് ആയതുകൊണ്ട്, അതിനെ സ്പ്ലിറ്റ് ചെയ്ത് Array ആക്കുന്നു
-          if (data.series_list) {
-            const seriesArray = data.series_list
-              .split(/[\n,]+/) // പുതിയ വരി (\n) അല്ലെങ്കിൽ കോമ (,) വെച്ച് മുറിക്കുന്നു
-              .map(s => s.trim()) // അനാവശ്യ സ്പേസുകൾ കളയുന്നു
-              .filter(s => s !== ""); // ശൂന്യമായവ ഒഴിവാക്കുന്നു
-
-            if (seriesArray.length > 0) {
-              setSeriesOptions(seriesArray);
-              
-              // നിലവിൽ ഫോമിൽ സീരീസ് ഒന്നും ഇല്ലെങ്കിൽ ആദ്യത്തേത് ഡിഫോൾട്ട് ആയി നൽകുന്നു
-              if (!formData.series) {
-                setFormData(prev => ({ ...prev, series: seriesArray[0] }));
-              }
-            }
-          }
+          setItemsFullData(rawItems);
+          
+          // ഡ്രോപ്പ്ഡൗണിൽ കാണിക്കാൻ Item Code അല്ലെങ്കിൽ Item Name എടുക്കുന്നു
+          setItemsOptions(rawItems.map(item => item.item_code || item.name || ""));
         } else {
-           console.error("Failed to fetch naming series, Status:", response.status);
+          console.error("API Request Failed with status:", response.status);
         }
       } catch (error) {
-        console.error("Error fetching naming series:", error);
+        console.error("Error fetching items:", error);
       }
     };
-    
-    fetchNamingSeries();
-  }, []); // formData.series ഇവിടെ ഡിപൻഡൻസി ആയി കൊടുക്കരുത്, ഇൻഫിനിറ്റ് ലൂപ്പ് വരാൻ സാധ്യതയുണ്ട്
+    fetchItems();
+  }, []);
   
 
 
@@ -886,9 +959,10 @@ const response = await fetch(url, {
     const fetchLeadSources = async () => {
       try {
         const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/sources`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        
+          const response = await fetch(`${API_BASE_URL}/sources`, {
+  headers: { 'Authorization': `Bearer ${token}` }
+});
 
         if (response.ok) {
           const data = await response.json();
@@ -1007,28 +1081,24 @@ const response = await fetch(url, {
   const handleSubmit = (e) => {
     e.preventDefault();
     
-    // ഫ്രണ്ട്‌എൻഡ് സ്റ്റേറ്റിലെ ഡാറ്റ ബാക്കെൻഡ് Schema-യുമായി കൃത്യമായി മാപ്പ് ചെയ്യുന്നു:
+    // അടിസ്ഥാന വിവരങ്ങൾ
     const payload = {
       series: formData.series,
       opportunity_from: formData.opportunityFrom,
-      lead_name: formData.leadName,          // 👈 'party' അല്ല, ഇത് lead_name ആണ്
       title: formData.title,
-      company: formData.company,             // 👈 Company നിർബന്ധമാണ്
+      company: formData.company,
       status: formData.status,
       contact_person: formData.contactPerson,
       contact_email: formData.contactEmail,
       contact_phone: formData.contactPhone,
-      
       territory: formData.territory,
       currency: formData.currency,
       probability: formData.probability ? parseFloat(formData.probability) : 0,
       deal_value: formData.dealValue ? parseFloat(formData.dealValue) : 0,
-      closing_date: formData.closingDate || null, // 👈 expected_closing_date അല്ല
-      
+      closing_date: formData.closingDate || null,
       source: formData.leadSource,
       opportunity_type: formData.opportunityType,
       opportunity_owner: formData.assignedTo,
-      
       no_of_employees: formData.noOfEmployees,
       industry: formData.industry,
       annual_revenue: formData.annualRevenue ? parseFloat(formData.annualRevenue) : 0,
@@ -1037,14 +1107,18 @@ const response = await fetch(url, {
       city: formData.city,
       state_province: formData.stateProvince,
       country: formData.country,
-      
       stage: formData.stage,
       print_language: formData.printLanguage,
       opportunity_date: formData.opportunityDate || null,
+      address: formData.address,
+      addresses: addresses,
+      
     };
 
+    // The backend uses 'lead_name' to store the Party Name, whether it's a Customer or a Lead.
+    payload.lead_name = formData.leadName;
+
     console.log("Submitting Payload to Backend:", payload);
-    sessionStorage.removeItem('oppFormData');
     onSubmit(payload);
   };
 
@@ -1086,6 +1160,7 @@ useEffect(() => {
           opportunityFrom: initialData.opportunityFrom || initialData.opportunity_from || '', 
           leadName: initialData.leadName || initialData.lead_name || initialData.party || '', 
           company: initialData.company || initialData.organization_name || initialData.organizationName || "",
+          custom_fields: initialData.custom_fields || {},
           status: initialData.status || 'Open',
           contactPerson: initialData.contactPerson || initialData.contact_person || '',
           contactEmail: initialData.contactEmail || initialData.contact_email || initialData.email || '', 
@@ -1145,7 +1220,12 @@ useEffect(() => {
 <div className="modal-overlay" onClick={handleCloseModal}>
           <div className="modal-container" onClick={e => e.stopPropagation()}>
           {/* Header */}
+
+
+         {/* ── HEADER ── */}
           <div className="modal-header">
+            
+            {/* Left Side: Icon and Title */}
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
               <div style={{
                 width: "32px", height: "32px", borderRadius: "8px",
@@ -1162,8 +1242,64 @@ useEffect(() => {
                 <span style={{ fontSize: "12.5px", color: "#9b98b8", fontWeight: 400, fontFamily: "'DM Sans', sans-serif" }}>· Fill all required fields</span>
               </h2>
             </div>
-<button type="button" className="close-btn" onClick={handleCloseModal}>✕</button>    
- </div>
+
+            {/* Right Side: Buttons */}
+            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={() => setIsCustomizeMode(!isCustomizeMode)}
+                style={{
+                  padding: "6px 14px",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  background: isCustomizeMode ? "#099268" : "#ffffff",
+                  color: isCustomizeMode ? "#ffffff" : "#475569",
+                  border: isCustomizeMode ? "none" : "1px solid #cbd5e1",
+                  transition: "all 0.2s",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  boxShadow: isCustomizeMode ? "0 4px 12px rgba(9, 146, 104, 0.2)" : "none",
+                  fontFamily: "'DM Sans', sans-serif"
+                }}
+              >
+                <span>⚙️</span>
+                {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
+              </button>
+
+              {isCustomizeMode && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (window.confirm("Are you sure you want to reset the form layout to default?")) {
+                      console.log("Reset layout clicked");
+                    }
+                  }}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    background: "#f1f3f5",
+                    color: "#495057",
+                    border: "1px solid #dee2e6",
+                    transition: "all 0.2s",
+                    fontFamily: "'DM Sans', sans-serif"
+                  }}
+                >
+                  Reset Default Layout
+                </button>
+              )}
+
+              <button type="button" className="close-btn" onClick={handleCloseModal}>✕</button>
+            </div>
+            
+          </div>
+
+
 
           {/* ── TABS ── */}
           <div className="tabs-container">
@@ -1196,24 +1332,16 @@ useEffect(() => {
                         <div className="section-title">Opportunity Details</div>
                       </div>
                       <div className="four-col-grid">
-
-
-                       <div className="form-group full-width">
-  <label>Series <span className="required-star">*</span></label>
-  <select 
-    name="series" 
-    value={formData.series} 
-    onChange={handleChange} 
-    required 
-    style={{ appearance: "auto" }}
-  >
-    {seriesOptions.map((seriesName, index) => (
-      <option key={index} value={seriesName}>
-        {seriesName}
-      </option>
-    ))}
-  </select>
-</div>
+                        
+                        <div className="form-group full-width">
+                          <label>Series <span className="required-star">*</span></label>
+                          <select name="series" value={formData.series} onChange={handleChange} required style={{ appearance: "auto" }}>
+                            <option value="CRM-OPP-.YYYY.-">CRM-OPP-.YYYY.-</option>
+                            <option value="CRM-OPP-.YYYY.-.#####">CRM-OPP-.YYYY.-.#####</option>
+                            <option value="CRM-OPP-.YYYYMM.-">CRM-OPP-.YYYYMM.-</option>
+                            <option value="CRM-OPP-.YYYYMM.-.#####">CRM-OPP-.YYYYMM.-.#####</option>
+                          </select>
+                        </div>
 
 
                      <div className="form-group" style={{ position: "relative" }}>
@@ -1335,7 +1463,8 @@ useEffect(() => {
                               </div>
 
                              {/* Options List */}
-                     {/* Options List */}
+
+{/* Options List */}
 <div style={{ maxHeight: "160px", overflowY: "auto" }}>
   {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions)
     .filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase()))
@@ -1343,29 +1472,70 @@ useEffect(() => {
       <div 
         key={index}
         onClick={() => {
-          // 👇 സെലക്ട് ചെയ്ത ആളുടെ കമ്പനി കണ്ടുപിടിക്കാനുള്ള കോഡ്
           let mappedCompany = "";
-          
+          let additionalData = {};
+
           if (formData.opportunityFrom === 'Customer') {
             const custObj = customerFullData.find(c => (c.name || c.customer_name || c.id || c) === item);
             mappedCompany = custObj?.company || custObj?.customer_name || "";
+            if (custObj) {
+              additionalData = {
+                contactEmail: custObj.email_id || custObj.email || "",
+                contactPhone: custObj.mobile_no || custObj.phone || "",
+                // All required fields
+                territory: custObj.territory || formData.territory,
+                industry: custObj.industry || formData.industry,
+                marketSegment: custObj.market_segment || custObj.marketSegment || formData.marketSegment,
+                country: custObj.country || formData.country,
+                stateProvince: custObj.state_province || custObj.state || formData.stateProvince,
+                leadSource: custObj.source || custObj.lead_source || formData.leadSource,
+                website: custObj.website || "",
+                city: custObj.city || "",
+                custom_fields: custObj.custom_fields || {}
+              };
+            }
           } else {
-            // ഇത് Lead ആണെങ്കിൽ, organization_name എടുക്കുന്നു
+            // Lead case
             const leadObj = leadFullData.find(l => (l.name || l.first_name || l.id || l) === item);
             mappedCompany = leadObj?.organization_name || leadObj?.organizationName || leadObj?.company || "";
+            if (leadObj) {
+              additionalData = {
+                contactPerson: `${leadObj.first_name || ""} ${leadObj.last_name || ""}`.trim(),
+                contactEmail: leadObj.email_id || leadObj.email || "",
+                contactPhone: leadObj.mobile_no || leadObj.phone || "",
+                // All required fields
+                territory: leadObj.territory || formData.territory,
+                industry: leadObj.industry || formData.industry,
+                marketSegment: leadObj.market_segment || leadObj.marketSegment || formData.marketSegment,
+                country: leadObj.country || formData.country,
+                stateProvince: leadObj.state_province || leadObj.state || formData.stateProvince,
+                leadSource: leadObj.source || leadObj.lead_source || formData.leadSource,
+                noOfEmployees: leadObj.no_of_employees || formData.noOfEmployees,
+                annualRevenue: leadObj.annual_revenue || formData.annualRevenue,
+                website: leadObj.website || "",
+                city: leadObj.city || "",
+                custom_fields: leadObj.custom_fields || {}
+              };
+            }
           }
 
-          setFormData(prev => ({ 
-              ...prev, 
-              leadName: item,
-              title: item,
-              company: mappedCompany || prev.company // 👈 കമ്പനിയുടെ പേര് ഇവിടെ കൊടുക്കുന്നു
+          setFormData(prev => ({
+            ...prev,
+            leadName: item,
+            title: item,
+            company: mappedCompany || prev.company,
+            ...additionalData,
+            custom_fields: {
+              ...(prev.custom_fields || {}),
+              ...(additionalData.custom_fields || {})
+            }
           }));
-          setIsPartyDropdownOpen(false); 
+
+          setIsPartyDropdownOpen(false);
           setPartySearchTerm("");
         }}
-        style={{ 
-          padding: "10px 16px", fontSize: "14px", color: "#334155", 
+        style={{
+          padding: "10px 16px", fontSize: "14px", color: "#334155",
           cursor: "pointer", borderBottom: "1px solid #f1f5f9",
           fontWeight: formData.leadName === item ? "700" : "500"
         }}
@@ -1375,7 +1545,12 @@ useEffect(() => {
         {item}
       </div>
     ))}
-  {/* No options found text... */}
+  {/* No options found text */}
+  {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions).filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase())).length === 0 && (
+    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>
+      No options found
+    </div>
+  )}
 </div>
 
                               
@@ -1636,9 +1811,17 @@ useEffect(() => {
   />
 </div>
                         <div className="form-group">
-                          <label>Closing Date <span className="required-star">*</span></label>
-                          <input type="date" name="closingDate" value={formData.closingDate} onChange={handleChange} required />
-                        </div>
+  <label>Closing Date <span className="required-star">*</span></label>
+  <input 
+    type="date" 
+    name="closingDate" 
+    value={formData.closingDate} 
+    onChange={handleChange} 
+    required 
+    onClick={(e) => e.target.showPicker && e.target.showPicker()}
+    style={{ cursor: "pointer" }} 
+  />
+</div>
                       </div>
                     </div>
                   </div>
@@ -1653,6 +1836,8 @@ useEffect(() => {
                         <div className="section-title">Source &amp; Assignment</div>
                       </div>
                       <div className="four-col-grid">
+
+
                         <div className="form-group" style={{ position: "relative" }}>
                           <label>Lead Source</label>
                           <div 
@@ -1718,6 +1903,9 @@ useEffect(() => {
                             </div>
                           )}
                         </div>
+
+
+
 
                         <div className="form-group" style={{ position: "relative" }}>
                           <label>Opportunity Type</label>
@@ -2329,10 +2517,17 @@ useEffect(() => {
                           <label>Print Language</label>
                           <input type="text" name="printLanguage" value={formData.printLanguage} onChange={handleChange} placeholder="e.g. English" />
                         </div>
-                        <div className="form-group">
-                          <label>Opportunity Date</label>
-                          <input type="date" name="opportunityDate" value={formData.opportunityDate} onChange={handleChange} />
-                        </div>
+                       <div className="form-group">
+  <label>Opportunity Date</label>
+  <input 
+    type="date" 
+    name="opportunityDate" 
+    value={formData.opportunityDate} 
+    onChange={handleChange} 
+    onClick={(e) => e.target.showPicker && e.target.showPicker()}
+    style={{ cursor: "pointer" }} 
+  />
+</div>
 
                       </div>
                     </div>
@@ -2389,15 +2584,101 @@ useEffect(() => {
                     </div>
                   </div>
 
-                  {/* Address & Contact Section (Collapsed) */}
-                  <div style={{ padding: "16px 24px", borderTop: "1px solid #e2e8f0", background: "#f8fafc", borderBottomLeftRadius: "6px", borderBottomRightRadius: "6px" }}>
-                    <h3 style={{ fontSize: "15px", fontWeight: "600", color: "#1e293b", margin: 0 }}>Address & Contact</h3>
+                 
+                 
+                  {/* Dynamic Mapped Office Locations block replacing the old dropdown */}
+                  <div className="workspace-data-card" style={{ marginTop: '20px' }}>
+                    <h3 className="card-group-title">Dynamic Mapped Office Locations</h3>
+                    
+                    <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                      <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                      <input
+                        type="text"
+                        className="search-as-you-type-input-box"
+                        placeholder="🔍 Search address title or city locations..."
+                        value={addressSearchQuery}
+                        onFocus={() => setShowAddressDropdown(true)}
+                        onChange={(e) => setAddressSearchQuery(e.target.value)}
+                        style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                      />
+                      
+                      {showAddressDropdown && (
+                        <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                          {filteredSearchOptions.length > 0 ? (
+                            filteredSearchOptions.map(mAddr => (
+                              <div key={mAddr.id} className="dropdown-option-row-item" onClick={() => selectExistingAddressRow(mAddr)} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                          )}
+                          <div className="dropdown-action-option-footer-row" onClick={launchDirectAddressCreationForm} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                            ✨ ➕ Create New Address Node Inline ↗
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {addresses.length === 0 ? (
+                      <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                        No physical address nodes mapped to this opportunity yet. Use the search input box above to generate records layout.
+                      </div>
+                    ) : (
+                      <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                        {addresses.map((addr, idx) => (
+                          <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                            <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                              <h4 className="card-index-header-title" style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>Linked Corporate Address Card #{idx + 1}</h4>
+                              <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                            </div>
+                            <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                              <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                              <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                              <div className="input-field-element mt-2">
+                                <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#64748b", marginBottom: "6px" }}>Address Link Usage Role Type *</label>
+                                <select 
+                                  value={addr.address_type || "Office"} 
+                                  onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}
+                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px", background: "#fff" }}
+                                >
+                                  <option value="Office">Office Hub</option>
+                                  <option value="Billing">Billing Head</option>
+                                  <option value="Shipping">Shipping Dock</option>
+                                  <option value="Warehouse">Warehouse Yard</option>
+                                </select>
+                              </div>
+                            </div>
+                            <div className="card-checkbox-toggles-row" style={{ display: "flex", gap: "16px", padding: "12px 16px", background: "#f8fafc", borderTop: "1px solid #e2e8f0", fontSize: "12px", color: "#475569" }}>
+                              <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                                <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} /> 
+                                Primary Billing
+                              </label>
+                              <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                                <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} /> 
+                                Preferred Shipping
+                              </label>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
+
+
+
+
 
                 </div>
               </div>
             )}
-            {/* ── ITEMS TAB CONTENT ── */}
+
+
+
+
+            
+            
           {/* ── ITEMS TAB CONTENT ── */}
             {activeTab === "Items" && (
               <div className="modal-body">
@@ -2406,7 +2687,7 @@ useEffect(() => {
                   <h3 style={{ fontSize: "14px", fontWeight: "400", color: "#475569", margin: "0 0 12px 0" }}>Items</h3>
                   
                   {/* Table Container */}
-                  <div style={{ border: "1px solid #1e293b", borderRadius: "6px", overflow: "hidden", marginBottom: "16px" }}>
+                  <div style={{ border: "1px solid #1e293b", borderRadius: "6px", overflow: "visible", marginBottom: "16px" }}>
                     
                     {/* Table Header */}
                     <div style={{ display: "grid", gridTemplateColumns: "40px 50px 1fr 2fr 80px 120px 120px 40px", background: "#f8fafc", borderBottom: items.length > 0 ? "1px solid #1e293b" : "none", fontSize: "13px", fontWeight: "500", color: "#64748b" }}>
@@ -2454,9 +2735,106 @@ useEffect(() => {
                             <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center", borderRight: "1px solid #1e293b", fontSize: "13px", color: "#64748b" }}>
                               {index + 1}
                             </div>
-                            <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
-                              <input type="text" value={item.itemCode} onChange={(e) => handleItemChange(item.id, 'itemCode', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", outline: "none", fontSize: "13px", background: "transparent" }} />
-                            </div>
+
+
+                          <div style={{ padding: "0", borderRight: "1px solid #1e293b", position: "relative" }}>
+  <div 
+    onClick={() => setActiveItemRowId(activeItemRowId === item.id ? null : item.id)}
+    style={{
+      width: "100%", height: "100%", minHeight: "38px", padding: "10px", 
+      fontSize: "13px", color: item.itemCode ? "#0f172a" : "#94a3b8",
+      cursor: "pointer", display: "flex", alignItems: "center"
+    }}
+  >
+    {item.itemCode || "Select Item..."}
+  </div>
+
+  {activeItemRowId === item.id && (
+    <div style={{
+      position: "absolute", top: "100%", left: 0, marginTop: "4px", background: "#ffffff",
+      border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", 
+      zIndex: 9999, overflow: "hidden", width: "260px" /* 👈 വീതി കൂട്ടി, വലതുവശത്തേക്ക് പോകാതിരിക്കാൻ */
+    }}>
+      {/* Search Box */}
+      <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9" }}>
+        <input 
+          type="text" placeholder="Search..." value={itemSearchTerm} 
+          onChange={(e) => setItemSearchTerm(e.target.value)}
+          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none", boxSizing: "border-box" }}
+          onClick={(e) => e.stopPropagation()}
+          autoFocus
+        />
+      </div>
+
+      {/* Options List */}
+      <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+        {itemsOptions
+          .filter(opt => opt?.toLowerCase().includes(itemSearchTerm.toLowerCase()))
+          .map((opt, index) => (
+            <div 
+              key={index}
+              onMouseDown={(e) => { /* 👈 onClick മാറ്റി onMouseDown ആക്കി */
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt);
+                handleItemChange(item.id, 'itemCode', opt);
+                
+                if (selectedData) {
+                  handleItemChange(item.id, 'description', selectedData.item_name || selectedData.description || "");
+                  handleItemChange(item.id, 'rate', selectedData.standard_rate || selectedData.rate || 0);
+                }
+
+                setActiveItemRowId(null); 
+                setItemSearchTerm("");
+              }}
+              style={{ padding: "10px 16px", fontSize: "13px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+              onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+              onMouseLeave={(e) => e.target.style.background = "transparent"}
+            >
+              {opt}
+            </div>
+          ))}
+        {itemsOptions.filter(opt => opt?.toLowerCase().includes(itemSearchTerm.toLowerCase())).length === 0 && (
+          <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No items found</div>
+        )}
+      </div>
+
+      {/* Footer Actions */}
+      <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+        <div 
+          onMouseDown={(e) => { /* 👈 onClick മാറ്റി onMouseDown ആക്കി */
+            e.preventDefault();
+            e.stopPropagation();
+            setActiveItemRowId(null); 
+            navigate('/items/new'); 
+          }}
+          style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
+          onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+        >
+          + Create a new Item
+        </div>
+        <div 
+          onMouseDown={(e) => { /* 👈 onClick മാറ്റി onMouseDown ആക്കി */
+            e.preventDefault();
+            e.stopPropagation();
+            setActiveItemRowId(null);
+            setActiveItemAdvSearch(item.id);
+            setIsItemAdvSearchOpen(true);
+          }}
+          style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
+          onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+        >
+          Advanced Search
+        </div>
+      </div>
+    </div>
+  )}
+</div>
+
+
+
+
                             <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
                               <input type="text" value={item.description} onChange={(e) => handleItemChange(item.id, 'description', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", outline: "none", fontSize: "13px", background: "transparent" }} />
                             </div>
@@ -3162,6 +3540,101 @@ useEffect(() => {
           </div>
         </div>
       )}     
+
+
+      {/* --- Advanced Search Sub-Modal for Item --- */}
+      {isItemAdvSearchOpen && (
+        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
+                Advanced Search: Item
+              </h3>
+              <button type="button" onClick={() => setIsItemAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
+                ×
+              </button>
+            </div>
+            <div style={{ marginBottom: "16px" }}>
+              <input type="text" placeholder="Type to filter items..." value={itemAdvSearchTerm} onChange={(e) => setItemAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Item Code</th>
+                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {itemsOptions
+                    .filter(opt => opt?.toLowerCase().includes(itemAdvSearchTerm.toLowerCase()))
+                    .map((opt, idx) => (
+                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
+                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                          <button 
+                            type="button"
+                            onClick={() => { 
+                              // തിരികെ വരുമ്പോൾ ഡാറ്റ ഫിൽ ചെയ്യണം
+                              const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt);
+                              handleItemChange(activeItemAdvSearch, 'itemCode', opt);
+                              if (selectedData) {
+                                handleItemChange(activeItemAdvSearch, 'description', selectedData.item_name || selectedData.description || "");
+                                handleItemChange(activeItemAdvSearch, 'rate', selectedData.standard_rate || selectedData.rate || 0);
+                              }
+                              setIsItemAdvSearchOpen(false); 
+                              setItemAdvSearchTerm(""); 
+                            }}
+                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
+                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
+                          >
+                            Select
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  {itemsOptions.filter(opt => opt?.toLowerCase().includes(itemAdvSearchTerm.toLowerCase())).length === 0 && (
+                    <tr>
+                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
+                        No items match your search.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isAddressAdvSearchOpen && (
+  <div className="modal-overlay" style={{ zIndex: 1100 }} onClick={() => setIsAddressAdvSearchOpen(false)}>
+    <div className="form-section-card" style={{ width: "550px", background: "#ffffff", padding: "24px" }} onClick={e => e.stopPropagation()}>
+      <h3>Advanced Search: Address</h3>
+      <input type="text" placeholder="Search..." value={addressAdvSearchTerm} onChange={(e) => setAddressAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", marginTop: "10px", marginBottom: "16px", padding: "0 14px" }} />
+      <div style={{ maxHeight: "280px", overflowY: "auto" }}>
+        {addressOptions
+          .filter(addr => addr?.toLowerCase().includes(addressAdvSearchTerm.toLowerCase()))
+          .map((addr, idx) => (
+            <div key={idx} onClick={() => { setFormData(prev => ({ ...prev, address: addr })); setIsAddressAdvSearchOpen(false); }} 
+                 style={{ padding: "12px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+              {addr}
+            </div>
+          ))}
+      </div>
+    </div>
+  </div>
+)}
+
+      <CustomizeFormModal
+        isOpen={isCustomizeMode}
+        onClose={() => setIsCustomizeMode(false)}
+        doctype="Opportunity"
+        onSave={() => {
+          console.log("Create Opportunity Form layout saved");
+          setIsCustomizeMode(false);
+        }}
+      />
 
     </>
   );

@@ -527,7 +527,7 @@ export default function SupplierModal() {
           <h1 className="workspace-main-title-text">{id ? 'Update Supplier Master Profile' : 'Onboard Supplier Master Profile'}</h1>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button type="button" className="btn-secondary" onClick={() => setShowCustomizeModal(true)}>✨ Customize Form</button>
+          <button type="button" className="theme-btn-secondary" style={{ padding: '0 20px', height: '40px', fontSize: '14px', fontWeight: '700', color: '#1e293b', border: '2px solid #cbd5e1', borderRadius: '8px' }} onClick={() => setShowCustomizeModal(true)}>✨ Customize Form</button>
           <button type="submit" form="supplier-comprehensive-form" className="theme-btn-primary" disabled={submitting}>Save</button>
         </div>
       </div>
@@ -537,13 +537,13 @@ export default function SupplierModal() {
       {/* HORIZONTAL STEP VIEW CHIPS TABS NAVIGATION BAR */}
       <div className="wizard-navigation-tabs-container">
         {[
-          { id: 'identity', label: '1. Core Identity & Contact' },
-          { id: 'financial', label: '2. Tax, Ledgers & Banking' },
-          { id: 'procurement', label: '3. Procurement Configurations' },
-          { id: 'address_compliance', label: '4. Addresses & KYC Docs' },
-          { id: 'accounting', label: '5. Accounting' },
-          { id: 'settings', label: '6. Settings' },
-          ...(customFields.length > 0 ? [{ id: 'custom_fields', label: '7. Custom Fields' }] : [])
+          { id: 'identity', label: 'Identity & Contact' },
+          { id: 'financial', label: 'Tax & Banking' },
+          { id: 'procurement', label: 'Procurement' },
+          { id: 'address_compliance', label: 'Addresses & Docs' },
+          { id: 'accounting', label: 'Accounting' },
+          { id: 'settings', label: 'Settings' },
+          ...(customFields.length > 0 ? [{ id: 'custom_fields', label: 'Custom Fields' }] : [])
         ].map(tab => (
           <button
             key={tab.id}
@@ -581,7 +581,7 @@ export default function SupplierModal() {
                   )}
                 </div>
                 <div className="input-field-element"><label>Supplier Name *</label><input type="text" name="supplier_name" required value={formData.supplier_name} onChange={handleInputChange} /></div>
-                <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>Legal Registered Name *</label><input type="text" name="legal_name" required value={formData.legal_name} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>Legal Registered Name *</label><input type="text" name="legal_name" required value={formData.legal_name} onChange={handleInputChange} /></div>
                 
                 <div className="input-field-element">
                   <label>Business Profile Type *</label>
@@ -678,14 +678,14 @@ export default function SupplierModal() {
             <div className="workspace-data-card">
               <h3 className="card-group-title">Stakeholder Communications Details</h3>
               <div className="grid-layout-2-cols-fixed">
-                <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>Primary Contact Person Full Name *</label><input type="text" name="primary_contact" required value={formData.primary_contact} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>Primary Contact Person Full Name *</label><input type="text" name="primary_contact" required value={formData.primary_contact} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Agent Job Title / Designation</label><input type="text" name="designation" value={formData.designation} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Mobile Number (E.164 Standard) *</label><input type="text" name="mobile_number" required value={formData.mobile_number} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Alternative Desk Phone</label><input type="text" name="alt_number" value={formData.alt_number} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Corporate Email Anchor *</label><input type="email" name="email" required value={formData.email} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>WhatsApp Business String</label><input type="text" name="whatsapp" value={formData.whatsapp} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Official Website URL</label><input type="url" name="website" value={formData.website} onChange={handleInputChange} /></div>
-                <div className="input-field-element" style={{ gridColumn: 'span 2' }}>
+                <div className="input-field-element">
                   <label>Preferred Communication Channel</label>
                   <select name="pref_communication" value={formData.pref_communication} onChange={handleInputChange}>
                     <option value="Email">Email</option><option value="Mobile">Mobile Line</option><option value="WhatsApp">WhatsApp</option>
@@ -704,12 +704,12 @@ export default function SupplierModal() {
             <div className="workspace-data-card">
               <h3 className="card-group-title">Tax Categorization &amp; Corporate Identity</h3>
               <div className="grid-layout-2-cols-fixed">
-                <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>TRN / VAT Identification Number {formData.supplier_type === 'Company' ? '*' : ''}</label><input type="text" name="trn_vat_number" value={formData.trn_vat_number} onChange={handleInputChange} className="monospace-text-font" /></div>
+                <div className="input-field-element"><label>TRN / VAT Identification Number {formData.supplier_type === 'Company' ? '*' : ''}</label><input type="text" name="trn_vat_number" value={formData.trn_vat_number} onChange={handleInputChange} className="monospace-text-font" /></div>
                 <div className="input-field-element"><label>Trade License ID Code</label><input type="text" name="trade_license_no" value={formData.trade_license_no} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Trade License Expiry Date</label><input type="date" name="trade_license_expiry" value={formData.trade_license_expiry} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></div>
                 <div className="input-field-element"><label>Company Registration Index Number</label><input type="text" name="company_reg_no" value={formData.company_reg_no} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Tax Category Model</label><input type="text" name="tax_category" value={formData.tax_category} onChange={handleInputChange} /></div>
-                <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>Global Customs Handling Code</label><input type="text" name="customs_code" value={formData.customs_code} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>Global Customs Handling Code</label><input type="text" name="customs_code" value={formData.customs_code} onChange={handleInputChange} /></div>
               </div>
             </div>
 
@@ -761,7 +761,7 @@ export default function SupplierModal() {
                 <div className="input-field-element"><label>Payment Terms Template Mapping</label><input type="text" name="payment_terms" value={formData.payment_terms} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Allowed Credit Days Limit</label><input type="number" name="credit_days" value={formData.credit_days} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Assigned Credit Value Cap Amount</label><input type="number" name="credit_limit" step="0.01" value={formData.credit_limit} onChange={handleInputChange} /></div>
-                <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>System Auto Payable Account Route</label><input type="text" name="default_payable_account" value={formData.default_payable_account} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>System Auto Payable Account Route</label><input type="text" name="default_payable_account" value={formData.default_payable_account} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Tax Accounting Template Map</label><input type="text" name="tax_template" value={formData.tax_template} onChange={handleInputChange} /></div>
                 <div className="input-field-element">
                   <label>Initial Workflow State *</label>
@@ -791,7 +791,7 @@ export default function SupplierModal() {
                 <div className="input-field-element"><label>Initial Supplier Assessment Rating (0-5)</label><input type="number" name="supplier_rating" step="0.01" value={formData.supplier_rating} onChange={handleInputChange} /></div>
                 <div className="input-field-element"><label>Minimum Order Quantity Threshold (MOQ)</label><input type="number" name="moq" step="0.01" value={formData.moq} onChange={handleInputChange} min={0} /></div>
                 <div className="input-field-element"><label>Global Commerce Incoterms Selection</label><input type="text" name="incoterms" value={formData.incoterms} onChange={handleInputChange} /></div>
-                <div className="input-field-element" style={{ gridColumn: 'span 2' }}><label>Assigned Strategic Buyer Email</label><input type="email" name="assigned_buyer" value={formData.assigned_buyer} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>Assigned Strategic Buyer Email</label><input type="email" name="assigned_buyer" value={formData.assigned_buyer} onChange={handleInputChange} /></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', gridColumn: 'span 2', marginTop: '12px' }}>
                   <input type="checkbox" name="is_preferred" id="is_preferred" checked={formData.is_preferred} onChange={handleInputChange} className="field-checkbox" />
                   <label htmlFor="is_preferred" style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: '600' }}>Flag as Preferred Anchor Vendor</label>
@@ -803,7 +803,7 @@ export default function SupplierModal() {
               <h3 className="card-group-title" style={{ color: formData.is_frozen ? '#dc2626' : 'inherit' }}>Risk Restrictions and Approvals Overrides</h3>
               <div className="grid-layout-2-cols-fixed">
                 <div className="input-field-element"><label>Onboarding Approving Executive</label><input type="text" name="approved_by" value={formData.approved_by} onChange={handleInputChange} /></div>
-                <div className="input-field-element"><label>Formal Approval Timestamp Date</label><input type="datetime-local" name="approval_date" value={formData.approval_date} onChange={handleInputChange} /></div>
+                <div className="input-field-element"><label>Formal Approval Timestamp Date</label><input type="datetime-local" name="approval_date" value={formData.approval_date} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', gridColumn: 'span 2', marginTop: '12px' }}>
                   <input type="checkbox" name="is_frozen" id="is_frozen" checked={formData.is_frozen} onChange={handleInputChange} className="field-checkbox" />
                   <label htmlFor="is_frozen" style={{ cursor: 'pointer', fontSize: '13.5px', fontWeight: '700', color: formData.is_frozen ? '#dc2626' : '#344054' }}>Enforce Immediate Administrative Suspension</label>
@@ -909,14 +909,28 @@ export default function SupplierModal() {
                         </td>
                         <td><input type="text" required value={doc.document_number} onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)} /></td>
                         <td><input type="date" value={doc.expiry_date} onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></td>
-                        <td><input type="url" required value={doc.attachment_url} onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)} className="monospace-text-font" /></td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <input type="text" required value={doc.attachment_url} onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)} className="monospace-text-font" style={{ flex: 1 }} placeholder="URL or Upload..." />
+                            <label style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+                              Upload
+                              <input type="file" style={{ display: 'none' }} accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => {
+                                const file = e.target.files[0];
+                                if (file) {
+                                  updateDocumentField(idx, 'attachment_url', '/uploads/' + file.name);
+                                }
+                                e.target.value = '';
+                              }} />
+                            </label>
+                          </div>
+                        </td>
                         <td>
                           <select value={doc.verification_status} onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}>
                             <option value="Pending">Pending</option><option value="Verified">Verified</option><option value="Rejected">Rejected</option>
                           </select>
                         </td>
                         <td><input type="text" value={doc.verified_by} onChange={(e) => updateDocumentField(idx, 'verified_by', e.target.value)} /></td>
-                        <td><input type="datetime-local" value={doc.verification_date} onChange={(e) => updateDocumentField(idx, 'verification_date', e.target.value)} /></td>
+                        <td><input type="datetime-local" value={doc.verification_date} onChange={(e) => updateDocumentField(idx, 'verification_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></td>
                         <td style={{ textAlign: 'center' }}><button type="button" onClick={() => setDocuments(prev => prev.filter((_, i) => i !== idx))} className="btn-nested-row-deletion">&times;</button></td>
                       </tr>
                     ))}

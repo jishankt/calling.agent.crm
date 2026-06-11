@@ -54,6 +54,7 @@ import CustomerGroupList from '../components/customer/CustomerGroupList'
 import CustomerGroupDetail from '../components/customer/CustomerGroupDetail'
 import PriceListList from '../components/priceList/PriceListList'
 import PriceListDetail from '../components/priceList/PriceListDetail'
+import PriceListModal from '../components/priceList/PriceListModal'
 import TaxCategoryList from '../components/tax/TaxCategoryList'
 import TaxCategoryDetail from '../components/tax/TaxCategoryDetail'
 import ModeOfPaymentList from '../components/modeOfPayment/ModeOfPaymentList'
@@ -101,6 +102,10 @@ import CreateUserModal from '../components/user/CreateUserModal'
 import NewMarketSegmentPage from '../components/marketSegments/NewMarketSegmentPage'
 import OpportunityTypeModal from '../components/opportunity/OpportunityTypeModal'
 import SalesStageModal from '../components/salesStage/SalesStageModal'
+
+
+import ItemModal from '../components/item/ItemModal'
+import CustomerModal from '../components/customer/CustomerModal'
 
 
 function UserRouter() {
@@ -161,6 +166,7 @@ function UserRouter() {
         <Route path="/customer-groups/:id" element={<CustomerGroupDetail />} />
         <Route path="/price-lists" element={<PriceListList />} />
         <Route path="/price-lists/:id" element={<PriceListDetail />} />
+        <Route path="/price-lists/new" element={<PriceListModal isOpen={true} onClose={() => window.history.back()} onSubmit={(data) => { window.history.back(); }} />} />
         <Route path="/tax-categories" element={<TaxCategoryList />} />
         <Route path="/tax-categories/:id" element={<TaxCategoryDetail />} />
         <Route path="/mode-of-payment" element={<ModeOfPaymentList />} />
@@ -218,6 +224,10 @@ function UserRouter() {
         <Route path="/create-source" element={<NewSourcePage isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()}/>}/>
         <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
+
+        <Route path="/items/new" element={<ItemModal isOpen={true} onClose={() => window.history.back()}/>}/>
+        <Route path="/customers/new" element={<CustomerModal isOpen={true} onClose={() => window.history.back()}/>}/>
+        <Route path="/quotations/new" element={<CreateQuotation isOpen={true} onClose={() => window.history.back()}/>}/>
       </Routes>
     </>
   )

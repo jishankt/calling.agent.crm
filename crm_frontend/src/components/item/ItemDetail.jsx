@@ -839,6 +839,13 @@ export default function ItemDetail() {
     const [currentUserEmail, setCurrentUserEmail] = useState("");
     const [showAddToDoModal, setShowAddToDoModal] = useState(false);
 
+    const [suppliers, setSuppliers] = useState([]);
+    const [suppliersData, setSuppliersData] = useState([]);
+
+    // Add with your other modal states
+    const [showCreateSupplierModal, setShowCreateSupplierModal] = useState(false);
+    const [pendingSupplierField, setPendingSupplierField] = useState(null);
+
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
 
@@ -870,7 +877,7 @@ export default function ItemDetail() {
                 setUoms(["Nos", "Kg", "Gram", "Liter", "Meter", "Box", "Pallet"]);
             }
 
-            // Warehouses - handle 404 gracefully
+            // Warehouses
             const whRes = await fetch(`${API_BASE_URL}/warehouses?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -884,7 +891,7 @@ export default function ItemDetail() {
                 setWarehousesData([]);
             }
 
-            // Companies - handle 404 gracefully
+            // Companies
             const compRes = await fetch(`${API_BASE_URL}/companies?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -898,7 +905,7 @@ export default function ItemDetail() {
                 setCompaniesData([]);
             }
 
-            // Price Lists - handle 404 gracefully
+            // Price Lists
             const plRes = await fetch(`${API_BASE_URL}/price-lists?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -912,7 +919,7 @@ export default function ItemDetail() {
                 setPriceListsData([]);
             }
 
-            // Users (for creator name)
+            // Users
             const userRes = await fetch(`${API_BASE_URL}/users`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -922,10 +929,28 @@ export default function ItemDetail() {
                     setUsers(data.users);
                 }
             }
+
+            // Suppliers - ADD THIS INSIDE THE TRY BLOCK
+            const supplierRes = await fetch(`${API_BASE_URL}/suppliers?limit=500`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (supplierRes.ok) {
+                const data = await supplierRes.json();
+                setSuppliersData(data);
+                setSuppliers(data.map(s => s.supplier_name));
+            } else if (supplierRes.status === 404) {
+                console.warn("Suppliers endpoint not found");
+                setSuppliers([]);
+                setSuppliersData([]);
+            }
+
         } catch (error) {
             console.error("Error fetching reference data:", error);
         }
     };
+
+
+
 
     const fetchItem = async () => {
         try {
@@ -967,6 +992,27 @@ export default function ItemDetail() {
         fetchActivities();
         fetchCurrentUser();
     }, [item_code]);
+
+    useEffect(() => {
+        // Check if we're returning from supplier creation
+        const returningFromSupplier = sessionStorage.getItem('returningFromSupplier') === 'true';
+        const newSupplierData = sessionStorage.getItem('newSupplierData');
+
+        if (returningFromSupplier && newSupplierData) {
+            try {
+                const supplier = JSON.parse(newSupplierData);
+                // Update the supplier field with the new supplier
+                handleChange("supplier", supplier.id);
+                // Refresh the suppliers list
+                refreshSuppliers();
+                // Clear session storage
+                sessionStorage.removeItem('returningFromSupplier');
+                sessionStorage.removeItem('newSupplierData');
+            } catch (error) {
+                console.error("Error restoring supplier data:", error);
+            }
+        }
+    }, []);
 
     const handleSave = async () => {
         setSaving(true);
@@ -1234,6 +1280,18 @@ export default function ItemDetail() {
         return ownerId;
     };
 
+    const getSupplierId = (name) => {
+        if (!name) return "";
+        const found = suppliersData.find(s => s.supplier_name === name);
+        return found?.id || name;
+    };
+
+    const getSupplierName = (id) => {
+        if (!id) return "";
+        const found = suppliersData.find(s => s.id === id);
+        return found?.supplier_name || id;
+    };
+
     const refreshItemGroups = async () => {
         try {
             const res = await fetch(`${API_BASE_URL}/items/groups/?limit=500`, {
@@ -1245,6 +1303,21 @@ export default function ItemDetail() {
                 setItemGroups(data.map(g => g.name));
             }
         } catch (e) { console.error("Error refreshing item groups:", e); }
+    };
+
+    const refreshSuppliers = async () => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/suppliers?limit=500`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setSuppliersData(data);
+                setSuppliers(data.map(s => s.supplier_name));
+            }
+        } catch (e) {
+            console.error("Error refreshing suppliers:", e);
+        }
     };
 
     const refreshUOMs = async () => {
@@ -1962,7 +2035,7 @@ export default function ItemDetail() {
                 {/* ── Topbar ── */}
                 <div className="topbar">
                     <div className="topbar-left">
-                        <button className="topbar-back-btn" onClick={() => navigate('/items')}>
+                        <button className="topbar-back-btn" onClick={() => navigate(-1)}>
                             <ChevronLeft size={18} />
                         </button>
                         <span className="topbar-title">{form.item_name}</span>
@@ -1975,7 +2048,7 @@ export default function ItemDetail() {
                         <button className="topbar-btn save-btn" onClick={handleSave} disabled={saving}>
                             <Save size={16} /> {saving ? 'Saving...' : 'Save'}
                         </button>
-                        <button className="topbar-icon-btn" onClick={() => navigate('/items')}>
+                        <button className="topbar-icon-btn" onClick={() => navigate(-1)}>
                             <ChevronLeft size={16} />
                         </button>
                         <button className="topbar-icon-btn">
@@ -2505,6 +2578,32 @@ export default function ItemDetail() {
                                             label="Default Purchase Unit of Measure"
                                         />
                                     </div>
+
+                                    {/* Add Supplier field here */}
+                                    <div className="item-field">
+                                        <SearchableSelect
+                                            options={suppliers}
+                                            value={getSupplierName(form.supplier)}
+                                            onChange={(val) => handleChange("supplier", getSupplierId(val))}
+                                            placeholder="Select supplier..."
+                                            entityName="Supplier"
+                                            onCreateNew={() => {
+                                                saveModalState();
+                                                // Navigate to supplier creation page
+                                                navigate('/create-supplier?returnTo=item');
+                                            }}
+                                            onAdvancedSearch={() => handleAdvancedSearch('supplier', suppliers)}
+                                            canNavigate={true}
+                                            onNavigateToDetail={() => {
+                                                if (form.supplier) {
+                                                    saveModalState();
+                                                    navigate(`/supplier/${form.supplier}`);
+                                                }
+                                            }}
+                                            label="Preferred Supplier"
+                                        />
+                                    </div>
+
                                     <div className="item-field">
                                         <label className="item-label">Minimum Order Qty</label>
                                         <input
@@ -3134,11 +3233,16 @@ export default function ItemDetail() {
                                                 handleItemDefaultChange(editingPriceListIndex, "default_price_list", opt);
                                                 setEditingPriceListIndex(null);
                                             }
+                                        } else if (activeAdvSearch === 'supplier') {
+                                            // Add supplier case here
+                                            handleChange("supplier", getSupplierId(opt));
                                         }
                                         setActiveAdvSearch(null);
                                     }}
                                         style={{
-                                            padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
+                                            padding: "12px 16px",
+                                            cursor: "pointer",
+                                            borderBottom: "1px solid #f1f5f9",
                                             fontSize: 14
                                         }}>
                                         {opt}

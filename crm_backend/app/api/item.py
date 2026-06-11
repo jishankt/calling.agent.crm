@@ -111,7 +111,6 @@ def _ensure_stock_uom_in_conversions(item_code: str, stock_uom_id: str, db: Sess
             uom_id=stock_uom_id,
             conversion_factor=1.0,
             is_default_stock_uom=True,
-            is_active=True,
             packaging_level=0,
         ))
 

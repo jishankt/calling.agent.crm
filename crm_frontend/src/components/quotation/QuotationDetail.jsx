@@ -1003,7 +1003,7 @@ const QuotationDetail = () => {
                                     {curr.currency_name || curr.name}
                                   </div>
                                 ))}
-                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/currencies')}>+ Create a new Currency</div>
+                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/currencies/new')}>+ Create a new Currency</div>
                               <div className="dropdown-item" onClick={() => { setShowAdvancedSearch(true); setShowCurrencyMenu(false); }}>Advanced Search</div>
                             </div>
                           )}
@@ -1030,7 +1030,7 @@ const QuotationDetail = () => {
                                     {pl.price_list_name || pl.name}
                                   </div>
                                 ))}
-                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/price-lists')}>+ Create a new Price List</div>
+                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/price-lists/new')}>+ Create a new Price List</div>
                               <div className="dropdown-item" onClick={() => { setShowAdvancedPriceListSearch(true); setShowPriceListMenu(false); }}>Advanced Search</div>
                             </div>
                           )}
@@ -1052,7 +1052,7 @@ const QuotationDetail = () => {
                   {/* Items Section */}
                   <div className="form-section-card">
                     <SectionHeader number={3} title="Items" />
-                    <div style={{ overflowX: 'auto' }}>
+                    <div style={{ overflow: 'visible' }}>
                       <table className="data-table">
                         <thead>
                           <tr>
@@ -1442,7 +1442,7 @@ const QuotationDetail = () => {
 
                     <div style={{ marginTop: 20 }}>
                       <label style={{ fontSize: 13, fontWeight: 600 }}>Sales Taxes and Charges</label>
-                      <div style={{ overflowX: 'auto', marginTop: 12 }}>
+                      <div style={{ overflow: 'visible', marginTop: 12 }}>
                         <table className="data-table">
                           <thead>
                             <tr>
@@ -1604,7 +1604,7 @@ const QuotationDetail = () => {
 
                     <div style={{ marginTop: 20 }}>
                       <label style={{ fontSize: 13, fontWeight: 600 }}>Payment Schedule</label>
-                      <div style={{ overflowX: 'auto', marginTop: 12 }}>
+                      <div style={{ overflow: 'visible', marginTop: 12 }}>
                         <table className="data-table">
                           <thead>
                             <tr>

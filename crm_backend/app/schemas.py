@@ -192,12 +192,13 @@ class OpportunityBase(BaseModel):
     opportunity_date: Optional[date] = None
 
 class OpportunityCreate(OpportunityBase):
-    pass
+    addresses: List[dict] = []
 
 class OpportunityResponse(OpportunityBase):
     id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
+    addresses: List[dict] = []
 
     class Config:
         from_attributes = True

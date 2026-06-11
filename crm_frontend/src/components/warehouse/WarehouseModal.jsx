@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
     X,
     Warehouse,
@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
+import WarehouseTypeModal from "./WarehouseTypeModal";
+import AccountModal from "../accounts/AccountModal";
 
 
 const INITIAL_FORM = {
@@ -226,8 +228,6 @@ function SearchableSelect({
                             justifyContent: "center",
                             flexShrink: 0,
                         }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#099268"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "#fff"; e.currentTarget.style.borderColor = "#e2e8f0"; }}
                         title={`View ${entityName} details`}
                     >
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -277,10 +277,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                         background: "none", border: "none",
                         fontSize: 24, cursor: "pointer", color: "#64748b",
                         padding: "4px 8px", borderRadius: "8px", transition: "all 0.15s"
-                    }}
-                        onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
-                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                    >
+                    }}>
                         ×
                     </button>
                 </div>
@@ -313,10 +310,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                                 style={{
                                     padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
                                     fontSize: 14, transition: "background 0.15s"
-                                }}
-                                onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
-                                onMouseLeave={e => e.currentTarget.style.background = "white"}
-                            >
+                                }}>
                                 {opt}
                             </div>
                         )) : (
@@ -326,44 +320,8 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
                         )}
                     </div>
                     <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-                        <button
-                            onClick={onClose}
-                            style={{
-                                padding: "10px 24px",
-                                borderRadius: "10px",
-                                fontSize: "14px",
-                                fontWeight: 600,
-                                background: "white",
-                                border: "1.5px solid #e2e8f0",
-                                color: "#475569",
-                                cursor: "pointer",
-                                transition: "all 0.2s",
-                                fontFamily: "'DM Sans', sans-serif"
-                            }}
-                            onMouseEnter={e => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#94a3b8"; }}
-                            onMouseLeave={e => { e.currentTarget.style.background = "white"; e.currentTarget.style.borderColor = "#e2e8f0"; }}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={onClose}
-                            style={{
-                                padding: "10px 24px",
-                                borderRadius: "10px",
-                                fontSize: "14px",
-                                fontWeight: 600,
-                                background: "#099268",
-                                color: "white",
-                                border: "none",
-                                cursor: "pointer",
-                                transition: "all 0.2s",
-                                fontFamily: "'DM Sans', sans-serif"
-                            }}
-                            onMouseEnter={e => { e.currentTarget.style.background = "#087f5b"; }}
-                            onMouseLeave={e => { e.currentTarget.style.background = "#099268"; }}
-                        >
-                            Close
-                        </button>
+                        <button onClick={onClose} className="wh-btn wh-btn-secondary">Cancel</button>
+                        <button onClick={onClose} className="wh-btn wh-btn-primary">Close</button>
                     </div>
                 </div>
             </div>
@@ -373,6 +331,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
 
 export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
     const navigate = useNavigate();
+    const location = useLocation();
     const [formData, setFormData] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
     const [companies, setCompanies] = useState([]);
@@ -392,10 +351,10 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
     const [advSearchOptions, setAdvSearchOptions] = useState([]);
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+    const currentPathRef = useRef(window.location.pathname + window.location.search);
 
     const saveModalState = () => {
         sessionStorage.setItem('warehouseModalFormData', JSON.stringify(formData));
-        sessionStorage.setItem('warehouseModalIsOpen', 'true');
         sessionStorage.setItem('navigatingFromWarehouseModal', 'true');
     };
 
@@ -408,7 +367,6 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                 setFormData(JSON.parse(savedFormData));
                 sessionStorage.removeItem('navigatingFromWarehouseModal');
                 sessionStorage.removeItem('warehouseModalFormData');
-                sessionStorage.removeItem('warehouseModalIsOpen');
                 return true;
             } catch (err) {
                 console.error("Error restoring form data:", err);
@@ -416,6 +374,73 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
         }
         return false;
     };
+
+    // Handle return from detail page
+    useEffect(() => {
+        const shouldReturn = sessionStorage.getItem('returnToWarehouseModal');
+        const savedFormData = sessionStorage.getItem('warehouseModalFormData');
+        
+        if (shouldReturn === 'true' && savedFormData && isOpen) {
+            try {
+                setFormData(JSON.parse(savedFormData));
+                sessionStorage.removeItem('returnToWarehouseModal');
+                sessionStorage.removeItem('warehouseModalFormData');
+                // Refresh reference data
+                fetchCompanies();
+                fetchWarehouseTypes();
+                fetchWarehouses();
+                fetchAccounts();
+            } catch (err) {
+                console.error("Error restoring data:", err);
+            }
+        }
+    }, [location.pathname, isOpen]);
+
+    const handleNavigateToDetail = (path) => {
+        saveModalState();
+        sessionStorage.setItem('returnToWarehouseModal', 'true');
+        navigate(path);
+    };
+
+    // Browser back button handling
+    const isSubmodalOpen = showCreateCompanyModal || showCreateWarehouseTypeModal || showCreateAccountModal || !!activeAdvSearch;
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        if (!window.history.state?.modal === 'warehouse') {
+            window.history.pushState({ modal: 'warehouse' }, '', window.location.href);
+            currentPathRef.current = window.location.pathname + window.location.search;
+        }
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        if (isSubmodalOpen) {
+            window.history.pushState({ modal: 'warehouse', submodal: true }, '', window.location.href);
+        }
+    }, [isSubmodalOpen, isOpen]);
+
+    useEffect(() => {
+        const handlePopState = (event) => {
+            if (!isOpen) return;
+
+            if (showCreateCompanyModal || showCreateWarehouseTypeModal || showCreateAccountModal || activeAdvSearch) {
+                setShowCreateCompanyModal(false);
+                setShowCreateWarehouseTypeModal(false);
+                setShowCreateAccountModal(false);
+                setActiveAdvSearch(null);
+                window.history.replaceState({ modal: 'warehouse' }, '', currentPathRef.current);
+                event.preventDefault();
+            } else {
+                onClose();
+            }
+        };
+
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, [isOpen, showCreateCompanyModal, showCreateWarehouseTypeModal, showCreateAccountModal, activeAdvSearch, onClose]);
 
     useEffect(() => {
         if (isOpen) {
@@ -444,8 +469,10 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                 const data = await res.json();
                 setCompaniesData(data);
                 setCompanies(data.map(c => c.company_name));
+                return data;
             }
         } catch (e) { console.error(e); }
+        return [];
     };
 
     const fetchWarehouseTypes = async () => {
@@ -457,8 +484,10 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                 const data = await res.json();
                 setWarehouseTypesData(data);
                 setWarehouseTypes(data.map(wt => wt.warehouse_type_name));
+                return data;
             }
         } catch (e) { console.error(e); }
+        return [];
     };
 
     const fetchWarehouses = async () => {
@@ -470,8 +499,10 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                 const data = await res.json();
                 setWarehousesData(data);
                 setWarehouses(data.map(w => w.warehouse_name));
+                return data;
             }
         } catch (e) { console.error(e); }
+        return [];
     };
 
     const fetchAccounts = async () => {
@@ -483,8 +514,10 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                 const data = await res.json();
                 setAccountsData(data);
                 setAccounts(data.map(a => a.account_name));
+                return data;
             }
         } catch (e) { console.error(e); }
+        return [];
     };
 
     const handleChange = (field, value) => {
@@ -604,7 +637,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
             if (response.ok) {
                 sessionStorage.removeItem('warehouseModalFormData');
                 sessionStorage.removeItem('navigatingFromWarehouseModal');
-                sessionStorage.removeItem('warehouseModalIsOpen');
+                sessionStorage.removeItem('returnToWarehouseModal');
 
                 onSubmit(await response.json());
                 if (!isEditing) setFormData(INITIAL_FORM);
@@ -1026,8 +1059,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                                         canNavigate={true}
                                         onNavigateToDetail={() => {
                                             if (formData.company && companiesData.length > 0) {
-                                                saveModalState();
-                                                navigate(`/companies/${formData.company}`);
+                                                handleNavigateToDetail(`/companies/${formData.company}`);
                                             }
                                         }}
                                         label="Company"
@@ -1087,8 +1119,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                                         canNavigate={true}
                                         onNavigateToDetail={() => {
                                             if (formData.warehouse_type && warehouseTypesData.length > 0) {
-                                                saveModalState();
-                                                navigate(`/warehouse-types/${formData.warehouse_type}`);
+                                                handleNavigateToDetail(`/warehouse-types/${formData.warehouse_type}`);
                                             }
                                         }}
                                         label="Warehouse Type"
@@ -1105,8 +1136,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                                         canNavigate={true}
                                         onNavigateToDetail={() => {
                                             if (formData.parent_warehouse && warehousesData.length > 0) {
-                                                saveModalState();
-                                                navigate(`/warehouses/${formData.parent_warehouse}`);
+                                                handleNavigateToDetail(`/warehouses/${formData.parent_warehouse}`);
                                             }
                                         }}
                                         label="Parent Warehouse"
@@ -1123,8 +1153,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                                         canNavigate={true}
                                         onNavigateToDetail={() => {
                                             if (formData.default_in_transit_warehouse && warehousesData.length > 0) {
-                                                saveModalState();
-                                                navigate(`/warehouses/${formData.default_in_transit_warehouse}`);
+                                                handleNavigateToDetail(`/warehouses/${formData.default_in_transit_warehouse}`);
                                             }
                                         }}
                                         label="Default In-Transit Warehouse"
@@ -1145,8 +1174,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                                         canNavigate={true}
                                         onNavigateToDetail={() => {
                                             if (formData.account && accountsData.length > 0) {
-                                                saveModalState();
-                                                navigate(`/accounts/${formData.account}`);
+                                                handleNavigateToDetail(`/accounts/${formData.account}`);
                                             }
                                         }}
                                         label="Account"
@@ -1353,7 +1381,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                         <AccountModal
                             isOpen={showCreateAccountModal}
                             onClose={() => setShowCreateAccountModal(false)}
-                            onSubmit={async (newAccount) => {
+                            onSuccess={async (newAccount) => {
                                 await fetchAccounts();
                                 if (newAccount?.account_name) {
                                     const found = accountsData.find(a => a.account_name === newAccount.account_name);

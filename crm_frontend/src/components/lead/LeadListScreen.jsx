@@ -1620,7 +1620,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
     } catch (err) {
       console.error('Error fetching leads:', err);
-      setError(err.message);
+      setError(err.message);  
     } finally {
       setLoading(false);
     }

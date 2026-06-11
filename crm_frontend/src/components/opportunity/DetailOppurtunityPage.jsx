@@ -1,27 +1,23 @@
 import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import CustomizeFormModal from "../CustomizeFormModal";
 
 const pageCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  /* ── PAGE CONTAINER ── full viewport coverage */
-  .page-container {
+.page-container {
     background: #f4f5fa;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
     font-family: 'DM Sans', sans-serif;
-    position: fixed;
-    inset: 0;
-    z-index: 100;
+    position: relative;
   }
 
-  /* ── HEADER ── reduced side padding for more space */
   .page-header {
     height: 64px;
     padding: 0 24px;
@@ -55,7 +51,6 @@ const pageCss = `
     border-color: #94a3b8;
   }
 
-  /* ── TABS NAVIGATION ── */
   .tabs-container {
     display: flex;
     padding: 0 24px;
@@ -98,7 +93,6 @@ const pageCss = `
     background: #099268;
   }
 
-  /* ── BODY ── no side padding → full width */
   .page-body {
     flex: 1;
     overflow-y: auto;
@@ -112,7 +106,6 @@ const pageCss = `
   .page-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
   .page-body::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-  /* ── TWO COLUMN LAYOUT ── full width, no max-width restriction */
   .two-column-dashboard {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -126,10 +119,9 @@ const pageCss = `
     display: flex;
     flex-direction: column;
     gap: 24px;
-    min-width: 0; /* prevents overflow */
+    min-width: 0;
   }
 
-  /* ── SECTION CARD ── slightly tighter but still spacious */
   .form-section-card {
     background: #ffffff;
     border: 1px solid #e9ecf2;
@@ -176,7 +168,6 @@ const pageCss = `
     letter-spacing: -0.3px;
   }
 
-  /* ── FORM GRID ── */
   .four-col-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -187,7 +178,6 @@ const pageCss = `
     grid-column: span 2;
   }
 
-  /* ── FORM GROUP & LABELS ── */
   .form-group {
     display: flex;
     flex-direction: column;
@@ -211,7 +201,6 @@ const pageCss = `
     font-weight: 700;
   }
 
-  /* ── INPUTS, SELECTS, TEXTAREA ── */
   .form-group input,
   .form-group select,
   .form-group textarea {
@@ -243,14 +232,12 @@ const pageCss = `
     box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
   }
 
-  /* Expected revenue display */
   .revenue-display {
     height: 44px; padding: 0 16px; border: 1px solid #a7f3d0; border-radius: 8px;
     font-size: 15px; font-family: 'Sora', sans-serif; font-weight: 700;
     color: #047857; background: #ecfdf5; display: flex; align-items: center; letter-spacing: -0.3px;
   }
 
-  /* Priority pills */
   .priority-pills { display: flex; gap: 12px; width: 100%; }
   .pri-pill {
     flex: 1; height: 44px; display: flex; align-items: center; justify-content: center;
@@ -263,7 +250,6 @@ const pageCss = `
   .pri-pill.pri-Medium { background: #fefce8; border-color: #fde047; color: #854d0e; font-weight: 700; }
   .pri-pill.pri-Low    { background: #ecfdf5; border-color: #a7f3d0; color: #047857; font-weight: 700; }
 
-  /* Footer – reduced side padding */
   .page-footer {
     height: 76px; padding: 0 24px; border-top: 1px solid #e2e8f0; background: #ffffff;
     display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 10;
@@ -272,7 +258,6 @@ const pageCss = `
   .page-footer-hint span { color: #ef4444; font-weight: 700; }
   .page-footer-actions { display: flex; gap: 12px; }
 
-  /* Buttons */
   .btn {
     height: 44px; padding: 0 24px; border-radius: 8px; font-size: 14px; font-weight: 600;
     cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -284,19 +269,16 @@ const pageCss = `
   .btn-primary:hover { background: #087f5b; box-shadow: 0 6px 16px rgba(9, 146, 104, 0.3); transform: translateY(-1px); }
   .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; transform: none; }
 
-  /* Advanced Search Modals */
   .modal-overlay {
     position: fixed; inset: 0; background: rgba(15, 14, 30, 0.35); display: flex; align-items: center; justify-content: center; z-index: 1100; backdrop-filter: blur(8px);
   }
 
-  /* Responsive – adjust padding on smaller screens */
   @media (max-width: 1024px) {
     .two-column-dashboard { grid-template-columns: 1fr; gap: 16px; }
     .page-body { padding: 20px; }
     .page-header, .page-footer { padding: 0 20px; }
   }
 `;
-
 
 const CLOSED_LOST = "Closed Lost";
 
@@ -341,14 +323,25 @@ const defaultFormState = {
 export default function DetailOpportunityPage() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [isTopCreateMenuOpen, setIsTopCreateMenuOpen] = useState(false);
 
-  // Active Tab State (Details, Activities, Notes, Attachments, Connections)
+  const [isCustomizeMode, setIsCustomizeMode] = useState(false);
+  
   const [activeTab, setActiveTab] = useState("Details");
-
   const [formData, setFormData] = useState(defaultFormState);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   
+  // Items state
+  const [items, setItems] = useState([]);
+  const [itemsFullData, setItemsFullData] = useState([]);
+  const [itemsOptions, setItemsOptions] = useState([]);
+  const [activeItemRowId, setActiveItemRowId] = useState(null);
+  const [itemSearchTerm, setItemSearchTerm] = useState("");
+  const [isItemAdvSearchOpen, setIsItemAdvSearchOpen] = useState(false);
+  const [activeItemAdvSearch, setActiveItemAdvSearch] = useState(null);
+  const [itemAdvSearchTerm, setItemAdvSearchTerm] = useState("");
+
   // Lead Source States
   const [leadSourceOptions, setLeadSourceOptions] = useState([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -372,7 +365,9 @@ export default function DetailOpportunityPage() {
 
   // Party / Lead / Customer States
   const [leadOptions, setLeadOptions] = useState([]);
+  const [leadFullData, setLeadFullData] = useState([]);
   const [customerOptions, setCustomerOptions] = useState([]);
+  const [customerFullData, setCustomerFullData] = useState([]);
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const [partySearchTerm, setPartySearchTerm] = useState("");
 
@@ -380,7 +375,7 @@ export default function DetailOpportunityPage() {
   const [isOppFromDropdownOpen, setIsOppFromDropdownOpen] = useState(false);
   const [oppFromSearchTerm, setOppFromSearchTerm] = useState("");
 
-  // Opportunity Owner States
+  // Opportunity Owner (Assigned To) States
   const [ownerOptions, setOwnerOptions] = useState([]);
   const [isOwnerDropdownOpen, setIsOwnerDropdownOpen] = useState(false);
   const [ownerSearchTerm, setOwnerSearchTerm] = useState("");
@@ -429,55 +424,89 @@ export default function DetailOpportunityPage() {
   const [isCurrencyAdvSearchOpen, setIsCurrencyAdvSearchOpen] = useState(false);
   const [currencyAdvSearchTerm, setCurrencyAdvSearchTerm] = useState("");
 
+  // Company Dropdown States
   const [companyOptions, setCompanyOptions] = useState([]);
   const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
   const [companySearchTerm, setCompanySearchTerm] = useState("");
-  
-  // Advanced Search States for Company
   const [isCompanyAdvSearchOpen, setIsCompanyAdvSearchOpen] = useState(false);
   const [companyAdvSearchTerm, setCompanyAdvSearchTerm] = useState("");
+
+  const [addressOptions, setAddressOptions] = useState([]);
+  const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
+  const [addressSearchTerm, setAddressSearchTerm] = useState("");
+  const [isAddressAdvSearchOpen, setIsAddressAdvSearchOpen] = useState(false);
+  const [addressAdvSearchTerm, setAddressAdvSearchTerm] = useState("");
+  const [addressLoading, setAddressLoading] = useState(false);
 
   const oppFromOptionsList = [
     { label: "Customer", category: "Selling" },
     { label: "Lead", category: "CRM" }
   ];
 
-  // ==========================================
-  // API FETCH LOGIC FOR OPPORTUNITY DETAILS
-  // ==========================================
+  // Item handlers
+  const handleAddRow = () => {
+    const newItem = {
+      id: Date.now(),
+      itemCode: '',
+      description: '',
+      qty: 0,
+      rate: 0,
+    };
+    setItems([...items, newItem]);
+  };
 
+  const handleItemChange = (id, field, value) => {
+    setItems(prevItems => prevItems.map(item => 
+      item.id === id ? { ...item, [field]: value } : item
+    ));
+  };
 
+  const handleRemoveRow = (id) => {
+    setItems(items.filter(item => item.id !== id));
+  };
 
   useEffect(() => {
-    const fetchCompanies = async () => {
+    const fetchAddresses = async () => {
+      setAddressLoading(true);
       try {
         const token = localStorage.getItem('access_token');
-        const url = `${API_BASE_URL}/companies?t=${new Date().getTime()}`;
-        const response = await fetch(url, { 
-          headers: { 
-            'Authorization': `Bearer ${token}`,
-            'Cache-Control': 'no-cache'
-          }
+        const response = await fetch(`${API_BASE_URL}/addresses`, { 
+          headers: { 'Authorization': `Bearer ${token}` } 
         });
-
         if (response.ok) {
           const data = await response.json();
-          const rawCompanies = data.companies || data.data || data.message || (Array.isArray(data) ? data : []);
-          const companiesList = rawCompanies.map(c => c.name || c.company_name || c);
-          setCompanyOptions(companiesList);
-        } else {
-          console.error("Failed to fetch companies, Status:", response.status);
+          // API റെസ്പോൺസ് ലിസ്റ്റ് ആയിട്ടാണെങ്കിൽ അത് സെറ്റ് ചെയ്യുന്നു
+          setAddressOptions(Array.isArray(data) ? data.map(item => item.address_title || item.address_line1 || item.name) : []);
         }
-      } catch (error) {
-        console.error("Error fetching companies:", error);
-      }
+      } catch (err) { console.error("Error fetching addresses:", err); }
+      finally { setAddressLoading(false); }
     };
     
-    fetchCompanies();
+    if (activeTab === "Contacts") fetchAddresses(); // Contacts ടാബ് തുറക്കുമ്പോൾ മാത്രം ഫെച്ച് ചെയ്യുക
+  }, [activeTab]);
+
+  // Fetch items for dropdown
+  useEffect(() => {
+    const fetchItems = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/items`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const rawItems = data.data || data.items || (Array.isArray(data) ? data : []);
+          setItemsFullData(rawItems);
+          setItemsOptions(rawItems.map(item => item.item_code || item.name || ""));
+        }
+      } catch (error) {
+        console.error("Error fetching items:", error);
+      }
+    };
+    fetchItems();
   }, []);
 
-
-
+  // Fetch opportunity details (including items)
   useEffect(() => {
     const fetchOpportunityDetails = async () => {
       if (!id) return;
@@ -540,6 +569,22 @@ export default function DetailOpportunityPage() {
             tags: initialData.tags || '',
             notes: initialData.notes || '',
           });
+
+          // Fetch associated items
+          const itemsResponse = await fetch(`${API_BASE_URL}/opportunities/${id}/items`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (itemsResponse.ok) {
+            const itemsData = await itemsResponse.json();
+            const rawItems = itemsData.data || itemsData.items || (Array.isArray(itemsData) ? itemsData : []);
+            setItems(rawItems.map((item, idx) => ({
+              id: idx,
+              itemCode: item.item_code || '',
+              description: item.description || '',
+              qty: item.qty || 0,
+              rate: item.rate || 0,
+            })));
+          }
         }
       } catch (error) {
         console.error("Error fetching opportunity details:", error);
@@ -551,10 +596,7 @@ export default function DetailOpportunityPage() {
     fetchOpportunityDetails();
   }, [id]);
 
-
-  // ==========================================
-  // OPTIONS FETCHING LOGIC 
-  // ==========================================
+  // Fetch all dropdown options (same as modal)
   useEffect(() => {
     const fetchCurrencies = async () => {
       try {
@@ -747,29 +789,42 @@ export default function DetailOpportunityPage() {
         const leadRes = await fetch(`${API_BASE_URL}/leads`, { headers });
         if (leadRes.ok) {
           const leadData = await leadRes.json();
-          let parsedLeads = [];
-          if (Array.isArray(leadData)) {
-              parsedLeads = leadData.length > 0 && typeof leadData[0] === 'object' ? leadData.map(l => l.name || l.first_name || l.id) : leadData;
-          } else if (leadData?.data && Array.isArray(leadData.data)) {
-              parsedLeads = leadData.data.map(l => l.name || l.first_name || l);
-          }
+          let rawLeads = Array.isArray(leadData) ? leadData : (leadData?.data || []);
+          setLeadFullData(rawLeads);
+          let parsedLeads = rawLeads.map(l => l.name || l.first_name || l.id || l);
           setLeadOptions(parsedLeads);
         }
 
         const custRes = await fetch(`${API_BASE_URL}/customers`, { headers });
         if (custRes.ok) {
           const custData = await custRes.json();
-          let parsedCusts = [];
-          if (Array.isArray(custData)) {
-              parsedCusts = custData.length > 0 && typeof custData[0] === 'object' ? custData.map(c => c.name || c.customer_name || c.id) : custData;
-          } else if (custData?.data && Array.isArray(custData.data)) {
-              parsedCusts = custData.data.map(c => c.name || c.customer_name || c);
-          }
+          let rawCusts = Array.isArray(custData) ? custData : (custData?.data || []);
+          setCustomerFullData(rawCusts);
+          let parsedCusts = rawCusts.map(c => c.name || c.customer_name || c.id || c);
           setCustomerOptions(parsedCusts);
         }
       } catch (error) { console.error(error); }
     };
     fetchParties();
+  }, []);
+
+  useEffect(() => {
+    const fetchCompanies = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const url = `${API_BASE_URL}/companies?t=${new Date().getTime()}`;
+        const response = await fetch(url, { 
+          headers: { 'Authorization': `Bearer ${token}`, 'Cache-Control': 'no-cache' }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const rawCompanies = data.companies || data.data || data.message || (Array.isArray(data) ? data : []);
+          const companiesList = rawCompanies.map(c => c.name || c.company_name || c);
+          setCompanyOptions(companiesList);
+        }
+      } catch (error) { console.error(error); }
+    };
+    fetchCompanies();
   }, []);
 
   const handleChange = (e) => {
@@ -783,9 +838,7 @@ export default function DetailOpportunityPage() {
 
   const formatRevenue = (val) => {
     if (isNaN(val)) return '—';
-    
     const currencyCode = formData.currency ? formData.currency.toUpperCase().trim() : 'INR';
-
     try {
       return new Intl.NumberFormat('en-IN', {
         style: 'currency',
@@ -797,52 +850,55 @@ export default function DetailOpportunityPage() {
     }
   };
 
-  // ==========================================
-  // SUBMIT (UPDATE) API LOGIC
-  // ==========================================
   const handleUpdate = async (e) => {
     e.preventDefault();
     setIsSaving(true);
     try {
       const token = localStorage.getItem('access_token');
-      
       const payload = {
-      series: formData.series,
-      title: formData.title,
-      opportunity_from: formData.opportunityFrom,
-      lead_name: formData.leadName,
-      status: formData.status,
-      visit_id: formData.visitId,
-      company: formData.company,
-      contact_person: formData.contactPerson,
-      contact_email: formData.contactEmail,
-      contact_phone: formData.contactPhone,
-      opportunity_date: formData.opportunityDate || null,
-      deal_value: formData.dealValue ? parseFloat(formData.dealValue) : 0,
-      currency: formData.currency,
-      stage: formData.stage,
-      probability: formData.probability ? parseFloat(formData.probability) : 0,
-      closing_date: formData.closingDate || null,
-      loss_reason: formData.stage === "Closed Lost" ? formData.lossReason : '',
-      pipeline: formData.pipeline,
-      opportunity_type: formData.opportunityType,
-      source: formData.leadSource, 
-      opportunity_owner: formData.assignedTo, 
-      priority: formData.priority,
-      no_of_employees: formData.noOfEmployees,
-      industry: formData.industry,
-      city: formData.city,
-      annual_revenue: formData.annualRevenue ? parseFloat(formData.annualRevenue) : 0,
-      market_segment: formData.marketSegment,
-      state_province: formData.stateProvince,
-      website: formData.website,
-      country: formData.country,
-      territory: formData.territory,
-      print_language: formData.printLanguage,
-      products: formData.products,
-      tags: formData.tags,
-      notes: formData.notes
-    };
+        series: formData.series,
+        title: formData.title,
+        opportunity_from: formData.opportunityFrom,
+        lead_name: formData.leadName,
+        status: formData.status,
+        visit_id: formData.visitId,
+        company: formData.company,
+        contact_person: formData.contactPerson,
+        contact_email: formData.contactEmail,
+        contact_phone: formData.contactPhone,
+        opportunity_date: formData.opportunityDate || null,
+        deal_value: formData.dealValue ? parseFloat(formData.dealValue) : 0,
+        currency: formData.currency,
+        stage: formData.stage,
+        probability: formData.probability ? parseFloat(formData.probability) : 0,
+        closing_date: formData.closingDate || null,
+        loss_reason: formData.stage === "Closed Lost" ? formData.lossReason : '',
+        pipeline: formData.pipeline,
+        opportunity_type: formData.opportunityType,
+        source: formData.leadSource, 
+        opportunity_owner: formData.assignedTo, 
+        priority: formData.priority,
+        no_of_employees: formData.noOfEmployees,
+        industry: formData.industry,
+        city: formData.city,
+        annual_revenue: formData.annualRevenue ? parseFloat(formData.annualRevenue) : 0,
+        market_segment: formData.marketSegment,
+        state_province: formData.stateProvince,
+        website: formData.website,
+        country: formData.country,
+        territory: formData.territory,
+        print_language: formData.printLanguage,
+        products: formData.products,
+        tags: formData.tags,
+        notes: formData.notes,
+        items: items.map(item => ({
+          item_code: item.itemCode,
+          description: item.description,
+          qty: item.qty,
+          rate: item.rate,
+          amount: item.qty * item.rate
+        }))
+      };
 
       const response = await fetch(`${API_BASE_URL}/opportunities/${id}`, {
         method: 'PUT',
@@ -867,7 +923,6 @@ export default function DetailOpportunityPage() {
     }
   };
 
-
   if (isLoading) {
     return <div style={{ display:'flex', justifyContent:'center', alignItems:'center', height:'100vh', background:'#f4f5fa', fontFamily:"'DM Sans', sans-serif" }}>Loading Details...</div>;
   }
@@ -876,9 +931,8 @@ export default function DetailOpportunityPage() {
     <>
       <style>{pageCss}</style>
       <div className="page-container">
-        
-        {/* ── HEADER ── */}
-        <div className="page-header">
+    {/* ── HEADER ── */}
+        <div className="page-header" style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <button type="button" className="back-btn" onClick={() => navigate(-1)}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
@@ -890,9 +944,98 @@ export default function DetailOpportunityPage() {
               </span>
             </h2>
           </div>
+
+          {/* 👇 ബട്ടണുകൾ ഒന്നിച്ച് നിർത്താൻ പുതിയ flex div 👇 */}
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            
+            {/* Create Button Menu */}
+            <div style={{ position: "relative" }}>
+              <button 
+                type="button"
+                onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
+                style={{
+                  display: "flex", alignItems: "center", gap: "6px",
+                  padding: "8px 16px", background: "#f8fafc", border: "1px solid #cbd5e1",
+                  borderRadius: "8px", fontSize: "14px", fontWeight: "600",
+                  color: "#0f172a", cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                  transition: "all 0.2s"
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.borderColor = "#94a3b8"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
+              >
+                <span>+ Create</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isTopCreateMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}>
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+
+              {/* Dropdown Menu */}
+              {isTopCreateMenuOpen && (
+                <>
+                  <div 
+                    onClick={() => setIsTopCreateMenuOpen(false)} 
+                    style={{ position: "fixed", inset: 0, zIndex: 99998 }} 
+                  ></div>
+                  <div style={{
+                    position: "absolute", top: "100%", right: 0, marginTop: "8px",
+                    background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
+                    boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
+                    zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column" 
+                  }}>
+                    <div 
+                      onClick={() => {
+                        setIsTopCreateMenuOpen(false);
+                        navigate('/customers/new'); 
+                      }}
+                      style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                    >
+                      Customer
+                    </div>
+                    <div 
+                      onClick={() => {
+                        setIsTopCreateMenuOpen(false);
+                        navigate('/quotations/new')
+                      }}
+                      style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer" }}
+                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                    >
+                      Quotation
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+            {/* 👆 Create Menu അവസാനിക്കുന്നു 👆 */}
+
+            {/* 👇 പുതിയ Customize Button 👇 (Create-ന്റെ വലതുവശത്ത്) */}
+            <button
+              type="button"
+              onClick={() => setIsCustomizeMode(!isCustomizeMode)}
+              style={{
+                display: "flex", alignItems: "center", gap: "6px",
+                padding: "8px 16px", background: isCustomizeMode ? "#099268" : "#ffffff", 
+                border: isCustomizeMode ? "none" : "1px solid #cbd5e1",
+                borderRadius: "8px", fontSize: "14px", fontWeight: "600",
+                color: isCustomizeMode ? "#ffffff" : "#475569", cursor: "pointer", 
+                fontFamily: "'DM Sans', sans-serif", transition: "all 0.2s",
+                boxShadow: isCustomizeMode ? "0 4px 12px rgba(9, 146, 104, 0.2)" : "none",
+              }}
+            >
+              <span>⚙️</span>
+              {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
+            </button>
+            {/* 👆 Customize Button തീർന്നു 👆 */}
+
+          </div>
         </div>
 
-        {/* ── TABS ── */}
+
+        
+
+
         <div className="tabs-container">
           {['Details', 'Contacts', 'Items'].map((tab) => (
             <button
@@ -906,15 +1049,11 @@ export default function DetailOpportunityPage() {
           ))}
         </div>
 
-        {/* ── CONDITIONALLY RENDER CONTENT ── */}
         {activeTab === "Details" ? (
-          /* Form Body - Shows only if "Details" is active */
           <form onSubmit={handleUpdate} style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}>
             <div className="page-body">
-
               <div className="two-column-dashboard">
-                
-                {/* ── LEFT COLUMN ── */}
+                {/* LEFT COLUMN */}
                 <div className="dashboard-column">
                   {/* Section 1: Opportunity Details */}
                   <div className="form-section-card">
@@ -932,210 +1071,187 @@ export default function DetailOpportunityPage() {
                           <option value="CRM-OPP-.YYYYMM.-.#####">CRM-OPP-.YYYYMM.-.#####</option>
                         </select>
                       </div>
-                     <div className="form-group" style={{ position: "relative" }}>
-                          <label>Opportunity From <span className="required-star">*</span></label>
-                          <div 
-                            onClick={() => setIsOppFromDropdownOpen(!isOppFromDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isOppFromDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.opportunityFrom ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isOppFromDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.opportunityFrom || "Select..."}
-                          </div>
 
-                          {isOppFromDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                            }}>
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={oppFromSearchTerm} onChange={(e) => setOppFromSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-                              <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
-                                {oppFromOptionsList
-                                  .filter(opt => opt.label.toLowerCase().includes(oppFromSearchTerm.toLowerCase()))
-                                  .map((opt, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        if (formData.opportunityFrom !== opt.label) {
-                                          setFormData(prev => ({ ...prev, opportunityFrom: opt.label, leadName: "" }));
-                                        } else {
-                                          setFormData(prev => ({ ...prev, opportunityFrom: opt.label }));
-                                        }
-                                        setIsOppFromDropdownOpen(false); 
-                                        setOppFromSearchTerm("");
-                                      }}
-                                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                      onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-                                      onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                    >
-                                      <div style={{ fontSize: "14px", fontWeight: formData.opportunityFrom === opt.label ? "700" : "600", color: "#0f172a" }}>
-                                        {opt.label}
-                                      </div>
-                                      <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-                                        {opt.category}
-                                      </div>
-                                    </div>
-                                  ))}
-                              </div>
-                            </div>
-                          )}
+                      <div className="form-group" style={{ position: "relative" }}>
+                        <label>Opportunity From <span className="required-star">*</span></label>
+                        <div 
+                          onClick={() => setIsOppFromDropdownOpen(!isOppFromDropdownOpen)}
+                          style={{
+                            height: "44px", padding: "0 16px", border: `1px solid ${isOppFromDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                            borderRadius: "8px", fontSize: "14px", color: formData.opportunityFrom ? "#1e293b" : "#94a3b8",
+                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                            boxShadow: isOppFromDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+                          }}
+                        >
+                          {formData.opportunityFrom || "Select..."}
                         </div>
-
-                         <div className="form-group" style={{ position: "relative" }}>
-                          <label>
-                            {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Party / Lead Name'} 
-                            <span className="required-star"> *</span>
-                          </label>
-                          
-                          <div 
-                            onClick={() => setIsPartyDropdownOpen(!isPartyDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isPartyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.leadName ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isPartyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.leadName || (formData.opportunityFrom === 'Customer' ? "Select Customer..." : "Select Lead...")}
-                          </div>
-
-                          {isPartyDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
-                            }}>
-                              <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={partySearchTerm} onChange={(e) => setPartySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions)
-                                  .filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase()))
-                                  .map((item, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        setFormData(prev => ({ ...prev, leadName: item }));
-                                        setIsPartyDropdownOpen(false); 
-                                        setPartySearchTerm("");
-                                      }}
-                                      style={{ 
-                                        padding: "10px 16px", fontSize: "14px", color: "#334155", 
-                                        cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                        fontWeight: formData.leadName === item ? "700" : "500"
-                                      }}
-                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                    >
-                                      {item}
-                                    </div>
-                                  ))}
-                                {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions).filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase())).length === 0 && (
-                                  <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
-                                )}
-                              </div>
+                        {isOppFromDropdownOpen && (
+                          <div style={{
+                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
+                          }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
+                              <input type="text" placeholder="Search..." value={oppFromSearchTerm} onChange={(e) => setOppFromSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} />
                             </div>
-                          )}
-                        </div>
+                            <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
+                              {oppFromOptionsList.filter(opt => opt.label.toLowerCase().includes(oppFromSearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { if (formData.opportunityFrom !== opt.label) { setFormData(prev => ({ ...prev, opportunityFrom: opt.label, leadName: "" })); } else { setFormData(prev => ({ ...prev, opportunityFrom: opt.label })); } setIsOppFromDropdownOpen(false); setOppFromSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
+                                  <div style={{ fontSize: "14px", fontWeight: formData.opportunityFrom === opt.label ? "700" : "600", color: "#0f172a" }}>{opt.label}</div>
+                                  <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>{opt.category}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
 
-                        
+                     
+                     
+                     
+                     {/* CORRECTED PARTY DROPDOWN - NOW AUTO-FILLS ALL FIELDS */}
+<div className="form-group" style={{ position: "relative" }}>
+  <label>
+    {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Party / Lead Name'} 
+    <span className="required-star"> *</span>
+  </label>
+  
+  <div 
+    onClick={() => setIsPartyDropdownOpen(!isPartyDropdownOpen)}
+    style={{
+      height: "44px", padding: "0 16px", 
+      border: `1px solid ${isPartyDropdownOpen ? "#099268" : "#cbd5e1"}`,
+      borderRadius: "8px", fontSize: "14px", 
+      color: formData.leadName ? "#1e293b" : "#94a3b8",
+      background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+      boxShadow: isPartyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", 
+      transition: "all 0.2s ease"
+    }}
+  >
+    {formData.leadName || (formData.opportunityFrom === 'Customer' ? "Select Customer..." : "Select Lead...")}
+  </div>
+
+  {isPartyDropdownOpen && (
+    <div style={{
+      position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", 
+      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", 
+      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
+    }}>
+      <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
+        <input 
+          type="text" placeholder="Search..." value={partySearchTerm} 
+          onChange={(e) => setPartySearchTerm(e.target.value)}
+          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", 
+                    borderRadius: "6px", fontSize: "13px", outline: "none" }}
+        />
+      </div>
+
+      <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+        {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions)
+          .filter(item => item?.toLowerCase().includes(partySearchTerm.toLowerCase()))
+          .map((item, index) => {
+            let mappedCompany = "";
+            let additionalData = {};
+
+            if (formData.opportunityFrom === 'Customer') {
+              const custObj = customerFullData.find(c => (c.name || c.customer_name || c.id || c) === item);
+              if (custObj) {
+                mappedCompany = custObj.company || custObj.customer_name || "";
+                additionalData = {
+                  contactEmail: custObj.email_id || custObj.email || "",
+                  contactPhone: custObj.mobile_no || custObj.phone || "",
+                  territory: custObj.territory || formData.territory,
+                  website: custObj.website || "",
+                  city: custObj.city || "",
+                  stateProvince: custObj.state_province || custObj.state || formData.stateProvince,
+                  country: custObj.country || formData.country,
+                  leadSource: custObj.source || custObj.lead_source || formData.leadSource,
+                  industry: custObj.industry || formData.industry,
+                  marketSegment: custObj.market_segment || custObj.marketSegment || formData.marketSegment,
+                };
+              }
+            } else {
+              const leadObj = leadFullData.find(l => (l.name || l.first_name || l.id || l) === item);
+              if (leadObj) {
+                mappedCompany = leadObj.organization_name || leadObj.organizationName || leadObj.company || "";
+                additionalData = {
+                  contactPerson: `${leadObj.first_name || ""} ${leadObj.last_name || ""}`.trim(),
+                  contactEmail: leadObj.email_id || leadObj.email || "",
+                  contactPhone: leadObj.mobile_no || leadObj.phone || "",
+                  territory: leadObj.territory || formData.territory,
+                  industry: leadObj.industry || formData.industry,
+                  marketSegment: leadObj.market_segment || leadObj.marketSegment || formData.marketSegment,
+                  country: leadObj.country || formData.country,
+                  stateProvince: leadObj.state_province || leadObj.state || formData.stateProvince,
+                  leadSource: leadObj.source || leadObj.lead_source || formData.leadSource,
+                  noOfEmployees: leadObj.no_of_employees || formData.noOfEmployees,
+                  annualRevenue: leadObj.annual_revenue || formData.annualRevenue,
+                  website: leadObj.website || "",
+                  city: leadObj.city || "",
+                };
+              }
+            }
+
+            return (
+              <div 
+                key={index}
+                onClick={() => {
+                  setFormData(prev => ({
+                    ...prev,
+                    leadName: item,
+                    title: item,
+                    company: mappedCompany || prev.company,
+                    ...additionalData
+                  }));
+                  setIsPartyDropdownOpen(false);
+                  setPartySearchTerm("");
+                }}
+                style={{ 
+                  padding: "10px 16px", fontSize: "14px", color: "#334155", 
+                  cursor: "pointer", borderBottom: "1px solid #f1f5f9",
+                  fontWeight: formData.leadName === item ? "700" : "500"
+                }}
+                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                onMouseLeave={(e) => e.target.style.background = "transparent"}
+              >
+                {item}
+              </div>
+            );
+          })}
+      </div>
+    </div>
+  )}
+</div>
+
+
+                      
+
                       <div className="form-group full-width">
                         <label>Opportunity Title <span className="required-star">*</span></label>
                         <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="e.g. Acme Corp — Enterprise License" />
                       </div>
-                       
+
                       <div className="form-group" style={{ position: "relative" }}>
-                          <label>Company <span className="required-star">*</span></label>
-                          <div 
-                            onClick={() => setIsCompanyDropdownOpen(!isCompanyDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isCompanyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.company ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isCompanyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.company || "Select Company..."}
-                          </div>
-
-                          {isCompanyDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                            }}>
-                              
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={companySearchTerm} onChange={(e) => setCompanySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
-                              {/* Options List */}
-                              <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                {companyOptions
-                                  .filter(opt => opt?.toLowerCase().includes(companySearchTerm.toLowerCase()))
-                                  .map((opt, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        setFormData(prev => ({ ...prev, company: opt })); 
-                                        setIsCompanyDropdownOpen(false); 
-                                        setCompanySearchTerm("");
-                                      }}
-                                      style={{ 
-                                        padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                        fontSize: "14px", fontWeight: formData.company === opt ? "700" : "600", color: "#0f172a",
-                                        background: formData.company === opt ? "#f1f5f9" : "transparent"
-                                      }}
-                                      onMouseEnter={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                      onMouseLeave={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "transparent" }}
-                                    >
-                                      {opt}
-                                    </div>
-                                  ))}
-                                  {companyOptions.filter(opt => opt?.toLowerCase().includes(companySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No companies found</div>
-                                  )}
-                              </div>
-
-                              {/* Footer Actions */}
-                              <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                <div 
-                                  onClick={() => { setIsCompanyDropdownOpen(false); navigate('/companies/new'); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                >
-                                  <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Company
-                                </div>
-                                <div 
-                                  onClick={() => { setIsCompanyDropdownOpen(false); setIsCompanyAdvSearchOpen(true); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                  </svg>
-                                  Advanced Search
-                                </div>
-                              </div>
-
-                            </div>
-                          )}
+                        <label>Company <span className="required-star">*</span></label>
+                        <div onClick={() => setIsCompanyDropdownOpen(!isCompanyDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isCompanyDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.company ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isCompanyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
+                          {formData.company || "Select Company..."}
                         </div>
-
+                        {isCompanyDropdownOpen && (
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
+                              <input type="text" placeholder="Search..." value={companySearchTerm} onChange={(e) => setCompanySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} />
+                            </div>
+                            <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
+                              {companyOptions.filter(opt => opt?.toLowerCase().includes(companySearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, company: opt })); setIsCompanyDropdownOpen(false); setCompanySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.company === opt ? "700" : "600", color: "#0f172a", background: formData.company === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
+                              ))}
+                            </div>
+                            <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
+                              <div onClick={() => { setIsCompanyDropdownOpen(false); navigate('/companies/new'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}><span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Company</div>
+                              <div onClick={() => { setIsCompanyDropdownOpen(false); setIsCompanyAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
 
                       <div className="form-group">
                         <label>Status</label>
@@ -1158,8 +1274,6 @@ export default function DetailOpportunityPage() {
                         <label>Contact Phone</label>
                         <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
                       </div>
-                      
-                     
                     </div>
                   </div>
 
@@ -1170,197 +1284,68 @@ export default function DetailOpportunityPage() {
                       <div className="section-title">Deal Information</div>
                     </div>
                     <div className="four-col-grid">
-
-
-                         {/* Territory Field */}
                       <div className="form-group full-width" style={{ position: "relative" }}>
                         <label>Territory</label>
-                        <div 
-                          onClick={() => setIsTerritoryDropdownOpen(!isTerritoryDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isTerritoryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.territory ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isTerritoryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsTerritoryDropdownOpen(!isTerritoryDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isTerritoryDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.territory ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isTerritoryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.territory || "e.g. All Territories"}
                         </div>
                         {isTerritoryDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                          }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input 
-                                type="text" placeholder="Search..." value={territorySearchTerm} onChange={(e) => setTerritorySearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={territorySearchTerm} onChange={(e) => setTerritorySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                              {territoryOptions
-                                .filter(opt => opt?.toLowerCase().includes(territorySearchTerm.toLowerCase()))
-                                .map((opt, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, territory: opt })); 
-                                      setIsTerritoryDropdownOpen(false); 
-                                      setTerritorySearchTerm("");
-                                    }}
-                                    style={{ 
-                                      padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                      fontSize: "14px", fontWeight: formData.territory === opt ? "700" : "600", color: "#0f172a",
-                                      background: formData.territory === opt ? "#f1f5f9" : "transparent"
-                                    }}
-                                    onMouseEnter={(e) => { if(formData.territory !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                    onMouseLeave={(e) => { if(formData.territory !== opt) e.currentTarget.style.background = "transparent" }}
-                                  >
-                                    {opt}
-                                  </div>
-                                ))}
+                              {territoryOptions.filter(opt => opt?.toLowerCase().includes(territorySearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, territory: opt })); setIsTerritoryDropdownOpen(false); setTerritorySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.territory === opt ? "700" : "600", color: "#0f172a", background: formData.territory === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.territory !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.territory !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
+                              ))}
                             </div>
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div 
-                                onClick={() => { setIsTerritoryDropdownOpen(false); navigate('/territories/new'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Territory
-                              </div>
-                              <div 
-                                onClick={() => { setIsTerritoryDropdownOpen(false); setIsTerritoryAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsTerritoryDropdownOpen(false); navigate('/territories/new'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}><span>+</span> Create a new Territory</div>
+                              <div onClick={() => { setIsTerritoryDropdownOpen(false); setIsTerritoryAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
 
-                    
-                      {/* Currency Field */}
                       <div className="form-group full-width" style={{ position: "relative" }}>
                         <label>Currency</label>
-                        <div 
-                          onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isCurrencyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.currency ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isCurrencyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isCurrencyDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.currency ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isCurrencyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.currency || "Select Currency..."}
                         </div>
-
                         {isCurrencyDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                          }}>
-                            
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input 
-                                type="text" placeholder="Search..." value={currencySearchTerm} onChange={(e) => setCurrencySearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
-
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={currencySearchTerm} onChange={(e) => setCurrencySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                              {currencyOptions
-                                .filter(opt => opt?.toLowerCase().includes(currencySearchTerm.toLowerCase()))
-                                .map((opt, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, currency: opt })); 
-                                      setIsCurrencyDropdownOpen(false); 
-                                      setCurrencySearchTerm("");
-                                    }}
-                                    style={{ 
-                                      padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                      fontSize: "14px", fontWeight: formData.currency === opt ? "700" : "600", color: "#0f172a",
-                                      background: formData.currency === opt ? "#f1f5f9" : "transparent"
-                                    }}
-                                    onMouseEnter={(e) => { if(formData.currency !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                    onMouseLeave={(e) => { if(formData.currency !== opt) e.currentTarget.style.background = "transparent" }}
-                                  >
-                                    {opt}
-                                  </div>
-                                ))}
-                                {currencyOptions.filter(opt => opt?.toLowerCase().includes(currencySearchTerm.toLowerCase())).length === 0 && (
-                                  <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No currencies found</div>
-                                )}
+                              {currencyOptions.filter(opt => opt?.toLowerCase().includes(currencySearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, currency: opt })); setIsCurrencyDropdownOpen(false); setCurrencySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.currency === opt ? "700" : "600", color: "#0f172a", background: formData.currency === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.currency !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.currency !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
+                              ))}
                             </div>
-
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div 
-                                onClick={() => { setIsCurrencyDropdownOpen(false); navigate('/currencies/new'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Currency
-                              </div>
-                              <div 
-                                onClick={() => { setIsCurrencyDropdownOpen(false); setIsCurrencyAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsCurrencyDropdownOpen(false); navigate('/currencies/new'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}><span>+</span> Create a new Currency</div>
+                              <div onClick={() => { setIsCurrencyDropdownOpen(false); setIsCurrencyAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
-                    
-                     <div className="form-group full-width">
+
+                      <div className="form-group full-width">
                         <label>Probability (%)</label>
-                        <input 
-                          type="number" 
-                          name="probability" 
-                          min="0" 
-                          max="100" 
-                          value={formData.probability} 
-                          onChange={handleChange} 
-                          placeholder="0"
-                        />
+                        <input type="number" name="probability" min="0" max="100" value={formData.probability} onChange={handleChange} placeholder="0" />
                       </div>
 
+                      <div className="form-group full-width">
+                        <label>Opportunity Amount</label>
+                        <input type="number" name="dealValue" className="revenue-input" value={formData.dealValue || ''} onChange={handleChange} placeholder="Enter Amount" />
+                      </div>
 
-                    <div className="form-group full-width">
-  <label>Opportunity Amount</label>
-  <input 
-    type="number" 
-    name="dealValue" 
-    className="revenue-input"
-    value={formData.dealValue || ''} 
-    onChange={handleChange} 
-    placeholder="Enter Amount"
-  />
-</div>
                       <div className="form-group">
                         <label>Closing Date <span className="required-star">*</span></label>
                         <input type="date" name="closingDate" value={formData.closingDate} onChange={handleChange} required />
                       </div>
-                      
                     </div>
                   </div>
                 </div>
 
-                {/* ── RIGHT COLUMN ── */}
+                {/* RIGHT COLUMN */}
                 <div className="dashboard-column">
-                  
                   {/* Section 3: Source & Assignment */}
                   <div className="form-section-card">
                     <div className="section-title-wrapper">
@@ -1370,61 +1355,20 @@ export default function DetailOpportunityPage() {
                     <div className="four-col-grid">
                       <div className="form-group" style={{ position: "relative" }}>
                         <label>Lead Source</label>
-                        <div 
-                          onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.leadSource ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsDropdownOpen(!isDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.leadSource ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.leadSource || "Select source..."}
                         </div>
                         {isDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                          }}>
-                            <div style={{ padding: "8px" }}>
-                              <input 
-                                type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden" }}>
+                            <div style={{ padding: "8px" }}><input type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                              {leadSourceOptions
-                                .filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase()))
-                                .map((source, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, leadSource: source }));
-                                      setIsDropdownOpen(false); setSearchTerm("");
-                                    }}
-                                    style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    {source}
-                                  </div>
+                              {leadSourceOptions.filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase())).map((source, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, leadSource: source })); setIsDropdownOpen(false); setSearchTerm(""); }} style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}>{source}</div>
                               ))}
                             </div>
                             <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                              <div 
-                                onClick={() => { setIsDropdownOpen(false); navigate('/create-source'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                              >
-                                + Create a new Source
-                              </div>
-                              <div 
-                                onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
-                                onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                              >
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsDropdownOpen(false); navigate('/create-source'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>+ Create a new Source</div>
+                              <div onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>Advanced Search</div>
                             </div>
                           </div>
                         )}
@@ -1432,139 +1376,44 @@ export default function DetailOpportunityPage() {
 
                       <div className="form-group" style={{ position: "relative" }}>
                         <label>Opportunity Type</label>
-                        <div 
-                          onClick={() => setIsOppTypeDropdownOpen(!isOppTypeDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isOppTypeDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.opportunityType ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isOppTypeDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsOppTypeDropdownOpen(!isOppTypeDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isOppTypeDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.opportunityType ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isOppTypeDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.opportunityType || "Select type..."}
                         </div>
                         {isOppTypeDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                          }}>
-                            <div style={{ padding: "8px" }}>
-                              <input 
-                                type="text" placeholder="Search..." value={oppTypeSearchTerm} onChange={(e) => setOppTypeSearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden" }}>
+                            <div style={{ padding: "8px" }}><input type="text" placeholder="Search..." value={oppTypeSearchTerm} onChange={(e) => setOppTypeSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                              {oppTypeOptions
-                                .filter(type => type?.toLowerCase().includes(oppTypeSearchTerm.toLowerCase()))
-                                .map((type, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, opportunityType: type }));
-                                      setIsOppTypeDropdownOpen(false); setOppTypeSearchTerm("");
-                                    }}
-                                    style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    {type}
-                                  </div>
+                              {oppTypeOptions.filter(type => type?.toLowerCase().includes(oppTypeSearchTerm.toLowerCase())).map((type, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, opportunityType: type })); setIsOppTypeDropdownOpen(false); setOppTypeSearchTerm(""); }} style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}>{type}</div>
                               ))}
                             </div>
                             <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                              <div 
-                                onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/new'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                              >
-                                + Create Opportunity Type
-                              </div>
-                              <div 
-                                onClick={() => { setIsOppTypeDropdownOpen(false); setIsOppTypeAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
-                                onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                              >
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/create'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>+ Create Opportunity Type</div>
+                              <div onClick={() => { setIsOppTypeDropdownOpen(false); setIsOppTypeAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
-                      
-                     
 
                       <div className="form-group full-width" style={{ position: "relative" }}>
                         <label>Opportunity Owner</label>
-                        <div 
-                          onClick={() => setIsOwnerDropdownOpen(!isOwnerDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.assignedTo ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isOwnerDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsOwnerDropdownOpen(!isOwnerDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.assignedTo ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isOwnerDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.assignedTo || "Select user..."}
                         </div>
-
                         {isOwnerDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                          }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input 
-                                type="text" placeholder="Search..." value={ownerSearchTerm} onChange={(e) => setOwnerSearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={ownerSearchTerm} onChange={(e) => setOwnerSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
-                              {ownerOptions
-                                .filter(opt => 
-                                  (opt.email && opt.email.toLowerCase().includes(ownerSearchTerm.toLowerCase())) || 
-                                  (opt.name && opt.name.toLowerCase().includes(ownerSearchTerm.toLowerCase()))
-                                )
-                                .map((opt, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, assignedTo: opt.email })); 
-                                      setIsOwnerDropdownOpen(false); 
-                                      setOwnerSearchTerm("");
-                                    }}
-                                    style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-                                    onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <div style={{ fontSize: "14px", fontWeight: formData.assignedTo === opt.email ? "700" : "600", color: "#0f172a" }}>
-                                      {opt.email}
-                                    </div>
-                                    <div style={{ fontSize: "13px", color: "#64748b", marginTop: "2px" }}>
-                                      {opt.name}
-                                    </div>
-                                  </div>
-                                ))}
+                              {ownerOptions.filter(opt => (opt.email && opt.email.toLowerCase().includes(ownerSearchTerm.toLowerCase())) || (opt.name && opt.name.toLowerCase().includes(ownerSearchTerm.toLowerCase()))).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, assignedTo: opt.email })); setIsOwnerDropdownOpen(false); setOwnerSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
+                                  <div style={{ fontSize: "14px", fontWeight: formData.assignedTo === opt.email ? "700" : "600", color: "#0f172a" }}>{opt.email}</div>
+                                  <div style={{ fontSize: "13px", color: "#64748b", marginTop: "2px" }}>{opt.name}</div>
+                                </div>
+                              ))}
                             </div>
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div 
-                                onClick={() => { setIsOwnerDropdownOpen(false); navigate('/users/create'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new User
-                              </div>
-                              <div 
-                                onClick={() => { setIsOwnerDropdownOpen(false); setIsOwnerAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsOwnerDropdownOpen(false); navigate('/users/create'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}><span>+</span> Create a new User</div>
+                              <div onClick={() => { setIsOwnerDropdownOpen(false); setIsOwnerAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
@@ -1590,309 +1439,97 @@ export default function DetailOpportunityPage() {
                           <option value="500+">500+</option>
                         </select>
                       </div>
-                      
-                      {/* Industry Field */}
                       <div className="form-group" style={{ position: "relative" }}>
                         <label>Industry</label>
-                        <div 
-                          onClick={() => setIsIndustryDropdownOpen(!isIndustryDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isIndustryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.industry ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isIndustryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsIndustryDropdownOpen(!isIndustryDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isIndustryDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.industry ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isIndustryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.industry || "Select Industry..."}
                         </div>
                         {isIndustryDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                          }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input 
-                                type="text" placeholder="Search..." value={industrySearchTerm} onChange={(e) => setIndustrySearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={industrySearchTerm} onChange={(e) => setIndustrySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
-                              {industryOptions
-                                .filter(opt => opt?.toLowerCase().includes(industrySearchTerm.toLowerCase()))
-                                .map((opt, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, industry: opt })); 
-                                      setIsIndustryDropdownOpen(false); 
-                                      setIndustrySearchTerm("");
-                                    }}
-                                    style={{ 
-                                      padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                      fontSize: "14px", fontWeight: formData.industry === opt ? "700" : "600", color: "#0f172a"
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-                                    onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    {opt}
-                                  </div>
-                                ))}
+                              {industryOptions.filter(opt => opt?.toLowerCase().includes(industrySearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, industry: opt })); setIsIndustryDropdownOpen(false); setIndustrySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", fontWeight: formData.industry === opt ? "700" : "600", color: "#0f172a" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>{opt}</div>
+                              ))}
                             </div>
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div 
-                                onClick={() => { setIsIndustryDropdownOpen(false); navigate('/industries/new'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Industry Type
-                              </div>
-                              <div 
-                                onClick={() => { setIsIndustryDropdownOpen(false); setIsIndustryAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsIndustryDropdownOpen(false); navigate('/industries/new'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}><span>+</span> Create a new Industry Type</div>
+                              <div onClick={() => { setIsIndustryDropdownOpen(false); setIsIndustryAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
-                      
                       <div className="form-group">
                         <label>Annual Revenue</label>
                         <input type="number" name="annualRevenue" value={formData.annualRevenue} onChange={handleChange} placeholder="0.00" />
                       </div>
-                      
-                      {/* Market Segment Field */}
                       <div className="form-group" style={{ position: "relative" }}>
                         <label>Market Segment</label>
-                        <div 
-                          onClick={() => setIsMarketSegmentDropdownOpen(!isMarketSegmentDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isMarketSegmentDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.marketSegment ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isMarketSegmentDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsMarketSegmentDropdownOpen(!isMarketSegmentDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isMarketSegmentDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.marketSegment ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isMarketSegmentDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.marketSegment || "Select Market Segment..."}
                         </div>
                         {isMarketSegmentDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                          }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input 
-                                type="text" placeholder="Search..." value={marketSegmentSearchTerm} onChange={(e) => setMarketSegmentSearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={marketSegmentSearchTerm} onChange={(e) => setMarketSegmentSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                              {marketSegmentOptions
-                                .filter(opt => opt?.toLowerCase().includes(marketSegmentSearchTerm.toLowerCase()))
-                                .map((opt, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, marketSegment: opt })); 
-                                      setIsMarketSegmentDropdownOpen(false); 
-                                      setMarketSegmentSearchTerm("");
-                                    }}
-                                    style={{ 
-                                      padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                      fontSize: "14px", fontWeight: formData.marketSegment === opt ? "700" : "600", color: "#0f172a",
-                                      background: formData.marketSegment === opt ? "#f1f5f9" : "transparent"
-                                    }}
-                                    onMouseEnter={(e) => { if(formData.marketSegment !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                    onMouseLeave={(e) => { if(formData.marketSegment !== opt) e.currentTarget.style.background = "transparent" }}
-                                  >
-                                    {opt}
-                                  </div>
-                                ))}
+                              {marketSegmentOptions.filter(opt => opt?.toLowerCase().includes(marketSegmentSearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, marketSegment: opt })); setIsMarketSegmentDropdownOpen(false); setMarketSegmentSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.marketSegment === opt ? "700" : "600", color: "#0f172a", background: formData.marketSegment === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.marketSegment !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.marketSegment !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
+                              ))}
                             </div>
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div 
-                                onClick={() => { setIsMarketSegmentDropdownOpen(false); navigate('/market-segments/new'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Market Segment
-                              </div>
-                              <div 
-                                onClick={() => { setIsMarketSegmentDropdownOpen(false); setIsMarketSegmentAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsMarketSegmentDropdownOpen(false); navigate('/market-segments/new'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}><span>+</span> Create a new Market Segment</div>
+                              <div onClick={() => { setIsMarketSegmentDropdownOpen(false); setIsMarketSegmentAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
-                      
                       <div className="form-group">
                         <label>Website</label>
                         <input type="text" name="website" value={formData.website} onChange={handleChange} placeholder="www.example.com" />
                       </div>
-                      
                       <div className="form-group">
                         <label>City</label>
                         <input type="text" name="city" value={formData.city} onChange={handleChange} />
                       </div>
-
-                      {/* State/Province Field */}
                       <div className="form-group" style={{ position: "relative" }}>
                         <label>State/Province</label>
-                        <div 
-                          onClick={() => setIsStateProvinceDropdownOpen(!isStateProvinceDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isStateProvinceDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.stateProvince ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isStateProvinceDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsStateProvinceDropdownOpen(!isStateProvinceDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isStateProvinceDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.stateProvince ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isStateProvinceDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.stateProvince || "Select State/Province..."}
                         </div>
                         {isStateProvinceDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                          }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input 
-                                type="text" placeholder="Search..." value={stateProvinceSearchTerm} onChange={(e) => setStateProvinceSearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={stateProvinceSearchTerm} onChange={(e) => setStateProvinceSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                              {stateProvinceOptions
-                                .filter(opt => opt?.toLowerCase().includes(stateProvinceSearchTerm.toLowerCase()))
-                                .map((opt, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, stateProvince: opt })); 
-                                      setIsStateProvinceDropdownOpen(false); 
-                                      setStateProvinceSearchTerm("");
-                                    }}
-                                    style={{ 
-                                      padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                      fontSize: "14px", fontWeight: formData.stateProvince === opt ? "700" : "600", color: "#0f172a",
-                                      background: formData.stateProvince === opt ? "#f1f5f9" : "transparent"
-                                    }}
-                                    onMouseEnter={(e) => { if(formData.stateProvince !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                    onMouseLeave={(e) => { if(formData.stateProvince !== opt) e.currentTarget.style.background = "transparent" }}
-                                  >
-                                    {opt}
-                                  </div>
-                                ))}
+                              {stateProvinceOptions.filter(opt => opt?.toLowerCase().includes(stateProvinceSearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, stateProvince: opt })); setIsStateProvinceDropdownOpen(false); setStateProvinceSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.stateProvince === opt ? "700" : "600", color: "#0f172a", background: formData.stateProvince === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.stateProvince !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.stateProvince !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
+                              ))}
                             </div>
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div 
-                                onClick={() => { setIsStateProvinceDropdownOpen(false); navigate('/states/new'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new State/Province
-                              </div>
-                              <div 
-                                onClick={() => { setIsStateProvinceDropdownOpen(false); setIsStateAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsStateProvinceDropdownOpen(false); navigate('/states/new'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}><span>+</span> Create a new State/Province</div>
+                              <div onClick={() => { setIsStateProvinceDropdownOpen(false); setIsStateAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
-
-                      {/* Country Field */}
                       <div className="form-group" style={{ position: "relative" }}>
                         <label>Country</label>
-                        <div 
-                          onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.country ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.country ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.country || "e.g. United Arab Emirates"}
                         </div>
                         {isCountryDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                          }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input 
-                                type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                              {countryOptions
-                                .filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase()))
-                                .map((opt, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); 
-                                      setIsCountryDropdownOpen(false); 
-                                      setCountrySearchTerm("");
-                                    }}
-                                    style={{ 
-                                      padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                      fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a",
-                                      background: formData.country === opt ? "#f1f5f9" : "transparent"
-                                    }}
-                                    onMouseEnter={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                    onMouseLeave={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "transparent" }}
-                                  >
-                                    {opt}
-                                  </div>
-                                ))}
+                              {countryOptions.filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); setIsCountryDropdownOpen(false); setCountrySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a", background: formData.country === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
+                              ))}
                             </div>
                             <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              {/* <div 
-                                onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
-                              </div> */}
-                              <div 
-                                onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
-
                     </div>
                   </div>
 
@@ -1903,96 +1540,40 @@ export default function DetailOpportunityPage() {
                       <div className="section-title">Additional Information</div>
                     </div>
                     <div className="four-col-grid">
-
-                         <div className="form-group full-width" style={{ position: "relative" }}>
+                      <div className="form-group full-width" style={{ position: "relative" }}>
                         <label>Sales Stage <span className="required-star">*</span></label>
-                        <div 
-                          onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)}
-                          style={{
-                            height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                            borderRadius: "8px", fontSize: "14px", color: formData.stage ? "#1e293b" : "#94a3b8",
-                            background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                            boxShadow: isStageDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                          }}
-                        >
+                        <div onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.stage ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isStageDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.stage || "Select a stage..."}
                         </div>
-                        
                         {isStageDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
-                          }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                              <input 
-                                type="text" placeholder="Search..." value={stageSearchTerm} onChange={(e) => setStageSearchTerm(e.target.value)}
-                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                              />
-                            </div>
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50 }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}><input type="text" placeholder="Search..." value={stageSearchTerm} onChange={(e) => setStageSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                              {stageOptions
-                                .filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase()))
-                                .map((s, index) => (
-                                  <div 
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, stage: s }));
-                                      setIsStageDropdownOpen(false); 
-                                      setStageSearchTerm("");
-                                    }}
-                                    style={{ 
-                                      padding: "10px 16px", fontSize: "14px", color: "#334155", 
-                                      cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                      fontWeight: formData.stage === s ? "700" : "500"
-                                    }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    {s}
-                                  </div>
-                                ))}
+                              {stageOptions.filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase())).map((s, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, stage: s })); setIsStageDropdownOpen(false); setStageSearchTerm(""); }} style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontWeight: formData.stage === s ? "700" : "500" }} onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}>{s}</div>
+                              ))}
                             </div>
                             <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0", borderBottomLeftRadius: "8px", borderBottomRightRadius: "8px" }}>
-                              <div 
-                                onClick={() => { setIsStageDropdownOpen(false); navigate('/sales-stages/create'); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                              >
-                                <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
-                              </div>
-                              <div 
-                                onClick={() => { setIsStageDropdownOpen(false); setIsStageAdvSearchOpen(true); }}
-                                style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="11" cy="11" r="8"></circle>
-                                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                                Advanced Search
-                              </div>
+                              <div onClick={() => { setIsStageDropdownOpen(false); navigate('/sales-stages/create'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "8px" }}><span>+</span> Create a new Sales Stage</div>
+                              <div onClick={() => { setIsStageDropdownOpen(false); setIsStageAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
                             </div>
                           </div>
                         )}
                       </div>
-
                       <div className="form-group full-width">
                         <label>Print Language</label>
                         <input type="text" name="printLanguage" value={formData.printLanguage} onChange={handleChange} placeholder="e.g. English" />
                       </div>
-
-                       <div className="form-group">
+                      <div className="form-group">
                         <label>Opportunity Date</label>
                         <input type="date" name="opportunityDate" value={formData.opportunityDate} onChange={handleChange} />
                       </div>
-                      
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Footer */}
             <div className="page-footer">
               <div className="page-footer-hint">Fields marked <span>*</span> are required</div>
               <div className="page-footer-actions">
@@ -2000,9 +1581,7 @@ export default function DetailOpportunityPage() {
                 <button type="submit" className="btn btn-primary" disabled={isSaving}>
                   {isSaving ? "Saving..." : (
                     <>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
                       Update Opportunity
                     </>
                   )}
@@ -2010,436 +1589,585 @@ export default function DetailOpportunityPage() {
               </div>
             </div>
           </form>
+        ) : activeTab === "Contacts" ? (
+          <div className="page-body">
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column", padding: "20px 24px" }}>
+              <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: "0 0 20px 0" }}>Primary Contact</h3>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "24px", alignItems: "start" }}>
+                <div className="form-group">
+                  <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Job Title</label>
+                  <input type="text" name="jobTitle" value={formData.jobTitle || ''} onChange={handleChange} style={{ height: "40px", background: "#e0f2fe", borderColor: "#93c5fd" }} />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  <div className="form-group"><label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Contact Email</label><input type="email" name="contactEmail" value={formData.contactEmail || ''} onChange={handleChange} style={{ height: "40px" }} /></div>
+                  <div className="form-group"><label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Contact Mobile</label><input type="text" name="contactPhone" value={formData.contactPhone || ''} onChange={handleChange} style={{ height: "40px" }} /></div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  <div className="form-group"><label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>WhatsApp</label><input type="text" name="whatsapp" value={formData.whatsapp || ''} onChange={handleChange} style={{ height: "40px" }} /></div>
+                  <div className="form-group"><label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Phone</label><input type="text" name="phone" value={formData.phone || ''} onChange={handleChange} style={{ height: "40px" }} /></div>
+                  <div className="form-group"><label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Phone Ext.</label><input type="text" name="phoneExt" value={formData.phoneExt || ''} onChange={handleChange} style={{ height: "40px" }} /></div>
+                </div>
+              </div>
+
+
+              <div className="form-group" style={{ position: "relative" }}>
+  <label>Address</label>
+  <div 
+    onClick={() => setIsAddressDropdownOpen(!isAddressDropdownOpen)}
+    style={{
+      height: "44px", padding: "0 16px", border: `1px solid ${isAddressDropdownOpen ? "#099268" : "#cbd5e1"}`,
+      borderRadius: "8px", fontSize: "14px", color: formData.address ? "#1e293b" : "#94a3b8",
+      background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+      boxShadow: isAddressDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+    }}
+  >
+    {formData.address || "Select or enter address..."}
+  </div>
+
+  {isAddressDropdownOpen && (
+    <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden" }}>
+      <div style={{ padding: "8px" }}>
+        <input 
+          type="text" placeholder="Search..." value={addressSearchTerm} onChange={(e) => setAddressSearchTerm(e.target.value)}
+          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
+        />
+      </div>
+      <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+        {addressOptions.filter(addr => addr?.toLowerCase().includes(addressSearchTerm.toLowerCase())).map((addr, index) => (
+          <div key={index} 
+            onClick={() => { setFormData(prev => ({ ...prev, address: addr })); setIsAddressDropdownOpen(false); setAddressSearchTerm(""); }}
+            style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+            onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+          >
+            {addr}
+          </div>
+        ))}
+      </div>
+      <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+        <div onClick={() => { setIsAddressDropdownOpen(false); navigate('/addresses/new'); }}
+          style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}>
+          + Create a new Address
+        </div>
+        <div onClick={() => { setIsAddressDropdownOpen(false); setIsAddressAdvSearchOpen(true); }}
+          style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}>
+          Advanced Search
+        </div>
+      </div>
+    </div>
+  )}
+</div>
+
+            </div>
+          </div>
         ) : (
-          /* Dummy Content for Other Tabs */
-          <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", background: "#f4f5fa" }}>
-            <div style={{ textAlign: "center", color: "#64748b", fontFamily: "'DM Sans', sans-serif" }}>
-              <h2 style={{ fontSize: "24px", fontWeight: "600", marginBottom: "8px", color: "#0f172a" }}>{activeTab}</h2>
-              <p style={{ fontSize: "15px" }}>This section is currently under development.</p>
+          // ITEMS TAB (unchanged, already correct)
+          <div className="page-body">
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column", padding: "20px 24px" }}>
+              <h3 style={{ fontSize: "14px", fontWeight: "400", color: "#475569", margin: "0 0 12px 0" }}>Items</h3>
+              <div style={{ border: "1px solid #1e293b", borderRadius: "6px", overflow: "visible", marginBottom: "16px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "40px 50px 1fr 2fr 80px 120px 120px 40px", background: "#f8fafc", borderBottom: items.length > 0 ? "1px solid #1e293b" : "none", fontSize: "13px", fontWeight: "500", color: "#64748b" }}>
+                  <div style={{ padding: "10px", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "center" }}><input type="checkbox" style={{ width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #cbd5e1" }} /></div>
+                  <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "center" }}>No.</div>
+                  <div style={{ padding: "10px", borderRight: "1px solid #1e293b" }}>Item Code</div>
+                  <div style={{ padding: "10px", borderRight: "1px solid #1e293b" }}>Description</div>
+                  <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "right" }}>Qty</div>
+                  <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "right" }}>Rate ({formData.currency || "AED"})</div>
+                  <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "right" }}>Amount ({formData.currency || "AED"})</div>
+                  <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                  </div>
+                </div>
+                {items.length === 0 ? (
+                  <div style={{ padding: "60px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#64748b", borderTop: "1px solid #1e293b" }}>
+                    <div style={{ padding: "12px", border: "2px solid #cbd5e1", borderRadius: "8px", marginBottom: "8px" }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></div>
+                    <span style={{ fontSize: "14px", fontWeight: "500" }}>No Data</span>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    {items.map((item, index) => (
+                      <div key={item.id} style={{ display: "grid", gridTemplateColumns: "40px 50px 1fr 2fr 80px 120px 120px 40px", borderTop: "1px solid #1e293b", background: "#ffffff", alignItems: "stretch" }}>
+                        <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center", borderRight: "1px solid #1e293b" }}><input type="checkbox" style={{ width: "14px", height: "14px" }} /></div>
+                        <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center", borderRight: "1px solid #1e293b", fontSize: "13px", color: "#64748b" }}>{index + 1}</div>
+                        <div style={{ padding: "0", borderRight: "1px solid #1e293b", position: "relative" }}>
+                          <div onClick={() => setActiveItemRowId(activeItemRowId === item.id ? null : item.id)} style={{ width: "100%", height: "100%", minHeight: "38px", padding: "10px", fontSize: "13px", color: item.itemCode ? "#0f172a" : "#94a3b8", cursor: "pointer", display: "flex", alignItems: "center" }}>{item.itemCode || "Select Item..."}</div>
+                          {activeItemRowId === item.id && (
+                            <div style={{ position: "absolute", top: "100%", left: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 9999, overflow: "hidden", width: "260px" }}>
+                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9" }}><input type="text" placeholder="Search..." value={itemSearchTerm} onChange={(e) => setItemSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none", boxSizing: "border-box" }} onClick={(e) => e.stopPropagation()} autoFocus /></div>
+                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+                                {itemsOptions.filter(opt => opt?.toLowerCase().includes(itemSearchTerm.toLowerCase())).map((opt, idx) => (
+                                  <div key={idx} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt); handleItemChange(item.id, 'itemCode', opt); if (selectedData) { handleItemChange(item.id, 'description', selectedData.item_name || selectedData.description || ""); handleItemChange(item.id, 'rate', selectedData.standard_rate || selectedData.rate || 0); } setActiveItemRowId(null); setItemSearchTerm(""); }} style={{ padding: "10px 16px", fontSize: "13px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}>{opt}</div>
+                                ))}
+                              </div>
+                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                                <div onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setActiveItemRowId(null); navigate('/items/new'); }} style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}>+ Create a new Item</div>
+                                <div onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setActiveItemRowId(null); setActiveItemAdvSearch(item.id); setIsItemAdvSearchOpen(true); }} style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}>Advanced Search</div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}><input type="text" value={item.description} onChange={(e) => handleItemChange(item.id, 'description', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", outline: "none", fontSize: "13px", background: "transparent" }} /></div>
+                        <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}><input type="number" value={item.qty} onChange={(e) => handleItemChange(item.id, 'qty', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }} /></div>
+                        <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}><input type="number" value={item.rate} onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }} /></div>
+                        <div style={{ padding: "10px", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "flex-end", fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>{(Number(item.qty) * Number(item.rate)).toFixed(2)}</div>
+                        <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center" }}><button type="button" onClick={() => handleRemoveRow(item.id)} style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", fontSize: "16px", fontWeight: "bold" }}>×</button></div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: "8px", marginBottom: "24px" }}>
+                <button type="button" onClick={handleAddRow} style={{ padding: "8px 12px", background: "#ffffff", border: "1px solid #1e293b", borderRadius: "4px", fontSize: "13px", fontWeight: "500", color: "#1e293b", cursor: "pointer", transition: "0.2s" }}>Add Row</button>
+                <button type="button" style={{ padding: "8px 12px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "4px", fontSize: "13px", fontWeight: "500", color: "#475569", cursor: "pointer" }}>Add Multiple</button>
+              </div>
+              <div className="form-group"><label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Remarks</label><textarea name="remarks" rows="2" style={{ minHeight: "50px", padding: "8px 12px", background: "#ffffff", borderColor: "#93c5fd", borderRadius: "6px" }}></textarea></div>
             </div>
           </div>
         )}
       </div>
 
-      {/* =========================================================
-          ALL ADVANCED SEARCH MODALS 
-      ========================================================= */}
-      {/* Advanced Search Sub-Modal for Lead Source */}
+      {/* ADVANCED SEARCH MODALS (unchanged) */}
       {isAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Lead Source</h3>
-              <button type="button" onClick={() => setIsAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={advSearchTerm} onChange={(e) => setAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Source Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leadSourceOptions.filter(s => s?.toLowerCase().includes(advSearchTerm.toLowerCase())).map((source, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{source}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, leadSource: source })); setIsAdvSearchOpen(false); setAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600 }}>Advanced Search: Lead Source</h3>
+        <button onClick={() => setIsAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={advSearchTerm} onChange={(e) => setAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Source Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {leadSourceOptions.filter(s => s?.toLowerCase().includes(advSearchTerm.toLowerCase())).map((s, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{s}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, leadSource: s })); setIsAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
 
-      {/* Advanced Search Sub-Modal for Opportunity Type */}
-      {isOppTypeAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Opportunity Type</h3>
-              <button type="button" onClick={() => setIsOppTypeAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={oppTypeAdvSearchTerm} onChange={(e) => setOppTypeAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Type Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {oppTypeOptions.filter(type => type?.toLowerCase().includes(oppTypeAdvSearchTerm.toLowerCase())).map((type, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{type}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, opportunityType: type })); setIsOppTypeAdvSearchOpen(false); setOppTypeAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+{isOppTypeAdvSearchOpen && (
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Opportunity Type</h3>
+        <button onClick={() => setIsOppTypeAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={oppTypeAdvSearchTerm} onChange={(e) => setOppTypeAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Type Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {oppTypeOptions.filter(t => t?.toLowerCase().includes(oppTypeAdvSearchTerm.toLowerCase())).map((t, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{t}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, opportunityType: t })); setIsOppTypeAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
 
-      {/* Advanced Search Sub-Modal for Sales Stage */}
-      {isStageAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Sales Stage</h3>
-              <button type="button" onClick={() => setIsStageAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={stageAdvSearchTerm} onChange={(e) => setStageAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Stage Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stageOptions.filter(stage => stage?.toLowerCase().includes(stageAdvSearchTerm.toLowerCase())).map((stage, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{stage}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, stage: stage })); setIsStageAdvSearchOpen(false); setStageAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Advanced Search Sub-Modal for Opportunity Owner */}
+
+     {isStageAdvSearchOpen && (
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Sales Stage</h3>
+        <button onClick={() => setIsStageAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={stageAdvSearchTerm} onChange={(e) => setStageAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Stage Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stageOptions.filter(s => s?.toLowerCase().includes(stageAdvSearchTerm.toLowerCase())).map((s, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{s}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, stage: s })); setIsStageAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
+
+
+
       {isOwnerAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Opportunity Owner</h3>
-              <button type="button" onClick={() => setIsOwnerAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={ownerAdvSearchTerm} onChange={(e) => setOwnerAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase" }}>Email</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase" }}>Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ownerOptions.filter(opt => (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) || (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))).map((opt, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
-                      <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, assignedTo: opt.email })); setIsOwnerAdvSearchOpen(false); setOwnerAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Opportunity Owner</h3>
+        <button onClick={() => setIsOwnerAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={ownerAdvSearchTerm} onChange={(e) => setOwnerAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Email</th>
+              <th style={{ padding: "12px 16px" }}>Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ownerOptions.filter(o => o.email?.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()) || o.name?.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())).map((o, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600 }}>{o.email}</td>
+                <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{o.name}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, assignedTo: o.email })); setIsOwnerAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
 
-      {/* Advanced Search Sub-Modal for Industry */}
+
+
       {isIndustryAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Industry</h3>
-              <button type="button" onClick={() => setIsIndustryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={industryAdvSearchTerm} onChange={(e) => setIndustryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Industry Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {industryOptions.filter(opt => opt?.toLowerCase().includes(industryAdvSearchTerm.toLowerCase())).map((opt, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, industry: opt })); setIsIndustryAdvSearchOpen(false); setIndustryAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Industry</h3>
+        <button onClick={() => setIsIndustryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={industryAdvSearchTerm} onChange={(e) => setIndustryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Industry Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {industryOptions.filter(i => i?.toLowerCase().includes(industryAdvSearchTerm.toLowerCase())).map((i, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{i}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, industry: i })); setIsIndustryAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
 
-      {/* Advanced Search Sub-Modal for Market Segment */}
-      {isMarketSegmentAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Market Segment</h3>
-              <button type="button" onClick={() => setIsMarketSegmentAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={marketSegmentAdvSearchTerm} onChange={(e) => setMarketSegmentAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Segment Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {marketSegmentOptions.filter(opt => opt?.toLowerCase().includes(marketSegmentAdvSearchTerm.toLowerCase())).map((opt, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, marketSegment: opt })); setIsMarketSegmentAdvSearchOpen(false); setMarketSegmentAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Advanced Search Sub-Modal for State/Province */}
-      {isStateAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: State/Province</h3>
-              <button type="button" onClick={() => setIsStateAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={stateAdvSearchTerm} onChange={(e) => setStateAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>State Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stateProvinceOptions.filter(opt => opt?.toLowerCase().includes(stateAdvSearchTerm.toLowerCase())).map((opt, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, stateProvince: opt })); setIsStateAdvSearchOpen(false); setStateAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Advanced Search Sub-Modal for Country */}
+    {isMarketSegmentAdvSearchOpen && (
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Market Segment</h3>
+        <button onClick={() => setIsMarketSegmentAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={marketSegmentAdvSearchTerm} onChange={(e) => setMarketSegmentAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Segment Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {marketSegmentOptions.filter(m => m?.toLowerCase().includes(marketSegmentAdvSearchTerm.toLowerCase())).map((m, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{m}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, marketSegment: m })); setIsMarketSegmentAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}{isStateAdvSearchOpen && (
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: State/Province</h3>
+        <button onClick={() => setIsStateAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={stateAdvSearchTerm} onChange={(e) => setStateAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>State Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stateProvinceOptions.filter(s => s?.toLowerCase().includes(stateAdvSearchTerm.toLowerCase())).map((s, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{s}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, stateProvince: s })); setIsStateAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
       {isCountryAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Country</h3>
-              <button type="button" onClick={() => setIsCountryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={countryAdvSearchTerm} onChange={(e) => setCountryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Country Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {countryOptions.filter(opt => opt?.toLowerCase().includes(countryAdvSearchTerm.toLowerCase())).map((opt, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); setIsCountryAdvSearchOpen(false); setCountryAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Country</h3>
+        <button onClick={() => setIsCountryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={countryAdvSearchTerm} onChange={(e) => setCountryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Country Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {countryOptions.filter(c => c?.toLowerCase().includes(countryAdvSearchTerm.toLowerCase())).map((c, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{c}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, country: c, stateProvince: "" })); setIsCountryAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
 
-      {/* Advanced Search Sub-Modal for Territory */}
-      {isTerritoryAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Territory</h3>
-              <button type="button" onClick={() => setIsTerritoryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={territoryAdvSearchTerm} onChange={(e) => setTerritoryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Territory Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {territoryOptions.filter(opt => opt?.toLowerCase().includes(territoryAdvSearchTerm.toLowerCase())).map((opt, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, territory: opt })); setIsTerritoryAdvSearchOpen(false); setTerritoryAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Advanced Search Sub-Modal for Currency */}
-      {isCurrencyAdvSearchOpen && (
-        <div className="modal-overlay">
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>Advanced Search: Currency</h3>
-              <button type="button" onClick={() => setIsCurrencyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>×</button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input type="text" placeholder="Type to filter..." value={currencyAdvSearchTerm} onChange={(e) => setCurrencyAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Currency Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {currencyOptions.filter(opt => opt?.toLowerCase().includes(currencyAdvSearchTerm.toLowerCase())).map((opt, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button type="button" onClick={() => { setFormData(prev => ({ ...prev, currency: opt })); setIsCurrencyAdvSearchOpen(false); setCurrencyAdvSearchTerm(""); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>Select</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* --- Advanced Search Sub-Modal for Company --- */}
+     {isTerritoryAdvSearchOpen && (
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Territory</h3>
+        <button onClick={() => setIsTerritoryAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={territoryAdvSearchTerm} onChange={(e) => setTerritoryAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Territory Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {territoryOptions.filter(t => t?.toLowerCase().includes(territoryAdvSearchTerm.toLowerCase())).map((t, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{t}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, territory: t })); setIsTerritoryAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
+    {isCurrencyAdvSearchOpen && (
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Currency</h3>
+        <button onClick={() => setIsCurrencyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={currencyAdvSearchTerm} onChange={(e) => setCurrencyAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Currency Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {currencyOptions.filter(c => c?.toLowerCase().includes(currencyAdvSearchTerm.toLowerCase())).map((c, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{c}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, currency: c })); setIsCurrencyAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
       {isCompanyAdvSearchOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Company
-              </h3>
-              <button type="button" onClick={() => setIsCompanyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input 
-                type="text" 
-                placeholder="Type to filter companies..." 
-                value={companyAdvSearchTerm} 
-                onChange={(e) => setCompanyAdvSearchTerm(e.target.value)} 
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} 
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Company Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {companyOptions
-                    .filter(opt => opt?.toLowerCase().includes(companyAdvSearchTerm.toLowerCase()))
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button 
-                            type="button"
-                            onClick={() => { 
-                              setFormData(prev => ({ ...prev, company: opt })); 
-                              setIsCompanyAdvSearchOpen(false); 
-                              setCompanyAdvSearchTerm(""); 
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {companyOptions.filter(opt => opt?.toLowerCase().includes(companyAdvSearchTerm.toLowerCase())).length === 0 && (
-                    <tr>
-                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                        No companies match your search.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Company</h3>
+        <button onClick={() => setIsCompanyAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={companyAdvSearchTerm} onChange={(e) => setCompanyAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Company Name</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {companyOptions.filter(c => c?.toLowerCase().includes(companyAdvSearchTerm.toLowerCase())).map((c, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{c}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { setFormData(prev => ({ ...prev, company: c })); setIsCompanyAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
+      {isItemAdvSearchOpen && (
+  <div className="modal-overlay">
+    <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h3>Advanced Search: Item</h3>
+        <button onClick={() => setIsItemAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer" }}>×</button>
+      </div>
+      <div style={{ marginBottom: "16px" }}>
+        <input type="text" placeholder="Type to filter..." value={itemAdvSearchTerm} onChange={(e) => setItemAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ background: "#f8fafc" }}>
+              <th style={{ padding: "12px 16px" }}>Item Code</th>
+              <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {itemsOptions.filter(i => i?.toLowerCase().includes(itemAdvSearchTerm.toLowerCase())).map((i, idx) => (
+              <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{i}</td>
+                <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                  <button onClick={() => { const selectedData = itemsFullData.find(it => (it.item_code || it.name) === i); handleItemChange(activeItemAdvSearch, 'itemCode', i); if (selectedData) { handleItemChange(activeItemAdvSearch, 'description', selectedData.item_name || selectedData.description || ""); handleItemChange(activeItemAdvSearch, 'rate', selectedData.standard_rate || selectedData.rate || 0); } setIsItemAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+)}
+
+{isAddressAdvSearchOpen && (
+  <div className="modal-overlay" style={{ zIndex: 1100 }} onClick={() => setIsAddressAdvSearchOpen(false)}>
+    <div className="form-section-card" style={{ width: "550px", background: "#ffffff", padding: "24px" }} onClick={e => e.stopPropagation()}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
+        <h3>Advanced Search: Address</h3>
+        <button onClick={() => setIsAddressAdvSearchOpen(false)} style={{ background: "none", border: "none", cursor: "pointer" }}>×</button>
+      </div>
+      <input type="text" placeholder="Type to filter..." value={addressAdvSearchTerm} onChange={(e) => setAddressAdvSearchTerm(e.target.value)} style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px" }} />
+      <div style={{ maxHeight: "280px", overflowY: "auto", marginTop: "16px" }}>
+        {addressOptions.filter(addr => addr?.toLowerCase().includes(addressAdvSearchTerm.toLowerCase())).map((addr, idx) => (
+          <div key={idx} onClick={() => { setFormData(prev => ({ ...prev, address: addr })); setIsAddressAdvSearchOpen(false); }} style={{ padding: "12px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+            {addr}
           </div>
-        </div>
-      )}
+        ))}
+      </div>
+    </div>
+  </div>
+)}
+
+      <CustomizeFormModal
+        isOpen={isCustomizeMode}
+        onClose={() => setIsCustomizeMode(false)}
+        doctype="Opportunity"
+        onSave={() => {
+          console.log("Opportunity Details Form layout saved");
+          setIsCustomizeMode(false);
+        }}
+      />
+
 
     </>
   );

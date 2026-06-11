@@ -12,6 +12,7 @@ import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
 import DatePicker from "react-datepicker";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
+import CampaignModal from "../campaign/CampaignModal";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
 
@@ -1591,21 +1592,17 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   };
 
   const fetchMarketSegmentOptions = async () => {
-    setMarketSegmentsLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/market-segments/details`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setMarketSegmentOptions(data.map(item => item.name));
-        const idMap = {};
-        data.forEach(item => { idMap[item.name] = item.id; });
-        setMarketSegmentIdMap(idMap);
-      }
-    } catch (err) { console.error("Failed to fetch market segments:", err); }
-    finally { setMarketSegmentsLoading(false); }
+    // Don't fetch from API - use default hardcoded options
+    const defaultMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
+    setMarketSegmentOptions(defaultMarketSegments);
+
+    // Create ID map with dummy IDs for default segments
+    const idMap = {};
+    defaultMarketSegments.forEach((segment, index) => {
+      idMap[segment] = index + 1; // Use index as dummy ID
+    });
+    setMarketSegmentIdMap(idMap);
+    setMarketSegmentsLoading(false);
   };
 
   const fetchIndustryOptions = async () => {
@@ -2169,7 +2166,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         return (
           <div className="form-group" key="annualRevenue">
             <label>{label}</label>
-            <input type="text" value={formData.annualRevenue} onChange={(e) => handleChange("annualRevenue", e.target.value)} placeholder="e.g., 10,00,00,000" />
+            <input type="text" value={formData.annualRevenue} onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '');
+              const formatted = digits ? Number(digits).toLocaleString('en-IN') : '';
+              handleChange("annualRevenue", formatted);
+            }} placeholder="e.g., 10,00,00,000" />
           </div>
         );
       case "territory":
@@ -2248,6 +2249,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           </div>
         );
       case "marketSegment":
+        const fixedMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
         return (
           <div className="form-group" key="marketSegment">
             <label>{label}</label>
@@ -2257,8 +2259,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               className="searchable-input"
             >
               <option value="">Select Market Segment</option>
-              {marketSegmentOptions.map(opt => (
-                <option key={opt} value={opt}>{opt}</option>
+              {fixedMarketSegments.map(segment => (
+                <option key={segment} value={segment}>{segment}</option>
               ))}
             </select>
           </div>
@@ -3171,20 +3173,17 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           {activeSubModal === 'new-campaign' && (
             <div className="sub-modal-overlay" onClick={closeSubModal}>
               <div onClick={e => e.stopPropagation()}>
-                {/* Campaign Modal component would go here */}
-                <div className="sub-modal">
-                  <div className="sub-modal-header">
-                    <h4>Create Campaign</h4>
-                    <button onClick={closeSubModal}>×</button>
-                  </div>
-                  <div className="sub-modal-body">
-                    <p>Campaign creation modal would be rendered here</p>
-                    <div className="sub-modal-footer">
-                      <button onClick={closeSubModal} className="btn btn-secondary">Cancel</button>
-                      <button onClick={closeSubModal} className="btn btn-primary">Create</button>
-                    </div>
-                  </div>
-                </div>
+                <CampaignModal
+                  isOpen={true}
+                  onClose={closeSubModal}
+                  onSubmit={async (newCampaign) => {  // Change from onSuccess to onSubmit
+                    await fetchCampaignOptions();
+                    // Get the campaign name from the response
+                    const campaignName = newCampaign?.campaign_name || newCampaign?.name;
+                    if (campaignName) handleChange("campaignName", campaignName);
+                    closeSubModal();
+                  }}
+                />
               </div>
             </div>
           )}

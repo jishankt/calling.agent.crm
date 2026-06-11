@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   X,
   Calendar,
@@ -9,9 +9,11 @@ import {
   Percent,
   Clock,
   Tag,
-  CreditCard
+  CreditCard,
+  Search
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import PaymentTermModal from "./PaymentTermModal";
 
 const INITIAL_ROW = {
   payment_term_id: "",
@@ -21,6 +23,325 @@ const INITIAL_ROW = {
   credit_days: 0,
   discount_info: ""
 };
+
+// Advanced Search Modal Component
+function AdvancedSearchModal({ title, options, onSelect, onClose }) {
+  const [pattern, setPattern] = useState("");
+
+  const filtered = (options || []).filter(opt => {
+    if (!pattern.trim()) return true;
+    const p = pattern.toLowerCase();
+    const clean = p.replace(/%/g, "");
+    const isStart = p.startsWith("%");
+    const isEnd = p.endsWith("%");
+    const s = opt.toString().toLowerCase();
+    if (isStart && isEnd) return s.includes(clean);
+    if (isStart) return s.endsWith(clean);
+    if (isEnd) return s.startsWith(clean);
+    return s.includes(clean);
+  });
+
+  return (
+    <div className="sub-modal-overlay" onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} style={{
+        background: "white", borderRadius: 20, width: 600,
+        maxWidth: "90vw", maxHeight: "80vh", overflow: "hidden",
+        display: "flex", flexDirection: "column",
+        boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
+      }}>
+        <div style={{
+          display: "flex", justifyContent: "space-between", alignItems: "center",
+          padding: "20px 24px", borderBottom: "1px solid #e2e8f0"
+        }}>
+          <h4 style={{ margin: 0, fontFamily: "Sora, sans-serif", fontSize: 18, fontWeight: 600 }}>
+            Advanced Search — {title}
+          </h4>
+          <button onClick={onClose} style={{
+            background: "none", border: "none",
+            fontSize: 24, cursor: "pointer", color: "#64748b",
+            padding: "4px 8px", borderRadius: "8px", transition: "all 0.15s"
+          }}
+            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+          >
+            ×
+          </button>
+        </div>
+        <div style={{ padding: 24, flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+          <div style={{ marginBottom: 16 }}>
+            <label style={{
+              fontSize: 12, fontWeight: 600, color: "#475569",
+              textTransform: "uppercase", letterSpacing: "0.5px", display: "block", marginBottom: 8
+            }}>
+              Search Pattern (use % for wildcard)
+            </label>
+            <input
+              autoFocus
+              type="text"
+              style={{
+                width: "100%",
+                height: "44px",
+                padding: "0 14px",
+                border: "1.5px solid #e4e2f0",
+                borderRadius: "10px",
+                fontSize: "14px",
+                fontFamily: "'DM Sans', sans-serif",
+                color: "#1c1b2e",
+                background: "#fff",
+                outline: "none"
+              }}
+              value={pattern}
+              onChange={e => setPattern(e.target.value)}
+              placeholder="Examples: Tech%, %Corp, %Solutions%"
+            />
+            <div style={{ fontSize: 11, color: "#9ca3af", marginTop: 6 }}>
+              Tip: % = wildcard. Tech% = starts with, %Corp = ends with, %Sol% = contains
+            </div>
+          </div>
+          <div style={{
+            flex: 1, overflowY: "auto", border: "1px solid #e2e8f0",
+            borderRadius: 12, marginBottom: 16
+          }}>
+            {filtered.length > 0 ? filtered.map(opt => (
+              <div key={opt} onClick={() => { onSelect(opt); onClose(); }}
+                style={{
+                  padding: "12px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9",
+                  fontSize: 14, transition: "background 0.15s"
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = "#f8fafc"}
+                onMouseLeave={e => e.currentTarget.style.background = "white"}
+              >
+                {opt}
+              </div>
+            )) : (
+              <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
+                No results found
+              </div>
+            )}
+          </div>
+          <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+            <button
+              onClick={onClose}
+              style={{
+                padding: "10px 24px",
+                borderRadius: "10px",
+                fontSize: "14px",
+                fontWeight: 600,
+                background: "white",
+                border: "1.5px solid #e2e8f0",
+                color: "#475569",
+                cursor: "pointer"
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onClose}
+              style={{
+                padding: "10px 24px",
+                borderRadius: "10px",
+                fontSize: "14px",
+                fontWeight: 600,
+                background: "#099268",
+                color: "white",
+                border: "none",
+                cursor: "pointer"
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Searchable Dropdown Component for Payment Terms
+function SearchablePaymentTermSelect({
+  value,
+  onChange,
+  paymentTerms,
+  onViewDetails,
+  onCreateNew,
+  onAdvancedSearch,
+  loading = false
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [dropdownStyle, setDropdownStyle] = useState({});
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const getDisplayValue = () => {
+    if (searchTerm) return searchTerm;
+    if (!value) return "";
+    const selected = paymentTerms.find(term => term.id === parseInt(value));
+    return selected ? selected.term_name : "";
+  };
+
+  useEffect(() => {
+    if (isOpen && inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        top: rect.bottom + window.scrollY + 4,
+        left: rect.left + window.scrollX,
+        width: rect.width,
+        position: "fixed",
+        zIndex: 99999,
+      });
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target) &&
+        inputRef.current &&
+        !inputRef.current.contains(event.target)
+      ) {
+        setIsOpen(false);
+        setSearchTerm("");
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleScroll = () => {
+      if (inputRef.current) {
+        const rect = inputRef.current.getBoundingClientRect();
+        setDropdownStyle({
+          top: rect.bottom + window.scrollY + 4,
+          left: rect.left + window.scrollX,
+          width: rect.width,
+          position: "fixed",
+          zIndex: 99999,
+        });
+      }
+    };
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleScroll);
+    };
+  }, [isOpen]);
+
+  const filteredTerms = (paymentTerms || []).filter(term =>
+    term.term_name?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const displayValue = getDisplayValue();
+  const selectedTerm = paymentTerms.find(term => term.id === parseInt(value));
+
+  return (
+    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+      <div style={{ flex: 1, position: "relative" }}>
+        <input
+          ref={inputRef}
+          type="text"
+          className="term-select"
+          value={displayValue}
+          onClick={() => !loading && setIsOpen(true)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setIsOpen(true);
+          }}
+          placeholder={loading ? "Loading payment terms..." : "Search or select payment term..."}
+          disabled={loading}
+        />
+
+        {isOpen && !loading && (
+          <div
+            ref={dropdownRef}
+            className="searchable-dropdown"
+            style={dropdownStyle}
+          >
+            <div className="dropdown-search-wrapper">
+              <Search size={14} className="dropdown-search-icon" />
+              <input
+                type="text"
+                className="dropdown-search-input"
+                placeholder="Search payment terms..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                autoFocus
+              />
+            </div>
+            <div className="dropdown-list-items">
+              {filteredTerms.length > 0 ? (
+                filteredTerms.map(term => (
+                  <div
+                    key={term.id}
+                    className="dropdown-item"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onChange(term.id);
+                      setIsOpen(false);
+                      setSearchTerm("");
+                    }}
+                  >
+                    <div className="dropdown-item-name">{term.term_name}</div>
+                    <div className="dropdown-item-detail">
+                      {term.due_date_based_on} • {term.credit_days} days
+                      {term.discount_value > 0 && ` • ${term.discount_value}${term.discount_type === "Percentage" ? "%" : " fixed"} discount`}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="dropdown-item-empty">
+                  No payment terms found
+                </div>
+              )}
+            </div>
+            <div className="dropdown-footer">
+              <div
+                className="dropdown-footer-item"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onCreateNew?.();
+                  setIsOpen(false);
+                }}
+              >
+                <Plus size={14} /> Create New Payment Term
+              </div>
+              <div
+                className="dropdown-footer-item"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onAdvancedSearch?.();
+                  setIsOpen(false);
+                }}
+              >
+                <Search size={14} /> Advanced Search
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {selectedTerm && selectedTerm.id && (
+        <button
+          type="button"
+          onClick={() => onViewDetails?.(selectedTerm.id)}
+          className="view-details-btn"
+          title={`View ${selectedTerm.term_name} details`}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData, isEditing }) {
   const [formData, setFormData] = useState({
@@ -35,8 +356,77 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [totalPortion, setTotalPortion] = useState(0);
+  const [showPaymentTermModal, setShowPaymentTermModal] = useState(false);
+  const [editingPaymentTermId, setEditingPaymentTermId] = useState(null);
+  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
+  const [advSearchOptions, setAdvSearchOptions] = useState([]);
+  const [currentAdvSearchField, setCurrentAdvSearchField] = useState("");
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  const currentPathRef = useRef(window.location.pathname + window.location.search);
+
+  // Save modal state before navigation
+  const saveModalState = () => {
+    sessionStorage.setItem('paymentTermsTemplateFormData', JSON.stringify(formData));
+    sessionStorage.setItem('paymentTermsTemplateIsOpen', 'true');
+    sessionStorage.setItem('navigatingFromPaymentTermsTemplate', 'true');
+  };
+
+  // Restore modal state on return
+  const restoreModalState = () => {
+    const savedFormData = sessionStorage.getItem('paymentTermsTemplateFormData');
+    const navigatingBack = sessionStorage.getItem('navigatingFromPaymentTermsTemplate') === 'true';
+
+    if (navigatingBack && savedFormData) {
+      try {
+        const parsedData = JSON.parse(savedFormData);
+        setFormData(parsedData);
+        calculateTotal(parsedData.rows);
+        sessionStorage.removeItem('navigatingFromPaymentTermsTemplate');
+        sessionStorage.removeItem('paymentTermsTemplateFormData');
+        return true;
+      } catch (err) {
+        console.error("Error restoring form data:", err);
+      }
+    }
+    return false;
+  };
+
+  // Handle browser back button
+  useEffect(() => {
+    const handlePopState = (event) => {
+      if (showPaymentTermModal || showAdvancedSearch) {
+        setShowPaymentTermModal(false);
+        setShowAdvancedSearch(false);
+        window.history.replaceState(null, '', currentPathRef.current);
+        event.preventDefault();
+      } else if (isOpen) {
+        onClose();
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [showPaymentTermModal, showAdvancedSearch, isOpen, onClose]);
+
+  // Track modal open/close for history
+  useEffect(() => {
+    if (isOpen) {
+      window.history.pushState({ modal: 'paymentTermsTemplate' }, '', window.location.href);
+      currentPathRef.current = window.location.pathname + window.location.search;
+      restoreModalState();
+    } else {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('modal')) {
+        params.delete('modal');
+        const newUrl = `${window.location.pathname}${params.toString() ? '?' + params.toString() : ''}`;
+        window.history.replaceState(null, '', newUrl);
+      }
+      sessionStorage.removeItem('paymentTermsTemplateFormData');
+      sessionStorage.removeItem('paymentTermsTemplateIsOpen');
+      sessionStorage.removeItem('navigatingFromPaymentTermsTemplate');
+    }
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -82,6 +472,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
       if (response.ok) {
         const data = await response.json();
         setPaymentTerms(data);
+        setAdvSearchOptions(data.map(term => term.term_name));
       }
     } catch (e) {
       console.error("Error fetching payment terms", e);
@@ -134,6 +525,20 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
     const updatedRows = formData.rows.filter((_, i) => i !== index);
     setFormData(prev => ({ ...prev, rows: updatedRows }));
     calculateTotal(updatedRows);
+  };
+
+  const handleAdvancedSearch = () => {
+    window.history.pushState({ modal: 'advSearch' }, '');
+    setShowAdvancedSearch(true);
+  };
+
+  const handleAdvancedSearchSelect = (selectedValue) => {
+    const foundTerm = paymentTerms.find(term => term.term_name === selectedValue);
+    if (foundTerm && formData.rows[0]) {
+      handleRowChange(0, 'payment_term_id', foundTerm.id);
+    }
+    setShowAdvancedSearch(false);
+    window.history.replaceState(null, '', currentPathRef.current);
   };
 
   const handleSubmit = async (e) => {
@@ -218,6 +623,25 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
       case "Month(s) after the end of the invoice month": return "Months after month end";
       default: return type;
     }
+  };
+
+  const handleViewPaymentTerm = (termId) => {
+    saveModalState();
+    setEditingPaymentTermId(termId);
+    setShowPaymentTermModal(true);
+  };
+
+  const handleCreatePaymentTerm = () => {
+    saveModalState();
+    setEditingPaymentTermId(null);
+    setShowPaymentTermModal(true);
+  };
+
+  const handleClosePaymentTermModal = () => {
+    setShowPaymentTermModal(false);
+    setEditingPaymentTermId(null);
+    fetchPaymentTerms(); // Refresh the list
+    window.history.replaceState(null, '', currentPathRef.current);
   };
 
   if (!isOpen) return null;
@@ -346,7 +770,6 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
           border-radius: 10px;
         }
 
-        /* Full width - no max-width constraint */
         .template-content {
           width: 100%;
         }
@@ -490,13 +913,6 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
           margin-top: 4px;
         }
 
-        hr {
-          margin: 20px 0;
-          border: none;
-          border-top: 1px solid #f0eef8;
-        }
-
-        /* Table Styles - Full width */
         .table-container {
           overflow-x: auto;
           width: 100%;
@@ -528,18 +944,127 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
 
         .term-select {
           width: 100%;
-          min-width: 150px;
-          padding: 8px 10px;
+          min-width: 200px;
+          padding: 8px 12px;
           border: 1.5px solid #e4e2f0;
           border-radius: 8px;
           font-size: 13px;
           font-family: 'DM Sans', sans-serif;
           background: #fff;
           outline: none;
+          cursor: pointer;
         }
 
         .term-select:focus {
           border-color: #0e8a66;
+        }
+
+        .searchable-dropdown {
+          position: fixed !important;
+          background: #fff;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 12px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+          overflow: hidden;
+          z-index: 99999;
+        }
+
+        .dropdown-search-wrapper {
+          display: flex;
+          align-items: center;
+          padding: 8px 12px;
+          border-bottom: 1px solid #f0eef8;
+          background: #faf9fd;
+        }
+
+        .dropdown-search-icon {
+          color: #9b98b8;
+          margin-right: 8px;
+        }
+
+        .dropdown-search-input {
+          flex: 1;
+          border: none;
+          outline: none;
+          font-size: 13px;
+          background: transparent;
+        }
+
+        .dropdown-list-items {
+          max-height: 200px;
+          overflow-y: auto;
+        }
+
+        .dropdown-item {
+          padding: 10px 12px;
+          cursor: pointer;
+          border-bottom: 1px solid #f0eef8;
+          transition: all 0.15s;
+        }
+
+        .dropdown-item:hover {
+          background: #f8fafc;
+        }
+
+        .dropdown-item-name {
+          font-weight: 600;
+          font-size: 13px;
+          color: #1c1b2e;
+        }
+
+        .dropdown-item-detail {
+          font-size: 11px;
+          color: #9b98b8;
+          margin-top: 2px;
+        }
+
+        .dropdown-item-empty {
+          padding: 20px;
+          text-align: center;
+          color: #9b98b8;
+          font-size: 13px;
+        }
+
+        .dropdown-footer {
+          border-top: 1px solid #f0eef8;
+          padding: 8px;
+        }
+
+        .dropdown-footer-item {
+          padding: 8px 12px;
+          cursor: pointer;
+          color: #0e8a66;
+          font-size: 13px;
+          font-weight: 600;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          border-radius: 8px;
+          transition: all 0.15s;
+        }
+
+        .dropdown-footer-item:hover {
+          background: #e0f2e9;
+        }
+
+        .view-details-btn {
+          height: 38px;
+          width: 38px;
+          padding: 0;
+          border: 1.5px solid #e4e2f0;
+          border-radius: 8px;
+          background: #fff;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.15s;
+          flex-shrink: 0;
+        }
+
+        .view-details-btn:hover {
+          border-color: #0e8a66;
+          color: #0e8a66;
         }
 
         .portion-input {
@@ -640,6 +1165,17 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
           border: 1px solid #b4dfcf;
         }
 
+        .sub-modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 14, 30, 0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1100;
+          backdrop-filter: blur(4px);
+        }
+
         .template-footer {
           padding: 18px 32px;
           border-top: 1px solid #e4e2f0;
@@ -735,7 +1271,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
             width: 70px;
           }
           .term-select {
-            min-width: 120px;
+            min-width: 150px;
           }
         }
       `}</style>
@@ -839,18 +1375,14 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
                           <tr key={index}>
                             <td style={{ textAlign: 'center' }}>{index + 1}</td>
                             <td>
-                              <select
-                                className="term-select"
+                              <SearchablePaymentTermSelect
                                 value={row.payment_term_id}
-                                onChange={(e) => handleRowChange(index, 'payment_term_id', e.target.value)}
-                              >
-                                <option value="">Select Payment Term</option>
-                                {paymentTerms.map(term => (
-                                  <option key={term.id} value={term.id}>
-                                    {term.term_name}
-                                  </option>
-                                ))}
-                              </select>
+                                onChange={(value) => handleRowChange(index, 'payment_term_id', value)}
+                                paymentTerms={paymentTerms}
+                                onViewDetails={handleViewPaymentTerm}
+                                onCreateNew={handleCreatePaymentTerm}
+                                onAdvancedSearch={handleAdvancedSearch}
+                              />
                             </td>
                             <td>
                               <div style={{ fontSize: '12px', color: '#6b6884', minWidth: '120px' }}>
@@ -973,6 +1505,29 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
           </div>
         </div>
       </div>
+
+      {/* Payment Term Modal */}
+      {showPaymentTermModal && (
+        <PaymentTermModal
+          isOpen={showPaymentTermModal}
+          onClose={handleClosePaymentTermModal}
+          initialData={paymentTerms.find(pt => pt.id === editingPaymentTermId)}
+          isEditing={!!editingPaymentTermId}
+        />
+      )}
+
+      {/* Advanced Search Modal */}
+      {showAdvancedSearch && (
+        <AdvancedSearchModal
+          title="Payment Terms"
+          options={advSearchOptions}
+          onSelect={handleAdvancedSearchSelect}
+          onClose={() => {
+            setShowAdvancedSearch(false);
+            window.history.replaceState(null, '', currentPathRef.current);
+          }}
+        />
+      )}
     </>
   );
 }

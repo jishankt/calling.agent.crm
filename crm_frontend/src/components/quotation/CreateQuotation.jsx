@@ -6,12 +6,15 @@ import AccountModal from '../accounts/AccountModal';
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
 import CreateLeadModal from '../lead/CreateLeadModal';
+import CustomizeFormModal from '../CustomizeFormModal';
+import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
   // ---------- Quotation To & Party ----------
   const [quotationTo, setQuotationTo] = useState('Customer');
@@ -556,7 +559,7 @@ const CreateQuotation = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert(`Success! Quotation saved with ID: ${response.data.quotation_id}`);
-      navigate('/quotations');
+      navigate(`/quotations/${response.data.quotation_id}`);
     } catch (error) {
       console.error('Error saving quotation:', error.response?.data || error);
       alert('Failed to save quotation. Check console.');
@@ -900,6 +903,8 @@ const CreateQuotation = () => {
     /* Dropdown menus */
     .custom-dropdown-menu {
       position: absolute;
+      top: 100%;
+      left: 0;
       background: white;
       border: 1px solid #dee2e6;
       border-radius: 14px;
@@ -980,7 +985,7 @@ const CreateQuotation = () => {
               </div>
             </div>
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
-              <button className="btn-light-sm">Customise Form</button>
+              <button className="btn-light-sm" type="button" onClick={() => setShowCustomizeModal(true)}>Customise Form</button>
               <button className="btn-light-sm" onClick={() => navigate(-1)}>✕</button>
             </div>
           </div>
@@ -1183,7 +1188,7 @@ const CreateQuotation = () => {
                                     {curr.currency_name || curr.name}
                                   </div>
                                 ))}
-                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/currencies')}>
+                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/currencies/new')}>
                                 + Create a new Currency
                               </div>
                               <div className="dropdown-item" onClick={() => { setShowAdvancedSearch(true); setShowCurrencyMenu(false); }}>
@@ -1229,7 +1234,7 @@ const CreateQuotation = () => {
                                     {pl.price_list_name || pl.name}
                                   </div>
                                 ))}
-                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/price-lists')}>
+                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/price-lists/new')}>
                                 + Create a new Price List
                               </div>
                               <div className="dropdown-item" onClick={() => { setShowAdvancedPriceListSearch(true); setShowPriceListMenu(false); }}>
@@ -1291,7 +1296,7 @@ const CreateQuotation = () => {
                   {/* Items Table */}
                   <div className="form-section-card">
                     <SectionHeader number={3} title="Items" />
-                    <div style={{ overflowX: 'auto' }}>
+                    <div style={{ overflow: 'visible' }}>
                       <table className="data-table">
                         <thead>
                           <tr>
@@ -1782,7 +1787,7 @@ const CreateQuotation = () => {
 
                     <div style={{ marginTop: 20 }}>
                       <label style={{ fontSize: 13, fontWeight: 600 }}>Sales Taxes and Charges</label>
-                     <div style={{ overflowX: 'auto', marginTop: 12, minHeight: '300px' }}> 
+                     <div style={{ overflow: 'visible', marginTop: 12, minHeight: '300px' }}> 
                         <table className="data-table">
                           <thead>
                             <tr>
@@ -2056,7 +2061,7 @@ const CreateQuotation = () => {
                     </div>
                     <div style={{ marginTop: 20 }}>
                       <label style={{ fontSize: 13, fontWeight: 600 }}>Payment Schedule</label>
-                      <div style={{ overflowX: 'auto', marginTop: 12, minHeight: '300px', paddingBottom: '100px' }}>
+                      <div style={{ overflow: 'visible', marginTop: 12, minHeight: '300px', paddingBottom: '100px' }}>
   <table className="data-table">
                           <thead>
                             <tr>
@@ -2834,6 +2839,18 @@ const CreateQuotation = () => {
             setShowItemModal(false);
             fetchItemMaster();
           }}
+          onSubmit={(newItem) => {
+            setShowItemModal(false);
+            fetchItemMaster();
+            // Automatically select the newly created item if we had a dropdown open
+            if (activeItemDropdownIndex !== null) {
+              handleItemChange(activeItemDropdownIndex, 'item_code', newItem.item_code);
+              if (newItem.item_name) handleItemChange(activeItemDropdownIndex, 'item_name', newItem.item_name);
+              if (newItem.stock_uom_id) handleItemChange(activeItemDropdownIndex, 'uom', newItem.stock_uom_id);
+              if (newItem.valuation_rate) handleItemChange(activeItemDropdownIndex, 'valuation_rate', newItem.valuation_rate);
+              if (newItem.standard_rate) handleItemChange(activeItemDropdownIndex, 'rate', newItem.standard_rate);
+            }
+          }}
           isEditing={false}
         />
       )}
@@ -2846,6 +2863,18 @@ const CreateQuotation = () => {
             fetchUoms();
           }}
           isEditing={false}
+        />
+      )}
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Quotation"
+          defaultSections={QUOTATION_DEFAULT_SECTIONS}
+          onSave={() => {
+            // handle refresh or success toast if needed
+          }}
         />
       )}
 
