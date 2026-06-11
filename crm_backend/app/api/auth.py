@@ -42,7 +42,10 @@ def initial_signup(data: schemas.EmailCheckRequest, db: Session = Depends(get_db
     
     new_user = User(
         email=data.email,
+        hashed_password="",
         first_name="Admin",
+        last_name="",
+        mobile="",
         role="admin",  
         employee_type="Administrator"
     )
@@ -137,6 +140,9 @@ async def send_onboarding_otp(request: dict, db: Session = Depends(get_db)):
     if not user:
         user = User(
             email=email,
+            first_name="User",
+            last_name="",
+            mobile="",
             role="admin",
             employee_type="Administrator",
             hashed_password=""
