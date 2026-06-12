@@ -380,11 +380,12 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
                 type="date"
                 value={completeBy}
                 onChange={(e) => setCompleteBy(e.target.value)}
+                onClick={(e) => e.target.showPicker && e.target.showPicker()}
                 style={{
                   width: "100%", height: "44px", padding: "0 16px",
                   border: "1.5px solid #e2e8f0", borderRadius: "10px",
                   fontSize: "14px", fontFamily: "inherit", outline: "none",
-                  color: "#111827", background: "white",
+                  color: "#111827", background: "white", cursor: "pointer"
                 }}
               />
             </div>

@@ -166,7 +166,11 @@ function UserRouter() {
         <Route path="/customer-groups/:id" element={<CustomerGroupDetail />} />
         <Route path="/price-lists" element={<PriceListList />} />
         <Route path="/price-lists/:id" element={<PriceListDetail />} />
-        <Route path="/price-lists/new" element={<PriceListModal isOpen={true} onClose={() => window.history.back()} onSubmit={(data) => { window.history.back(); }} />} />
+        <Route path="/price-lists/new" element={<PriceListModal isOpen={true} onClose={() => window.history.back()} onSubmit={(data) => {
+          if (data && (data.price_list_name || data.name)) {
+            sessionStorage.setItem('newlyCreatedPriceList', data.price_list_name || data.name);
+          }
+        }} />} />
         <Route path="/tax-categories" element={<TaxCategoryList />} />
         <Route path="/tax-categories/:id" element={<TaxCategoryDetail />} />
         <Route path="/mode-of-payment" element={<ModeOfPaymentList />} />

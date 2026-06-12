@@ -394,8 +394,21 @@ const CreateQuotation = () => {
         if (parsed.activeTab) setActiveTab(parsed.activeTab);
         if (parsed.quotationTo) setQuotationTo(parsed.quotationTo);
         if (parsed.selectedParty) setSelectedParty(parsed.selectedParty);
+        
+        const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+        if (newPriceList) {
+          setHeader(prev => ({ ...prev, price_list: newPriceList }));
+          sessionStorage.removeItem('newlyCreatedPriceList');
+        }
       } catch (e) {
         console.error("Error restoring cached create state:", e);
+      }
+    } else {
+      // If no cached state but we have a newly created price list (e.g. from an empty form)
+      const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+      if (newPriceList) {
+        setHeader(prev => ({ ...prev, price_list: newPriceList }));
+        sessionStorage.removeItem('newlyCreatedPriceList');
       }
     }
   }, []);
@@ -1272,7 +1285,12 @@ const CreateQuotation = () => {
                                     {pl.price_list_name || pl.name}
                                   </div>
                                 ))}
-                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/price-lists/new')}>
+                              <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => {
+                                sessionStorage.setItem('quotationCreateFormState', JSON.stringify({
+                                  header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, quotationTo, selectedParty
+                                }));
+                                navigate('/price-lists/new');
+                              }}>
                                 + Create a new Price List
                               </div>
                               <div className="dropdown-item" onClick={() => { setShowAdvancedPriceListSearch(true); setShowPriceListMenu(false); }}>

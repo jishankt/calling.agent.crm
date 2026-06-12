@@ -5,7 +5,10 @@ import DatePicker from "react-datepicker";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Search, Bell, User, MoreVertical, Menu, Plus,
   Phone, Mail, Briefcase, MapPin, Calendar, DollarSign, CheckCircle,
-  Clock, Globe, Filter, X, Printer, Paperclip, Tag, Share2, Heart, MessageSquare, Video, Calendar as CalendarIcon, RefreshCw
+  Clock, Globe, Filter, X, Printer, Paperclip, Tag, Share2, Heart, MessageSquare, Video, Calendar as CalendarIcon, RefreshCw, Download,
+  Trash2,
+  Image as ImageIcon,
+  FileText,
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -635,6 +638,8 @@ const css = `
   transition: all 0.2s;
 }
 
+
+
 .meta-add:hover {
   background: var(--primary-color);
   color: white;
@@ -815,13 +820,15 @@ const formatDateTime = (dateString) => {
   }
 };
 
-const SECTIONS = ['Details', 'Activities', 'Notes', 'Attachments', 'Connections'];
+const SECTIONS = ['Details', 'Activities', 'Notes', 'Connections'];
 const STATUS_OPTIONS = ["Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Do Not Contact"];
 const LEAD_TYPE_OPTIONS = ["", "Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 const QUALIFICATION_OPTIONS = ["Unqualified", "In Process", "Qualified"];
 const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
+const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
+const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
 
 
 
@@ -1394,20 +1401,32 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                   type="datetime-local"
                   value={taskDate}
                   onChange={(e) => {
-                    setTaskDate(e.target.value);
-                    e.target.blur(); // ← blur directly on the event target
+                    setEventDate(e.target.value);
+                    e.target.blur();
                   }}
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.target.showPicker(); // Opens the picker on click anywhere
+                  }}
                   style={{
-                    width: "100%", height: "44px", padding: "0 16px",
-                    border: "1.5px solid #e2e6ea", borderRadius: "10px",
-                    fontSize: "14px", fontFamily: "inherit", outline: "none",
-                    color: "#111827", background: "white",
+                    width: "100%",
+                    height: "44px",
+                    padding: "0 16px",
+                    border: "1.5px solid #e2e6ea",
+                    borderRadius: "10px",
+                    fontSize: "14px",
+                    fontFamily: "inherit",
+                    outline: "none",
+                    color: "#111827",
+                    background: "white",
+                    // Hide the calendar icon
+                    WebkitAppearance: "none",
+                    MozAppearance: "none",
+                    appearance: "none",
+                    // Add custom arrow/icon if needed
+                    backgroundImage: "none",
                   }}
-                  onFocus={e => e.target.style.borderColor = "#099268"}
-                  onBlur={e => e.target.style.borderColor = "#e2e6ea"}
                 />
-                <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "5px" }}>{timezone}</div>
+                
               </div>
               {/* Assigned To - Searchable Dropdown */}
               <div style={{ position: "relative" }}>
@@ -2048,16 +2067,31 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                   value={eventDate}
                   onChange={(e) => {
                     setEventDate(e.target.value);
-                    e.target.blur(); // ← add this
+                    e.target.blur();
+                  }}
+                  onClick={(e) => {
+                    e.target.showPicker(); // Opens the picker on click anywhere
                   }}
                   style={{
-                    width: "100%", height: "44px", padding: "0 16px",
-                    border: "1.5px solid #e2e6ea", borderRadius: "10px",
-                    fontSize: "14px", fontFamily: "inherit", outline: "none",
-                    color: "#111827", background: "white",
+                    width: "100%",
+                    height: "44px",
+                    padding: "0 16px",
+                    border: "1.5px solid #e2e6ea",
+                    borderRadius: "10px",
+                    fontSize: "14px",
+                    fontFamily: "inherit",
+                    outline: "none",
+                    color: "#111827",
+                    background: "white",
+                    // Hide the calendar icon
+                    WebkitAppearance: "none",
+                    MozAppearance: "none",
+                    appearance: "none",
+                    // Add custom arrow/icon if needed
+                    backgroundImage: "none",
                   }}
                 />
-                <div style={{ fontSize: "12px", color: "#9ca3af", marginTop: "5px" }}>{timezone}</div>
+                
               </div>
             </div>
 
@@ -2337,7 +2371,6 @@ const INITIAL_LAYOUT = [
       { fieldname: "status", label: "Status" },
       { fieldname: "gender", label: "Gender" },
       { fieldname: "leadCategory", label: "Lead Category" },
-      { fieldname: "leadType", label: "Lead Type" },
       { fieldname: "source", label: "Source" },
       { fieldname: "requestType", label: "Request Type" },
 
@@ -2405,6 +2438,470 @@ const INITIAL_LAYOUT = [
   }
 ];
 
+function AddNoteModal({ onClose, onSave, initialContent = "" }) {
+  const editorRef = useRef(null);
+  const modalContentRef = useRef(null);
+
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.innerHTML = initialContent || "";
+    }
+  }, []);
+
+  // Prevent click inside modal from closing
+  const handleModalClick = (e) => {
+    e.stopPropagation();
+  };
+
+  // Handle mouse down on overlay - only close if clicking directly on overlay
+  const handleOverlayClick = (e) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
+  const exec = (cmd, value = null) => {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, value);
+  };
+
+  const handleAdd = () => {
+    const content = editorRef.current?.innerHTML || "";
+    if (!content.trim() || content === "<br>") {
+      alert("Please enter a note");
+      return;
+    }
+    onSave(content);
+  };
+
+  const insertTable = () => {
+    const rows = 3, cols = 3;
+    let html = '<table style="border-collapse:collapse;width:100%">';
+    for (let r = 0; r < rows; r++) {
+      html += '<tr>';
+      for (let c = 0; c < cols; c++) {
+        html += `<td style="border:1px solid #e2e8f0;padding:6px 10px;min-width:60px">&nbsp;<\/td>`;
+      }
+      html += '</tr>';
+    }
+    html += '</table><p><br></p>';
+    document.execCommand('insertHTML', false, html);
+  };
+
+  return (
+    <div
+      onClick={handleOverlayClick}
+      style={{
+        position: "fixed", inset: 0,
+        background: "rgba(0,0,0,0.45)",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        zIndex: 1300, backdropFilter: "blur(4px)"
+      }}
+    >
+      <div
+        ref={modalContentRef}
+        onClick={handleModalClick}
+        onMouseDown={(e) => e.stopPropagation()}
+        onMouseUp={(e) => e.stopPropagation()}
+        style={{
+          background: "white", borderRadius: "16px",
+          width: "1080px", maxWidth: "96vw",
+          boxShadow: "0 25px 60px rgba(0,0,0,0.2)",
+          display: "flex", flexDirection: "column",
+          maxHeight: "92vh", overflow: "hidden"
+        }}
+      >
+        {/* Header */}
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "22px 28px 18px",
+          borderBottom: "1px solid #f1f3f5"
+        }}>
+          <span style={{ fontSize: "20px", fontWeight: 600, color: "#111827" }}>Add a Note</span>
+          <button
+            onClick={onClose}
+            style={{
+              background: "none", border: "none", cursor: "pointer",
+              color: "#6b7280", fontSize: "24px", lineHeight: 1,
+              width: "36px", height: "36px", borderRadius: "8px",
+              display: "flex", alignItems: "center", justifyContent: "center"
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
+            onMouseLeave={e => e.currentTarget.style.background = "none"}
+          >×</button>
+        </div>
+
+        {/* Label */}
+        <div style={{ padding: "18px 28px 10px" }}>
+          <label style={{ fontSize: "14px", fontWeight: 600, color: "#374151" }}>
+            Note <span style={{ color: "#ef4444" }}>*</span>
+          </label>
+        </div>
+
+        {/* Editor Box */}
+        <div style={{
+          margin: "0 28px 20px",
+          border: "1.5px solid #e2e8f0",
+          borderRadius: "10px",
+          overflow: "hidden",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column"
+        }}>
+
+          {/* Toolbar Row 1 */}
+          <div style={{
+            display: "flex", alignItems: "center", gap: "4px", padding: "10px 14px",
+            borderBottom: "1px solid #e2e8f0", background: "#fafafa", flexWrap: "wrap"
+          }}>
+
+            {/* Block format */}
+            <select
+              onChange={e => { exec("formatBlock", e.target.value); e.target.value = "p"; }}
+              style={{
+                height: "36px", padding: "0 10px", border: "1px solid #e2e8f0",
+                borderRadius: "7px", fontSize: "13px", background: "white",
+                cursor: "pointer", marginRight: "4px", fontFamily: "inherit",
+                color: "#374151"
+              }}
+            >
+              <option value="p">Normal</option>
+              <option value="h1">Heading 1</option>
+              <option value="h2">Heading 2</option>
+              <option value="h3">Heading 3</option>
+            </select>
+
+            {/* Divider */}
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {/* Font size select */}
+            <select
+              onChange={e => { exec("fontSize", e.target.value); }}
+              style={{
+                height: "36px", padding: "0 8px", border: "1px solid #e2e8f0",
+                borderRadius: "7px", fontSize: "13px", background: "white",
+                cursor: "pointer", marginRight: "4px", color: "#374151"
+              }}
+            >
+              <option value="">---</option>
+              <option value="1">8</option>
+              <option value="2">10</option>
+              <option value="3">12</option>
+              <option value="4">14</option>
+              <option value="5">18</option>
+              <option value="6">24</option>
+            </select>
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {/* B I U S */}
+            {[
+              { label: "B", cmd: "bold", style: { fontWeight: "bold" } },
+              { label: "I", cmd: "italic", style: { fontStyle: "italic" } },
+              { label: "U", cmd: "underline", style: { textDecoration: "underline" } },
+              { label: "S", cmd: "strikeThrough", style: { textDecoration: "line-through" } },
+            ].map(({ label, cmd, style: s }) => (
+              <button key={cmd} onMouseDown={e => { e.preventDefault(); exec(cmd); }}
+                style={{
+                  ...s, background: "none", border: "none", borderRadius: "6px",
+                  padding: "0 10px", cursor: "pointer", fontSize: "15px",
+                  height: "36px", display: "flex", alignItems: "center",
+                  justifyContent: "center", color: "#374151", minWidth: "36px"
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                onMouseLeave={e => e.currentTarget.style.background = "none"}
+              >{label}</button>
+            ))}
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {/* Font color */}
+            <label title="Text Color" style={{
+              width: "36px", height: "36px", display: "flex", alignItems: "center",
+              justifyContent: "center", borderRadius: "6px", cursor: "pointer",
+              position: "relative"
+            }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+            >
+              <span style={{ fontSize: "15px", fontWeight: 700, color: "#374151", borderBottom: "3px solid #ef4444" }}>A</span>
+              <input type="color" defaultValue="#000000"
+                onChange={e => exec("foreColor", e.target.value)}
+                style={{ position: "absolute", opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
+            </label>
+
+            {/* Highlight */}
+            <label title="Highlight" style={{
+              width: "36px", height: "36px", display: "flex", alignItems: "center",
+              justifyContent: "center", borderRadius: "6px", cursor: "pointer",
+              position: "relative"
+            }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+            >
+              <span style={{ fontSize: "13px", background: "#fbbf24", padding: "2px 5px", borderRadius: "3px", color: "#374151", fontWeight: 600 }}>ab</span>
+              <input type="color" defaultValue="#fbbf24"
+                onChange={e => exec("hiliteColor", e.target.value)}
+                style={{ position: "absolute", opacity: 0, width: "100%", height: "100%", cursor: "pointer" }} />
+            </label>
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {/* Quote */}
+            <button onMouseDown={e => { e.preventDefault(); exec("formatBlock", "blockquote"); }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                cursor: "pointer", fontSize: "20px", height: "36px", color: "#374151",
+                display: "flex", alignItems: "center", justifyContent: "center"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Blockquote"
+            >"</button>
+
+            {/* Code */}
+            <button onMouseDown={e => { e.preventDefault(); exec("formatBlock", "pre"); }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                cursor: "pointer", fontSize: "13px", height: "36px", color: "#374151",
+                fontFamily: "monospace", display: "flex", alignItems: "center", justifyContent: "center"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Code"
+            >&lt;/&gt;</button>
+
+            {/* Paragraph */}
+            <button onMouseDown={e => { e.preventDefault(); exec("formatBlock", "p"); }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                cursor: "pointer", height: "36px", color: "#374151", fontSize: "17px",
+                display: "flex", alignItems: "center", justifyContent: "center"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Paragraph"
+            >¶</button>
+          </div>
+
+          {/* Toolbar Row 2 */}
+          <div style={{
+            display: "flex", alignItems: "center", gap: "4px", padding: "10px 14px",
+            borderBottom: "1px solid #e2e8f0", background: "#fafafa", flexWrap: "wrap"
+          }}>
+
+            {/* Link */}
+            <button onMouseDown={e => {
+              e.preventDefault();
+              const url = prompt("Enter URL:");
+              if (url) exec("createLink", url);
+            }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                cursor: "pointer", height: "36px", color: "#374151",
+                display: "flex", alignItems: "center", justifyContent: "center"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Insert Link"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </button>
+
+            {/* Image */}
+            <label style={{
+              background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+              cursor: "pointer", height: "36px", color: "#374151",
+              display: "flex", alignItems: "center", justifyContent: "center"
+            }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Insert Image"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              <input type="file" accept="image/*" style={{ display: "none" }} onChange={e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = ev => exec("insertImage", ev.target.result);
+                reader.readAsDataURL(file);
+              }} />
+            </label>
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {/* OL */}
+            <button onMouseDown={e => { e.preventDefault(); exec("insertOrderedList"); }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                cursor: "pointer", height: "36px", color: "#374151",
+                display: "flex", alignItems: "center", justifyContent: "center"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Ordered List"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="10" y1="6" x2="21" y2="6" />
+                <line x1="10" y1="12" x2="21" y2="12" />
+                <line x1="10" y1="18" x2="21" y2="18" />
+                <path d="M4 6h1v4" /><path d="M4 10h2" />
+                <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+              </svg>
+            </button>
+
+            {/* UL */}
+            <button onMouseDown={e => { e.preventDefault(); exec("insertUnorderedList"); }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                cursor: "pointer", height: "36px", color: "#374151",
+                display: "flex", alignItems: "center", justifyContent: "center"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Unordered List"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="9" y1="6" x2="20" y2="6" />
+                <line x1="9" y1="12" x2="20" y2="12" />
+                <line x1="9" y1="18" x2="20" y2="18" />
+                <circle cx="4" cy="6" r="1.5" fill="currentColor" />
+                <circle cx="4" cy="12" r="1.5" fill="currentColor" />
+                <circle cx="4" cy="18" r="1.5" fill="currentColor" />
+              </svg>
+            </button>
+
+            {/* Checklist */}
+            <button onMouseDown={e => {
+              e.preventDefault();
+              exec("insertHTML", '<ul style="list-style:none;padding-left:4px"><li><input type="checkbox" style="margin-right:6px">&nbsp;</li></ul>');
+            }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                cursor: "pointer", height: "36px", color: "#374151",
+                display: "flex", alignItems: "center", justifyContent: "center"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Checklist"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="9 11 12 14 22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            </button>
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {/* Align Left, Center, Right */}
+            {[
+              {
+                title: "Align Left", cmd: "justifyLeft",
+                icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="15" y2="12" />
+                  <line x1="3" y1="18" x2="18" y2="18" />
+                </svg>
+              },
+              {
+                title: "Align Center", cmd: "justifyCenter",
+                icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="6" y1="12" x2="18" y2="12" />
+                  <line x1="4" y1="18" x2="20" y2="18" />
+                </svg>
+              },
+              {
+                title: "Align Right", cmd: "justifyRight",
+                icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="9" y1="12" x2="21" y2="12" />
+                  <line x1="6" y1="18" x2="21" y2="18" />
+                </svg>
+              },
+            ].map(({ title, cmd, icon }) => (
+              <button key={cmd} onMouseDown={e => { e.preventDefault(); exec(cmd); }}
+                style={{
+                  background: "none", border: "none", borderRadius: "6px", padding: "0 10px",
+                  cursor: "pointer", height: "36px", color: "#374151",
+                  display: "flex", alignItems: "center", justifyContent: "center"
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                onMouseLeave={e => e.currentTarget.style.background = "none"}
+                title={title}
+              >{icon}</button>
+            ))}
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {/* Table */}
+            <button onMouseDown={e => { e.preventDefault(); insertTable(); }}
+              style={{
+                background: "none", border: "none", borderRadius: "6px", padding: "0 12px",
+                cursor: "pointer", height: "36px", color: "#374151", fontSize: "14px",
+                fontWeight: 500, display: "flex", alignItems: "center", gap: "6px"
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Insert Table"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <line x1="3" y1="9" x2="21" y2="9" />
+                <line x1="3" y1="15" x2="21" y2="15" />
+                <line x1="9" y1="3" x2="9" y2="21" />
+                <line x1="15" y1="3" x2="15" y2="21" />
+              </svg>
+              Table
+            </button>
+          </div>
+
+          {/* Content Editable Area */}
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            style={{
+              minHeight: "380px", maxHeight: "520px",
+              padding: "16px 20px", fontSize: "15px",
+              fontFamily: "Inter, sans-serif", color: "#111827",
+              outline: "none", lineHeight: "1.7", overflowY: "auto",
+              background: "white", flex: 1
+            }}
+          />
+        </div>
+
+        {/* Footer */}
+        <div style={{
+          display: "flex", justifyContent: "flex-end",
+          padding: "12px 28px 24px"
+        }}>
+          <button
+            onClick={handleAdd}
+            style={{
+              padding: "11px 48px",
+              background: "#111827", color: "white",
+              border: "none", borderRadius: "10px",
+              fontSize: "15px", fontWeight: 600,
+              cursor: "pointer", fontFamily: "inherit",
+              transition: "background 0.15s"
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = "#1f2937"}
+            onMouseLeave={e => e.currentTarget.style.background = "#111827"}
+          >Add</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const DEFAULT_FIELDS_SET = new Set(
   INITIAL_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
 );
@@ -2445,6 +2942,7 @@ export default function LeadScreen() {
   const [currenciesLoading, setCurrenciesLoading] = useState(false);
   const [currencyIdMap, setCurrencyIdMap] = useState({});
   const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
+  const [showAddNoteModal, setShowAddNoteModal] = useState(false);
 
   const [collapsed, setCollapsed] = useState({
     main: false,
@@ -2859,10 +3357,7 @@ export default function LeadScreen() {
   const startEditNote = (note) => {
     setEditingNoteId(note.id);
     setNoteInput(note.content);
-    setIsAddingNote(true); // Open the editor box
-
-    // Optional: Scroll to top of note editor
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setShowAddNoteModal(true);
   };
 
   const deleteNote = async (noteId) => {
@@ -3440,6 +3935,8 @@ export default function LeadScreen() {
     isConvertModalOpen, showShareModal, showAddToDoModal, showCreateCustomerModal]);
 
 
+
+
   const fetchTerritoryOptions = async () => {
     setTerritoriesLoading(true);
     try {
@@ -3669,6 +4166,7 @@ export default function LeadScreen() {
       fetchCountryOptions();
       fetchIndustryOptions();
       fetchCampaignOptions();
+      fetchCurrencyOptions();
     }
   }, [location?.pathname]);
 
@@ -3685,6 +4183,7 @@ export default function LeadScreen() {
     fetchCountryOptions();
     fetchIndustryOptions();
     fetchCampaignOptions();
+    fetchCurrencyOptions();
     fetchNotes();
     fetchCurrentUser();
     fetchActivities();
@@ -4398,15 +4897,6 @@ export default function LeadScreen() {
             />
           </div>
         );
-      case 'leadType':
-        return (
-          <div className="form-group" key="leadType">
-            <div className="field-label">{label}</div>
-            <select className="field-select" value={form.leadType} onChange={e => handleChange('leadType', e.target.value)}>
-              {LEAD_TYPE_OPTIONS.map(o => <option key={o}>{o}</option>)}
-            </select>
-          </div>
-        );
       case 'source':
         return (
           <div className="form-group" key="source">
@@ -4588,19 +5078,16 @@ export default function LeadScreen() {
           </div>
         );
       case "currency":
+        const topCurrencyOptions = TOP_CURRENCIES.filter(c => currencyOptions.includes(c));
         return (
           <div className="form-group" key="currency">
             <div className="field-label">{label}</div>
             <AdvancedSearchableDropdown
-              options={currencyOptions}
+              options={topCurrencyOptions}
               value={form.currency}
               onChange={(val) => handleChange("currency", val)}
               placeholder="Select currency..."
               entityName="Currency"
-              onCreateNew={() => {
-                window.history.pushState({ modal: 'currency' }, '');
-                setShowCreateCurrencyModal(true);
-              }}
               onAdvancedSearch={() => setActiveAdvSearch("currency")}
               canNavigate={!!form.currency && !!currencyIdMap[form.currency]}
               onNavigateToDetail={() => {
@@ -4696,6 +5183,7 @@ export default function LeadScreen() {
           </div>
         );
       case 'country':
+        const topCountryOptions = TOP_COUNTRIES.filter(c => countryOptions.includes(c));
         return (
           <div className="form-group" key="country">
             <div className="field-label">{label}</div>
@@ -5388,8 +5876,37 @@ export default function LeadScreen() {
           <div className="left-panel">
             {/* Avatar Section */}
             <div className="avatar-box">
-              <div className="avatar-circle">
-                {initials}
+              <div
+                className="avatar-circle"
+                style={{
+                  width: '140px',
+                  height: '140px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '10px'
+                }}
+                title={form?.organizationName || form?.company || 'No Company'}
+              >
+                <div style={{
+                  fontSize: '44px',
+                  fontWeight: 700,
+                  lineHeight: 1
+                }}>
+                  {initials}
+                </div>
+                <div style={{
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  maxWidth: '120px',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  marginTop: '4px'
+                }}>
+                  {(form?.organizationName || form?.company || 'No Company').substring(0, 16)}
+                </div>
               </div>
             </div>
 
@@ -5414,19 +5931,120 @@ export default function LeadScreen() {
                 </div>
               </div>
 
-              {/* Attachments */}
-              <div className="meta-row" onClick={() => setActiveTab('Attachments')}>
-                <div className="meta-row-left">
-                  <Paperclip size={18} />
-                  <span>Attachments</span>
+              {/* Attachments Section */}
+              <div className="meta-row" style={{ flexDirection: 'column', alignItems: 'stretch', padding: '12px 24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div className="meta-row-left">
+                    <Paperclip size={18} />
+                    <span>Attachments</span>
+                  </div>
+                  <button
+                    className="meta-add"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      document.getElementById('global-attachment-upload').click();
+                    }}
+                  >
+                    <Plus size={16} />
+                  </button>
                 </div>
-                <button className="meta-add" onClick={(e) => {
-                  e.stopPropagation();
-                  document.getElementById('global-attachment-upload').click();
-                }}>
-                  <Plus size={16} />
-                </button>
+
+                {/* Attachments List - Only show when there are attachments */}
+                {attachmentsLoading ? (
+                  <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '8px' }}>
+                    Loading...
+                  </div>
+                ) : attachments && attachments.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+                    {attachments.map((att) => {
+                      const fileName = att.file_name || att.filename || 'Unknown';
+                      const fileUrl = att.url || `/uploads/leads/${fileName}`;
+                      const attachmentId = att.id;
+
+                      // Get file extension for icon
+                      const getFileIcon = () => {
+                        const ext = fileName.split('.').pop()?.toLowerCase();
+                        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) return <ImageIcon size={14} />;
+                        if (['pdf'].includes(ext)) return <FileText size={14} />;
+                        if (['doc', 'docx'].includes(ext)) return <FileText size={14} />;
+                        if (['xls', 'xlsx'].includes(ext)) return <FileSpreadsheet size={14} />;
+                        return <Paperclip size={14} />;
+                      };
+
+                      return (
+                        <div
+                          key={attachmentId}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 10px',
+                            background: '#f8fafc',
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                            border: '1px solid #e2e8f0',
+                            transition: 'all 0.2s',
+                            cursor: 'pointer'
+                          }}
+                          onClick={() => {
+                            // Download when clicking the attachment
+                            window.open(`${MEDIA_URL}${fileUrl.replace('/api', '').replace(/^\//, '')}`, '_blank');
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+                          onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                            {getFileIcon()}
+                            <span style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              fontSize: '11px',
+                              color: '#334155'
+                            }} title={fileName}>
+                              {fileName.length > 25 ? fileName.substring(0, 22) + '...' : fileName}
+                            </span>
+                          </div>
+                          <button
+                            onClick={async (e) => {
+                              e.stopPropagation(); // Prevent download when clicking delete
+                              if (window.confirm(`Delete "${fileName}"?`)) {
+                                await handleDeleteAttachment(attachmentId);
+                              }
+                            }}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              padding: '4px',
+                              borderRadius: '4px',
+                              color: '#94a3b8',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              transition: 'all 0.2s'
+                            }}
+                            title="Delete"
+                            onMouseEnter={e => {
+                              e.currentTarget.style.background = '#fee2e2';
+                              e.currentTarget.style.color = '#ef4444';
+                            }}
+                            onMouseLeave={e => {
+                              e.currentTarget.style.background = 'none';
+                              e.currentTarget.style.color = '#94a3b8';
+                            }}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
+
+
+
 
               {/* Tags */}
               <div className="meta-row">
@@ -5491,6 +6109,7 @@ export default function LeadScreen() {
               </div>
               {activeTab === 'Details' && (
                 <div style={{ display: 'flex', gap: '8px' }}>
+                  {/* 
                   <button
                     type="button"
                     onClick={() => setIsCustomizeMode(!isCustomizeMode)}
@@ -5536,6 +6155,7 @@ export default function LeadScreen() {
                       Reset Default Layout
                     </button>
                   )}
+                    */}
                 </div>
               )}
             </div>
@@ -6041,7 +6661,7 @@ export default function LeadScreen() {
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '15px', width: '100%' }}>
                   {!isAddingNote && notes.length > 0 && (
                     <button
-                      onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
+                      onClick={() => { setShowAddNoteModal(true); setEditingNoteId(null); }}
                       style={{
                         background: 'none', border: 'none', color: '#6b7280',
                         cursor: 'pointer', fontSize: '13px',
@@ -6070,7 +6690,7 @@ export default function LeadScreen() {
                   {/* When there are NO notes - Show clickable empty state */}
                   {notes.length === 0 && !isAddingNote && (
                     <div
-                      onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
+                      onClick={() => { setShowAddNoteModal(true); setEditingNoteId(null); }}
                       style={{
                         padding: '60px 24px',
                         cursor: 'pointer',
@@ -6176,9 +6796,10 @@ export default function LeadScreen() {
                                 {" " + new Date(note.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </span>
                             </div>
-                            <div style={{ color: '#4b5563', fontSize: '14px', lineHeight: '1.6' }}>
-                              {note.content}
-                            </div>
+                            <div
+                              style={{ color: '#4b5563', fontSize: '14px', lineHeight: '1.6' }}
+                              dangerouslySetInnerHTML={{ __html: note.content }}
+                            />
                           </div>
 
                           {/* Right: Actions */}
@@ -6212,151 +6833,6 @@ export default function LeadScreen() {
               </div>
             )}
 
-            {activeTab === 'Attachments' && (
-              <div style={{ padding: '32px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
-
-                {/* Upload Section */}
-                <div style={{
-                  background: 'white', border: '2px dashed #e2e6ea', borderRadius: '16px',
-                  padding: '40px', textAlign: 'center', marginBottom: '32px',
-                  transition: 'all 0.2s ease', cursor: 'pointer'
-                }}
-                  onMouseEnter={e => e.currentTarget.style.borderColor = '#4361ee'}
-                  onMouseLeave={e => e.currentTarget.style.borderColor = '#e2e6ea'}
-                  onClick={() => document.getElementById('attachment-upload-input').click()}
-                >
-                  <input
-                    type="file"
-                    id="attachment-upload-input"
-                    style={{ display: 'none' }}
-                    onChange={handleFileUpload}
-                  />
-                  <div style={{
-                    width: '64px', height: '64px', borderRadius: '50%', background: '#f0f4ff',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px'
-                  }}>
-                    <Plus size={32} style={{ color: '#4361ee' }} />
-                  </div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
-                    Click to upload attachments
-                  </h3>
-                  <p style={{ color: '#6b7280', fontSize: '14px' }}>
-                    Images, PDF, Excel, Video or any other documents
-                  </p>
-                </div>
-
-                {/* Attachments List */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
-                  {attachmentsLoading ? (
-                    <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: '#9ca3af' }}>
-                      Loading attachments...
-                    </div>
-                  ) : !attachments || attachments.length === 0 ? (
-                    <div style={{
-                      gridColumn: '1/-1', textAlign: 'center', padding: '60px 40px',
-                      background: 'white', borderRadius: '16px', border: '1px solid #f1f5f9',
-                      color: '#9ca3af'
-                    }}>
-                      <Paperclip size={48} style={{ marginBottom: '16px', opacity: 0.3 }} />
-                      <p>No attachments uploaded for this lead yet.</p>
-                    </div>
-                  ) : (
-                    attachments.map(att => {
-                      // Ensure att has all required properties
-                      const fileName = att.file_name || att.filename || 'Unknown file';
-                      const fileSize = att.file_size || att.size || 0;
-                      const fileType = att.file_type || att.mime_type || 'application/octet-stream';
-                      const fileUrl = att.url || `/uploads/leads/${fileName}`;
-                      const attachmentId = att.id;
-
-                      return (
-                        <div key={attachmentId} style={{
-                          background: 'white', borderRadius: '12px', border: '1px solid #f1f5f9',
-                          padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px',
-                          boxShadow: '0 1px 2px rgba(0,0,0,0.05)', transition: 'transform 0.2s',
-                          cursor: 'default'
-                        }}
-                          onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
-                          onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <div style={{
-                              width: '40px', height: '40px', borderRadius: '8px',
-                              background: fileType?.includes('image') ? '#fef2f2' :
-                                fileType?.includes('pdf') ? '#fff1f2' :
-                                  fileType?.includes('sheet') || fileType?.includes('excel') ? '#f0fdf4' : '#f8fafc',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center'
-                            }}>
-                              {fileType?.includes('image') ?
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
-                                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                  <circle cx="8.5" cy="8.5" r="1.5" />
-                                  <polyline points="21 15 16 10 5 21" />
-                                </svg> :
-                                fileType?.includes('pdf') ?
-                                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" strokeWidth="2">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                    <polyline points="14 2 14 8 20 8" />
-                                    <line x1="16" y1="13" x2="8" y2="13" />
-                                    <line x1="16" y1="17" x2="8" y2="17" />
-                                    <polyline points="10 9 9 9 8 9" />
-                                  </svg> :
-                                  <Paperclip size={20} style={{ color: '#64748b' }} />
-                              }
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{
-                                fontSize: '14px', fontWeight: 600, color: '#111827',
-                                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
-                              }} title={fileName}>
-                                {fileName}
-                              </div>
-                              <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                                {(fileSize / 1024).toFixed(1)} KB • {att.created_at ? new Date(att.created_at).toLocaleDateString() : 'Recently added'}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '12px' }}>
-                            <a
-                              href={`${MEDIA_URL}${fileUrl.replace('/api', '').replace(/^\//, '')}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                flex: 1, padding: '6px', textAlign: 'center', borderRadius: '6px',
-                                background: '#f8fafc', color: '#475569', fontSize: '12px',
-                                fontWeight: 500, textDecoration: 'none', display: 'flex',
-                                alignItems: 'center', justifyContent: 'center', gap: '4px'
-                              }}
-                            >
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                <circle cx="12" cy="12" r="3" />
-                              </svg>
-                              View
-                            </a>
-                            <button
-                              onClick={() => handleDeleteAttachment(attachmentId)}
-                              style={{
-                                padding: '6px 10px', borderRadius: '6px', border: 'none',
-                                background: '#fff1f2', color: '#e11d48', cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                transition: 'all 0.2s'
-                              }}
-                              onMouseEnter={e => { e.currentTarget.style.background = '#ffe4e6'; e.currentTarget.style.color = '#be123c'; }}
-                              onMouseLeave={e => { e.currentTarget.style.background = '#fff1f2'; e.currentTarget.style.color = '#e11d48'; }}
-                              title="Delete"
-                            >
-                              <X size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            )}
 
             {activeTab === 'Connections' && (
               <div style={{ padding: '32px 40px' }}>
@@ -6365,204 +6841,220 @@ export default function LeadScreen() {
                     Connections <ChevronDown size={18} style={{ display: 'inline' }} />
                   </h3>
 
-                  {/* Opportunity */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    marginBottom: '10px'
-                  }}>
-                    {/* Blue pill - shorter width */}
+                  {/* Uniform container for all connection items */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+
+                    {/* Opportunity */}
                     <div style={{
-                      background: '#e3f2fd',
-                      borderRadius: '6px',
-                      padding: '10px 16px',
-                      width: 'fit-content',  /* This makes it only as wide as the content */
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                      onClick={() => {
-                        sessionStorage.setItem('returnToLeadScreen', 'true');
-                        sessionStorage.setItem('activeTab', 'Connections');
-                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                        sessionStorage.setItem('leadId', id);
-                        navigate(`/opportunities?lead_id=${id}`);
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b' }}>Opportunity</span>
-                        <span style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#4361ee',
-                          background: '#e0e7ff',
-                          padding: '2px 8px',
-                          borderRadius: '12px'
-                        }}>
-                          {opportunityCount || 0}
-                        </span>
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px'
+                    }}>
+                      <div
+                        style={{
+                          background: '#e3f2fd',
+                          borderRadius: '8px',
+                          padding: '10px 16px',
+                          width: '280px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s',
+                          height: '42px',
+                          display: 'flex',
+                          alignItems: 'center'
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
+                        onClick={() => {
+                          sessionStorage.setItem('returnToLeadScreen', 'true');
+                          sessionStorage.setItem('activeTab', 'Connections');
+                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                          sessionStorage.setItem('leadId', id);
+                          navigate(`/opportunities?lead_id=${id}`);
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Opportunity</span>
+                          <span style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#4361ee',
+                            background: '#e0e7ff',
+                            padding: '2px 8px',
+                            borderRadius: '16px',
+                            marginLeft: 'auto'
+                          }}>
+                            {opportunityCount || 0}
+                          </span>
+                        </div>
                       </div>
+
+                      {/* + button */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleConvertToOpportunity();
+                        }}
+                        style={{
+                          background: '#f1f3f5',
+                          border: 'none',
+                          borderRadius: '8px',
+                          width: '42px',
+                          height: '42px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          color: '#495057',
+                          transition: 'all 0.2s',
+                          flexShrink: 0
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
+                      >
+                        <Plus size={16} />
+                      </button>
                     </div>
 
-                    {/* + button */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleConvertToOpportunity();
-                      }}
-                      style={{
-                        background: '#f1f3f5',
-                        border: 'none',
-                        borderRadius: '6px',
-                        width: '32px',
-                        height: '32px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        color: '#495057',
-                        transition: 'all 0.2s',
-                        flexShrink: 0
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
-
-                  {/* Quotation */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    marginBottom: '10px'
-                  }}>
+                    {/* Quotation */}
                     <div style={{
-                      background: '#e3f2fd',
-                      borderRadius: '6px',
-                      padding: '10px 16px',
-                      width: 'fit-content',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                      onClick={() => {
-                        sessionStorage.setItem('returnToLeadScreen', 'true');
-                        sessionStorage.setItem('activeTab', 'Connections');
-                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                        sessionStorage.setItem('leadId', id);
-                        navigate(`/quotations?lead_id=${id}`);
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b' }}>Quotation</span>
-                        <span style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#4361ee',
-                          background: '#e0e7ff',
-                          padding: '2px 8px',
-                          borderRadius: '12px'
-                        }}>
-                          {quotationCount || 0}
-                        </span>
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px'
+                    }}>
+                      <div
+                        style={{
+                          background: '#e3f2fd',
+                          borderRadius: '8px',
+                          padding: '10px 16px',
+                          width: '280px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s',
+                          height: '42px',
+                          display: 'flex',
+                          alignItems: 'center'
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
+                        onClick={() => {
+                          sessionStorage.setItem('returnToLeadScreen', 'true');
+                          sessionStorage.setItem('activeTab', 'Connections');
+                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                          sessionStorage.setItem('leadId', id);
+                          navigate(`/quotations?lead_id=${id}`);
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Quotation</span>
+                          <span style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#4361ee',
+                            background: '#e0e7ff',
+                            padding: '2px 8px',
+                            borderRadius: '16px',
+                            marginLeft: 'auto'
+                          }}>
+                            {quotationCount || 0}
+                          </span>
+                        </div>
                       </div>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/quotations/new?lead_id=${id}`);
+                        }}
+                        style={{
+                          background: '#f1f3f5',
+                          border: 'none',
+                          borderRadius: '8px',
+                          width: '42px',
+                          height: '42px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          color: '#495057',
+                          transition: 'all 0.2s',
+                          flexShrink: 0
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
+                      >
+                        <Plus size={16} />
+                      </button>
                     </div>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/quotations/new?lead_id=${id}`);
-                      }}
-                      style={{
-                        background: '#f1f3f5',
-                        border: 'none',
-                        borderRadius: '6px',
-                        width: '32px',
-                        height: '32px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        color: '#495057',
-                        transition: 'all 0.2s',
-                        flexShrink: 0
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
-
-                  {/* Prospect */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    marginBottom: '10px'
-                  }}>
+                    {/* Prospect */}
                     <div style={{
-                      background: '#e3f2fd',
-                      borderRadius: '6px',
-                      padding: '10px 16px',
-                      width: 'fit-content',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                      onClick={() => {
-                        sessionStorage.setItem('returnToLeadScreen', 'true');
-                        sessionStorage.setItem('activeTab', 'Connections');
-                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                        sessionStorage.setItem('leadId', id);
-                        navigate(`/prospects?lead_id=${id}`);
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '15px', fontWeight: 500, color: '#1e293b' }}>Prospect</span>
-                        <span style={{
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#4361ee',
-                          background: '#e0e7ff',
-                          padding: '2px 8px',
-                          borderRadius: '12px'
-                        }}>
-                          {prospectCount || 0}
-                        </span>
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px'
+                    }}>
+                      <div
+                        style={{
+                          background: '#e3f2fd',
+                          borderRadius: '8px',
+                          padding: '10px 16px',
+                          width: '280px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s',
+                          height: '42px',
+                          display: 'flex',
+                          alignItems: 'center'
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
+                        onClick={() => {
+                          sessionStorage.setItem('returnToLeadScreen', 'true');
+                          sessionStorage.setItem('activeTab', 'Connections');
+                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                          sessionStorage.setItem('leadId', id);
+                          navigate(`/prospects?lead_id=${id}`);
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Prospect</span>
+                          <span style={{
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            color: '#4361ee',
+                            background: '#e0e7ff',
+                            padding: '2px 8px',
+                            borderRadius: '16px',
+                            marginLeft: 'auto'
+                          }}>
+                            {prospectCount || 0}
+                          </span>
+                        </div>
                       </div>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/prospects/new?lead_id=${id}`);
+                        }}
+                        style={{
+                          background: '#f1f3f5',
+                          border: 'none',
+                          borderRadius: '8px',
+                          width: '42px',
+                          height: '42px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          color: '#495057',
+                          transition: 'all 0.2s',
+                          flexShrink: 0
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
+                      >
+                        <Plus size={16} />
+                      </button>
                     </div>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/prospects/new?lead_id=${id}`);
-                      }}
-                      style={{
-                        background: '#f1f3f5',
-                        border: 'none',
-                        borderRadius: '6px',
-                        width: '32px',
-                        height: '32px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        color: '#495057',
-                        transition: 'all 0.2s',
-                        flexShrink: 0
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                    >
-                      <Plus size={16} />
-                    </button>
                   </div>
                 </div>
               </div>
@@ -6606,20 +7098,20 @@ export default function LeadScreen() {
           onSubmit={async (formData) => {
             console.log("Saving new opportunity from lead:", formData);
             // three
-            try {
-              const payload = {
-                ...formData,          // Spreads all fields built by the modal
-                lead_id: id,          // Current Lead ID link cheyyunnu
-                opportunity_from: "Lead"
-              };
-
-              const token = localStorage.getItem('access_token');
-              const searchParams = new URLSearchParams(window.location.search);
-              const schemaParam = searchParams.get('schema');
-              let url = `${API_BASE_URL}/opportunities`;
-              if (schemaParam) {
-                url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
-              }
+                        try {
+                          const payload = {
+                            ...formData,          // Spreads all fields built by the modal
+                            lead_id: id,          // Current Lead ID link cheyyunnu
+                            opportunity_from: "Lead"
+                          };
+            
+                          const token = localStorage.getItem('access_token');
+                          const searchParams = new URLSearchParams(window.location.search);
+                          const schemaParam = searchParams.get('schema');
+                          let url = `${API_BASE_URL}/opportunities`;
+                          if (schemaParam) {
+                            url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
+                          }
 
               const response = await fetch(url, {
                 method: "POST",
@@ -6634,7 +7126,7 @@ export default function LeadScreen() {
               const savedOpportunity = await response.json();
               console.log("Opportunity successfully saved:", savedOpportunity);
 
-              // two
+               // two
              // Immediately update count & recent opportunities
               setOpportunityCount(prev => prev + 1);
               setRecentOpportunities(prev => [savedOpportunity, ...prev]);
@@ -6649,7 +7141,7 @@ export default function LeadScreen() {
               setShowCreateOpportunityModal(false);
             }
           }}
-
+          
           initialData={{
             title: "",
             party: fullName || form?.organizationName || form?.firstName,
@@ -6681,33 +7173,38 @@ export default function LeadScreen() {
           isEditing={false}
         />
       )}
-{/* four */}
-      {isConvertModalOpen && (
-        <CreateOpportunityModal
-          isOpen={isConvertModalOpen}
-          onClose={() => {
-            setIsConvertModalOpen(false);
-            setConvertModalData(null);
-            sessionStorage.removeItem('leadModalFormData');
-            sessionStorage.removeItem('leadModalOpen');
-            sessionStorage.removeItem('navigatingFromModal');
-          }}
-          onSubmit={async (formData) => {
-            console.log("Converting lead to opportunity with data:", formData);
-            try {
-              const payload = {
-                ...formData,          // Spreads all fields built by the modal
-                lead_id: id,          // Current Lead ID link cheyyunnu
-                opportunity_from: "Lead"
-              };
 
-              const token = localStorage.getItem('access_token');
-              const searchParams = new URLSearchParams(window.location.search);
-              const schemaParam = searchParams.get('schema');
-              let url = `${API_BASE_URL}/opportunities`;
-              if (schemaParam) {
-                url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
-              }
+      
+
+      {/* four */}
+            {isConvertModalOpen && (
+              <CreateOpportunityModal
+                isOpen={isConvertModalOpen}
+                onClose={() => {
+                  setIsConvertModalOpen(false);
+                  setConvertModalData(null);
+                  sessionStorage.removeItem('leadModalFormData');
+                  sessionStorage.removeItem('leadModalOpen');
+                  sessionStorage.removeItem('navigatingFromModal');
+                }}
+                onSubmit={async (formData) => {
+                  console.log("Converting lead to opportunity with data:", formData);
+                  try {
+                    const payload = {
+                      ...formData,          // Spreads all fields built by the modal
+                      lead_id: id,          // Current Lead ID link cheyyunnu
+                      opportunity_from: "Lead"
+                    };
+      
+                    const token = localStorage.getItem('access_token');
+                    const searchParams = new URLSearchParams(window.location.search);
+                    const schemaParam = searchParams.get('schema');
+                    let url = `${API_BASE_URL}/opportunities`;
+                    if (schemaParam) {
+                      url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
+                    }
+
+
 
               const response = await fetch(url, {
                 method: "POST",
@@ -6721,11 +7218,9 @@ export default function LeadScreen() {
               if (!response.ok) throw new Error("Failed to create opportunity");
               const savedOpportunity = await response.json();
               console.log("Opportunity successfully saved from conversion:", savedOpportunity);
-
               // one
-
               // Immediately update count & recent opportunities
-             setOpportunityCount(prev => prev + 1);
+              setOpportunityCount(prev => prev + 1);
               setRecentOpportunities(prev => [savedOpportunity, ...prev]);
 
               setIsConvertModalOpen(false);
@@ -6744,7 +7239,7 @@ export default function LeadScreen() {
               setConvertModalData(null);
             }
           }}
-          
+
           initialData={convertModalData || {
             title: "",
             party: fullName || form?.organizationName || form?.firstName,
@@ -6899,6 +7394,37 @@ export default function LeadScreen() {
                 navigate(`/lead/${id}`);
               }
             }, 100);
+          }}
+        />
+      )}
+
+      {showAddNoteModal && (
+        <AddNoteModal
+          onClose={() => { setShowAddNoteModal(false); setEditingNoteId(null); setNoteInput(""); }}
+          initialContent={editingNoteId ? noteInput : ""}
+          onSave={async (content) => {
+            setNoteInput(content);
+            // Temporarily set noteInput and call handleSaveNote
+            const token = localStorage.getItem('access_token');
+            const method = editingNoteId ? "PUT" : "POST";
+            const url = editingNoteId
+              ? `${API_BASE_URL}/notes/${editingNoteId}`
+              : `${API_BASE_URL}/notes/Lead/${id}`;
+            const res = await fetch(url, {
+              method,
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              body: JSON.stringify({ content })
+            });
+            if (res.ok) {
+              setShowAddNoteModal(false);
+              setEditingNoteId(null);
+              setNoteInput("");
+              fetchNotes();
+              fetchActivities();
+            } else {
+              const err = await res.json();
+              alert(err.detail || "Failed to save note");
+            }
           }}
         />
       )}
