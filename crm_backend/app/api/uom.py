@@ -169,7 +169,7 @@ def create_uom(payload: UOMMasterCreate, db: Session = Depends(get_db)):
         ))
 
     for c in (payload.conversions or []):
-        if c.from_uom_id == c.to_uom_id:
+        if uom.id == c.to_uom_id:
             raise HTTPException(400, "from_uom and to_uom cannot be the same")
         if c.conversion_factor <= 0:
             raise HTTPException(400, "conversion_factor must be > 0")

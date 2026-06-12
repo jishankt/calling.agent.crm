@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
 import {
   X, User, Building2, Globe, Phone, Mail,
@@ -845,6 +845,8 @@ function CollapsibleSection({ number, title, badge, children, defaultExpanded = 
 
 export default function CustomerModal({ isOpen, onClose, onSuccess, editingCustomer }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const initState = location.state || {};
 
   // Initialize URL Search Params for Modal State Management
   const [searchParams, setSearchParams] = useSearchParams();
@@ -927,30 +929,30 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
 
   // Main Form Data
   const [formData, setFormData] = useState({
-    customer_name: "",
-    customer_type: "Individual",
-    customer_group: "All Customer Groups",
-    territory: "All Territories",
-    salutation: "",
-    gender: "",
+    customer_name: initState.customer_name || "",
+    customer_type: initState.customer_type || "Individual",
+    customer_group: initState.customer_group || "All Customer Groups",
+    territory: initState.territory || "All Territories",
+    salutation: initState.salutation || "",
+    gender: initState.gender || "",
     customer_since: new Date().toISOString().split('T')[0],
-    mobile_no: "",
-    email_id: "",
-    phone_no: "",
+    mobile_no: initState.mobile_no || "",
+    email_id: initState.email_id || "",
+    phone_no: initState.phone_no || "",
     whatsapp_no: "",
-    website: "",
+    website: initState.website || "",
     addresses: [],
     contacts: [],
     tax_registration_no: "",
     tax_category: "",
     trade_license_no: "",
     trade_license_expiry: "",
-    currency: "INR",
+    currency: initState.default_currency || "INR",
     credit_limit: "",
     payment_terms_template: "",
     price_list: "Standard",
     is_tax_payer: true,
-    lead_source: "",
+    lead_source: initState.lead_source || "",
     sales_person: "",
     account_manager: "",
     campaign: "",
@@ -970,7 +972,7 @@ export default function CustomerModal({ isOpen, onClose, onSuccess, editingCusto
     is_frozen: false,
     is_internal_customer: false,
     freeze_reason: "",
-    notes: "",
+    notes: initState.notes || "",
     status: "Draft"
   });
 

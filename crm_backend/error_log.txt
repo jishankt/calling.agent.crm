@@ -56,3 +56,25 @@ LINE 1: ...leads_request_type, leads.source AS leads_source, leads.lead...
 [SQL: SELECT leads.id AS leads_id, leads.series AS leads_series, leads.salutation AS leads_salutation, leads.first_name AS leads_first_name, leads.middle_name AS leads_middle_name, leads.last_name AS leads_last_name, leads.full_name AS leads_full_name, leads.gender AS leads_gender, leads.status AS leads_status, leads.job_title AS leads_job_title, leads.lead_owner AS leads_lead_owner, leads.lead_type AS leads_lead_type, leads.request_type AS leads_request_type, leads.source AS leads_source, leads.lead_category AS leads_lead_category, leads.email AS leads_email, leads.mobile_no AS leads_mobile_no, leads.phone AS leads_phone, leads.phone_ext AS leads_phone_ext, leads.whatsapp AS leads_whatsapp, leads.website AS leads_website, leads.organization_name AS leads_organization_name, leads.annual_revenue AS leads_annual_revenue, leads.territory AS leads_territory, leads.no_of_employees AS leads_no_of_employees, leads.industry AS leads_industry, leads.fax AS leads_fax, leads.market_segment AS leads_market_segment, leads.currency AS leads_currency, leads.address_line_1 AS leads_address_line_1, leads.address_line_2 AS leads_address_line_2, leads.landmark AS leads_landmark, leads.city AS leads_city, leads.state_province AS leads_state_province, leads.country AS leads_country, leads.postal_code AS leads_postal_code, leads.address_type AS leads_address_type, leads.qualification_status AS leads_qualification_status, leads.qualified_by AS leads_qualified_by, leads.qualified_on AS leads_qualified_on, leads.company AS leads_company, leads.campaign_name AS leads_campaign_name, leads.print_language AS leads_print_language, leads.disabled AS leads_disabled, leads.unsubscribed AS leads_unsubscribed, leads.blog_subscriber AS leads_blog_subscriber, leads.created_at AS leads_created_at, leads.updated_at AS leads_updated_at, leads.custom_fields AS leads_custom_fields 
 FROM leads ORDER BY leads.created_at DESC]
 (Background on this error at: https://sqlalche.me/e/20/f405)
+ERROR IN QUOTATION CREATE:
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/quotations.py", line 25, in create_quotation
+    valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if isinstance(data.valid_till, str) else data.valid_till
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/_strptime.py", line 554, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/_strptime.py", line 333, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data '' does not match format '%Y-%m-%d'
+ERROR IN QUOTATION CREATE:
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/quotations.py", line 25, in create_quotation
+    valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if isinstance(data.valid_till, str) else data.valid_till
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/_strptime.py", line 554, in _strptime_datetime
+    tt, fraction, gmtoff_fraction = _strptime(data_string, format)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/_strptime.py", line 333, in _strptime
+    raise ValueError("time data %r does not match format %r" %
+ValueError: time data '' does not match format '%Y-%m-%d'

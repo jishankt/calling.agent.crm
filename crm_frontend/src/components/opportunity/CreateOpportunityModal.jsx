@@ -577,6 +577,13 @@ const [loading, setLoading] = useState(false);
   const [addresses, setAddresses] = useState(initialData?.addresses || []);
   const [addressSearchQuery, setAddressSearchQuery] = useState('');
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+
+  // Series Dropdown States
+  const [seriesOptions, setSeriesOptions] = useState([]);
+  const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
+  const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
+  const [isSeriesAdvSearchOpen, setIsSeriesAdvSearchOpen] = useState(false);
+  const [seriesAdvSearchTerm, setSeriesAdvSearchTerm] = useState("");
   
   const filteredSearchOptions = addressOptions.filter(addr =>
     addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
@@ -638,6 +645,44 @@ const [loading, setLoading] = useState(false);
   const handleRemoveRow = (id) => {
     setItems(items.filter(item => item.id !== id));
   };
+
+  useEffect(() => {
+    const fetchNamingSeries = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        // 'Opportunity' doctype-ന്റെ naming series എടുക്കാൻ:
+        const response = await fetch(`${API_BASE_URL}/naming-series-setup/Opportunity`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          
+          if (data && data.series_list) {
+            // ലൈൻ ബ്രേക്ക് (\n) വെച്ച് സ്പ്ലിറ്റ് ചെയ്ത് അറേ (Array) ആക്കുന്നു
+            const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+            
+            // Default ആയ 'CRM-OPP-.YYYY.-.#####' അതിൽ ഇല്ലെങ്കിൽ കൂട്ടിച്ചേർക്കുന്നു
+            if (!seriesArray.includes('CRM-OPP-.YYYY.-.#####')) {
+              seriesArray.unshift('CRM-OPP-.YYYY.-.#####');
+            }
+            
+            setSeriesOptions(seriesArray);
+
+            // നിലവിൽ സെലക്ട് ചെയ്ത series ഇല്ലെങ്കിൽ ആദ്യത്തേത് സെലക്ട് ആവാൻ
+            if (!formData.series || formData.series === 'CRM-OPP-.YYYY.-') {
+              setFormData(prev => ({ ...prev, series: seriesArray[0] }));
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching naming series:", error);
+      }
+    };
+    fetchNamingSeries();
+  }, []);
+
+
 
 
   useEffect(() => {
@@ -1080,6 +1125,36 @@ const response = await fetch(url, {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!formData.opportunityFrom) {
+      setActiveTab("Details"); // തനിയെ Details ടാബിലേക്ക് മാറാൻ 
+      alert("Please select 'Opportunity From' (Lead or Customer)");
+      return;
+    }
+    if (!formData.leadName) {
+      setActiveTab("Details");
+      alert("Please select 'Party / Lead Name'");
+      return;
+    }
+    if (!formData.title) {
+      setActiveTab("Details");
+      alert("Please enter 'Opportunity Title'");
+      return;
+    }
+    if (!formData.company) {
+      setActiveTab("Details");
+      alert("Please enter 'Company / Organization'");
+      return;
+    }
+    if (!formData.closingDate) {
+      setActiveTab("Details");
+      alert("Please select 'Closing Date'");
+      return;
+    }
+    if (!formData.stage) {
+      setActiveTab("Details");
+      alert("Please select 'Sales Stage'");
+      return;
+    }
     
     // അടിസ്ഥാന വിവരങ്ങൾ
     const payload = {
@@ -1110,15 +1185,26 @@ const response = await fetch(url, {
       stage: formData.stage,
       print_language: formData.printLanguage,
       opportunity_date: formData.opportunityDate || null,
-      address: formData.address,
-      addresses: addresses,
+      addresses: addresses.length > 0 ? addresses : [],
       
     };
+
+    // data
 
     // The backend uses 'lead_name' to store the Party Name, whether it's a Customer or a Lead.
     payload.lead_name = formData.leadName;
 
     console.log("Submitting Payload to Backend:", payload);
+
+    // 👇 പുതിയതായി ചേർക്കേണ്ട ഭാഗം 👇
+    // സബ്മിറ്റ് അടിക്കുമ്പോൾ പഴയ ഡാറ്റ ക്ലിയർ ആക്കാൻ 
+    sessionStorage.removeItem('oppFormData');
+    setFormData({
+      ...defaultFormState,
+      company: localStorage.getItem("setup_company_name") || ""
+    });
+    // 👆 പുതിയ ഭാഗം തീർന്നു 👆
+
     onSubmit(payload);
   };
 
@@ -1333,15 +1419,72 @@ useEffect(() => {
                       </div>
                       <div className="four-col-grid">
                         
-                        <div className="form-group full-width">
-                          <label>Series <span className="required-star">*</span></label>
-                          <select name="series" value={formData.series} onChange={handleChange} required style={{ appearance: "auto" }}>
-                            <option value="CRM-OPP-.YYYY.-">CRM-OPP-.YYYY.-</option>
-                            <option value="CRM-OPP-.YYYY.-.#####">CRM-OPP-.YYYY.-.#####</option>
-                            <option value="CRM-OPP-.YYYYMM.-">CRM-OPP-.YYYYMM.-</option>
-                            <option value="CRM-OPP-.YYYYMM.-.#####">CRM-OPP-.YYYYMM.-.#####</option>
-                          </select>
-                        </div>
+                       <div className="form-group full-width" style={{ position: "relative" }}>
+  <label>Series <span className="required-star">*</span></label>
+  <div 
+    onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
+    style={{
+      height: "44px", padding: "0 16px", border: `1px solid ${isSeriesDropdownOpen ? "#099268" : "#cbd5e1"}`,
+      borderRadius: "8px", fontSize: "14px", color: formData.series ? "#1e293b" : "#94a3b8",
+      background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+      boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+    }}
+  >
+    {formData.series || "Select Series..."}
+  </div>
+
+  {isSeriesDropdownOpen && (
+    <div style={{
+      position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+      border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
+    }}>
+      <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9" }}>
+        <input 
+          type="text" placeholder="Search..." value={seriesSearchTerm} onChange={(e) => setSeriesSearchTerm(e.target.value)}
+          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
+        />
+      </div>
+      <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+        {seriesOptions
+          .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
+          .map((s, index) => (
+            <div 
+              key={index}
+              onClick={() => {
+                setFormData(prev => ({ ...prev, series: s }));
+                setIsSeriesDropdownOpen(false); 
+                setSeriesSearchTerm("");
+              }}
+              style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+              onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+              onMouseLeave={(e) => e.target.style.background = "transparent"}
+            >
+              {s}
+            </div>
+        ))}
+        {seriesOptions.filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
+          <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
+        )}
+      </div>
+      <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+        <div 
+          onClick={() => { setIsSeriesDropdownOpen(false); navigate('/naming-series/new'); }}
+          style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
+          onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+        >
+          + Create a new Series
+        </div>
+        <div 
+          onClick={() => { setIsSeriesDropdownOpen(false); setIsSeriesAdvSearchOpen(true); }}
+          style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
+          onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+        >
+          Advanced Search
+        </div>
+      </div>
+    </div>
+  )}
+</div>
 
 
                      <div className="form-group" style={{ position: "relative" }}>
@@ -2248,10 +2391,98 @@ useEffect(() => {
                           <label>Website</label>
                           <input type="text" name="website" value={formData.website} onChange={handleChange} placeholder="www.example.com" />
                         </div>
-                        <div className="form-group">
-                          <label>City</label>
-                          <input type="text" name="city" value={formData.city} onChange={handleChange} />
-                        </div>
+
+
+
+                              <div className="form-group" style={{ position: "relative" }}>
+                                <label>Country</label>
+                                <div 
+                                  onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)}
+                                  style={{
+                                    height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                    borderRadius: "8px", fontSize: "14px", color: formData.country ? "#1e293b" : "#94a3b8",
+                                    background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                    boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+                                  }}
+                                >
+                                  {formData.country || "e.g. United Arab Emirates"}
+                                </div>
+      
+                                {isCountryDropdownOpen && (
+                                  <div style={{
+                                    position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+                                    border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
+                                  }}>
+                                    
+                                    {/* Search Box */}
+                                    <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
+                                      <input 
+                                        type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)}
+                                        style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
+                                      />
+                                    </div>
+      
+                                    {/* Options List */}
+                                    <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
+                                      {countryOptions
+                                        .filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase()))
+                                        .map((opt, index) => (
+                                          <div 
+                                            key={index}
+                                            onClick={() => {
+                                              // Country മാറുമ്പോൾ State റീസെറ്റ് ആവാൻ കൂടെ ചേർക്കുന്നു
+                                              setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); 
+                                              setIsCountryDropdownOpen(false); 
+                                              setCountrySearchTerm("");
+                                            }}
+                                            style={{ 
+                                              padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
+                                              fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a",
+                                              background: formData.country === opt ? "#f1f5f9" : "transparent"
+                                            }}
+                                            onMouseEnter={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }}
+                                            onMouseLeave={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "transparent" }}
+                                          >
+                                            {opt}
+                                          </div>
+                                        ))}
+                                        {countryOptions.filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase())).length === 0 && (
+                                          <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No countries found</div>
+                                        )}
+                                    </div>
+      
+                                    {/* Footer Actions */}
+                                    <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
+                                      {/* <div 
+                                        onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
+                                        style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
+                                        onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+                                      >
+                                        <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
+                                      </div> */}
+                                      <div 
+                                        onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }}
+                                        style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+                                        onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+                                      >
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                          <circle cx="11" cy="11" r="8"></circle>
+                                          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        </svg>
+                                        Advanced Search
+                                      </div>
+                                    </div>
+      
+                                  </div>
+                                )}
+                              </div>
+
+
+
+
+
+
+
                        <div className="form-group" style={{ position: "relative" }}>
                           <label>State/Province</label>
                           <div 
@@ -2335,89 +2566,19 @@ useEffect(() => {
                         </div>
 
 
-
-                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>Country</label>
-                          <div 
-                            onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.country ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.country || "e.g. United Arab Emirates"}
-                          </div>
-
-                          {isCountryDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
-                            }}>
-                              
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
-                              {/* Options List */}
-                              <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                                {countryOptions
-                                  .filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase()))
-                                  .map((opt, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        // Country മാറുമ്പോൾ State റീസെറ്റ് ആവാൻ കൂടെ ചേർക്കുന്നു
-                                        setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); 
-                                        setIsCountryDropdownOpen(false); 
-                                        setCountrySearchTerm("");
-                                      }}
-                                      style={{ 
-                                        padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px",
-                                        fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a",
-                                        background: formData.country === opt ? "#f1f5f9" : "transparent"
-                                      }}
-                                      onMouseEnter={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }}
-                                      onMouseLeave={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "transparent" }}
-                                    >
-                                      {opt}
-                                    </div>
-                                  ))}
-                                  {countryOptions.filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No countries found</div>
-                                  )}
-                              </div>
-
-                              {/* Footer Actions */}
-                              <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                {/* <div 
-                                  onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                >
-                                  <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
-                                </div> */}
-                                <div 
-                                  onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                  </svg>
-                                  Advanced Search
-                                </div>
-                              </div>
-
-                            </div>
-                          )}
+                        <div className="form-group">
+                          <label>City</label>
+                          <input type="text" name="city" value={formData.city} onChange={handleChange} />
                         </div>
+
+
+
+
+
+
+
+
+
 
                       </div>
                     </div>
@@ -3541,6 +3702,72 @@ useEffect(() => {
         </div>
       )}     
 
+      {/* --- Advanced Search Sub-Modal for Series --- */}
+      {isSeriesAdvSearchOpen && (
+        <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
+                Advanced Search: Series
+              </h3>
+              <button type="button" onClick={() => setIsSeriesAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
+                ×
+              </button>
+            </div>
+            <div style={{ marginBottom: "16px" }}>
+              <input 
+                type="text" 
+                placeholder="Type to filter series..." 
+                value={seriesAdvSearchTerm} 
+                onChange={(e) => setSeriesAdvSearchTerm(e.target.value)} 
+                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px" }} 
+              />
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "280px" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Series Name</th>
+                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {seriesOptions
+                    .filter(opt => opt?.toLowerCase().includes(seriesAdvSearchTerm.toLowerCase()))
+                    .map((opt, idx) => (
+                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500, color: "#0f172a" }}>{opt}</td>
+                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                          <button 
+                            type="button"
+                            onClick={() => { 
+                              setFormData(prev => ({ ...prev, series: opt })); 
+                              setIsSeriesAdvSearchOpen(false); 
+                              setSeriesAdvSearchTerm(""); 
+                            }}
+                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer", transition: "all 0.2s" }}
+                            onMouseEnter={(e) => e.target.style.background = "#087f5b"} onMouseLeave={(e) => e.target.style.background = "#099268"}
+                          >
+                            Select
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  {seriesOptions.filter(opt => opt?.toLowerCase().includes(seriesAdvSearchTerm.toLowerCase())).length === 0 && (
+                    <tr>
+                      <td colSpan="2" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
+                        No series match your search.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+
 
       {/* --- Advanced Search Sub-Modal for Item --- */}
       {isItemAdvSearchOpen && (
@@ -3606,6 +3833,10 @@ useEffect(() => {
           </div>
         </div>
       )}
+
+
+      
+
 
       {isAddressAdvSearchOpen && (
   <div className="modal-overlay" style={{ zIndex: 1100 }} onClick={() => setIsAddressAdvSearchOpen(false)}>

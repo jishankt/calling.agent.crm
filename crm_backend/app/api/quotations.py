@@ -4,6 +4,9 @@ from datetime import datetime
 from app import models, schemas
 from app.database import engine, get_db
 from app.api.naming_series import make_autoname
+from app.auth import get_current_user
+from app.permissions import has_permission
+from app.utils import ADMIN_ROLES
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -11,13 +14,25 @@ router = APIRouter()
 
 
 @router.post("/api/quotations/")
-def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db)):
+def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "create"):
+        raise HTTPException(403, "You do not have permission to create quotations")
+
     try:
-        valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date() if isinstance(data.valid_till, str) else data.valid_till
+        valid_till_date = None
+        if data.valid_till:
+            if isinstance(data.valid_till, str) and data.valid_till.strip():
+                valid_till_date = datetime.strptime(data.valid_till, "%Y-%m-%d").date()
+            else:
+                valid_till_date = data.valid_till
 
         generated_series = make_autoname(data.series, db)
 
         db_quotation = models.Quotation(
+            quotation_owner=user_email,
             series=generated_series,
             date=data.date,
             order_type=data.order_type,
@@ -117,6 +132,10 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
         return {"message": "Quotation saved successfully", "quotation_id": db_quotation.id}
 
     except Exception as e:
+        import traceback
+        with open("error_log.txt", "a") as f:
+            f.write("ERROR IN QUOTATION CREATE:\n")
+            traceback.print_exc(file=f)
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -124,31 +143,59 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
 
 
 @router.get("/api/quotations/")
-def get_all_quotations(db: Session = Depends(get_db)):
+def get_all_quotations(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "read", None, user_email):
+        raise HTTPException(status_code=403, detail="You don't have permission to view quotations")
+
+    query = db.query(models.Quotation)
+
+    if user_role not in ADMIN_ROLES:
+        query = query.filter(models.Quotation.quotation_owner == user_email)
+
     try:
-        quotations = db.query(models.Quotation).order_by(models.Quotation.id.desc()).all()
+        quotations = query.order_by(models.Quotation.id.desc()).all()
         return quotations
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get("/api/quotations/{quotation_id}", response_model=schemas.QuotationResponse)
-def get_quotation_by_id(quotation_id: int, db: Session = Depends(get_db)):
+def get_quotation_by_id(quotation_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
     
+    if user_role not in ADMIN_ROLES:
+        if quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Permission denied")
+            
     return quotation
 
 
 
 @router.put("/api/quotations/{quotation_id}")
-def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Session = Depends(get_db)):
+def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     db_quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     
     if not db_quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "write", db_quotation.quotation_owner, user_email):
+        raise HTTPException(403, "Not authorized to edit this quotation")
+
+    if user_role not in ADMIN_ROLES:
+        if db_quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this quotation")
     
     # Only allow editing Draft quotations
     if db_quotation.docstatus != 0:
@@ -237,11 +284,21 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
 
 
 @router.delete("/api/quotations/{quotation_id}")
-def delete_quotation(quotation_id: int, db: Session = Depends(get_db)):
+def delete_quotation(quotation_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "delete", quotation.quotation_owner, user_email):
+        raise HTTPException(403, "Not authorized to delete this quotation")
+
+    if user_role not in ADMIN_ROLES:
+        if quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to delete this quotation")
 
     try:
         db.delete(quotation)
@@ -256,11 +313,22 @@ def delete_quotation(quotation_id: int, db: Session = Depends(get_db)):
 # ==================== DOCUMENT WORKFLOW ENDPOINTS ====================
 
 @router.post("/api/quotations/{quotation_id}/submit")
-def submit_quotation(quotation_id: int, db: Session = Depends(get_db)):
+def submit_quotation(quotation_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Submit a Draft quotation (docstatus 0 → 1)"""
     quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "write", quotation.quotation_owner, user_email):
+        raise HTTPException(403, "Not authorized to edit this quotation")
+
+    if user_role not in ADMIN_ROLES:
+        if quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this quotation")
+
     if quotation.docstatus != 0:
         raise HTTPException(status_code=400, detail="Only Draft quotations can be submitted")
     
@@ -271,11 +339,22 @@ def submit_quotation(quotation_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/api/quotations/{quotation_id}/cancel")
-def cancel_quotation(quotation_id: int, db: Session = Depends(get_db)):
+def cancel_quotation(quotation_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Cancel a Submitted quotation (docstatus 1 → 2)"""
     quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "write", quotation.quotation_owner, user_email):
+        raise HTTPException(403, "Not authorized to edit this quotation")
+
+    if user_role not in ADMIN_ROLES:
+        if quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this quotation")
+
     if quotation.docstatus != 1:
         raise HTTPException(status_code=400, detail="Only Submitted quotations can be cancelled")
     
@@ -286,11 +365,22 @@ def cancel_quotation(quotation_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/api/quotations/{quotation_id}/amend")
-def amend_quotation(quotation_id: int, db: Session = Depends(get_db)):
+def amend_quotation(quotation_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Amend a Cancelled quotation — makes the existing document editable again (reverts to Draft)"""
     quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "write", quotation.quotation_owner, user_email):
+        raise HTTPException(403, "Not authorized to edit this quotation")
+
+    if user_role not in ADMIN_ROLES:
+        if quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this quotation")
+
     if quotation.docstatus != 2:
         raise HTTPException(status_code=400, detail="Only Cancelled quotations can be amended")
     
@@ -311,11 +401,22 @@ class LostReasonPayload(PydanticBaseModel):
     detailed_reason: OptType[str] = None
 
 @router.post("/api/quotations/{quotation_id}/lost")
-def mark_quotation_lost(quotation_id: int, payload: LostReasonPayload, db: Session = Depends(get_db)):
+def mark_quotation_lost(quotation_id: int, payload: LostReasonPayload, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     """Mark a Submitted quotation as Lost"""
     quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "write", quotation.quotation_owner, user_email):
+        raise HTTPException(403, "Not authorized to edit this quotation")
+
+    if user_role not in ADMIN_ROLES:
+        if quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this quotation")
+
     if quotation.docstatus != 1:
         raise HTTPException(status_code=400, detail="Only Submitted quotations can be marked as Lost")
     
@@ -327,3 +428,11 @@ def mark_quotation_lost(quotation_id: int, payload: LostReasonPayload, db: Sessi
         quotation.content = payload.detailed_reason
     db.commit()
     return {"message": "Quotation marked as Lost", "quotation_id": quotation.id, "status": "Lost"}
+
+@router.get("/api/admin/all-quotations")
+def get_all_quotations_admin(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") not in ["super_admin", "admin"]:
+        raise HTTPException(status_code=403, detail="Permission denied")
+    
+    quotations = db.query(models.Quotation).order_by(models.Quotation.id.desc()).all()
+    return quotations

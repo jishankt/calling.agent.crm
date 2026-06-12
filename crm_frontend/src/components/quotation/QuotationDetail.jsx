@@ -7,6 +7,9 @@ import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import CreateLeadModal from '../lead/CreateLeadModal';
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
+import { User, Paperclip, Tag, Share2, Plus } from 'lucide-react';
+import ShareModal from '../lead/ShareModal';
+import AddToDoModal from '../lead/AddToDoModal';
 
 const QuotationDetail = () => {
   const { id } = useParams();
@@ -23,6 +26,9 @@ const QuotationDetail = () => {
   const [partySearch, setPartySearch] = useState('');
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [showLeadModal, setShowLeadModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showAddToDoModal, setShowAddToDoModal] = useState(false);
+  const [attachments, setAttachments] = useState([]);
 
   // ---------- Currency & Price List ----------
   const [currencyList, setCurrencyList] = useState([]);
@@ -430,6 +436,49 @@ const QuotationDetail = () => {
     }
   };
 
+  const fetchAttachments = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get(`http://localhost:8000/api/document-attachments/Quotation/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setAttachments(response.data);
+    } catch (error) {
+      console.error('Error fetching attachments:', error);
+    }
+  };
+
+  const handleFileUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const token = localStorage.getItem('access_token');
+      await axios.post(`http://localhost:8000/api/document-attachments/Quotation/${id}`, formData, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      fetchAttachments();
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      alert("Failed to upload file");
+    }
+  };
+
+  const handleDeleteAttachment = async (attachmentId) => {
+    if (!window.confirm("Delete this attachment?")) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      await axios.delete(`http://localhost:8000/api/document-attachments/${attachmentId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      fetchAttachments();
+    } catch (error) {
+      console.error("Error deleting attachment:", error);
+      alert("Failed to delete attachment");
+    }
+  };
+
   useEffect(() => {
     fetchCurrencies();
     fetchPriceLists();
@@ -442,7 +491,10 @@ const QuotationDetail = () => {
     fetchUoms();
     fetchWarehouses();
     fetchNamingSeriesPool();
-  }, []);
+    if (id) {
+      fetchAttachments();
+    }
+  }, [id]);
 
   // ---------- Handlers ----------
   const handleHeaderChange = (e) => {
@@ -781,7 +833,86 @@ const QuotationDetail = () => {
     <>
       <style>{styles}</style>
       <div className="quotation-container">
-        <div className="quotation-main-card">
+        <div className="quotation-main-card" style={{ flexDirection: 'row' }}>
+          
+          {/* LEFT SIDEBAR */}
+          <div className="left-panel" style={{ width: '280px', borderRight: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', backgroundColor: 'white', flexShrink: 0 }}>
+             <div className="avatar-box" style={{ padding: '40px 24px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', borderBottom: '1px solid #e2e8f0' }}>
+               <div className="avatar-circle" style={{ width: '120px', height: '120px', background: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: '700', color: '#64748b', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
+                 QTN
+               </div>
+               <div style={{ textAlign: 'center' }}>
+                 <div style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b' }}>{header.series}</div>
+                 <div style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>{header.status}</div>
+               </div>
+             </div>
+             
+             <div className="meta-items" style={{ padding: '16px 0', flex: 1 }}>
+                <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
+                  <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <User size={18} />
+                    <span style={{ fontSize: '14px', fontWeight: '500' }}>Assigned To</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontSize: '12px', color: '#64748b' }}>
+                      Unassigned
+                    </span>
+                    <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); setShowAddToDoModal(true); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }}>
+                  <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Paperclip size={18} />
+                    <span style={{ fontSize: '14px', fontWeight: '500' }}>Attachments</span>
+                  </div>
+                  <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); document.getElementById('global-quotation-upload').click(); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                    <Plus size={16} />
+                  </button>
+                </div>
+                {attachments.length > 0 && (
+                  <div style={{ padding: '0 24px 12px 24px' }}>
+                    {attachments.map((att) => (
+                      <div key={att.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', background: '#f8fafc', borderRadius: '8px', marginBottom: '8px' }}>
+                        <a href={`http://localhost:8000${att.file_path}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#0f172a', textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>
+                          {att.file_name}
+                        </a>
+                        <button type="button" onClick={() => handleDeleteAttachment(att.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '16px', lineHeight: '1' }}>&times;</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }}>
+                  <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Tag size={18} />
+                    <span style={{ fontSize: '14px', fontWeight: '500' }}>Tags</span>
+                  </div>
+                  <button type="button" className="meta-add" style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                    <Plus size={16} />
+                  </button>
+                </div>
+
+                <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowShareModal(true)}>
+                  <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Share2 size={18} />
+                    <span style={{ fontSize: '14px', fontWeight: '500' }}>Shared With</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="avatar-group" style={{ display: 'flex' }}>
+                      <div className="avatar-sm" style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: '600', color: '#475569', border: '2px solid white' }}>
+                        ME
+                      </div>
+                    </div>
+                  </div>
+                </div>
+             </div>
+          </div>
+          
+          {/* RIGHT CONTENT */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {/* Header */}
           <div className="quotation-header">
             <div className="quotation-icon">
@@ -1734,6 +1865,7 @@ const QuotationDetail = () => {
               </fieldset>
             </form>
           </div>
+          </div>
         </div>
       </div>
 
@@ -1984,6 +2116,32 @@ const QuotationDetail = () => {
           isEditing={false}
         />
       )}
+
+      {showShareModal && (
+        <ShareModal
+          onClose={() => setShowShareModal(false)}
+          entityId={id || header.series}
+          entityType="Quotation"
+        />
+      )}
+      
+      {showAddToDoModal && (
+        <AddToDoModal
+          onClose={() => setShowAddToDoModal(false)}
+          onSubmit={async (todoData) => {
+            alert('To-Do / Assignment added (Mock)');
+            setShowAddToDoModal(false);
+          }}
+          leadId={id}
+        />
+      )}
+
+      <input
+        type="file"
+        id="global-quotation-upload"
+        style={{ display: 'none' }}
+        onChange={handleFileUpload}
+      />
     </>
   );
 };

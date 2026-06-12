@@ -23,7 +23,7 @@ const INITIAL_FORM = {
   company_name: "", abbr: "", default_currency: "", country: "",
   is_group: false, default_holiday_list: "", default_letter_head: "",
   tax_id: "", domain: "", date_of_establishment: "", parent_company_id: "",
-  registration_details: ""
+  registration_details: "", allow_lead_distribution: false, lead_distribution_type: ""
 };
 
 // ─── ADVANCED SEARCH MODAL ───
@@ -1138,6 +1138,55 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                           value={formData.date_of_establishment || ""}
                           onChange={e => handleChange("date_of_establishment", e.target.value)}
                         />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 4: Settings */}
+                <div className="company-card">
+                  <div className="company-card-header">
+                    <div className="company-card-number">4</div>
+                    <div className="company-card-title">Settings</div>
+                  </div>
+                  <div className="company-card-body">
+                    <div className="company-grid">
+                      <div className="company-group company-group-full">
+                        <label className="company-label">Lead distribution</label>
+                        <select
+                          className="company-input"
+                          value={formData.lead_distribution_type || ""}
+                          onChange={e => handleChange("lead_distribution_type", e.target.value)}
+                        >
+                          <option value="">Select...</option>
+                          <option value="Geographical">Geographical</option>
+                          <option value="Roles">Roles</option>
+                          <option value="Person">Person</option>
+                          <option value="Product">Product</option>
+                        </select>
+                      </div>
+
+                      <div className="company-group company-group-full">
+                        <label className="company-checkbox">
+                          <input 
+                            type="checkbox" 
+                            checked={formData.allow_lead_distribution || false} 
+                            onChange={e => {
+                              const checked = e.target.checked;
+                              handleChange("allow_lead_distribution", checked);
+                              if (checked) {
+                                const type = formData.lead_distribution_type || "Geographical";
+                                if (!formData.lead_distribution_type) {
+                                  handleChange("lead_distribution_type", "Geographical");
+                                }
+                                setTimeout(() => {
+                                  window.alert(`Would you like to enable lead distribution as ${type}`);
+                                }, 10);
+                              }
+                            }} 
+                          />
+                          <span>Allow lead distribution</span>
+                        </label>
                       </div>
                     </div>
                   </div>

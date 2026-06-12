@@ -700,6 +700,11 @@ export default function Navbar() {
 
       } catch (err) {
         console.error("User fetch error:", err);
+        if (err.response?.status === 401) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('access_token');
+          window.location.href = '/login';
+        }
       }
     };
     fetchUser();

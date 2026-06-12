@@ -2,6 +2,9 @@
 import { API_BASE_URL } from "../../config";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { User, Plus, Paperclip, Tag, Share2 } from "lucide-react";
+import ShareModal from "../lead/ShareModal";
+import AddToDoModal from "../lead/AddToDoModal";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { SUPPLIER_DEFAULT_SECTIONS } from "./SupplierDefaults";
 import "./SupplierModal.css";
@@ -12,6 +15,8 @@ export default function SupplierModal() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [customFields, setCustomFields] = useState([]);
   
   // Tab state navigation manager
@@ -379,6 +384,18 @@ export default function SupplierModal() {
     setDocuments(prev => prev.map((doc, i) => i === index ? { ...doc, [field]: value } : doc));
   };
 
+  const handleGlobalUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setDocuments(prev => [
+        ...prev,
+        { document_type: 'Other', document_number: '', expiry_date: '', attachment_url: '/uploads/' + file.name, verification_status: 'Pending', verified_by: '', verification_date: '' }
+      ]);
+      setActiveTab('address_compliance');
+    }
+    e.target.value = '';
+  };
+
   const handleSubmitPipeline = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -534,6 +551,64 @@ export default function SupplierModal() {
 
       {errorMessage && <div className="workspace-alert-notification error">{errorMessage}</div>}
 
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {/* LEFT SIDEBAR (MIRRORED FROM LEAD DOCTYPE) */}
+        <div className="left-panel" style={{ width: '280px', borderRight: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', backgroundColor: 'white', flexShrink: 0 }}>
+           <div className="avatar-box" style={{ padding: '40px 24px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', borderBottom: '1px solid #e2e8f0' }}>
+             <div className="avatar-circle" style={{ width: '120px', height: '120px', background: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '48px', fontWeight: '700', color: '#64748b', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
+               {formData.supplier_name ? formData.supplier_name.substring(0, 2).toUpperCase() : 'SU'}
+             </div>
+           </div>
+           
+           <div className="meta-items" style={{ padding: '16px 0', flex: 1 }}>
+              <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
+                <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <User size={18} />
+                  <span style={{ fontSize: '14px', fontWeight: '500' }}>Assigned To</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>
+                    {formData.assigned_buyer ? formData.assigned_buyer.split('@')[0] : 'Unassigned'}
+                  </span>
+                  <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); setShowAddToDoModal(true); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+              
+              <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setActiveTab('address_compliance')}>
+                <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Paperclip size={18} />
+                  <span style={{ fontSize: '14px', fontWeight: '500' }}>Attachments</span>
+                </div>
+                <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); document.getElementById('global-supplier-upload').click(); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                  <Plus size={16} />
+                </button>
+              </div>
+
+              <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }}>
+                <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Tag size={18} />
+                  <span style={{ fontSize: '14px', fontWeight: '500' }}>Tags</span>
+                </div>
+                <button type="button" className="meta-add" style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                  <Plus size={16} />
+                </button>
+              </div>
+
+              <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowShareModal(true)}>
+                <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <Share2 size={18} />
+                  <span style={{ fontSize: '14px', fontWeight: '500' }}>Share</span>
+                </div>
+                <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); setShowShareModal(true); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                  <Plus size={16} />
+                </button>
+              </div>
+           </div>
+        </div>
+
+        <div className="right-area" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       {/* HORIZONTAL STEP VIEW CHIPS TABS NAVIGATION BAR */}
       <div className="wizard-navigation-tabs-container">
         {[
@@ -1159,6 +1234,8 @@ export default function SupplierModal() {
         )}
 
       </form>
+      </div>
+      </div>
       
       <CustomizeFormModal
         isOpen={showCustomizeModal}
@@ -1166,6 +1243,31 @@ export default function SupplierModal() {
         doctype="Supplier"
         defaultSections={SUPPLIER_DEFAULT_SECTIONS}
         onSave={() => fetchCustomFields()}
+      />
+      
+      {showShareModal && (
+        <ShareModal
+          onClose={() => setShowShareModal(false)}
+          entityId={id || formData.supplier_code}
+          entityType="Supplier"
+        />
+      )}
+
+      {showAddToDoModal && (
+        <AddToDoModal
+          onClose={() => setShowAddToDoModal(false)}
+          entityId={id || formData.supplier_code}
+          entityType="Supplier"
+          currentAssignee={formData.assigned_buyer}
+          onAssign={(newAssignee) => setFormData(prev => ({ ...prev, assigned_buyer: newAssignee }))}
+        />
+      )}
+
+      <input
+        type="file"
+        id="global-supplier-upload"
+        style={{ display: 'none' }}
+        onChange={handleGlobalUpload}
       />
     </div>
   );

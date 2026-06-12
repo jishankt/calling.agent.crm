@@ -8,7 +8,7 @@ from passlib.context import CryptContext
 # Configuration
 SECRET_KEY = "your-secret-key-keep-it-hidden"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 1440
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")

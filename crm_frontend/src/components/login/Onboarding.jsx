@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     FiArrowRight, FiArrowLeft, FiCheck, FiBriefcase, FiUsers,
@@ -19,6 +18,105 @@ const BG_ORBS = [
     { size: 280, top: '30%', left: '40%', color: 'radial-gradient(circle, rgba(251,191,36,0.3) 0%, transparent 70%)', dur: 15 },
 ];
 
+const SETUP_NODES = [
+    { label: 'Customer', icon: <FiUsers size={22} /> },
+    { label: 'Opportunity', icon: <FiBriefcase size={22} /> },
+    { label: 'Lead', icon: <FiTarget size={22} /> },
+];
+const SETUP_MSGS = ['Connecting your data…', 'Building your pipeline…', 'Almost there…'];
+
+const SetupLoader = () => {
+    const [active, setActive] = React.useState(0);
+
+    React.useEffect(() => {
+        const id = setInterval(() => setActive(a => (a + 1) % 3), 800);
+        return () => clearInterval(id);
+    }, []);
+
+    const positions = [
+        { top: '14%', left: '50%' },
+        { top: '77%', left: '78%' },
+        { top: '77%', left: '22%' },
+    ];
+
+    return (
+        <div style={{ textAlign: 'center' }}>
+            <h2 style={{ color: '#fff', fontSize: '1.2rem', fontWeight: 700, marginBottom: 6 }}>
+                Setting up your workspace
+            </h2>
+            <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.8rem', marginBottom: 40 }}>
+                Just a moment while we get things ready…
+            </p>
+
+            {/* Cycle ring */}
+            <div style={{ position: 'relative', width: 220, height: 220, margin: '0 auto 32px' }}>
+                {/* Static dashed ring */}
+                <div style={{
+                    position: 'absolute', inset: 0, borderRadius: '50%',
+                    border: '2px dashed rgba(255,255,255,0.12)'
+                }} />
+                {/* Spinning arc */}
+                <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 2.4, repeat: Infinity, ease: 'linear' }}
+                    style={{
+                        position: 'absolute', inset: 0, borderRadius: '50%',
+                        border: '2px solid transparent',
+                        borderTopColor: 'rgba(102,126,234,0.8)',
+                        borderRightColor: 'rgba(118,75,162,0.4)',
+                    }}
+                />
+                {/* Nodes */}
+                {SETUP_NODES.map((n, i) => (
+                    <motion.div
+                        key={i}
+                        animate={active === i
+                            ? { scale: [1, 1.15, 1], boxShadow: ['0 0 0 0px rgba(102,126,234,0.4)', '0 0 0 10px rgba(102,126,234,0)', '0 0 0 0px rgba(102,126,234,0)'] }
+                            : { scale: 1 }
+                        }
+                        transition={{ duration: 0.6 }}
+                        style={{
+                            position: 'absolute',
+                            top: positions[i].top, left: positions[i].left,
+                            transform: 'translate(-50%, -50%)',
+                            width: 64, height: 64, borderRadius: '50%',
+                            background: active === i
+                                ? 'linear-gradient(135deg, rgba(102,126,234,0.5), rgba(118,75,162,0.5))'
+                                : 'rgba(255,255,255,0.08)',
+                            border: `1.5px solid ${active === i ? 'rgba(102,126,234,0.8)' : 'rgba(255,255,255,0.15)'}`,
+                            display: 'flex', flexDirection: 'column',
+                            alignItems: 'center', justifyContent: 'center',
+                            color: '#fff', fontSize: 11, fontWeight: 600,
+                            gap: 3, transition: 'background 0.3s, border 0.3s',
+                        }}
+                    >
+                        {n.icon}
+                        {n.label}
+                    </motion.div>
+                ))}
+            </div>
+
+            {/* Dots */}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+                {[0, 1, 2].map(i => (
+                    <motion.div key={i}
+                        animate={{ scale: active === i ? [1, 1.4, 1] : 1 }}
+                        transition={{ duration: 0.5 }}
+                        style={{
+                            width: 6, height: 6, borderRadius: '50%',
+                            background: active === i ? '#667eea' : 'rgba(255,255,255,0.25)',
+                            transition: 'background 0.3s'
+                        }}
+                    />
+                ))}
+            </div>
+            <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', marginTop: 14 }}>
+                {SETUP_MSGS[active]}
+            </p>
+        </div>
+    );
+};
+
 const Onboarding = () => {
     const locationHook = useLocation();
     const navigate = useNavigate();
@@ -31,6 +129,7 @@ const Onboarding = () => {
     const [otp, setOtp] = useState('');
     const [verifyingOtp, setVerifyingOtp] = useState(false);
     const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [showSetup, setShowSetup] = useState(false);
 
     const [formData, setFormData] = useState({
         companyName: '',
@@ -161,6 +260,7 @@ const Onboarding = () => {
 
 
     const handleSubmit = async () => {
+        setShowSetup(true);
         setLoading(true);
         try {
             const payload = {
@@ -186,18 +286,14 @@ const Onboarding = () => {
             const response = await axios.put(`${API_BASE_URL}/auth/complete-onboarding`, payload);
 
             if (response.data.status === 'success') {
-                confetti({
-                    particleCount: 150,
-                    spread: 70,
-                    origin: { y: 0.6 },
-                    colors: ['#6366f1', '#8b5cf6', '#ec4899', '#10b981']
-                });
                 localStorage.setItem('token', response.data.access_token);
                 localStorage.setItem('access_token', response.data.access_token);
                 const userIdVal = user_id || "0";
-                setTimeout(() => navigate(`/users/${userIdVal}`, { state: { showPasswordPrompt: true } }), 2000);
+                const decoded = JSON.parse(atob(response.data.access_token.split('.')[1]));
+                setTimeout(() => navigate(`/users/${userIdVal}`, { state: { showPasswordPrompt: !decoded.has_password } }), 2000);
             }
         } catch (error) {
+            setShowSetup(false);
             alert("Submission failed. Please try again.");
         } finally {
             setLoading(false);
@@ -878,6 +974,20 @@ const Onboarding = () => {
                     </motion.div>
                 </motion.div>
             </div>
+            {showSetup && (
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    style={{
+                        position: 'fixed', inset: 0, zIndex: 999,
+                        background: 'linear-gradient(135deg, #0f0c29 0%, #1a1040 40%, #0d1b4b 70%, #0f0c29 100%)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontFamily: "'Inter', sans-serif"
+                    }}
+                >
+                    <SetupLoader />
+                </motion.div>
+            )}
         </div>
     );
 };

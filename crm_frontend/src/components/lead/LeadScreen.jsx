@@ -6605,24 +6605,12 @@ export default function LeadScreen() {
           }}
           onSubmit={async (formData) => {
             console.log("Saving new opportunity from lead:", formData);
+            // three
             try {
               const payload = {
-                series: formData.series || "CRM-OPP-.YYYY.-",
-                opportunity_from: "Lead",
-                lead_name: formData.leadName || formData.party || "Unknown Lead",
-                title: formData.title,
-                company: formData.company || formData.party || "Unknown Company",
-                status: formData.stage === "Closed Lost" ? "Closed" : "Open",
-                opportunity_type: formData.opportunityType || "Sales",
-                source: formData.leadSource,
-                opportunity_owner: formData.assignedTo,
-                stage: formData.stage,
-                probability: parseFloat(formData.probability || 0),
-                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-                currency: formData.currency || "INR",
-                deal_value: parseFloat(formData.dealValue || 0),
-                loss_reason: formData.lossReason || null,
-                lead_id: id
+                ...formData,          // Spreads all fields built by the modal
+                lead_id: id,          // Current Lead ID link cheyyunnu
+                opportunity_from: "Lead"
               };
 
               const token = localStorage.getItem('access_token');
@@ -6646,18 +6634,22 @@ export default function LeadScreen() {
               const savedOpportunity = await response.json();
               console.log("Opportunity successfully saved:", savedOpportunity);
 
-              // Immediately update count & recent opportunities
+              // two
+             // Immediately update count & recent opportunities
               setOpportunityCount(prev => prev + 1);
               setRecentOpportunities(prev => [savedOpportunity, ...prev]);
+
+              setShowCreateOpportunityModal(false);
+              alert("Opportunity successfully created!");
+              navigate('/opportunity'); 
 
             } catch (error) {
               console.error("Failed to create opportunity:", error);
               alert("Failed to create opportunity: " + error.message);
+              setShowCreateOpportunityModal(false);
             }
-
-            // Close the modal after successful submission
-            setShowCreateOpportunityModal(false);
           }}
+
           initialData={{
             title: "",
             party: fullName || form?.organizationName || form?.firstName,
@@ -6689,7 +6681,7 @@ export default function LeadScreen() {
           isEditing={false}
         />
       )}
-
+{/* four */}
       {isConvertModalOpen && (
         <CreateOpportunityModal
           isOpen={isConvertModalOpen}
@@ -6704,22 +6696,9 @@ export default function LeadScreen() {
             console.log("Converting lead to opportunity with data:", formData);
             try {
               const payload = {
-                series: formData.series || "CRM-OPP-.YYYY.-",
-                opportunity_from: "Lead",
-                lead_name: formData.leadName || formData.party || "Unknown Lead",
-                title: formData.title,
-                company: formData.company || formData.party || "Unknown Company",
-                status: formData.stage === "Closed Lost" ? "Closed" : "Open",
-                opportunity_type: formData.opportunityType || "Sales",
-                source: formData.leadSource,
-                opportunity_owner: formData.assignedTo,
-                stage: formData.stage,
-                probability: parseFloat(formData.probability || 0),
-                closing_date: formData.closingDate ? new Date(formData.closingDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-                currency: formData.currency || "INR",
-                deal_value: parseFloat(formData.dealValue || 0),
-                loss_reason: formData.lossReason || null,
-                lead_id: id
+                ...formData,          // Spreads all fields built by the modal
+                lead_id: id,          // Current Lead ID link cheyyunnu
+                opportunity_from: "Lead"
               };
 
               const token = localStorage.getItem('access_token');
@@ -6743,24 +6722,29 @@ export default function LeadScreen() {
               const savedOpportunity = await response.json();
               console.log("Opportunity successfully saved from conversion:", savedOpportunity);
 
+              // one
+
               // Immediately update count & recent opportunities
-              setOpportunityCount(prev => prev + 1);
+             setOpportunityCount(prev => prev + 1);
               setRecentOpportunities(prev => [savedOpportunity, ...prev]);
+
+              setIsConvertModalOpen(false);
+              setConvertModalData(null);
+              sessionStorage.removeItem('leadModalFormData');
+              sessionStorage.removeItem('leadModalOpen');
+              sessionStorage.removeItem('navigatingFromModal');
+
+              navigate('/opportunity'); 
+              alert("Lead successfully converted to Opportunity!");
 
             } catch (error) {
               console.error("Failed to create opportunity on conversion:", error);
               alert("Failed to create opportunity: " + error.message);
+              setIsConvertModalOpen(false);
+              setConvertModalData(null);
             }
-
-            // Close the modal
-            setIsConvertModalOpen(false);
-            setConvertModalData(null);
-
-            // Clear session storage
-            sessionStorage.removeItem('leadModalFormData');
-            sessionStorage.removeItem('leadModalOpen');
-            sessionStorage.removeItem('navigatingFromModal');
           }}
+          
           initialData={convertModalData || {
             title: "",
             party: fullName || form?.organizationName || form?.firstName,

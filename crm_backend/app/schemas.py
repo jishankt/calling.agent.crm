@@ -3,7 +3,7 @@ from pydantic import field_validator
 from pydantic import model_validator
 from pydantic import Field
 from pydantic import BaseModel, EmailStr
-from typing import Optional, List
+from typing import Optional, List, Any
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict 
 from typing import Optional
@@ -192,13 +192,36 @@ class OpportunityBase(BaseModel):
     opportunity_date: Optional[date] = None
 
 class OpportunityCreate(OpportunityBase):
-    addresses: List[dict] = []
+    addresses: List[dict] = []  
 
 class OpportunityResponse(OpportunityBase):
     id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
+    addresses: List[Any] = []
+
+    class Config:
+        from_attributes = True
+class OpportunityCreate(OpportunityBase):
     addresses: List[dict] = []
+
+class OpportunityAddressResponse(BaseModel):
+    id: str
+    address_title: Optional[str] = None
+    city: Optional[str] = None
+    country: Optional[str] = None
+    address_type: Optional[str] = None
+    is_primary_address: Optional[bool] = False
+    is_shipping_address: Optional[bool] = False
+
+    class Config:
+        from_attributes = True
+
+class OpportunityResponse(OpportunityBase):
+    id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    addresses: List[OpportunityAddressResponse] = []
 
     class Config:
         from_attributes = True
@@ -310,6 +333,8 @@ class CompanyBase(BaseModel):
     date_of_establishment: Optional[date] = None
     parent_company_id: Optional[str] = None
     registration_details: Optional[str] = None
+    allow_lead_distribution: Optional[bool] = False
+    lead_distribution_type: Optional[str] = None
     
     company_size: Optional[str] = None
     industry: Optional[str] = None
@@ -534,6 +559,33 @@ class LeadTaskResponse(BaseModel):
         from_attributes = True
 
 # Event Schemas
+class DocumentPermissionBase(BaseModel):
+    user_id: int
+    user_email: str
+    can_read: bool = True
+    can_write: bool = False
+    can_submit: bool = False
+    can_share: bool = False
+
+class DocumentPermissionCreate(DocumentPermissionBase):
+    pass
+
+class DocumentPermissionUpdate(BaseModel):
+    can_read: Optional[bool] = None
+    can_write: Optional[bool] = None
+    can_submit: Optional[bool] = None
+    can_share: Optional[bool] = None
+
+class DocumentPermissionResponse(DocumentPermissionBase):
+    id: int
+    doc_type: str
+    doc_id: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 class LeadEventCreate(BaseModel):
     category: Optional[str] = "Event"
     summary: str
@@ -2120,6 +2172,7 @@ class MoreInfoDataSchema(BaseModel):
 
 
 class QuotationCreate(BaseModel):
+    quotation_owner: Optional[str] = None
     # Header fields
     series: str
     date: date
@@ -2154,6 +2207,7 @@ class QuotationCreate(BaseModel):
 
 class QuotationResponse(BaseModel):
     id: int
+    quotation_owner: Optional[str] = None
     
     # Header fields
     series: str
@@ -2314,9 +2368,21 @@ class UOMMasterBase(BaseModel):
     packaging_level: Optional[int] = 0
  
  
+class UOMConversionCreateNested(BaseModel):
+    to_uom_id:         str
+    conversion_factor: float
+    is_active:         Optional[bool] = True
+
+    @field_validator("conversion_factor")
+    @classmethod
+    def factor_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError("conversion_factor must be greater than zero")
+        return v
+
 class UOMMasterCreate(UOMMasterBase):
     barcodes:    Optional[List[UOMBarcodeCreate]]    = []
-    conversions: Optional[List[UOMConversionCreate]] = []
+    conversions: Optional[List[UOMConversionCreateNested]] = []
  
  
 class UOMMasterUpdate(BaseModel):
@@ -2499,6 +2565,7 @@ class SupplierAccountResponse(SupplierAccountBase):
         from_attributes = True
 
 class SupplierBaseSchema(BaseModel):
+    supplier_owner: Optional[str] = None
     supplier_name: str = Field(..., max_length=255)
     legal_name: str = Field(..., max_length=255)
     naming_series: Optional[str] = Field(default="SUP-.YYYY.-.#####", description="Naming Series must be selected")

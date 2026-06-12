@@ -985,7 +985,25 @@ export default function DetailOpportunityPage() {
                     <div 
                       onClick={() => {
                         setIsTopCreateMenuOpen(false);
-                        navigate('/customers/new'); 
+                        navigate('/customers/new', {
+                          state: {
+                            customer_name: formData.company || formData.leadName,
+                            territory: formData.territory,
+                            default_currency: formData.currency,
+                            lead_name: formData.leadName,
+                            website: formData.website,
+                            city: formData.city,
+                            country: formData.country,
+                            state_province: formData.stateProvince,
+                            email_id: formData.contactEmail,
+                            mobile_no: formData.contactPhone,
+                            phone_no: formData.contactPhone,
+                            industry: formData.industry,
+                            market_segment: formData.marketSegment,
+                            lead_source: formData.leadSource,
+                            notes: formData.notes
+                          }
+                        }); 
                       }}
                       style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
                       onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
@@ -996,7 +1014,16 @@ export default function DetailOpportunityPage() {
                     <div 
                       onClick={() => {
                         setIsTopCreateMenuOpen(false);
-                        navigate('/quotations/new')
+                        navigate('/quotations/new', {
+                          state: {
+                            customer: formData.company || formData.leadName,
+                            quotation_to: formData.opportunityFrom === 'Customer' ? 'Customer' : 'Lead',
+                            party_name: formData.leadName,
+                            territory: formData.territory,
+                            currency: formData.currency,
+                            opportunity: id
+                          }
+                        });
                       }}
                       style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer" }}
                       onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
@@ -1487,10 +1514,32 @@ export default function DetailOpportunityPage() {
                         <label>Website</label>
                         <input type="text" name="website" value={formData.website} onChange={handleChange} placeholder="www.example.com" />
                       </div>
-                      <div className="form-group">
-                        <label>City</label>
-                        <input type="text" name="city" value={formData.city} onChange={handleChange} />
+
+
+
+
+
+
+                      <div className="form-group" style={{ position: "relative" }}>
+                        <label>Country</label>
+                        <div onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.country ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
+                          {formData.country || "e.g. United Arab Emirates"}
+                        </div>
+                        {isCountryDropdownOpen && (
+                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
+                            <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
+                              {countryOptions.filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase())).map((opt, index) => (
+                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); setIsCountryDropdownOpen(false); setCountrySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a", background: formData.country === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
+                              ))}
+                            </div>
+                            <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
+                              <div onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
+                            </div>
+                          </div>
+                        )}
                       </div>
+
                       <div className="form-group" style={{ position: "relative" }}>
                         <label>State/Province</label>
                         <div onClick={() => setIsStateProvinceDropdownOpen(!isStateProvinceDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isStateProvinceDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.stateProvince ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isStateProvinceDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
@@ -1511,25 +1560,16 @@ export default function DetailOpportunityPage() {
                           </div>
                         )}
                       </div>
-                      <div className="form-group" style={{ position: "relative" }}>
-                        <label>Country</label>
-                        <div onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.country ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
-                          {formData.country || "e.g. United Arab Emirates"}
-                        </div>
-                        {isCountryDropdownOpen && (
-                          <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
-                            <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
-                              {countryOptions.filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase())).map((opt, index) => (
-                                <div key={index} onClick={() => { setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); setIsCountryDropdownOpen(false); setCountrySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a", background: formData.country === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
-                              ))}
-                            </div>
-                            <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                              <div onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Advanced Search</div>
-                            </div>
-                          </div>
-                        )}
+
+
+                      <div className="form-group">
+                        <label>City</label>
+                        <input type="text" name="city" value={formData.city} onChange={handleChange} />
                       </div>
+
+                      
+
+
                     </div>
                   </div>
 

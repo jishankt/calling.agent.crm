@@ -11,6 +11,7 @@ import app.models as models
 import app.schemas as schemas
 from app.api.naming_series import make_autoname
 from app.auth import get_current_user, SECRET_KEY, ALGORITHM
+from app.utils import ADMIN_ROLES
 
 router = APIRouter()
 
@@ -48,6 +49,7 @@ def create_supplier(
 
         # Bind parent table entity elements fields (🌿 REMOVED 'territory' string -> INSTALLED 'territory_id' integer)
         db_supplier = models.Supplier(
+            supplier_owner=current_user.get("email"),
             supplier_code=generated_code,
             supplier_name=payload.supplier_name.strip(),
             legal_name=payload.legal_name.strip(),
@@ -162,13 +164,20 @@ def get_suppliers(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "read"):
+    if not has_permission(db, current_user["role"], "Supplier", "read", None, current_user.get("email")):
         raise HTTPException(status_code=403, detail="Read privileges refused for current security role context.")
         
-    total = db.query(models.Supplier).count()
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
+    query = db.query(models.Supplier)
+    if user_role not in ADMIN_ROLES:
+        query = query.filter(models.Supplier.supplier_owner == user_email)
+        
+    total = query.count()
     
     # Left outer join tracking automatically pulls literal territory names onto payload row items map
-    records = db.query(models.Supplier).options(
+    records = query.options(
         joinedload(models.Supplier.addresses),
         joinedload(models.Supplier.documents)
     ).offset(skip).limit(limit).all()
@@ -182,7 +191,7 @@ def get_supplier(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "read"):
+    if not has_permission(db, current_user["role"], "Supplier", "read", None, current_user.get("email")):
         raise HTTPException(status_code=403, detail="Read privileges refused for current security role context.")
         
     supplier = db.query(models.Supplier).filter(models.Supplier.id == sup_id).options(
@@ -192,6 +201,13 @@ def get_supplier(
     
     if not supplier:
         raise HTTPException(status_code=404, detail="Target Supplier entity could not be indexed.")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    if user_role not in ADMIN_ROLES:
+        if supplier.supplier_owner != user_email:
+            raise HTTPException(status_code=403, detail="Permission denied")
+            
     return supplier
 
 
@@ -202,12 +218,19 @@ def update_supplier(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "write"):
-        raise HTTPException(status_code=403, detail="Write tracking permissions refused for current security target matrix.")
-        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
     db_supplier = db.query(models.Supplier).filter(models.Supplier.id == sup_id).first()
     if not db_supplier:
         raise HTTPException(status_code=404, detail="Altered target index mapping row not found.")
+
+    if not has_permission(db, user_role, "Supplier", "write", db_supplier.supplier_owner, user_email):
+        raise HTTPException(status_code=403, detail="Write tracking permissions refused for current security target matrix.")
+        
+    if user_role not in ADMIN_ROLES:
+        if db_supplier.supplier_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this supplier")
 
     update_dict = payload.model_dump(exclude_unset=True, exclude={"addresses", "documents", "accounts"})
     for key, value in update_dict.items():
@@ -224,14 +247,29 @@ def delete_supplier(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Supplier", "delete"):
-        raise HTTPException(status_code=403, detail="Destructive command privileges refused for current role hierarchy.")
-        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+    
     db_supplier = db.query(models.Supplier).filter(models.Supplier.id == sup_id).first()
     if not db_supplier:
         raise HTTPException(status_code=404, detail="Supplier profile target index row not found.")
+
+    if not has_permission(db, user_role, "Supplier", "delete", db_supplier.supplier_owner, user_email):
+        raise HTTPException(status_code=403, detail="Destructive command privileges refused for current role hierarchy.")
         
+    if user_role not in ADMIN_ROLES:
+        if db_supplier.supplier_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to delete this supplier")
+            
     code = db_supplier.supplier_code
     db.delete(db_supplier) 
     db.commit()
     return {"status": "success", "message": f"Supplier profile reference '{code}' dropped cleanly."}
+
+@router.get("/api/admin/all-suppliers")
+def get_all_suppliers_admin(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    if current_user.get("role") not in ["super_admin", "admin"]:
+        raise HTTPException(status_code=403, detail="Permission denied")
+    
+    suppliers = db.query(models.Supplier).order_by(models.Supplier.id.desc()).all()
+    return suppliers

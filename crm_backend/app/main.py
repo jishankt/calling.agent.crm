@@ -70,7 +70,7 @@ models.Base.metadata.create_all(bind=engine)
 # Configuration
 SECRET_KEY = "your-secret-key-keep-it-hidden"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 1440
 
 # Password Hashing Logic
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -101,6 +101,25 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+from fastapi.responses import JSONResponse
+from fastapi import Request
+import traceback
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    print(f"Unhandled Exception: {exc}")
+    traceback.print_exc()
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal Server Error", "error": str(exc)},
+        headers={
+            "Access-Control-Allow-Origin": request.headers.get("origin", "*"),
+            "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Allow-Methods": "*",
+            "Access-Control-Allow-Headers": "*",
+        }
+    )
 
 # Helper: Hash a password
 def get_password_hash(password):
@@ -246,6 +265,9 @@ app.include_router(address.router)
 app.include_router(contact.router)
 app.include_router(naming_series_setup.router)
 app.include_router(supplier_group.router)
+from app.api import document_permissions, document_attachments
+app.include_router(document_permissions.router)
+app.include_router(document_attachments.router)
 
 
 
@@ -513,3 +535,76 @@ with Session(engine) as db:
     seed_warehouse_type_permissions(db)
     seed_warehouse_permissions(db)  # ← add this
 
+
+
+
+
+from app.seed_currencies import seed_currencies
+from app.database import SessionLocal
+
+def seed_currencies_all_schemas():
+    with engine.begin() as conn:
+        schemas_res = conn.execute(text(
+            "SELECT schema_name FROM information_schema.schemata "
+            "WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"
+        ))
+        schema_names = [row[0] for row in schemas_res.fetchall()]
+
+    for schema in schema_names:
+        db = SessionLocal()
+        try:
+            db.execute(text(f"SET search_path TO {schema}, public"))
+            # Make sure the table exists in this schema before seeding
+            table_exists = db.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'currency_master'
+                )
+            """), {"schema": schema}).scalar()
+
+            if table_exists:
+                seed_currencies(db)
+            else:
+                print(f"[SKIP] {schema}.currency_master does not exist")
+        except Exception as e:
+            db.rollback()
+            print(f"[ERROR] Failed seeding currencies for {schema}: {e}")
+        finally:
+            db.close()
+
+seed_currencies_all_schemas()
+
+
+# Add this block in main.py, alongside seed_currencies_all_schemas()
+
+from app.seed_countries import seed_countries
+
+def seed_countries_all_schemas():
+    with engine.begin() as conn:
+        schemas_res = conn.execute(text(
+            "SELECT schema_name FROM information_schema.schemata "
+            "WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"
+        ))
+        schema_names = [row[0] for row in schemas_res.fetchall()]
+
+    for schema in schema_names:
+        db = SessionLocal()
+        try:
+            db.execute(text(f"SET search_path TO {schema}, public"))
+            table_exists = db.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'country_master'
+                )
+            """), {"schema": schema}).scalar()
+
+            if table_exists:
+                seed_countries(db)
+            else:
+                print(f"[SKIP] {schema}.country_master does not exist")
+        except Exception as e:
+            db.rollback()
+            print(f"[ERROR] Failed seeding countries for {schema}: {e}")
+        finally:
+            db.close()
+seed_countries_all_schemas()

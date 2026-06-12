@@ -82,6 +82,7 @@ def google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db))
             "role": user.role,
             "user_id": user.id,
             "company_name": user.company_name,
+            "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
             "exp": expire
         }
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -426,7 +427,8 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                 "sub": user.email, 
                 "user_id": user.id,
                 "role": user.role, 
-                "company_name": data.company_name 
+                "company_name": data.company_name,
+                "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password)
             }
         )
         
@@ -482,6 +484,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         "email": "admin@example.com",  # ← ADD THIS
         "role": "super_admin",
         "user_id": admin_user.id,
+        "has_password": True,
         "exp": expire
         }
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -504,6 +507,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
     "role": user.role,
     "user_id": user.id,
     "company_name": user.company_name,
+    "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
     "exp": expire
 }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)

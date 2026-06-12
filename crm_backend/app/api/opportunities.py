@@ -67,7 +67,6 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
         
         # Format addresses for response
         resp_opp = schemas.OpportunityResponse.model_validate(db_opportunity)
-        resp_opp.addresses = [{"id": a.id, "address_title": a.address_title, "city": a.city, "country": a.country, "address_type": a.address_type, "is_primary_address": a.is_primary_address, "is_shipping_address": a.is_shipping_address} for a in db_opportunity.addresses] if db_opportunity.addresses else []
         
         db.commit()
         return resp_opp
@@ -140,7 +139,6 @@ async def update_opportunity(
     db.refresh(db_opp)
     
     resp_opp = schemas.OpportunityResponse.model_validate(db_opp)
-    resp_opp.addresses = [{"id": a.id, "address_title": a.address_title, "city": a.city, "country": a.country, "address_type": a.address_type, "is_primary_address": a.is_primary_address, "is_shipping_address": a.is_shipping_address} for a in db_opp.addresses] if db_opp.addresses else []
     
     db.commit()
     return resp_opp
@@ -253,7 +251,6 @@ def get_opportunity(opp_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Opportunity not found")
         
     resp_opp = schemas.OpportunityResponse.model_validate(opportunity)
-    resp_opp.addresses = [{"id": a.id, "address_title": a.address_title, "city": a.city, "country": a.country, "address_type": a.address_type, "is_primary_address": a.is_primary_address, "is_shipping_address": a.is_shipping_address} for a in opportunity.addresses] if opportunity.addresses else []
     return resp_opp
 
 # ==================== OPPORTUNITY TYPE ENDPOINTS ====================

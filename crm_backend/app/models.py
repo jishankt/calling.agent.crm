@@ -129,6 +129,8 @@ class LeadCreate(BaseModel):
 
 # OPPORTUNITY
 
+# OPPORTUNITY
+
 class Opportunity(Base):
     __tablename__ = "opportunities"
 
@@ -234,6 +236,8 @@ class Company(Base):
     domain = Column(String(100), nullable=True)             # Domain
     date_of_establishment = Column(Date, nullable=True)     # Date of Establishment
     registration_details = Column(Text, nullable=True) 
+    allow_lead_distribution = Column(Boolean, default=False)
+    lead_distribution_type = Column(String(50), nullable=True)
 
     parent_company_id = Column(String, ForeignKey("companies.id"), nullable=True)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
@@ -414,13 +418,39 @@ class RolePermission(Base):
 class LeadAttachment(Base):
     __tablename__ = "lead_attachments"
     id = Column(Integer, primary_key=True, index=True)
-    lead_id = Column(String, ForeignKey("leads.id"), index=True)
+    lead_id = Column(String, ForeignKey("leads.id", ondelete="CASCADE"), index=True)
     file_name = Column(String, nullable=False)
     file_path = Column(String, nullable=False)
     file_type = Column(String, nullable=True) # mime type
     file_size = Column(Integer, nullable=True) # in bytes
     uploaded_by = Column(String, nullable=True) # user email
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class DocumentAttachment(Base):
+    __tablename__ = "document_attachments"
+    id = Column(Integer, primary_key=True, index=True)
+    doc_type = Column(String(50), nullable=False, index=True)
+    doc_id = Column(String(50), nullable=False, index=True)
+    file_name = Column(String, nullable=False)
+    file_path = Column(String, nullable=False)
+    file_type = Column(String, nullable=True) # mime type
+    file_size = Column(Integer, nullable=True) # in bytes
+    uploaded_by = Column(String, nullable=True) # user email
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class DocumentPermission(Base):
+    __tablename__ = "document_permissions"
+    id = Column(Integer, primary_key=True, index=True)
+    doc_type = Column(String(50), nullable=False, index=True)
+    doc_id = Column(String(50), nullable=False, index=True)
+    user_id = Column(Integer, nullable=False) # -1 for Everyone
+    user_email = Column(String, nullable=False)
+    can_read = Column(Boolean, default=True)
+    can_write = Column(Boolean, default=False)
+    can_submit = Column(Boolean, default=False)
+    can_share = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 class OpportunityType(Base):
     __tablename__ = "opportunity_types"
@@ -1270,6 +1300,9 @@ class Quotation(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     
+    # Ownership
+    quotation_owner = Column(String, index=True, nullable=True)
+    
     # Header Fields
     series = Column(String)
     date = Column(Date)
@@ -1613,6 +1646,9 @@ class Supplier(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     
+    # Ownership
+    supplier_owner = Column(String(255), index=True, nullable=True)
+
     # Basic Information & Naming Series Tracking
     # supplier_code: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     supplier_code = Column(String(255), unique=True, index=True, nullable=True)

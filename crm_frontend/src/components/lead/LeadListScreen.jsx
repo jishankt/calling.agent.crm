@@ -1464,7 +1464,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   const itemsPerPage = 10;
   const navigate = useNavigate();
 
-  const isNavigating = sessionStorage.getItem('navigatingFromModal') === 'true';
+
 
 
   const handleLeadClick = (lead) => {
@@ -1611,6 +1611,12 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
         }
       });
 
+      if (response.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('access_token');
+        window.location.href = '/login';
+        return;
+      }
       if (response.status === 403) throw new Error('403');
       if (!response.ok) throw new Error(`Failed to fetch leads: ${response.status}`);
 
@@ -1642,6 +1648,8 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   };
 
   useEffect(() => {
+    sessionStorage.removeItem('navigatingFromModal');
+    sessionStorage.removeItem('leadModalOpen');
     fetchLeads();
   }, []);
 
@@ -1756,7 +1764,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     return (
       <>
         <style>{css}</style>
-        <div className="app-container" style={{ visibility: isNavigating ? 'hidden' : 'visible' }}>
+        <div className="app-container" style={{ visibility: 'visible' }}>
           <Sidebar currentModule={currentModule} navigate={navigate} />
           <div className="main-content">
             <div className="loading-container"><div className="spinner" /></div>
@@ -1772,7 +1780,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     return (
       <>
         <style>{css}</style>
-        <div className="app-container" style={{ visibility: isNavigating ? 'hidden' : 'visible' }}>
+        <div className="app-container" style={{ visibility: 'visible' }}>
           <Sidebar currentModule={currentModule} navigate={navigate} />
           <div className="main-content">
             <div className="error-container">
@@ -1849,7 +1857,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   return (
     <>
       <style>{css}</style>
-      <div className="app-container" style={{ visibility: isNavigating ? 'hidden' : 'visible' }}>
+      <div className="app-container" style={{ visibility: 'visible' }}>
         <Sidebar currentModule={currentModule} navigate={navigate} />
 
         <div className="main-content">

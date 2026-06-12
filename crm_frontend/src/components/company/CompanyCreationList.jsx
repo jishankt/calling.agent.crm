@@ -196,7 +196,10 @@ export default function CompanyCreationList() {
           color: #1e293b;
           border-bottom: 1px solid #f1f5f9;
         }
-        .modern-table tr:hover {
+        .modern-table tbody tr {
+          cursor: pointer;
+        }
+        .modern-table tbody tr:hover {
           background: #f8fafc;
         }
         .company-identity {
@@ -336,12 +339,12 @@ export default function CompanyCreationList() {
               </tr>
             ) : (
               filteredCompanies.map(company => (
-                <tr key={company.id}>
+                <tr key={company.id} onClick={() => navigate(`/company/${company.id}`)}>
                   <td>
                     <div className="company-identity">
                       <div className="company-icon"><Building2 size={18} /></div>
                       <div>
-                        <div className="company-name" onClick={() => navigate(`/company/${company.id}`)}>
+                        <div className="company-name">
                           {company.company_name}
                         </div>
                         <span className="abbr-tag">{company.abbr}</span>
@@ -367,14 +370,14 @@ export default function CompanyCreationList() {
                   </td>
                   <td>
                     <div className="action-btns">
-                      <button className="icon-action" title="View Details" onClick={() => navigate(`/company/${company.id}`)}>
+                      <button className="icon-action" title="View Details" onClick={(e) => { e.stopPropagation(); navigate(`/company/${company.id}`); }}>
                         <Eye size={18} />
                       </button>
-                      <button className="icon-action" title="Options">
+                      <button className="icon-action" title="Options" onClick={(e) => e.stopPropagation()}>
                         <MoreVertical size={18} />
                       </button>
                       {permissionsLoaded && canDelete && (
-                        <button className="icon-action delete" title="Delete" onClick={() => handleDelete(company.id, company.company_name)}>
+                        <button className="icon-action delete" title="Delete" onClick={(e) => { e.stopPropagation(); handleDelete(company.id, company.company_name); }}>
                           <Trash2 size={18} />
                         </button>
                       )}

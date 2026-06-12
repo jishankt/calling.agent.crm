@@ -2,7 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function ShareModal({ onClose, leadId, leadSeries }) {
+export default function ShareModal({ onClose, leadId, leadSeries, entityType, entityId }) {
+  const type = entityType || "Lead";
+  const docId = entityId || leadId;
+  const displayId = leadSeries || docId;
   const [permissions, setPermissions] = useState([]);
   const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -29,7 +32,7 @@ export default function ShareModal({ onClose, leadId, leadSeries }) {
   const fetchPermissions = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/leads/${leadId}/permissions`, {
+      const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
@@ -99,7 +102,7 @@ export default function ShareModal({ onClose, leadId, leadSeries }) {
   const updatePermission = async (permissionId, field, value) => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/leads/${leadId}/permissions/${permissionId}`, {
+      const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}/${permissionId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -128,7 +131,7 @@ export default function ShareModal({ onClose, leadId, leadSeries }) {
       let response;
       if (everyone) {
         // Update existing
-        response = await fetch(`${API_BASE_URL}/leads/${leadId}/permissions/${everyone.id}`, {
+        response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}/${everyone.id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -140,7 +143,7 @@ export default function ShareModal({ onClose, leadId, leadSeries }) {
         });
       } else {
         // Create new everyone permission
-        response = await fetch(`${API_BASE_URL}/leads/${leadId}/permissions`, {
+        response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -173,7 +176,7 @@ export default function ShareModal({ onClose, leadId, leadSeries }) {
     
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/leads/${leadId}/permissions`, {
+      const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -211,7 +214,7 @@ export default function ShareModal({ onClose, leadId, leadSeries }) {
     
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/leads/${leadId}/permissions/${permissionId}`, {
+      const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}/${permissionId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -275,7 +278,7 @@ export default function ShareModal({ onClose, leadId, leadSeries }) {
           position: "sticky", top: 0, background: "white", zIndex: 10,
         }}>
           <span style={{ fontSize: "18px", fontWeight: 700, color: "#111827" }}>
-            Share {leadSeries || "Lead"} with
+            Share {displayId || type} with
           </span>
           <button
             onClick={onClose}

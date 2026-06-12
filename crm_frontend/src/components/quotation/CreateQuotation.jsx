@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import AccountModal from '../accounts/AccountModal';
@@ -11,6 +11,7 @@ import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
@@ -408,6 +409,43 @@ const CreateQuotation = () => {
       setHeader(prev => ({ ...prev, customer: createdId }));
     }
   }, []);
+
+  // Autofill from location state (e.g. creating from Opportunity)
+  useEffect(() => {
+    if (location.state && !sessionStorage.getItem('quotationCreateFormState')) {
+      const { customer, quotation_to, party_name, territory, currency, opportunity } = location.state;
+      if (quotation_to) setQuotationTo(quotation_to);
+      if (territory) setMoreInfoData(prev => ({ ...prev, territory }));
+      if (opportunity) setMoreInfoData(prev => ({ ...prev, opportunity }));
+      
+      setHeader(prev => ({
+        ...prev,
+        currency: currency || prev.currency,
+        customer: party_name || customer || prev.customer,
+      }));
+      setPartySearch(party_name || customer || '');
+      // We rely on partyList to fetch and set selectedParty if possible
+    }
+  }, [location.state]);
+
+  // Autofill data when selectedParty changes
+  useEffect(() => {
+    if (selectedParty && partyList.length > 0) {
+      const party = partyList.find(p => String(p.id) === String(selectedParty));
+      if (party) {
+        setHeader(prev => ({
+          ...prev,
+          currency: party.currency || prev.currency,
+          tax_category: party.tax_category || prev.tax_category,
+          price_list: party.price_list || prev.price_list,
+        }));
+        setMoreInfoData(prev => ({
+          ...prev,
+          territory: party.territory || prev.territory
+        }));
+      }
+    }
+  }, [selectedParty, partyList]);
 
   const autoFillTaxesFromCategory = (categoryName) => {
     if (!categoryName) return;

@@ -629,6 +629,8 @@ const LEAD_TYPE_OPTIONS = ["Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
+const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
+const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
 
 function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoading, onNavigateToDetail }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -1136,7 +1138,6 @@ const INITIAL_LAYOUT = [
       { fieldname: "middleName", label: "Middle Name" },
       { fieldname: "lastName", label: "Last Name" },
       { fieldname: "source", label: "Source" },
-      { fieldname: "leadType", label: "Lead Type" },
       { fieldname: "requestType", label: "Request Type" },
 
     ]
@@ -1207,6 +1208,8 @@ const INITIAL_LAYOUT = [
 const DEFAULT_FIELDS_SET = new Set(
   INITIAL_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
 );
+
+
 
 const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
 
@@ -2043,16 +2046,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             )}
           </div>
         );
-      case "leadType":
-        return (
-          <div className="form-group" key="leadType">
-            <label>{label}</label>
-            <select value={formData.leadType} onChange={(e) => handleChange("leadType", e.target.value)}>
-              <option value="">Select</option>
-              {LEAD_TYPE_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
-            </select>
-          </div>
-        );
       case "middleName":
         return (
           <div className="form-group" key="middleName">
@@ -2224,17 +2217,17 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           </div>
         );
       case "currency":
+        const topCurrencyOptions = TOP_CURRENCIES.filter(c => currencyOptions.includes(c));
         return (
           <div className="form-group" key="currency">
             <label>{label}</label>
             <SearchableDropdown
-              options={currencyOptions}
+              options={topCurrencyOptions}
               value={formData.currency}
               onChange={(val) => handleChange("currency", val)}
               placeholder="Select currency..."
               entityName="Currency"
               onAdvancedSearch={() => openAdvSearch("currency")}
-              onCreateNew={() => openSubModal('new-currency')}
               canNavigate={!!formData.currency && !!currencyIdMap[formData.currency]}
               onNavigateToDetail={handleNavigateToCurrency}
               loading={currenciesLoading}
@@ -2328,6 +2321,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           </div>
         );
       case "country":
+        const topCountryOptions = TOP_COUNTRIES.filter(c => countryOptions.includes(c));
         return (
           <div className="form-group" key="country">
             <label>{label}</label>
@@ -2595,11 +2589,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       <div
         key={field.fieldname}
         className={isCustomizeMode ? "draggable-field-container" : ""}
-        draggable={isCustomizeMode}
-        onDragStart={(e) => handleDragStart(e, sectionIdx, fieldIdx)}
-        onDragOver={(e) => handleDragOver(e, sectionIdx, fieldIdx)}
-        onDrop={(e) => handleDrop(e, sectionIdx, fieldIdx)}
-        onDragEnd={() => setDraggedField(null)}
+        // draggable={isCustomizeMode}
+        // onDragStart={(e) => handleDragStart(e, sectionIdx, fieldIdx)}
+        // onDragOver={(e) => handleDragOver(e, sectionIdx, fieldIdx)}
+        // onDrop={(e) => handleDrop(e, sectionIdx, fieldIdx)}
+        // onDragEnd={() => setDraggedField(null)}
         style={{
           border: isCustomizeMode ? "1.5px dashed #4263eb" : "none",
           padding: isCustomizeMode ? "8px" : "0",
@@ -2953,6 +2947,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               </h2>
             </div>
             <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              {/* 
               <button
                 type="button"
                 onClick={() => setIsCustomizeMode(!isCustomizeMode)}
@@ -2981,6 +2976,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                   Reset Default Layout
                 </button>
               )}
+              */}
               <button className="close-btn" onClick={handleMainClose}>✕</button>
             </div>
           </div>
@@ -3068,24 +3064,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             </div>
           )}
 
-          {activeSubModal === 'new-currency' && (
-            <div className="sub-modal-overlay" onClick={closeSubModal}>
-              <div onClick={e => e.stopPropagation()}>
-                <CurrencyCreateForm
-                  isOpen={true}
-                  onClose={closeSubModal}
-                  onSuccess={async (newCurrencyName) => {
-                    await fetchCurrencyOptions();
-                    const name = typeof newCurrencyName === "string"
-                      ? newCurrencyName
-                      : (newCurrencyName?.currency_name || newCurrencyName?.name || newCurrencyName?.code);
-                    if (name) handleChange("currency", name);
-                    closeSubModal();
-                  }}
-                />
-              </div>
-            </div>
-          )}
 
           {activeSubModal === 'new-country' && (
             <div className="sub-modal-overlay" onClick={closeSubModal}>
