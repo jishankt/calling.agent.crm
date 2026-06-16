@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL, MEDIA_URL } from "../../config";
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import AccountModal from '../accounts/AccountModal';
@@ -7,9 +8,10 @@ import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import CreateLeadModal from '../lead/CreateLeadModal';
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
-import { User, Paperclip, Tag, Share2, Plus } from 'lucide-react';
+import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react';
 import ShareModal from '../lead/ShareModal';
 import AddToDoModal from '../lead/AddToDoModal';
+import CustomizeFormModal from '../CustomizeFormModal';
 
 const QuotationDetail = () => {
   const { id } = useParams();
@@ -29,6 +31,20 @@ const QuotationDetail = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [attachments, setAttachments] = useState([]);
+  const [showAttachments, setShowAttachments] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const moreOptionsRef = React.useRef(null);
+  
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreOptionsRef.current && !moreOptionsRef.current.contains(e.target)) {
+        setShowMoreOptions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // ---------- Currency & Price List ----------
   const [currencyList, setCurrencyList] = useState([]);
@@ -190,7 +206,7 @@ const QuotationDetail = () => {
         // ALWAYS fetch fresh data from the server to prevent stale state issues
 
         const token = localStorage.getItem('access_token');
-        const response = await axios.get(`http://localhost:8000/api/quotations/${id}`, {
+        const response = await axios.get(`${API_BASE_URL}/quotations/${id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         const data = response.data;
@@ -283,7 +299,7 @@ const QuotationDetail = () => {
   const fetchPaymentTerms = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/payment-terms', {
+      const response = await axios.get('${API_BASE_URL}/payment-terms', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setPaymentTermsList(response.data);
@@ -295,7 +311,7 @@ const QuotationDetail = () => {
   const fetchPaymentTermsTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/payment-terms-templates', {
+      const response = await axios.get('${API_BASE_URL}/payment-terms-templates', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setPaymentTermsTemplateList(response.data);
@@ -307,7 +323,7 @@ const QuotationDetail = () => {
   const fetchAccounts = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/accounts/', {
+      const response = await axios.get('${API_BASE_URL}/accounts/', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setAccountsList(response.data);
@@ -337,7 +353,7 @@ const QuotationDetail = () => {
   const fetchCurrencies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/currencies/', {
+      const response = await axios.get('${API_BASE_URL}/currencies/', {
         headers: { Authorization: `Bearer ${token}` },
       });
       setCurrencyList(response.data);
@@ -349,7 +365,7 @@ const QuotationDetail = () => {
   const fetchPriceLists = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/price-lists/', {
+      const response = await axios.get('${API_BASE_URL}/price-lists/', {
         headers: { Authorization: `Bearer ${token}` },
       });
       setPriceListOptions(response.data);
@@ -361,7 +377,7 @@ const QuotationDetail = () => {
   const fetchTaxCategories = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/tax-categories/', {
+      const response = await axios.get('${API_BASE_URL}/tax-categories/', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setTaxCategoryList(response.data);
@@ -373,7 +389,7 @@ const QuotationDetail = () => {
   const fetchSalesTaxTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/sales-taxes-templates', {
+      const response = await axios.get('${API_BASE_URL}/sales-taxes-templates', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setSalesTaxTemplateList(response.data);
@@ -385,7 +401,7 @@ const QuotationDetail = () => {
   const fetchItemMaster = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/items/', {
+      const response = await axios.get('${API_BASE_URL}/items/', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setItemMasterList(response.data);
@@ -397,7 +413,7 @@ const QuotationDetail = () => {
   const fetchUoms = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/uom/', {
+      const response = await axios.get('${API_BASE_URL}/uom/', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setUomList(response.data);
@@ -409,7 +425,7 @@ const QuotationDetail = () => {
   const fetchWarehouses = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/warehouses/', {
+      const response = await axios.get('${API_BASE_URL}/warehouses/', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setWarehouseList(response.data);
@@ -421,7 +437,7 @@ const QuotationDetail = () => {
   const fetchNamingSeriesPool = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/naming-series-setup/Quotation', {
+      const response = await axios.get('${API_BASE_URL}/naming-series-setup/Quotation', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.data && response.data.series_list) {
@@ -439,7 +455,7 @@ const QuotationDetail = () => {
   const fetchAttachments = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get(`http://localhost:8000/api/document-attachments/Quotation/${id}`, {
+      const response = await axios.get(`${API_BASE_URL}/document-attachments/Quotation/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setAttachments(response.data);
@@ -455,7 +471,7 @@ const QuotationDetail = () => {
     formData.append('file', file);
     try {
       const token = localStorage.getItem('access_token');
-      await axios.post(`http://localhost:8000/api/document-attachments/Quotation/${id}`, formData, {
+      await axios.post(`${API_BASE_URL}/document-attachments/Quotation/${id}`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       fetchAttachments();
@@ -469,7 +485,7 @@ const QuotationDetail = () => {
     if (!window.confirm("Delete this attachment?")) return;
     try {
       const token = localStorage.getItem('access_token');
-      await axios.delete(`http://localhost:8000/api/document-attachments/${attachmentId}`, {
+      await axios.delete(`${API_BASE_URL}/document-attachments/${attachmentId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       fetchAttachments();
@@ -624,7 +640,7 @@ const QuotationDetail = () => {
     const finalData = { ...header, items: cleanedItems, taxes: cleanedTaxes, totals, termsData, paymentSchedules: cleanedPaymentSchedules, moreInfoData, customer: selectedParty };
     try {
       const token = localStorage.getItem('access_token');
-      await axios.put(`http://localhost:8000/api/quotations/${id}`, finalData, {
+      await axios.put(`${API_BASE_URL}/quotations/${id}`, finalData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert(`Success! Quotation updated.`);
@@ -645,7 +661,7 @@ const QuotationDetail = () => {
 
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.post(`http://localhost:8000/api/quotations/${id}/${actionType}`, {}, {
+      const response = await axios.post(`${API_BASE_URL}/quotations/${id}/${actionType}`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert(`Quotation ${actionType}ed successfully.`);
@@ -658,6 +674,20 @@ const QuotationDetail = () => {
     }
   };
 
+  const handleDeleteQuotation = async () => {
+    if (!window.confirm("Are you sure you want to permanently delete this quotation? This action cannot be undone.")) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      await axios.delete(`${API_BASE_URL}/quotations/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      navigate('/quotations');
+    } catch (err) {
+      console.error(err);
+      alert("Failed to delete quotation. Check console.");
+    }
+  };
+
   const handleLostSubmit = async () => {
     if (!lostPayload.lost_reasons) {
       alert("Please select a lost reason.");
@@ -665,7 +695,7 @@ const QuotationDetail = () => {
     }
     try {
       const token = localStorage.getItem('access_token');
-      await axios.post(`http://localhost:8000/api/quotations/${id}/lost`, lostPayload, {
+      await axios.post(`${API_BASE_URL}/quotations/${id}/lost`, lostPayload, {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert('Quotation marked as Lost.');
@@ -687,21 +717,21 @@ const QuotationDetail = () => {
     .quotation-main-card { background: #ffffff; border-radius: 24px; box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.05); overflow: hidden; display: flex; flex-direction: column; width: 100%; }
     .quotation-header { padding: 20px 32px; border-bottom: 1px solid #e9ecf2; display: flex; align-items: center; gap: 16px; background: #ffffff; }
     .quotation-icon { width: 36px; height: 36px; background: #099268; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-    .quotation-title { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; }
-    .quotation-subtitle { font-size: 13px; color: #64748b; font-weight: 400; }
-    .tab-bar { padding: 0 32px; border-bottom: 1px solid #e9ecf2; background: #ffffff; }
-    .tab-list { display: flex; gap: 32px; margin: 0; padding: 0; list-style: none; }
-    .tab-item { font-size: 14px; font-weight: 600; padding: 14px 0; cursor: pointer; color: #64748b; border-bottom: 2px solid transparent; transition: all 0.2s; }
-    .tab-item.active { color: #099268; border-bottom-color: #099268; }
-    .quotation-body { padding: 32px; overflow-y: auto; max-height: calc(100vh - 180px); }
+    .quotation-title { font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .quotation-subtitle { font-size: 12px; color: #64748b; font-weight: 400; }
+    .sidebar-tab-list { display: flex; flex-direction: column; gap: 4px; padding: 0 16px; margin-top: 16px; list-style: none; }
+    .sidebar-tab-item { font-size: 14px; font-weight: 500; padding: 12px 16px; cursor: pointer; color: #64748b; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; }
+    .sidebar-tab-item:hover { background: #f8fafc; color: #1e293b; }
+    .sidebar-tab-item.active { background: #e6f4ea; color: #099268; }
+    .quotation-body { padding: 32px; overflow-y: auto; max-height: calc(100vh - 120px); }
     .form-section-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 20px; padding: 28px; margin-bottom: 28px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02); position: relative; }
     .form-section-card:focus-within { z-index: 10; }
     .section-title-wrapper { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; }
     .section-number { background: #099268; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-family: 'Sora', sans-serif; }
-    .section-title { font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 700; color: #0f172a; margin: 0; }
+    .section-title { font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 600; color: #0f172a; margin: 0; }
     .two-column-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
     .form-group { display: flex; flex-direction: column; gap: 8px; }
-    .form-group label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.6px; display: flex; align-items: center; gap: 6px; }
+    .form-group label { font-size: 14px; font-weight: 500; color: #475569; display: flex; align-items: center; gap: 6px; }
     .required-star { color: #ef4444; font-size: 14px; }
     .form-group input, .form-group select, .form-group textarea { height: 44px; padding: 0 16px; border: 1.5px solid #dee2e6; border-radius: 12px; font-size: 14px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; transition: all 0.2s; outline: none; width: 100%; }
     .form-group textarea { height: auto; padding: 12px 16px; resize: vertical; }
@@ -746,7 +776,8 @@ const QuotationDetail = () => {
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 400;
       margin-top: 10px;
     }
     .data-table th {
@@ -755,9 +786,7 @@ const QuotationDetail = () => {
       background: #f8fafc;
       color: #475569;
       font-weight: 600;
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 0.8px;
+      font-size: 14px;
       border-bottom: 2px solid #e2e8f0;
       border-top: 1px solid #e2e8f0;
     }
@@ -809,11 +838,11 @@ const QuotationDetail = () => {
       box-shadow: 0 0 0 2px rgba(9, 146, 104, 0.1) !important;
     }
     .btn-icon { background: none; border: none; cursor: pointer; font-size: 18px; color: #64748b; }
-    .btn-light-sm { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.2s; }
+    .btn-light-sm { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
     .btn-light-sm:hover { background: #f8fafc; border-color: #94a3b8; }
-    .btn-success { background: #099268; border: none; border-radius: 12px; padding: 10px 24px; font-weight: 600; color: white; cursor: pointer; font-family: 'Sora', sans-serif; box-shadow: 0 2px 6px rgba(9, 146, 104, 0.2); }
+    .btn-success { background: #099268; border: none; border-radius: 12px; padding: 10px 24px; font-size: 14px; font-weight: 600; color: white; cursor: pointer; font-family: 'Sora', sans-serif; box-shadow: 0 2px 6px rgba(9, 146, 104, 0.2); }
     .custom-dropdown-menu { position: absolute; top: 100%; left: 0; background: white; border: 1px solid #dee2e6; border-radius: 14px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); z-index: 100; max-height: 280px; overflow-y: auto; width: 100%; margin-top: 4px; }
-    .dropdown-item { padding: 10px 16px; cursor: pointer; font-size: 14px; }
+    .dropdown-item { padding: 10px 16px; cursor: pointer; font-size: 14px; font-weight: 500; }
     .dropdown-item:hover { background: #f8fafc; }
     .action-bar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid #e9ecf2; }
     .required-hint { font-size: 12px; color: #64748b; margin-right: auto; }
@@ -847,6 +876,19 @@ const QuotationDetail = () => {
                </div>
              </div>
              
+             {/* Sidebar Navigation Tabs */}
+             <div className="sidebar-tab-list" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '16px' }}>
+               {['Details', 'Terms', 'More Info'].map((tab) => (
+                 <div
+                   key={tab}
+                   className={`sidebar-tab-item ${activeTab === tab ? 'active' : ''}`}
+                   onClick={() => setActiveTab(tab)}
+                 >
+                   {tab}
+                 </div>
+               ))}
+             </div>
+             
              <div className="meta-items" style={{ padding: '16px 0', flex: 1 }}>
                 <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
                   <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -863,16 +905,16 @@ const QuotationDetail = () => {
                   </div>
                 </div>
                 
-                <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }}>
+                <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowAttachments(!showAttachments)}>
                   <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <Paperclip size={18} />
-                    <span style={{ fontSize: '14px', fontWeight: '500' }}>Attachments</span>
+                    <span style={{ fontSize: '14px', fontWeight: '500' }}>Attachments {attachments.length > 0 && `(${attachments.length})`}</span>
                   </div>
                   <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); document.getElementById('global-quotation-upload').click(); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
                     <Plus size={16} />
                   </button>
                 </div>
-                {attachments.length > 0 && (
+                {showAttachments && attachments.length > 0 && (
                   <div style={{ padding: '0 24px 12px 24px' }}>
                     {attachments.map((att) => (
                       <div key={att.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', background: '#f8fafc', borderRadius: '8px', marginBottom: '8px' }}>
@@ -952,23 +994,52 @@ const QuotationDetail = () => {
               ) : header.docstatus === 2 ? (
                 <button type="button" className="btn-success" style={{ background: '#d97706' }} onClick={() => handleAction('amend')}>Amend</button>
               ) : null}
+
+              {/* More Options Button */}
+              <div style={{ position: 'relative' }} ref={moreOptionsRef}>
+                <button 
+                  type="button" 
+                  className="btn-light-sm" 
+                  style={{ padding: '0 12px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }} 
+                  onClick={() => setShowMoreOptions(!showMoreOptions)}
+                >
+                  <MoreHorizontal size={20} />
+                </button>
+                {showMoreOptions && (
+                  <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', padding: '8px 0', minWidth: '180px', zIndex: 100 }}>
+                    <div 
+                      style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                      onClick={() => { setShowCustomizeModal(true); setShowMoreOptions(false); }}
+                      onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                      onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                    >
+                      Customize Form
+                    </div>
+                    {header.docstatus === 1 && header.status !== 'Lost' && (
+                      <div 
+                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#dc2626', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
+                        onClick={() => { setShowMoreOptions(false); handleAction('cancel'); }}
+                        onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
+                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                      >
+                        Cancel Document
+                      </div>
+                    )}
+                    <div 
+                      style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
+                      onClick={() => { setShowMoreOptions(false); handleDeleteQuotation(); }}
+                      onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
+                      onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                    >
+                      Delete
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Tabs */}
-          <div className="tab-bar">
-            <ul className="tab-list">
-              {['Details', 'Terms', 'More Info'].map((tab) => (
-                <li
-                  key={tab}
-                  className={`tab-item ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {tab}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {/* Tabs moved to sidebar */}
 
           {/* Body Forms */}
           <div className="quotation-body">
@@ -2142,6 +2213,14 @@ const QuotationDetail = () => {
         style={{ display: 'none' }}
         onChange={handleFileUpload}
       />
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Quotation"
+        />
+      )}
     </>
   );
 };

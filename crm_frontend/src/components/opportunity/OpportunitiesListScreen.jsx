@@ -493,8 +493,10 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
@@ -599,8 +601,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
       await fetchOpportunities();
 
       setIsCreateModalOpen(false);
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 3000);
+      setSuccessMessage("Opportunity successfully created!"); // 👈 പുതിയ മെസ്സേജ്
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
       console.error("Error saving opportunity:", error);
       alert("Failed to create opportunity. Check console.");
@@ -665,8 +667,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
       if (!response.ok) throw new Error("Failed to delete");
       fetchOpportunities();
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 3000);
+      setSuccessMessage("Opportunity successfully deleted!"); // 👈 പുതിയ മെസ്സേജ്
+      setTimeout(() => setSuccessMessage(""), 3000);
 
     } catch (error) {
       console.error("Error deleting opportunity:", error);
@@ -734,13 +736,56 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
               <button className="btn btn-secondary">Import</button>
               <button className="btn btn-secondary">Export</button>
 
-              <button 
-                className="btn btn-secondary" 
-                onClick={() => setShowCustomizeModal(true)}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                ⚙ Customize
-              </button>
+            
+            <div style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                  style={{
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    height: "36px", width: "36px", padding: 0
+                  }}
+                >
+                  {/* 3 Dots SVG Icon */}
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="12" cy="5" r="1"></circle>
+                    <circle cx="12" cy="19" r="1"></circle>
+                  </svg>
+                </button>
+
+                {/* Three Dot Dropdown Menu */}
+                {isMoreMenuOpen && (
+                  <>
+                    <div
+                      onClick={() => setIsMoreMenuOpen(false)}
+                      style={{ position: "fixed", inset: 0, zIndex: 99998 }}
+                    ></div>
+                    <div style={{
+                      position: "absolute", top: "100%", right: 0, marginTop: "8px",
+                      background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
+                      boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
+                      zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column"
+                    }}>
+                      <div
+                        onClick={() => {
+                          setIsMoreMenuOpen(false); // Menu close ചെയ്യാൻ
+                          setShowCustomizeModal(true); // Customize modal തുറക്കാൻ
+                        }}
+                        style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+                        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                        onMouseLeave={(e) => e.target.style.background = "transparent"}
+                      >
+                        <span>⚙️</span> Customize
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+
+
               <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
                 + Create Opportunity
               </button>
@@ -940,9 +985,9 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         onSubmit={handleCreateOpportunity}
       />
 
-      {showSuccess && (
+      {successMessage && (
         <div className="success-toast">
-          Opportunity Deleted successfully!
+          {successMessage}
         </div>
       )}
     </>

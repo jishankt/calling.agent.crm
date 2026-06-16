@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { API_BASE_URL, MEDIA_URL } from "../../config";
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
@@ -16,6 +17,18 @@ const CreateQuotation = () => {
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
+        setShowMoreMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // ---------- Quotation To & Party ----------
   const [quotationTo, setQuotationTo] = useState('Customer');
@@ -162,7 +175,7 @@ const CreateQuotation = () => {
     try {
       const token = localStorage.getItem('access_token');
       // നിങ്ങളുടെ ബാക്കെൻഡ് URL ശരിയാണെന്ന് ഉറപ്പുവരുത്തുക
-      const response = await axios.get('http://localhost:8000/api/payment-terms', {
+      const response = await axios.get('${API_BASE_URL}/payment-terms', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setPaymentTermsList(response.data);
@@ -175,7 +188,7 @@ const CreateQuotation = () => {
   const fetchPaymentTermsTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/payment-terms-templates', {
+      const response = await axios.get('${API_BASE_URL}/payment-terms-templates', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setPaymentTermsTemplateList(response.data);
@@ -190,7 +203,7 @@ const CreateQuotation = () => {
     const token = localStorage.getItem('access_token');
     
     // ഗ്രൂപ്പ് അല്ലാത്ത അക്കൗണ്ടുകൾ (Ledger) മാത്രം എടുക്കാൻ
-    const response = await axios.get('http://localhost:8000/api/accounts/', {
+    const response = await axios.get('${API_BASE_URL}/accounts/', {
   headers: { Authorization: `Bearer ${token}` }
 });
     
@@ -235,7 +248,7 @@ const CreateQuotation = () => {
   const fetchCurrencies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/currencies/', {
+      const response = await axios.get('${API_BASE_URL}/currencies/', {
         headers: { Authorization: `Bearer ${token}` },
       });
       setCurrencyList(response.data);
@@ -247,7 +260,7 @@ const CreateQuotation = () => {
   const fetchPriceLists = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/price-lists/', {
+      const response = await axios.get('${API_BASE_URL}/price-lists/', {
         headers: { Authorization: `Bearer ${token}` },
       });
       setPriceListOptions(response.data);
@@ -260,7 +273,7 @@ const CreateQuotation = () => {
   const fetchTaxCategories = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/tax-categories/', {
+      const response = await axios.get('${API_BASE_URL}/tax-categories/', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       console.log("Tax Categories Data:", response.data); // 👈 ithu check cheyyuka
@@ -274,7 +287,7 @@ const CreateQuotation = () => {
   const fetchSalesTaxTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/sales-taxes-templates', {
+      const response = await axios.get('${API_BASE_URL}/sales-taxes-templates', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setSalesTaxTemplateList(response.data);
@@ -286,7 +299,7 @@ const CreateQuotation = () => {
   const fetchNamingSeriesPool = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/naming-series-setup/Quotation', {
+      const response = await axios.get('${API_BASE_URL}/naming-series-setup/Quotation', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.data && response.data.series_list) {
@@ -313,7 +326,7 @@ const CreateQuotation = () => {
   const fetchItemMaster = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/items/', {
+      const response = await axios.get('${API_BASE_URL}/items/', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setItemMasterList(response.data);
@@ -325,7 +338,7 @@ const CreateQuotation = () => {
   const fetchUoms = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/uom/', {
+      const response = await axios.get('${API_BASE_URL}/uom/', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setUomList(response.data);
@@ -337,7 +350,7 @@ const CreateQuotation = () => {
   const fetchWarehouses = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('http://localhost:8000/api/warehouses/', {
+      const response = await axios.get('${API_BASE_URL}/warehouses/', {
         headers: { Authorization: `Bearer ${token}` }
       });
       setWarehouseList(response.data);
@@ -593,8 +606,19 @@ const CreateQuotation = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const token = localStorage.getItem('access_token');
-    const cleanedItems = items.map(({ selected, ...rest }) => rest);
+    const cleanedItems = items.map(({ selected, ...rest }) => rest).filter(item => item.item_code && item.item_code.trim() !== '');
     const cleanedTaxes = taxes.map(({ selected, ...rest }) => rest);
+
+    if (!selectedParty) {
+      alert("Please select a " + quotationTo + " before saving.");
+      return;
+    }
+
+    if (cleanedItems.length === 0) {
+      alert("Please add at least one valid item before saving.");
+      return;
+    }
+
     const finalData = { 
       ...header, 
       items: cleanedItems, 
@@ -606,14 +630,22 @@ const CreateQuotation = () => {
       customer: selectedParty 
     };
     try {
-      const response = await axios.post('http://localhost:8000/api/quotations/', finalData, {
+      const response = await axios.post('${API_BASE_URL}/quotations/', finalData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert(`Success! Quotation saved with ID: ${response.data.quotation_id}`);
       navigate(`/quotations/${response.data.quotation_id}`);
     } catch (error) {
       console.error('Error saving quotation:', error.response?.data || error);
-      alert('Failed to save quotation. Check console.');
+      let errMsg = 'Failed to save quotation.';
+      if (error.response?.data?.detail) {
+        if (Array.isArray(error.response.data.detail)) {
+          errMsg += '\n\nValidation Errors:\n' + error.response.data.detail.map(d => `- ${d.loc.join('.')}: ${d.msg}`).join('\n');
+        } else {
+          errMsg += '\n\n' + JSON.stringify(error.response.data.detail);
+        }
+      }
+      alert(errMsg);
     }
   };
 
@@ -670,7 +702,7 @@ const CreateQuotation = () => {
 
     .quotation-title {
       font-family: 'Sora', sans-serif;
-      font-size: 18px;
+      font-size: 24px;
       font-weight: 700;
       color: #0f172a;
       margin: 0;
@@ -680,19 +712,15 @@ const CreateQuotation = () => {
     }
 
     .quotation-subtitle {
-      font-size: 13px;
+      font-size: 12px;
       color: #64748b;
       font-weight: 400;
     }
 
-    /* Tabs */
-    .tab-bar {
-      padding: 0 32px;
-      border-bottom: 1px solid #e9ecf2;
-      background: #ffffff;
-    }
-
-    .tab-list {
+    .sidebar-tab-list { display: flex; flex-direction: column; gap: 4px; padding: 0 16px; margin-top: 16px; list-style: none; }
+    .sidebar-tab-item { font-size: 14px; font-weight: 500; padding: 12px 16px; cursor: pointer; color: #64748b; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; }
+    .sidebar-tab-item:hover { background: #f8fafc; color: #1e293b; }
+    .sidebar-tab-item.active { background: #e6f4ea; color: #099268; }
       display: flex;
       gap: 32px;
       margin: 0;
@@ -719,7 +747,7 @@ const CreateQuotation = () => {
     .quotation-body {
       padding: 32px;
       overflow-y: auto;
-      max-height: calc(100vh - 180px);
+      max-height: calc(100vh - 120px);
     }
 
     /* Section Cards */
@@ -761,8 +789,8 @@ const CreateQuotation = () => {
 
     .section-title {
       font-family: 'Sora', sans-serif;
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 18px;
+      font-weight: 600;
       color: #0f172a;
       margin: 0;
     }
@@ -781,11 +809,9 @@ const CreateQuotation = () => {
     }
 
     .form-group label {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 14px;
+      font-weight: 500;
       color: #475569;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -841,7 +867,8 @@ const CreateQuotation = () => {
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 13px;
+      font-size: 14px;
+      font-weight: 400;
       margin-top: 10px;
     }
 
@@ -851,9 +878,7 @@ const CreateQuotation = () => {
       background: #f8fafc;
       color: #475569;
       font-weight: 600;
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 0.8px;
+      font-size: 14px;
       border-bottom: 2px solid #e2e8f0;
       border-top: 1px solid #e2e8f0;
     }
@@ -928,8 +953,8 @@ const CreateQuotation = () => {
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 8px 16px;
-      font-size: 13px;
-      font-weight: 500;
+      font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
     }
@@ -944,6 +969,7 @@ const CreateQuotation = () => {
       border: none;
       border-radius: 12px;
       padding: 10px 24px;
+      font-size: 14px;
       font-weight: 600;
       color: white;
       cursor: pointer;
@@ -971,6 +997,7 @@ const CreateQuotation = () => {
       padding: 10px 16px;
       cursor: pointer;
       font-size: 14px;
+      font-weight: 500;
     }
 
     .dropdown-item:hover {
@@ -1017,7 +1044,36 @@ const CreateQuotation = () => {
     <>
       <style>{styles}</style>
       <div className="quotation-container">
-        <div className="quotation-main-card">
+        <div className="quotation-main-card" style={{ flexDirection: 'row' }}>
+          
+          {/* LEFT SIDEBAR */}
+          <div className="left-panel" style={{ width: '280px', borderRight: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', backgroundColor: 'white', flexShrink: 0 }}>
+             <div className="avatar-box" style={{ padding: '40px 24px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', borderBottom: '1px solid #e2e8f0' }}>
+               <div className="avatar-circle" style={{ width: '120px', height: '120px', background: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: '700', color: '#64748b', boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
+                 QTN
+               </div>
+               <div style={{ textAlign: 'center' }}>
+                 <div style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b' }}>New Quotation</div>
+                 <div style={{ fontSize: '13px', color: '#64748b', marginTop: '4px' }}>Draft</div>
+               </div>
+             </div>
+             
+             {/* Sidebar Navigation Tabs */}
+             <div className="sidebar-tab-list" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '16px' }}>
+               {['Details', 'Terms', 'More Info'].map((tab) => (
+                 <div
+                   key={tab}
+                   className={`sidebar-tab-item ${activeTab === tab ? 'active' : ''}`}
+                   onClick={() => setActiveTab(tab)}
+                 >
+                   {tab}
+                 </div>
+               ))}
+             </div>
+          </div>
+          
+          {/* RIGHT CONTENT */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {/* Header */}
           <div className="quotation-header">
             <div className="quotation-icon">
@@ -1035,30 +1091,83 @@ const CreateQuotation = () => {
                 <span className="quotation-subtitle">· Fill all required fields</span>
               </div>
             </div>
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 12 }}>
-              <button className="btn-light-sm" type="button" onClick={() => setShowCustomizeModal(true)}>Customise Form</button>
-              <button className="btn-light-sm" onClick={() => navigate(-1)}>✕</button>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
+              <div className="required-hint" style={{ marginRight: '16px', color: '#64748b', fontSize: '13px' }}>Fields marked * are required</div>
+              <button type="button" className="btn-light-sm" onClick={() => navigate(-1)}>Cancel</button>
+              <button type="submit" form="quotation-form" className="btn-success">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: '6px' }}>
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Save
+              </button>
+              
+              <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                <button 
+                  type="button" 
+                  className="btn-light-sm" 
+                  style={{ padding: '6px 8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  onClick={() => setShowMoreMenu(!showMoreMenu)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="19" cy="12" r="1"></circle>
+                    <circle cx="5" cy="12" r="1"></circle>
+                  </svg>
+                </button>
+                
+                {showMoreMenu && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '100%',
+                    right: 0,
+                    marginTop: '8px',
+                    background: 'white',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
+                    width: '180px',
+                    zIndex: 50,
+                    overflow: 'hidden'
+                  }}>
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        setShowCustomizeModal(true);
+                        setShowMoreMenu(false);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        width: '100%',
+                        padding: '12px 16px',
+                        background: 'none',
+                        border: 'none',
+                        textAlign: 'left',
+                        fontSize: '14px',
+                        color: '#475569',
+                        cursor: 'pointer',
+                        transition: 'background-color 0.2s'
+                      }}
+                      onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                      onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '8px' }}>
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                      </svg>
+                      Customize Form
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Tabs */}
-          <div className="tab-bar">
-            <ul className="tab-list">
-              {['Details', 'Terms', 'More Info'].map((tab) => (
-                <li
-                  key={tab}
-                  className={`tab-item ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {tab}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {/* Tabs moved to sidebar */}
 
           {/* Body */}
           <div className="quotation-body">
-            <form onSubmit={handleSubmit}>
+            <form id="quotation-form" onSubmit={handleSubmit}>
               {/* ========== DETAILS TAB ========== */}
               {activeTab === 'Details' && (
                 <>
@@ -2342,18 +2451,8 @@ const CreateQuotation = () => {
                 </>
               )}
 
-              {/* Action Buttons */}
-              <div className="action-bar">
-                <div className="required-hint">Fields marked * are required</div>
-                <button type="button" className="btn-light-sm" onClick={() => navigate(-1)}>Cancel</button>
-                <button type="submit" className="btn-success">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Save
-                </button>
-              </div>
             </form>
+          </div>
           </div>
         </div>
       </div>

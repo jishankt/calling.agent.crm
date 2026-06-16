@@ -14,6 +14,9 @@ from app import models, schemas
 from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, SECRET_KEY, ALGORITHM
+from fastapi import HTTPException
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 router = APIRouter()
 DOCTYPES = [
@@ -419,36 +422,43 @@ def get_sales_stage(
         raise HTTPException(status_code=404, detail="Sales stage not found")
     return stage
 
+
+
 @router.post("/api/sales-stages", response_model=schemas.SalesStageResponse)
 def create_sales_stage(
     stage_data: schemas.SalesStageCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    """Create a new sales stage"""
+    # 1. Permission Check
     if not has_permission(db, current_user["role"], "SalesStage", "create"):
-        raise HTTPException(403, "No permission to create sales stages")
+        raise HTTPException(status_code=403, detail="No permission to create sales stages")
     
-    # Check if name already exists
     existing = db.query(SalesStage).filter(SalesStage.name == stage_data.name).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Sales stage '{stage_data.name}' already exists")
     
-    # Get max sort order
-    max_sort = db.query(func.max(SalesStage.sort_order)).scalar() or -1
-    
-    new_stage = SalesStage(
-        name=stage_data.name,
-        description=stage_data.description,
-        is_active=stage_data.is_active,
-        sort_order=max_sort + 1
-    )
-    
-    db.add(new_stage)
-    db.commit()
-    db.refresh(new_stage)
-    
-    return new_stage
+    try:
+        max_sort = db.query(func.max(SalesStage.sort_order)).scalar() or -1
+        
+        new_stage = SalesStage(
+            name=stage_data.name,
+            description=stage_data.description,
+            is_active=stage_data.is_active,
+            sort_order=max_sort + 1
+        )
+        
+        db.add(new_stage)
+        db.commit() 
+        db.refresh(new_stage)
+        
+        return new_stage
+
+    except Exception as e:
+        db.rollback() 
+        print(f"Error saving Sales Stage: {e}")
+        raise HTTPException(status_code=500, detail="Database Error: Could not save Sales Stage.")
+
 
 @router.put("/api/sales-stages/{stage_id}", response_model=schemas.SalesStageResponse)
 def update_sales_stage(

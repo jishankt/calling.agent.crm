@@ -16,7 +16,6 @@ import CampaignModal from "../campaign/CampaignModal";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
 
-
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
 
@@ -24,12 +23,15 @@ const modalCss = `
 
   .modal-overlay {
     position: fixed;
-    inset: 0;
+    top: 72px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     background: rgba(15, 14, 30, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: 999;
     backdrop-filter: blur(8px);
     animation: fadeIn 0.3s ease-out;
   }
@@ -42,7 +44,7 @@ const modalCss = `
   .modal-container {
     background: #f4f5fa;
     width: 100vw;
-    height: 100vh;
+    height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -68,6 +70,112 @@ const modalCss = `
     z-index: 10;
   }
 
+  /* LEFT SIDEBAR LAYOUT */
+  .modal-body-wrapper {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    background: #f4f5fa;
+  }
+
+  /* Left Sidebar - Tabs */
+  .modal-tabs-sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: #ffffff;
+    border-right: 1px solid #e2e8f0;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .modal-tabs-sidebar::-webkit-scrollbar {
+    width: 4px;
+  }
+  .modal-tabs-sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .modal-tabs-sidebar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+  }
+
+  .sidebar-tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    text-align: left;
+  }
+
+  .sidebar-tab-btn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+  }
+
+  .sidebar-tab-btn.active {
+    background: #ebfbee;
+    color: #099268;
+    font-weight: 700;
+  }
+
+  .sidebar-tab-btn .tab-icon {
+    font-size: 18px;
+    width: 24px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .sidebar-tab-btn .tab-badge {
+    margin-left: auto;
+    background: #e2e8f0;
+    color: #64748b;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .sidebar-tab-btn.active .tab-badge {
+    background: #099268;
+    color: white;
+  }
+
+  /* Right Content Area */
+  .modal-content-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 32px;
+    background: #f4f5fa;
+  }
+
+  .modal-content-area::-webkit-scrollbar {
+    width: 6px;
+  }
+  .modal-content-area::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .modal-content-area::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+  }
+  .modal-content-area::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
   .close-btn {
     width: 32px;
     height: 32px;
@@ -90,19 +198,6 @@ const modalCss = `
     transform: scale(1.05);
     border-color: #cbd5e1;
   }
-
-  .modal-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 32px 40px 24px;
-    scroll-behavior: smooth;
-    background: #f4f5fa;
-  }
-
-  .modal-body::-webkit-scrollbar { width: 6px; }
-  .modal-body::-webkit-scrollbar-track { background: transparent; }
-  .modal-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-  .modal-body::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
   .four-col-grid {
     display: grid;
@@ -298,321 +393,340 @@ const modalCss = `
     background: #f0fdf4 !important;
     box-shadow: 0 4px 12px rgba(9, 146, 104, 0.08);
   }
-    /* Add these styles to your modalCss */
 
-/* Advanced Search Modal - Improved Styling */
-.adv-search-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 14, 30, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1100;
-  backdrop-filter: blur(4px);
-}
-
-.adv-search-modal {
-  background: white;
-  border-radius: 20px;
-  width: 600px;
-  max-width: 90vw;
-  max-height: 80vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-  animation: advModalSlideIn 0.2s ease-out;
-}
-
-@keyframes advModalSlideIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.adv-search-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #ffffff;
-}
-
-.adv-search-header h4 {
-  margin: 0;
-  font-family: 'Sora', sans-serif;
-  font-size: 18px;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.adv-search-close {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  font-size: 20px;
-  cursor: pointer;
-  color: #64748b;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-
-.adv-search-close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-  border-color: #cbd5e1;
-}
-
-.adv-search-body {
-  padding: 24px;
-  flex: 1;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  background: #f8fafc;
-}
-
-.adv-search-field {
-  margin-bottom: 8px;
-}
-
-.adv-search-field label {
-  font-size: 12px;
-  font-weight: 700;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  display: block;
-  margin-bottom: 8px;
-}
-
-.adv-search-input {
-  width: 100%;
-  height: 46px;
-  padding: 0 18px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  font-size: 14px;
-  font-family: 'DM Sans', sans-serif;
-  color: #1e293b;
-  background: #ffffff;
-  transition: all 0.2s ease;
-  outline: none;
-}
-
-.adv-search-input:focus {
-  border-color: #099268;
-  box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
-}
-
-.adv-search-hint {
-  font-size: 11px;
-  color: #94a3b8;
-  margin-top: 6px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.adv-search-hint code {
-  background: #f1f5f9;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 10px;
-  color: #099268;
-  font-weight: 600;
-}
-
-.adv-search-results {
-  flex: 1;
-  overflow-y: auto;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #ffffff;
-  min-height: 200px;
-}
-
-.adv-search-result-item {
-  padding: 14px 18px;
-  cursor: pointer;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 14px;
-  color: #1e293b;
-  transition: all 0.15s;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.adv-search-result-item:hover {
-  background: #f8fafc;
-  color: #099268;
-}
-
-.adv-search-result-item:last-child {
-  border-bottom: none;
-}
-
-.adv-search-result-text {
-  flex: 1;
-}
-
-.adv-search-result-icon {
-  opacity: 0;
-  transition: opacity 0.15s;
-  color: #099268;
-}
-
-.adv-search-result-item:hover .adv-search-result-icon {
-  opacity: 1;
-}
-
-.adv-search-empty {
-  padding: 60px 20px;
-  text-align: center;
-  color: #94a3b8;
-  font-size: 14px;
-}
-
-.adv-search-footer {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  padding-top: 8px;
-}
-
-.adv-search-footer .btn {
-  height: 40px;
-  padding: 0 24px;
-  font-size: 13px;
-}
-
-/* Example patterns section */
-.adv-search-examples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.adv-search-example {
-  background: #f1f5f9;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  color: #475569;
-  cursor: pointer;
-  transition: all 0.15s;
-  font-family: monospace;
-}
-
-.adv-search-example:hover {
-  background: #e2e8f0;
-  color: #099268;
-}
-
-/* Scrollbar styling for results */
-.adv-search-results::-webkit-scrollbar {
-  width: 6px;
-}
-
-.adv-search-results::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 10px;
-}
-
-.adv-search-results::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 10px;
-}
-
-.adv-search-results::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Add these to your modalCss */
-
-.four-col-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px 24px;
-  align-items: start;
-}
-
-/* For checkboxes, make them align properly */
-.form-group:has(input[type="checkbox"]) {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-}
-
-.tabs-bar {
+  /* Advanced Search Modal - Improved Styling */
+  .adv-search-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 14, 30, 0.5);
     display: flex;
-    gap: 8px;
-    border-bottom: 1px solid #e2e8f0;
-    margin-bottom: 24px;
-    position: sticky;
-    top: -32px; /* Sticks to the top of the scrolling modal body */
-    background: #f4f5fa;
-    z-index: 5;
-    padding-top: 10px;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    backdrop-filter: blur(4px);
   }
 
-  .tab-btn {
-    padding: 12px 24px;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: #64748b;
+  .adv-search-modal {
+    background: white;
+    border-radius: 20px;
+    width: 600px;
+    max-width: 90vw;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+    animation: advModalSlideIn 0.2s ease-out;
+  }
+
+  @keyframes advModalSlideIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .adv-search-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #ffffff;
+  }
+
+  .adv-search-header h4 {
+    margin: 0;
+    font-family: 'Sora', sans-serif;
+    font-size: 18px;
     font-weight: 600;
-    font-size: 14px;
-    font-family: 'DM Sans', sans-serif;
+    color: #0f172a;
+  }
+
+  .adv-search-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 20px;
     cursor: pointer;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition: all 0.2s;
   }
 
-  .tab-btn:hover {
+  .adv-search-close:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+  }
+
+  .adv-search-body {
+    padding: 24px;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: #f8fafc;
+  }
+
+  .adv-search-field {
+    margin-bottom: 8px;
+  }
+
+  .adv-search-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .adv-search-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 18px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
     color: #1e293b;
+    background: #ffffff;
+    transition: all 0.2s ease;
+    outline: none;
   }
 
-  .tab-btn.active {
+  .adv-search-input:focus {
+    border-color: #099268;
+    box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+  }
+
+  .adv-search-hint {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .adv-search-hint code {
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
     color: #099268;
-    border-bottom-color: #099268;
+    font-weight: 600;
   }
 
-/* Alternative - if you want checkboxes to take less space */
-.checkbox-group {
-  grid-column: span 1;
+  .adv-search-results {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    min-height: 200px;
+  }
+
+  .adv-search-result-item {
+    padding: 14px 18px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+    color: #1e293b;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .adv-search-result-item:hover {
+    background: #f8fafc;
+    color: #099268;
+  }
+
+  .adv-search-result-item:last-child {
+    border-bottom: none;
+  }
+
+  .adv-search-result-text {
+    flex: 1;
+  }
+
+  .adv-search-result-icon {
+    opacity: 0;
+    transition: opacity 0.15s;
+    color: #099268;
+  }
+
+  .adv-search-result-item:hover .adv-search-result-icon {
+    opacity: 1;
+  }
+
+  .adv-search-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 14px;
+  }
+
+  .adv-search-footer {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
+
+  .adv-search-footer .btn {
+    height: 40px;
+    padding: 0 24px;
+    font-size: 13px;
+  }
+
+  .adv-search-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .adv-search-example {
+    background: #f1f5f9;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: monospace;
+  }
+
+  .adv-search-example:hover {
+    background: #e2e8f0;
+    color: #099268;
+  }
+
+  .profile-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 24px;
+  font-family: 'Sora', sans-serif;
+  box-shadow: 0 4px 15px rgba(79, 70, 229, 0.25);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0 auto 8px auto;
 }
 
-/* For the Additional Information section specifically */
-.form-section-card:last-child .four-col-grid {
-  grid-template-columns: repeat(3, 1fr);
+.profile-avatar:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
 }
 
-@media (max-width: 1024px) {
+.profile-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.profile-role {
+  font-size: 11px;
+  color: #64748b;
+  text-align: center;
+}
+
+  .adv-search-results::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .adv-search-results::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 10px;
+  }
+
+  .adv-search-results::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+  }
+
+  .adv-search-results::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  .form-group:has(input[type="checkbox"]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
   .form-section-card:last-child .four-col-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
-}
 
-@media (max-width: 768px) {
-  .form-section-card:last-child .four-col-grid {
-    grid-template-columns: 1fr;
+  @media (max-width: 1024px) {
+    .form-section-card:last-child .four-col-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .modal-tabs-sidebar {
+      width: 160px;
+      min-width: 160px;
+      padding: 16px 12px;
+    }
+    .sidebar-tab-btn {
+      font-size: 12px;
+      padding: 10px 12px;
+    }
+    .sidebar-tab-btn .tab-badge {
+      display: none;
+    }
   }
-}
+
+  @media (max-width: 768px) {
+    .form-section-card:last-child .four-col-grid {
+      grid-template-columns: 1fr;
+    }
+    .modal-tabs-sidebar {
+      width: 60px;
+      min-width: 60px;
+      padding: 12px 8px;
+    }
+    .sidebar-tab-btn {
+      padding: 12px 8px;
+      justify-content: center;
+      font-size: 0;
+    }
+    .sidebar-tab-btn .tab-icon {
+      font-size: 20px;
+      margin: 0;
+    }
+    .sidebar-tab-btn .tab-badge {
+      display: none;
+    }
+    .modal-content-area {
+      padding: 16px;
+    }
+    .four-col-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 
   @media (max-width: 1024px) {
     .four-col-grid { grid-template-columns: 1fr; }
@@ -644,21 +758,18 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
   const selectedUser = users.find(user => user.email === value);
   const isValidUser = selectedUser && selectedUser.id && selectedUser.id > 0;
 
-  // Open create user modal using URL params
   const openCreateUserModal = () => {
     const newParams = new URLSearchParams(searchParams);
     newParams.set('modal', 'new-user');
     setSearchParams(newParams);
   };
 
-  // Close create user modal
   const closeCreateUserModal = () => {
     const newParams = new URLSearchParams(searchParams);
     newParams.delete('modal');
     setSearchParams(newParams, { replace: true });
   };
 
-  // Check if create user modal is open
   const isCreateUserModalOpen = searchParams.get('modal') === 'new-user';
 
   useEffect(() => {
@@ -679,7 +790,6 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
-  // Save modal state before navigating away
   const saveModalStateAndNavigate = (path) => {
     const formData = JSON.parse(sessionStorage.getItem('leadModalFormData') || '{}');
     sessionStorage.setItem('leadModalFormData', JSON.stringify(formData));
@@ -688,7 +798,6 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
     navigate(path);
   };
 
-  // Prepare user options for AdvancedSearchModal
   const getUserDisplayString = (user) => {
     return `${user.email} - ${user.first_name} ${user.last_name || ''} (${user.role || user.employee_type || 'User'})`;
   };
@@ -790,7 +899,6 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
         </div>
       </div>
 
-      {/* Create User Modal - using URL params pattern */}
       {isCreateUserModalOpen && (
         <div className="sub-modal-overlay" onClick={closeCreateUserModal}>
           <div onClick={e => e.stopPropagation()}>
@@ -809,13 +917,11 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
         </div>
       )}
 
-      {/* Advanced Search Modal - Using the same component as other fields */}
       {showAdvancedSearch && (
         <AdvancedSearchModal
           title="Users"
           options={userOptions}
           onSelect={(selectedValue) => {
-            // Extract email from the selected display string
             const emailMatch = selectedValue.match(/^([^\s]+)/);
             if (emailMatch) {
               onChange(emailMatch[1]);
@@ -1085,7 +1191,6 @@ const INITIAL_FORM = {
   lastName: "",
   middleName: "",
   source: "",
-  leadType: "",
   requestType: "",
   leadCategory: "",
   email: "",
@@ -1139,7 +1244,6 @@ const INITIAL_LAYOUT = [
       { fieldname: "lastName", label: "Last Name" },
       { fieldname: "source", label: "Source" },
       { fieldname: "requestType", label: "Request Type" },
-
     ]
   },
   {
@@ -1208,8 +1312,6 @@ const INITIAL_LAYOUT = [
 const DEFAULT_FIELDS_SET = new Set(
   INITIAL_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
 );
-
-
 
 const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
 
@@ -1291,18 +1393,34 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
   const [customFields, setCustomFields] = useState([]);
   const permissions = usePermissions();
-  // Add these states inside CreateLeadModal
+
+  // Active tab state for left sidebar
   const [activeTab, setActiveTab] = useState("Details");
-  const TABS = ["Details", "Address", "Contact"];
+
+  // Tab configuration with icons for left sidebar
+  const TABS = [
+    { id: "Details", label: "Details", icon: "" },
+    { id: "Address", label: "Address", icon: "" },
+    { id: "Contact", label: "Contact", icon: "" },
+  ];
 
   // Maps the 'key' of each section in INITIAL_LAYOUT to a Tab
   const sectionToTabMap = {
+    // Old layout keys (from saved database custom layouts)
+    main: "Details",
+    additional: "Details",
+    address: "Address",
+    contact: "Contact",
+
+    // New layout keys (from INITIAL_LAYOUT)
     main_info: "Details",
-    organization: "Details",
-    qualification: "Details",
     additional_info: "Details",
     address_contacts: "Address",
     contact_info: "Contact",
+    
+    // Shared keys
+    organization: "Details",
+    qualification: "Details",
   };
 
   // URL Helper Functions
@@ -1347,6 +1465,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const handleChange = (field, value) => {
     setFormData(prev => {
       let updated = { ...prev, [field]: value };
+
+      if (field === "custom_fields") {
+        updated.custom_fields = { ...prev.custom_fields, ...value };
+      }
+
       if (field === "gender" && value) {
         const valLower = value.toLowerCase();
         if (valLower === "female") {
@@ -1595,14 +1718,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   };
 
   const fetchMarketSegmentOptions = async () => {
-    // Don't fetch from API - use default hardcoded options
     const defaultMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
     setMarketSegmentOptions(defaultMarketSegments);
-
-    // Create ID map with dummy IDs for default segments
     const idMap = {};
     defaultMarketSegments.forEach((segment, index) => {
-      idMap[segment] = index + 1; // Use index as dummy ID
+      idMap[segment] = index + 1;
     });
     setMarketSegmentIdMap(idMap);
     setMarketSegmentsLoading(false);
@@ -1754,7 +1874,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     }
   };
 
-  // ─── DRAG & DROP EVENT HANDLERS ──────────────────────────────────────────
   const handleDragStart = (e, sectionIdx, fieldIdx) => {
     setDraggedField({ sectionIdx, fieldIdx });
     if (e.dataTransfer) {
@@ -1776,24 +1895,20 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     const sourceSecIdx = draggedField.sectionIdx;
     const sourceFldIdx = draggedField.fieldIdx;
 
-    // Deep clone the current layout to avoid mutation
     const currentLayout = getActiveLayout();
     const layout = JSON.parse(JSON.stringify(currentLayout));
 
     if (sourceSecIdx === targetSectionIdx) {
-      // Move within same section
       const fields = [...layout[sourceSecIdx].fields];
       const [movedField] = fields.splice(sourceFldIdx, 1);
       fields.splice(targetFieldIdx, 0, movedField);
       layout[sourceSecIdx].fields = fields;
     } else {
-      // Move to different section
       const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
       layout[targetSectionIdx].fields.splice(targetFieldIdx, 0, movedField);
     }
 
     setDraggedField(null);
-    // Save the new layout to backend
     await saveCustomLayout(layout);
   };
 
@@ -1809,13 +1924,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     const layout = JSON.parse(JSON.stringify(currentLayout));
 
     if (sourceSecIdx === targetSectionIdx) {
-      // Move to end of same section
       const fields = [...layout[sourceSecIdx].fields];
       const [movedField] = fields.splice(sourceFldIdx, 1);
       fields.push(movedField);
       layout[sourceSecIdx].fields = fields;
     } else {
-      // Move to different section (append at end)
       const [movedField] = layout[sourceSecIdx].fields.splice(sourceFldIdx, 1);
       layout[targetSectionIdx].fields.push(movedField);
     }
@@ -1824,14 +1937,10 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     await saveCustomLayout(layout);
   };
 
-  // ─── RESET DEFAULT LAYOUT ──────────────────────────────────────────────
   const resetToDefaultLayout = async () => {
     if (window.confirm("Are you sure you want to reset the form layout to default? This will clear custom ordering and layout changes (but won't delete custom fields).")) {
-      // Clear custom layout from state
       setCustomLayout(null);
-      // Save default layout to backend
       await saveCustomLayout(INITIAL_LAYOUT);
-      // Refresh custom fields to ensure they're still there
       await fetchCustomFields();
     }
   };
@@ -1839,6 +1948,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   const getActiveLayout = () => {
     const layout = customLayout || INITIAL_LAYOUT;
     const dbCustomFields = customFields.filter(f => f.doctype === "Lead");
+
     const represented = new Set();
     const updatedLayout = layout.map(sec => {
       const secFields = sec.fields.map(f => {
@@ -1850,7 +1960,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             label: f.label || foundDb.label,
             is_custom: true,
             fieldtype: foundDb.fieldtype,
-            options: foundDb.options
+            options: foundDb.options,
+            section: foundDb.section || sec.label
           };
         }
         return { ...f, is_custom: isDefaultField(f.fieldname) ? false : true };
@@ -1858,19 +1969,32 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       return { ...sec, fields: secFields };
     });
 
-    const gapFields = dbCustomFields
-      .filter(f => !represented.has(f.fieldname))
-      .map(f => ({
+    const customFieldsBySection = {};
+    dbCustomFields.forEach(f => {
+      const sectionName = f.section || "Main Information";
+      if (!customFieldsBySection[sectionName]) {
+        customFieldsBySection[sectionName] = [];
+      }
+      customFieldsBySection[sectionName].push({
         fieldname: f.fieldname,
         label: f.label,
         is_custom: true,
         fieldtype: f.fieldtype,
-        options: f.options
-      }));
+        options: f.options,
+        section: sectionName
+      });
+    });
 
-    if (gapFields.length > 0) {
-      updatedLayout[0].fields = [...updatedLayout[0].fields, ...gapFields];
-    }
+    updatedLayout.forEach(sec => {
+      const sectionFields = customFieldsBySection[sec.label] || [];
+      sectionFields.forEach(field => {
+        if (!represented.has(field.fieldname)) {
+          sec.fields.push(field);
+          represented.add(field.fieldname);
+        }
+      });
+    });
+
     return updatedLayout;
   };
 
@@ -1898,6 +2022,13 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   }, [formData.country]);
 
   useEffect(() => {
+    if (isOpen) {
+      fetchCustomFields();
+      fetchCustomLayout();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     const navigatingBack = sessionStorage.getItem('navigatingFromLeadModal') === 'true';
     const savedFormData = sessionStorage.getItem('leadModalFormData');
 
@@ -1912,8 +2043,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       }
     }
   }, [isOpen, location.pathname]);
-
-
 
   const getReactDateFormat = (apiFormat) => {
     if (!apiFormat) return "dd-MM-yyyy";
@@ -2383,9 +2512,16 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             <label>{label}</label>
             <DatePicker
               selected={formData.qualifiedOn ? new Date(formData.qualifiedOn) : null}
-              onChange={(date) => handleChange("qualifiedOn", date)}
-              dateFormat={getReactDateFormat(formData.countryDateFormat)}
-              placeholderText={getReactDateFormat(formData.countryDateFormat)}
+              onChange={(date) => {
+                if (date) {
+                  const formattedDate = date.toISOString().split('T')[0];
+                  handleChange("qualifiedOn", formattedDate);
+                } else {
+                  handleChange("qualifiedOn", null);
+                }
+              }}
+              dateFormat="dd-MM-yyyy"
+              placeholderText="Select date"
               className="searchable-input"
               wrapperClassName="searchable-wrapper"
               isClearable
@@ -2541,7 +2677,12 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
 
   const renderCustomField = (cf) => {
     const value = formData.custom_fields?.[cf.fieldname] || "";
-    const setValue = (v) => handleChange("custom_fields", { ...(formData.custom_fields || {}), [cf.fieldname]: v });
+    const setValue = (v) => {
+      setFormData(prev => ({
+        ...prev,
+        custom_fields: { ...prev.custom_fields, [cf.fieldname]: v }
+      }));
+    };
 
     if (cf.fieldtype === "Select") {
       return (
@@ -2589,11 +2730,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       <div
         key={field.fieldname}
         className={isCustomizeMode ? "draggable-field-container" : ""}
-        // draggable={isCustomizeMode}
-        // onDragStart={(e) => handleDragStart(e, sectionIdx, fieldIdx)}
-        // onDragOver={(e) => handleDragOver(e, sectionIdx, fieldIdx)}
-        // onDrop={(e) => handleDrop(e, sectionIdx, fieldIdx)}
-        // onDragEnd={() => setDraggedField(null)}
         style={{
           border: isCustomizeMode ? "1.5px dashed #4263eb" : "none",
           padding: isCustomizeMode ? "8px" : "0",
@@ -2836,7 +2972,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         middle_name: formData.middleName || null,
         last_name: formData.lastName || null,
         source: formData.source,
-        lead_type: formData.leadType,
         request_type: formData.requestType,
         lead_category: formData.leadCategory || null,
         email: formData.email || null,
@@ -2862,7 +2997,18 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         address_type: formData.addressType,
         qualification_status: formData.qualificationStatus,
         qualified_by: formData.qualifiedBy,
-        qualified_on: formData.qualifiedOn,
+        qualified_on: formData.qualifiedOn ?
+          (() => {
+            try {
+              const date = new Date(formData.qualifiedOn);
+              if (isNaN(date.getTime())) {
+                return null;
+              }
+              return date.toISOString().split('T')[0];
+            } catch (e) {
+              return null;
+            }
+          })() : null,
         campaign_name: formData.campaignName,
         print_language: formData.printLanguage,
         company: formData.company,
@@ -2924,107 +3070,202 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       <style>{modalCss}</style>
       <div className="modal-overlay" onClick={handleMainClose}>
         <div className="modal-container" onClick={e => e.stopPropagation()}>
+
+          {/* NEW HEADER WITH SAVE BUTTON */}
           <div className="modal-header">
-            <div className="modal-header-left" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <div className="modal-header-icon" style={{
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              {/* Back button */}
+              <button onClick={handleMainClose} style={{
                 width: "32px",
                 height: "32px",
                 borderRadius: "8px",
-                background: "linear-gradient(135deg, #0e8a66, #0a6b50)",
+                border: "none",
+                background: "transparent",
+                cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "center"
+                justifyContent: "center",
+                color: "#64748b"
               }}>
-                <svg viewBox="0 0 24 24" style={{ width: "15px", height: "15px", stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="8.5" cy="7" r="4" />
-                  <line x1="20" y1="8" x2="20" y2="14" />
-                  <line x1="23" y1="11" x2="17" y2="11" />
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5" />
+                  <polyline points="12 19 5 12 12 5" />
                 </svg>
-              </div>
-              <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#1c1b2e", margin: 0 }}>
-                {isEditing ? "Edit Lead" : "Create New Lead"}
+              </button>
+
+              <h2 style={{
+                fontFamily: "'Sora', sans-serif",
+                fontSize: "18px",
+                fontWeight: 700,
+                color: "#0f172a",
+                margin: 0
+              }}>
+                {isEditing ? "Edit Lead" : "New Lead"}
               </h2>
+
+              <span style={{
+                fontSize: "11px",
+                fontWeight: 600,
+                color: "#b45309",
+                background: "#ffedd5",
+                padding: "2px 10px",
+                borderRadius: "12px",
+                display: "inline-block",
+                border: "1px solid #fed7aa"
+              }}>
+                Not Saved
+              </span>
             </div>
+
             <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-              {/* 
+              {/* SAVE BUTTON */}
               <button
-                type="button"
-                onClick={() => setIsCustomizeMode(!isCustomizeMode)}
+                type="submit"
+                onClick={handleSubmit}
+                disabled={loading}
                 style={{
-                  padding: "6px 14px",
+                  height: "36px",
+                  padding: "0 20px",
                   borderRadius: "8px",
-                  fontSize: "13px",
+                  border: "none",
+                  background: "#0f172a",
+                  color: "white",
                   fontWeight: 600,
+                  fontSize: "13px",
+                  fontFamily: "'DM Sans', sans-serif",
                   cursor: "pointer",
-                  background: isCustomizeMode ? "#099268" : "#ffffff",
-                  color: isCustomizeMode ? "#ffffff" : "#475569",
-                  border: isCustomizeMode ? "none" : "1px solid #cbd5e1"
+                  transition: "all 0.2s ease",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px"
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = "#1e293b";
+                  e.currentTarget.style.transform = "scale(1.02)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "#0f172a";
+                  e.currentTarget.style.transform = "scale(1)";
                 }}
               >
-                {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
+                {loading ? (
+                  <>
+                    <span style={{ animation: "spin 1s linear infinite" }}>⟳</span>
+                    {isEditing ? "Saving..." : "Creating..."}
+                  </>
+                ) : (
+                  "Save"
+                )}
               </button>
-              {isCustomizeMode && (
-                <button
-                  type="button"
-                  onClick={resetToDefaultLayout}
-                  style={{
-                    padding: "6px 14px", borderRadius: "8px", fontSize: "13px", fontWeight: 600,
-                    cursor: "pointer", background: "#f1f3f5", color: "#495057", border: "1px solid #dee2e6"
-                  }}
-                >
-                  Reset Default Layout
-                </button>
-              )}
-              */}
+
+              {/* Close button */}
               <button className="close-btn" onClick={handleMainClose}>✕</button>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="modal-body">
-            {error && (
+          <div className="modal-body-wrapper">
+            {/* LEFT SIDEBAR - TABS */}
+            <div className="modal-tabs-sidebar">
               <div style={{
-                background: "#fff5f5", color: "#e03131", border: "1px solid #ffc9c9",
-                borderRadius: "10px", padding: "12px 16px", marginBottom: "20px",
-                display: "flex", justifyContent: "space-between"
+                padding: "16px 0 20px 0",
+                borderBottom: "1px solid #e2e8f0",
+                marginBottom: "16px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center"
               }}>
-                <span>{error}</span>
-                <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer" }}>×</button>
-              </div>
-            )}
-
-            {/* --- NEW TABS BAR --- */}
-            <div className="tabs-bar">
-              {TABS.map(tab => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={`tab-btn ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
+                <div style={{
+                  width: "64px",
+                  height: "64px",
+                  borderRadius: "50%",
+                  background: "linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "white",
+                  fontWeight: 700,
+                  fontSize: "24px",
+                  fontFamily: "'Sora', sans-serif",
+                  boxShadow: "0 4px 15px rgba(79, 70, 229, 0.25)",
+                  cursor: "pointer",
+                  transition: "all 0.2s ease",
+                  margin: "0 auto 8px auto"
+                }}
+                  onClick={() => {
+                    const token = localStorage.getItem('access_token');
+                    if (token) {
+                      try {
+                        const payload = JSON.parse(atob(token.split('.')[1]));
+                        navigate(`/users/${payload.user_id || 'profile'}`);
+                      } catch (e) {
+                        navigate('/users');
+                      }
+                    }
+                  }}
                 >
-                  {tab}
-                </button>
-              ))}
+                  {permissions?.email ? permissions.email.charAt(0).toUpperCase() : "U"}
+                </div>
+                <div style={{ fontSize: "13px", fontWeight: 600, color: "#1e293b", marginTop: "4px" }}>
+                  {permissions?.email?.split('@')[0] || "User"}
+                </div>
+                <div style={{ fontSize: "11px", color: "#64748b" }}>
+                  {permissions?.role || ""}
+                </div>
+              </div>
+
+              {TABS.map(tab => {
+                const sections = getActiveLayout().filter(
+                  section => sectionToTabMap[section.key] === tab.id
+                );
+                const fieldCount = sections.reduce((acc, sec) => acc + sec.fields.length, 0);
+
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`sidebar-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    <span className="tab-icon">{tab.icon}</span>
+                    <span>{tab.label}</span>
+                    {fieldCount > 0 && (
+                      <span className="tab-badge">{fieldCount}</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* --- FILTERED SECTIONS --- */}
-            {getActiveLayout().map((section, sectionIdx) => {
-              // Only render the section if it belongs to the currently active tab
-              if (sectionToTabMap[section.key] !== activeTab) return null;
+            {/* RIGHT CONTENT AREA */}
+            <div className="modal-content-area">
+              <form onSubmit={handleSubmit}>
+                {error && (
+                  <div style={{
+                    background: "#fff5f5", color: "#e03131", border: "1px solid #ffc9c9",
+                    borderRadius: "10px", padding: "12px 16px", marginBottom: "20px",
+                    display: "flex", justifyContent: "space-between"
+                  }}>
+                    <span>{error}</span>
+                    <button type="button" onClick={() => setError("")} style={{ background: "none", border: "none", cursor: "pointer" }}>×</button>
+                  </div>
+                )}
 
-              return renderSectionCard(section, sectionIdx);
-            })}
-          </form>
+                {getActiveLayout().map((section, sectionIdx) => {
+                  if (sectionToTabMap[section.key] !== activeTab) return null;
+                  return renderSectionCard(section, sectionIdx);
+                })}
+              </form>
+            </div>
+          </div>
 
           <div className="modal-footer">
             <div className="modal-footer-hint">
               Fields marked <span style={{ color: "#ef4444" }}>*</span> are required
             </div>
             <div className="modal-footer-actions" style={{ display: "flex", gap: "12px" }}>
-              <button type="button" className="btn btn-secondary" onClick={handleMainClose} disabled={loading}>
-                Cancel
-              </button>
-              <button type="submit" onClick={handleSubmit} className="btn btn-primary" disabled={loading}>
+
+              {/* Keep this as a secondary option or remove it */}
+              <button type="submit" onClick={handleSubmit} className="btn btn-primary" disabled={loading} style={{ display: "none" }}>
                 {loading ? (isEditing ? "Saving..." : "Creating...") : (isEditing ? "Update Lead" : "Create Lead")}
               </button>
             </div>
@@ -3063,7 +3304,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               </div>
             </div>
           )}
-
 
           {activeSubModal === 'new-country' && (
             <div className="sub-modal-overlay" onClick={closeSubModal}>
@@ -3154,9 +3394,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 <CampaignModal
                   isOpen={true}
                   onClose={closeSubModal}
-                  onSubmit={async (newCampaign) => {  // Change from onSuccess to onSubmit
+                  onSubmit={async (newCampaign) => {
                     await fetchCampaignOptions();
-                    // Get the campaign name from the response
                     const campaignName = newCampaign?.campaign_name || newCampaign?.name;
                     if (campaignName) handleChange("campaignName", campaignName);
                     closeSubModal();

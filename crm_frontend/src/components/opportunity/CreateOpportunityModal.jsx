@@ -2,6 +2,8 @@ import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
+import ItemModal from "../item/ItemModal";
+import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare } from "lucide-react";
 
 
 const modalCss = `
@@ -21,6 +23,17 @@ const modalCss = `
     backdrop-filter: blur(8px);
     animation: fadeIn 0.3s ease-out;
   }
+
+  @keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
     input[type="date"]::-webkit-calendar-picker-indicator {
     display: none;
     -webkit-appearance: none;
@@ -95,48 +108,69 @@ const modalCss = `
     border-color: #cbd5e1;
   }
 
+
+
   /* ── TABS NAVIGATION ── */
-  .tabs-container {
-    display: flex;
-    padding: 0 40px;
+
+  /* ── LEFT PANEL & TABS NAVIGATION ── */
+  .left-panel {
+    width: 250px;
     background: #ffffff;
-    border-bottom: 1px solid #e2e8f0;
-    gap: 32px;
+    border-right: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
     flex-shrink: 0;
-    z-index: 5;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+    overflow-y: auto;
   }
+
+  .sidebar-tabs {
+    display: flex;
+    flex-direction: column;
+    padding: 24px 16px;
+    gap: 8px;
+  }
+
+
+  /* ── AVATAR & META ITEMS (NEW) ── */
+  .avatar-box { padding: 32px 24px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; border-bottom: 1px solid #e2e8f0; }
+  .avatar-circle { width: 120px; height: 120px; background: linear-gradient(135deg, #e2e8f0, #cbd5e1); border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; color: #64748b; box-shadow: 0 4px 12px rgba(0,0,0,0.08); flex-direction: column; gap: 8px; }
+  .meta-items { flex: 1; display: flex; flex-direction: column; padding-bottom: 20px;}
+  .meta-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; cursor: pointer; transition: all 0.2s; color: #1e293b; font-size: 14px; font-weight: 500; }
+  .meta-row:hover { background: #f8fafc; }
+  .meta-row-left { display: flex; align-items: center; gap: 12px; }
+  .meta-add { background: #f1f5f9; border: none; cursor: pointer; color: #64748b; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 8px; transition: all 0.2s; }
+  .meta-add:hover { background: #099268; color: white; }
+  .meta-divider { height: 1px; background: #e2e8f0; margin: 8px 24px; }
+  .meta-footer { padding: 20px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; margin-top: auto; }
+  .follow-btn { width: 100%; padding: 10px; background: white; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; font-weight: 700; color: #1e293b; cursor: pointer; transition: all 0.2s; }
+  .follow-btn:hover { border-color: #099268; color: #099268; }
+
   
-  .tab-button {
+  .sidebar-tab-button {
     background: transparent;
     border: none;
-    padding: 16px 0;
+    padding: 12px 16px;
     font-size: 14px;
     font-weight: 600;
     color: #64748b;
     cursor: pointer;
     font-family: 'DM Sans', sans-serif;
-    position: relative;
-    transition: color 0.2s ease;
+    text-align: left;
+    border-radius: 8px;
+    transition: all 0.2s ease;
   }
   
-  .tab-button:hover {
+  .sidebar-tab-button:hover {
+    background: #f8fafc;
     color: #0f172a;
   }
   
-  .tab-button.active {
+  .sidebar-tab-button.active {
+    background: #ecfdf5;
     color: #099268;
   }
-  
-  .tab-button.active::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: #099268;
-  }
+
+
 
   /* ── BODY ── */
   .modal-body {
@@ -564,6 +598,8 @@ const [loading, setLoading] = useState(false);
   const [itemAdvSearchTerm, setItemAdvSearchTerm] = useState("");
   const [isCustomizeMode, setIsCustomizeMode] = useState(false);
 
+  const [isCreateItemModalOpen, setIsCreateItemModalOpen] = useState(false);
+
 
   // Address States
   const [addressOptions, setAddressOptions] = useState([]);
@@ -584,6 +620,10 @@ const [loading, setLoading] = useState(false);
   const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
   const [isSeriesAdvSearchOpen, setIsSeriesAdvSearchOpen] = useState(false);
   const [seriesAdvSearchTerm, setSeriesAdvSearchTerm] = useState("");
+
+
+  const companyNameForAvatar = formData.company || formData.leadName || 'New';
+  const initials = companyNameForAvatar.substring(0, 2).toUpperCase();
   
   const filteredSearchOptions = addressOptions.filter(addr =>
     addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
@@ -1065,6 +1105,20 @@ const response = await fetch(url, {
   };
 
 
+  const [pendingAttachments, setPendingAttachments] = useState([]);
+
+  const handlePendingFileUpload = (event) => {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      // നിലവിലുള്ള ഫയലുകളുടെ കൂടെ പുതിയ ഫയൽ കൂടി ചേർക്കുന്നു
+      setPendingAttachments(prev => [...prev, files[0]]);
+    }
+  };
+
+  const removePendingAttachment = (indexToRemove) => {
+    setPendingAttachments(prev => prev.filter((_, index) => index !== indexToRemove));
+  };
+
 
 
 
@@ -1186,6 +1240,10 @@ const response = await fetch(url, {
       print_language: formData.printLanguage,
       opportunity_date: formData.opportunityDate || null,
       addresses: addresses.length > 0 ? addresses : [],
+
+      items: items.length > 0 ? items : [],
+
+      attachments: pendingAttachments
       
     };
 
@@ -1330,79 +1388,345 @@ useEffect(() => {
             </div>
 
             {/* Right Side: Buttons */}
-            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-              <button
-                type="button"
-                onClick={() => setIsCustomizeMode(!isCustomizeMode)}
-                style={{
-                  padding: "6px 14px",
-                  borderRadius: "8px",
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  background: isCustomizeMode ? "#099268" : "#ffffff",
-                  color: isCustomizeMode ? "#ffffff" : "#475569",
-                  border: isCustomizeMode ? "none" : "1px solid #cbd5e1",
-                  transition: "all 0.2s",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  boxShadow: isCustomizeMode ? "0 4px 12px rgba(9, 146, 104, 0.2)" : "none",
-                  fontFamily: "'DM Sans', sans-serif"
-                }}
-              >
-                <span>⚙️</span>
-                {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
-              </button>
+       {/* Right Side: Buttons */}
+<div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+  {/* Customize Button with Dropdown */}
+  <div style={{ position: "relative" }}>
+    <button
+      type="button"
+      onClick={() => setIsCustomizeMode(!isCustomizeMode)}
+      style={{
+        padding: "6px 14px",
+        borderRadius: "8px",
+        fontSize: "13px",
+        fontWeight: 600,
+        cursor: "pointer",
+        background: isCustomizeMode ? "#099268" : "#ffffff",
+        color: isCustomizeMode ? "#ffffff" : "#475569",
+        border: isCustomizeMode ? "none" : "1px solid #cbd5e1",
+        transition: "all 0.2s",
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        boxShadow: isCustomizeMode ? "0 4px 12px rgba(9, 146, 104, 0.2)" : "none",
+        fontFamily: "'DM Sans', sans-serif"
+      }}
+    >
+      <span>⚙️</span>
+      {/* Button text changes based on state */}
+      {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
+      {/* Small dropdown arrow */}
+      <svg 
+        width="12" 
+        height="12" 
+        viewBox="0 0 24 24" 
+        fill="none" 
+        stroke="currentColor" 
+        strokeWidth="2.5" 
+        strokeLinecap="round" 
+        strokeLinejoin="round"
+        style={{ 
+          marginLeft: "2px",
+          transform: isCustomizeMode ? "rotate(180deg)" : "rotate(0deg)",
+          transition: "transform 0.2s ease"
+        }}
+      >
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    </button>
 
-              {isCustomizeMode && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (window.confirm("Are you sure you want to reset the form layout to default?")) {
-                      console.log("Reset layout clicked");
-                    }
-                  }}
-                  style={{
-                    padding: "6px 14px",
-                    borderRadius: "8px",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    background: "#f1f3f5",
-                    color: "#495057",
-                    border: "1px solid #dee2e6",
-                    transition: "all 0.2s",
-                    fontFamily: "'DM Sans', sans-serif"
-                  }}
-                >
-                  Reset Default Layout
-                </button>
-              )}
+    {/* Dropdown Menu - appears when isCustomizeMode is true */}
+    {isCustomizeMode && (
+      <div 
+        style={{
+          position: "absolute",
+          top: "calc(100% + 6px)",
+          right: 0,
+          background: "#ffffff",
+          borderRadius: "10px",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.15)",
+          border: "1px solid #e2e8f0",
+          minWidth: "220px",
+          zIndex: 100,
+          overflow: "hidden",
+          animation: "fadeIn 0.2s ease"
+        }}
+      >
+        {/* Option 1: Customize Form */}
+        <div
+          onClick={() => {
+            setIsCustomizeMode(false);
+            // ഇവിടെ CustomizeFormModal open ചെയ്യാനുള്ള logic
+            // setIsCustomizeFormModalOpen(true);
+            console.log("Open Customize Form Modal");
+          }}
+          style={{
+            padding: "12px 16px",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "13px",
+            fontWeight: 500,
+            color: "#1e293b",
+            transition: "all 0.15s",
+            borderBottom: "1px solid #f1f5f9"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+        >
+          <span style={{ fontSize: "16px" }}>⚙️</span>
+          <span>Open Customize Form</span>
+        </div>
 
-              <button type="button" className="close-btn" onClick={handleCloseModal}>✕</button>
-            </div>
+        {/* Option 2: Reset Default Layout */}
+        <div
+          onClick={async () => {
+            if (window.confirm("Are you sure you want to reset the form layout to default?")) {
+              console.log("Reset layout clicked");
+              // Reset logic here
+            }
+            setIsCustomizeMode(false);
+          }}
+          style={{
+            padding: "12px 16px",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "13px",
+            fontWeight: 500,
+            color: "#ef4444",
+            transition: "all 0.15s"
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = "#fef2f2"}
+          onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9m0 0v6m0-6h-6" />
+          </svg>
+          <span>Reset Default Layout</span>
+        </div>
+      </div>
+    )}
+  </div>
+
+  {/* Close Button */}
+  <button type="button" className="close-btn" onClick={handleCloseModal}>✕</button>
+</div>
+
+
+
+
+
+
             
           </div>
 
 
 
-          {/* ── TABS ── */}
-          <div className="tabs-container">
-            {['Details', 'Contacts', 'Items'].map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={`tab-button ${activeTab === tab ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab)}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
+        
+
+
+
+          
 
           {/* ── ENTIRE CONTENT WRAPPED IN FORM ── */}
+
+
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}>
+
+
+            <div style={{ 
+              display: "flex", 
+              justifyContent: "flex-end", 
+              alignItems: "center", 
+              padding: "10px 40px", 
+              background: "#ffffff", 
+              borderBottom: "1px solid #e2e8f0",
+              flexShrink: 0,
+              zIndex: 10
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 500, marginRight: "8px" }}>
+                  Fields marked <span style={{ color: "#ef4444", fontWeight: 700 }}>*</span> are required
+                </div>
+                <button type="button" className="btn btn-secondary" style={{ height: "36px", padding: "0 16px", fontSize: "13px" }} onClick={handleCloseModal}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" style={{ height: "36px", padding: "0 16px", fontSize: "13px" }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: "6px" }}>
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  {isEditMode ? "Update Opportunity" : "Create Opportunity"}
+                </button>
+              </div>
+            </div>
+
+            {/* ── LAYOUT WRAPPER: LEFT PANEL + RIGHT CONTENT ── */}
+            <div style={{ display: 'flex', flex: 1, minHeight: '0' }}>
+              
+              {/* 👇 LEFT PANEL WITH TABS 👇 */}
+
+
+              {/* <div className="left-panel">
+                <div className="sidebar-tabs">
+                  {['Details', 'Contacts', 'Items'].map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      className={`sidebar-tab-button ${activeTab === tab ? 'active' : ''}`}
+                      onClick={() => setActiveTab(tab)}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+              </div> */}
+
+
+
+              <div className="left-panel">
+                
+                {/* Avatar Section */}
+                <div className="avatar-box">
+                  <div className="avatar-circle" title={companyNameForAvatar}>
+                    <div style={{ fontSize: '40px', fontWeight: 700, lineHeight: 1 }}>
+                      {initials}
+                    </div>
+                    <div style={{ fontSize: '12px', fontWeight: 500, maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: '4px' }}>
+                      {companyNameForAvatar.substring(0, 16)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tabs Navigation */}
+                <div className="sidebar-tabs">
+                  {['Details', 'Contacts', 'Items'].map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      className={`sidebar-tab-button ${activeTab === tab ? 'active' : ''}`}
+                      onClick={() => setActiveTab(tab)}
+                    >
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Meta Items (Assigned To, Attachments, etc.) */}
+                <div className="meta-items">
+                  
+                  {/* Assigned To */}
+                  <div className="meta-row" onClick={() => setIsOwnerAdvSearchOpen(true)}>
+                    <div className="meta-row-left">
+                      <User size={18} />
+                      <span>Assigned To</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '12px', color: '#64748b' }}>
+                        {formData.assignedTo ? formData.assignedTo.split('@')[0].substring(0,8) + "..." : 'a'}
+                      </span>
+                      <button type="button" className="meta-add" onClick={(e) => {
+                        e.stopPropagation();
+                        // Assigned to action
+                      }}>
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                {/* Attachments */}
+                  <div className="meta-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div className="meta-row-left">
+                        <Paperclip size={18} />
+                        <span>Attachments</span>
+                      </div>
+                      <button 
+                        type="button" 
+                        className="meta-add"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Hidden file input ട്രിഗർ ചെയ്യുന്നു
+                          document.getElementById('create-attachment-upload').click();
+                        }}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+
+                    {/* സെലക്ട് ചെയ്ത ഫയലുകൾ താഴെ കാണിക്കാൻ */}
+                    {pendingAttachments.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px' }}>
+                        {pendingAttachments.map((file, index) => (
+                          <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #e2e8f0' }}>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{file.name}</span>
+                            <button type="button" onClick={() => removePendingAttachment(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Tags */}
+                  <div className="meta-row">
+                    <div className="meta-row-left">
+                      <Tag size={18} />
+                      <span>Tags</span>
+                    </div>
+                    <button type="button" className="meta-add">
+                      <Plus size={16} />
+                    </button>
+                  </div>
+
+                  {/* Share */}
+                  <div className="meta-row">
+                    <div className="meta-row-left">
+                      <Share2 size={18} />
+                      <span>Share</span>
+                    </div>
+                    <button type="button" className="meta-add">
+                      <Plus size={16} />
+                    </button>
+                  </div>
+
+                  <div className="meta-divider" />
+
+                  {/* Footer Stats & Follow Button */}
+                  <div className="meta-footer">
+                    <div style={{ display: 'flex', gap: '20px', fontSize: '14px', color: '#64748b' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Heart size={16} />
+                        <span>0</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <MessageSquare size={16} />
+                        <span>0</span>
+                      </div>
+                    </div>
+                    {/* <button type="button" className="follow-btn" style={{ marginTop: '16px' }}>
+                      FOLLOW
+                    </button> */}
+                  </div>
+
+                </div>
+              </div>
+
+
+
+
+
+
+
+              {/* 👆 LEFT PANEL ENDS 👆 */}
+
+              {/* ── MAIN SCROLLING CONTENT AREA ── */}
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+
+
+            
+            
             
             {/* ── DETAILS TAB CONTENT ── */}
             {activeTab === "Details" && (
@@ -1981,76 +2305,23 @@ useEffect(() => {
                       <div className="four-col-grid">
 
 
-                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>Lead Source</label>
-                          <div 
-                            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.leadSource ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.leadSource || "Select source..."}
-                          </div>
-                          {isDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                            }}>
-                              <div style={{ padding: "8px" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                {leadSourceOptions
-                                  .filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase()))
-                                  .map((source, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        setFormData(prev => ({ ...prev, leadSource: source }));
-                                        setIsDropdownOpen(false); setSearchTerm("");
-                                      }}
-                                      style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                    >
-                                      {source}
-                                    </div>
-                                ))}
-                              </div>
-                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+
+                        <div className="form-group">
+  <label>Opportunity Date</label>
+  <input 
+    type="date" 
+    name="opportunityDate" 
+    value={formData.opportunityDate} 
+    onChange={handleChange} 
+    onClick={(e) => e.target.showPicker && e.target.showPicker()}
+    style={{ cursor: "pointer" }} 
+  />
+</div>
 
 
-                                <div 
-                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  + Create a new Source
-                                </div>
+                        
 
-                                
-                                <div 
-                                  onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  Advanced Search
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-
-
-
-                        <div className="form-group" style={{ position: "relative" }}>
+                            <div className="form-group" style={{ position: "relative" }}>
                           <label>Opportunity Type</label>
                           <div 
                             onClick={() => setIsOppTypeDropdownOpen(!isOppTypeDropdownOpen)}
@@ -2111,6 +2382,11 @@ useEffect(() => {
                             </div>
                           )}
                         </div>
+
+
+                       
+
+                        
                     
                         <div className="form-group full-width" style={{ position: "relative" }}>
                           <label>Opportunity Owner</label>
@@ -2200,6 +2476,12 @@ useEffect(() => {
                             </div>
                           )}
                         </div>
+
+
+                         
+
+
+
                       </div>
                     </div>
               
@@ -2591,6 +2873,73 @@ useEffect(() => {
                       </div>
                       <div className="four-col-grid">
 
+                          <div className="form-group" style={{ position: "relative" }}>
+                          <label>Lead Source</label>
+                          <div 
+                            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                            style={{
+                              height: "44px", padding: "0 16px", border: `1px solid ${isDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                              borderRadius: "8px", fontSize: "14px", color: formData.leadSource ? "#1e293b" : "#94a3b8",
+                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                              boxShadow: isDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+                            }}
+                          >
+                            {formData.leadSource || "Select source..."}
+                          </div>
+                          {isDropdownOpen && (
+                            <div style={{
+                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
+                            }}>
+                              <div style={{ padding: "8px" }}>
+                                <input 
+                                  type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
+                                />
+                              </div>
+                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+                                {leadSourceOptions
+                                  .filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase()))
+                                  .map((source, index) => (
+                                    <div 
+                                      key={index}
+                                      onClick={() => {
+                                        setFormData(prev => ({ ...prev, leadSource: source }));
+                                        setIsDropdownOpen(false); setSearchTerm("");
+                                      }}
+                                      style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                    >
+                                      {source}
+                                    </div>
+                                ))}
+                              </div>
+                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+
+
+                                <div 
+                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
+                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
+                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                >
+                                  + Create a new Source
+                                </div>
+
+                                
+                                <div 
+                                  onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
+                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
+                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                >
+                                  Advanced Search
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+
                         <div className="form-group full-width" style={{ position: "relative" }}>
                           <label>Sales Stage <span className="required-star">*</span></label>
                           <div 
@@ -2678,17 +3027,7 @@ useEffect(() => {
                           <label>Print Language</label>
                           <input type="text" name="printLanguage" value={formData.printLanguage} onChange={handleChange} placeholder="e.g. English" />
                         </div>
-                       <div className="form-group">
-  <label>Opportunity Date</label>
-  <input 
-    type="date" 
-    name="opportunityDate" 
-    value={formData.opportunityDate} 
-    onChange={handleChange} 
-    onClick={(e) => e.target.showPicker && e.target.showPicker()}
-    style={{ cursor: "pointer" }} 
-  />
-</div>
+                       
 
                       </div>
                     </div>
@@ -2963,12 +3302,12 @@ useEffect(() => {
 
       {/* Footer Actions */}
       <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-        <div 
-          onMouseDown={(e) => { /* 👈 onClick മാറ്റി onMouseDown ആക്കി */
+       <div 
+          onMouseDown={(e) => { 
             e.preventDefault();
             e.stopPropagation();
             setActiveItemRowId(null); 
-            navigate('/items/new'); 
+            setIsCreateItemModalOpen(true); // 👈 മോഡൽ തുറക്കാൻ കമാൻഡ് കൊടുക്കുന്നു
           }}
           style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
           onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
@@ -3048,18 +3387,13 @@ useEffect(() => {
               </div>
             )}
 
-            {/* ── PERSISTENT FOOTER ── */}
-            <div className="modal-footer">
-              <div className="modal-footer-hint">Fields marked <span>*</span> are required</div>
-              <div className="modal-footer-actions">
-<button type="button" className="btn btn-secondary" onClick={handleCloseModal}>Cancel</button>
-                  <button type="submit" className="btn btn-primary">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {isEditMode ? "Update Opportunity" : "Create Opportunity"}
-                </button>
-              </div>
+            <input
+              type="file"
+              id="create-attachment-upload"
+              style={{ display: 'none' }}
+              onChange={handlePendingFileUpload}
+            />
+            </div>
             </div>
             
           </form>
@@ -3866,6 +4200,42 @@ useEffect(() => {
           setIsCustomizeMode(false);
         }}
       />
+
+     {/* --- Item Creation Sub-Modal --- */}
+      {isCreateItemModalOpen && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <ItemModal 
+            isOpen={isCreateItemModalOpen}
+            onClose={() => setIsCreateItemModalOpen(false)}
+            onSubmit={async (itemData) => {
+              try {
+                const token = localStorage.getItem('access_token');
+                const response = await fetch(`${API_BASE_URL}/items`, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                  },
+                  body: JSON.stringify(itemData)
+                });
+
+                if (response.ok) {
+                  alert("Item created successfully!");
+                  setIsCreateItemModalOpen(false);
+                  window.location.reload(); 
+                } else {
+                  
+                  const errorData = await response.json();
+                  const errorMessage = errorData.detail || "Failed to create item.";
+                  alert("Error: " + errorMessage); 
+                }
+              } catch (error) {
+                console.error("Error creating item:", error);
+              }
+            }}
+          />
+        </div>
+      )}
 
     </>
   );

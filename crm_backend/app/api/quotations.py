@@ -84,8 +84,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
         )
         
         db.add(db_quotation)
-        db.commit()
-        db.refresh(db_quotation) 
+        db.flush() 
 
         for item in data.items:
             db_item = models.QuotationItem(

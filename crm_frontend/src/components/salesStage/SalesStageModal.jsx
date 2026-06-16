@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { 
   TrendingUp, 
   CheckCircle2, 
@@ -7,7 +8,8 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function SalesStageModal({ isOpen, onClose, onSuccess, isEditing, editingStage }) {
+export default function SalesStageModal({ isOpen = true, onClose, onSuccess, isEditing, editingStage }) {
+  const navigate = useNavigate();
   const [name, setName] = useState(editingStage?.name || "");
   const [description, setDescription] = useState(editingStage?.description || "");
   const [saving, setSaving] = useState(false);
@@ -54,7 +56,14 @@ export default function SalesStageModal({ isOpen, onClose, onSuccess, isEditing,
       if (response.ok) {
         const savedStage = await response.json();
         if (onSuccess) onSuccess(savedStage.name);
-        onClose();
+        
+        // 👈 4. പ്രധാന മാറ്റം ഇവിടെയാണ് 👇
+        if (onClose) {
+          onClose(); // മോഡൽ ആയി തുറന്നാൽ ഇത് വർക്ക് ആവും
+        } else {
+          navigate(-1); // നേരിട്ട് പേജ് ആയി തുറന്നാൽ തൊട്ടു മുൻപത്തെ പേജിലേക്ക് (Opportunity) തിരികെ പോകും
+        }
+
       } else {
         const errData = await response.json();
         throw new Error(errData.detail || "Failed to save sales stage");
@@ -70,7 +79,13 @@ export default function SalesStageModal({ isOpen, onClose, onSuccess, isEditing,
     setName("");
     setDescription("");
     setError("");
-    onClose();
+    
+    // 👈 5. ക്യാൻസൽ ചെയ്യുമ്പോഴും ഈ മാറ്റം വരുത്തണം 👇
+    if (onClose) {
+      onClose();
+    } else {
+      navigate(-1);
+    }
   };
 
   if (!isOpen) return null;

@@ -78,3 +78,17 @@ Traceback (most recent call last):
   File "/usr/lib/python3.12/_strptime.py", line 333, in _strptime
     raise ValueError("time data %r does not match format %r" %
 ValueError: time data '' does not match format '%Y-%m-%d'
+ERROR IN QUOTATION CREATE:
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/quotations.py", line 88, in create_quotation
+    db.refresh(db_quotation)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 3191, in refresh
+    raise sa_exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Could not refresh instance '<Quotation at 0x7f8c1c74eb40>'
+ERROR IN QUOTATION CREATE:
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/quotations.py", line 88, in create_quotation
+    db.refresh(db_quotation)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 3191, in refresh
+    raise sa_exc.InvalidRequestError(
+sqlalchemy.exc.InvalidRequestError: Could not refresh instance '<Quotation at 0x7f8c1c6f1820>'

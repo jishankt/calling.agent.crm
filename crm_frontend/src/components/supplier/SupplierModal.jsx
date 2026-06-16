@@ -2,7 +2,7 @@
 import { API_BASE_URL } from "../../config";
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { User, Plus, Paperclip, Tag, Share2 } from "lucide-react";
+import { User, Plus, Paperclip, Tag, Share2, MoreHorizontal } from "lucide-react";
 import ShareModal from "../lead/ShareModal";
 import AddToDoModal from "../lead/AddToDoModal";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -18,6 +18,11 @@ export default function SupplierModal() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [customFields, setCustomFields] = useState([]);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const moreOptionsRef = useRef(null);
+  
+  const [sidebarAttachments, setSidebarAttachments] = useState([]);
+  const [sidebarAttachmentsExpanded, setSidebarAttachmentsExpanded] = useState(false);
   
   // Tab state navigation manager
   const [activeTab, setActiveTab] = useState('identity');
@@ -280,6 +285,9 @@ export default function SupplierModal() {
         setShowCurrencyDropdown(false);
       }
       // === END: OPERATING BASE CURRENCY LINK EDIT ===
+      if (moreOptionsRef.current && !moreOptionsRef.current.contains(e.target)) {
+        setShowMoreOptions(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -387,11 +395,8 @@ export default function SupplierModal() {
   const handleGlobalUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setDocuments(prev => [
-        ...prev,
-        { document_type: 'Other', document_number: '', expiry_date: '', attachment_url: '/uploads/' + file.name, verification_status: 'Pending', verified_by: '', verification_date: '' }
-      ]);
-      setActiveTab('address_compliance');
+      setSidebarAttachments(prev => [...prev, { file_name: file.name, file_path: URL.createObjectURL(file), file }]);
+      setSidebarAttachmentsExpanded(true);
     }
     e.target.value = '';
   };
@@ -450,6 +455,30 @@ export default function SupplierModal() {
       }
     } catch (err) {
       setErrorMessage("Network interface timeout fault. Verify local loop connections.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteSupplier = async () => {
+    if (!window.confirm("Are you sure you want to permanently delete this supplier? This action cannot be undone.")) return;
+    
+    setSubmitting(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/suppliers/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        navigate('/supplier-list');
+      } else {
+        const errorData = await response.json();
+        setErrorMessage(errorData.detail || "Failed to delete supplier.");
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorMessage("An unexpected error occurred while deleting the supplier.");
     } finally {
       setSubmitting(false);
     }
@@ -535,7 +564,7 @@ export default function SupplierModal() {
 
 
   return (
-    <div className="erp-page-viewport-wrapper text-layout-system">
+    <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: '100vh', overflow: 'hidden' }}>
       
       {/* HEADER TOP TRACK LINE */}
       <div className="workspace-action-header-row">
@@ -544,8 +573,39 @@ export default function SupplierModal() {
           <h1 className="workspace-main-title-text">{id ? 'Update Supplier Master Profile' : 'Onboard Supplier Master Profile'}</h1>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button type="button" className="theme-btn-secondary" style={{ padding: '0 20px', height: '40px', fontSize: '14px', fontWeight: '700', color: '#1e293b', border: '2px solid #cbd5e1', borderRadius: '8px' }} onClick={() => setShowCustomizeModal(true)}>✨ Customize Form</button>
           <button type="submit" form="supplier-comprehensive-form" className="theme-btn-primary" disabled={submitting}>Save</button>
+          <div style={{ position: 'relative' }} ref={moreOptionsRef}>
+            <button 
+              type="button" 
+              className="theme-btn-secondary" 
+              style={{ padding: '0 12px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #cbd5e1', borderRadius: '8px', color: '#64748b' }} 
+              onClick={() => setShowMoreOptions(!showMoreOptions)}
+            >
+              <MoreHorizontal size={20} />
+            </button>
+            {showMoreOptions && (
+              <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', padding: '8px 0', minWidth: '180px', zIndex: 100 }}>
+                <div 
+                  style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                  onClick={() => { setShowCustomizeModal(true); setShowMoreOptions(false); }}
+                  onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                  onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                >
+                  Customize Form
+                </div>
+                {id && (
+                  <div 
+                    style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
+                    onClick={() => { setShowMoreOptions(false); handleDeleteSupplier(); }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                  >
+                    Delete
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -560,7 +620,27 @@ export default function SupplierModal() {
              </div>
            </div>
            
-           <div className="meta-items" style={{ padding: '16px 0', flex: 1 }}>
+           <div className="sidebar-tab-list" style={{ padding: '16px', borderBottom: '1px solid #e2e8f0', flex: 1 }}>
+             {[
+               { id: 'identity', label: 'Identity & Contact' },
+               { id: 'financial', label: 'Tax & Banking' },
+               { id: 'procurement', label: 'Procurement' },
+               { id: 'address_compliance', label: 'Addresses & Docs' },
+               { id: 'accounting', label: 'Accounting' },
+               { id: 'settings', label: 'Settings' },
+               ...(customFields.length > 0 ? [{ id: 'custom_fields', label: 'Custom Fields' }] : [])
+             ].map(tab => (
+               <div
+                 key={tab.id}
+                 className={`sidebar-tab-item ${activeTab === tab.id ? 'active' : ''}`}
+                 onClick={() => setActiveTab(tab.id)}
+               >
+                 {tab.label}
+               </div>
+             ))}
+           </div>
+
+           <div className="meta-items" style={{ padding: '16px 0', marginTop: 'auto' }}>
               <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
                 <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <User size={18} />
@@ -576,14 +656,29 @@ export default function SupplierModal() {
                 </div>
               </div>
               
-              <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setActiveTab('address_compliance')}>
-                <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <Paperclip size={18} />
-                  <span style={{ fontSize: '14px', fontWeight: '500' }}>Attachments</span>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }} onClick={() => setSidebarAttachmentsExpanded(!sidebarAttachmentsExpanded)}>
+                  <div className="meta-row-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Paperclip size={18} />
+                    <span style={{ fontSize: '14px', fontWeight: '500' }}>Attachments</span>
+                    {sidebarAttachments.length > 0 && (
+                      <span style={{ background: '#e2e8f0', color: '#475569', fontSize: '12px', padding: '2px 8px', borderRadius: '12px', fontWeight: '600' }}>{sidebarAttachments.length}</span>
+                    )}
+                  </div>
+                  <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); document.getElementById('global-supplier-upload').click(); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                    <Plus size={16} />
+                  </button>
                 </div>
-                <button type="button" className="meta-add" onClick={(e) => { e.stopPropagation(); document.getElementById('global-supplier-upload').click(); }} style={{ background: '#f1f5f9', border: 'none', width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-                  <Plus size={16} />
-                </button>
+                {sidebarAttachmentsExpanded && sidebarAttachments.length > 0 && (
+                  <div style={{ padding: '4px 24px 16px 24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {sidebarAttachments.map((att, idx) => (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                         <span style={{ fontSize: '13px', color: '#334155', fontWeight: '500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '140px' }} title={att.file_name}>{att.file_name}</span>
+                         <button type="button" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px', fontSize: '18px' }} onClick={() => setSidebarAttachments(prev => prev.filter((_, i) => i !== idx))}>&times;</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="meta-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', cursor: 'pointer' }}>
@@ -608,28 +703,7 @@ export default function SupplierModal() {
            </div>
         </div>
 
-        <div className="right-area" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      {/* HORIZONTAL STEP VIEW CHIPS TABS NAVIGATION BAR */}
-      <div className="wizard-navigation-tabs-container">
-        {[
-          { id: 'identity', label: 'Identity & Contact' },
-          { id: 'financial', label: 'Tax & Banking' },
-          { id: 'procurement', label: 'Procurement' },
-          { id: 'address_compliance', label: 'Addresses & Docs' },
-          { id: 'accounting', label: 'Accounting' },
-          { id: 'settings', label: 'Settings' },
-          ...(customFields.length > 0 ? [{ id: 'custom_fields', label: 'Custom Fields' }] : [])
-        ].map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`wizard-tab-trigger-btn ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+        <div className="right-area" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', paddingLeft: '32px', paddingRight: '8px' }}>
 
       <form id="supplier-comprehensive-form" onSubmit={handleSubmitPipeline} className="workspace-scrollable-form-container">
         

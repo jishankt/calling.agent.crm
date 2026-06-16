@@ -779,6 +779,18 @@ const QuotationList = ({ currentModule }) => {
   });
   const [isFilterActive, setIsFilterActive] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showListMoreOptions, setShowListMoreOptions] = useState(false);
+  const listMoreOptionsRef = React.useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (listMoreOptionsRef.current && !listMoreOptionsRef.current.contains(e.target)) {
+        setShowListMoreOptions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
@@ -1175,17 +1187,47 @@ const QuotationList = ({ currentModule }) => {
                   <RefreshIcon />
                 </button>
 
-                <button
-                  className="icon-btn"
-                  title="Customize Form"
-                  onClick={() => setShowCustomizeModal(true)}
-                  style={{ fontSize: 13, fontWeight: 600, color: "#374151" }}
-                >
-                  ⚙ Customize
-                </button>
-                <button className="icon-btn" title="More Actions">
-                  <MoreIcon />
-                </button>
+                <div style={{ position: 'relative' }} ref={listMoreOptionsRef}>
+                  <button 
+                    className="icon-btn" 
+                    title="More Actions"
+                    onClick={() => setShowListMoreOptions(!showListMoreOptions)}
+                  >
+                    <MoreIcon />
+                  </button>
+                  {showListMoreOptions && (
+                    <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', padding: '8px 0', minWidth: '160px', zIndex: 100 }}>
+                      <div 
+                        style={{ padding: '8px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                        onClick={() => { setShowCustomizeModal(true); setShowListMoreOptions(false); }}
+                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                      >
+                        ⚙ Customize
+                      </div>
+                      {selectedQuotations.length > 0 && (
+                        <>
+                          <div 
+                            style={{ padding: '8px 16px', fontSize: '14px', fontWeight: '500', color: '#dc2626', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
+                            onClick={() => { setShowListMoreOptions(false); handleBulkDelete(); }}
+                            onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
+                            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                          >
+                            🗑 Delete Selected ({selectedQuotations.length})
+                          </div>
+                          <div 
+                            style={{ padding: '8px 16px', fontSize: '14px', fontWeight: '500', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
+                            onClick={() => { setShowListMoreOptions(false); setSelectedQuotations([]); setShowBulkActions(false); }}
+                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                            onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                          >
+                            ✕ Clear Selection
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <button className="btn btn-primary" onClick={() => navigate('/quotations/new')}>
@@ -1193,21 +1235,6 @@ const QuotationList = ({ currentModule }) => {
               </button>
             </div>
           </div>
-
-          {/* Bulk Actions Bar */}
-          {showBulkActions && viewMode === 'table' && (
-            <div className="bulk-actions-bar">
-              <span className="selected-count">{selectedQuotations.length} quotations selected</span>
-              <div className="bulk-action-buttons">
-                <button className="btn btn-secondary" onClick={handleBulkDelete} disabled={deleteLoading}>
-                  Delete Selected
-                </button>
-                <button className="btn btn-secondary" onClick={() => setSelectedQuotations([])}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
 
           {/* Filter Bar */}
           <div className="filter-bar">
