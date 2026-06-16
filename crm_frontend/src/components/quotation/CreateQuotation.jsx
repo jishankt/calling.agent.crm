@@ -175,7 +175,7 @@ const CreateQuotation = () => {
     try {
       const token = localStorage.getItem('access_token');
       // നിങ്ങളുടെ ബാക്കെൻഡ് URL ശരിയാണെന്ന് ഉറപ്പുവരുത്തുക
-      const response = await axios.get('${API_BASE_URL}/payment-terms', {
+      const response = await axios.get(`${API_BASE_URL}/payment-terms`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setPaymentTermsList(response.data);
@@ -188,7 +188,7 @@ const CreateQuotation = () => {
   const fetchPaymentTermsTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/payment-terms-templates', {
+      const response = await axios.get(`${API_BASE_URL}/payment-terms-templates`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setPaymentTermsTemplateList(response.data);
@@ -203,7 +203,7 @@ const CreateQuotation = () => {
     const token = localStorage.getItem('access_token');
     
     // ഗ്രൂപ്പ് അല്ലാത്ത അക്കൗണ്ടുകൾ (Ledger) മാത്രം എടുക്കാൻ
-    const response = await axios.get('${API_BASE_URL}/accounts/', {
+    const response = await axios.get(`${API_BASE_URL}/accounts/`, {
   headers: { Authorization: `Bearer ${token}` }
 });
     
@@ -248,7 +248,7 @@ const CreateQuotation = () => {
   const fetchCurrencies = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/currencies/', {
+      const response = await axios.get(`${API_BASE_URL}/currencies/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setCurrencyList(response.data);
@@ -260,7 +260,7 @@ const CreateQuotation = () => {
   const fetchPriceLists = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/price-lists/', {
+      const response = await axios.get(`${API_BASE_URL}/price-lists/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setPriceListOptions(response.data);
@@ -273,7 +273,7 @@ const CreateQuotation = () => {
   const fetchTaxCategories = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/tax-categories/', {
+      const response = await axios.get(`${API_BASE_URL}/tax-categories/`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       console.log("Tax Categories Data:", response.data); // 👈 ithu check cheyyuka
@@ -287,7 +287,7 @@ const CreateQuotation = () => {
   const fetchSalesTaxTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/sales-taxes-templates', {
+      const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       setSalesTaxTemplateList(response.data);
@@ -299,7 +299,7 @@ const CreateQuotation = () => {
   const fetchNamingSeriesPool = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/naming-series-setup/Quotation', {
+      const response = await axios.get(`${API_BASE_URL}/naming-series-setup/Quotation`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.data && response.data.series_list) {
@@ -326,7 +326,7 @@ const CreateQuotation = () => {
   const fetchItemMaster = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/items/', {
+      const response = await axios.get(`${API_BASE_URL}/items/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setItemMasterList(response.data);
@@ -338,7 +338,7 @@ const CreateQuotation = () => {
   const fetchUoms = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/uom/', {
+      const response = await axios.get(`${API_BASE_URL}/uom/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setUomList(response.data);
@@ -350,7 +350,7 @@ const CreateQuotation = () => {
   const fetchWarehouses = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get('${API_BASE_URL}/warehouses/', {
+      const response = await axios.get(`${API_BASE_URL}/warehouses/`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setWarehouseList(response.data);
@@ -630,7 +630,7 @@ const CreateQuotation = () => {
       customer: selectedParty 
     };
     try {
-      const response = await axios.post('${API_BASE_URL}/quotations/', finalData, {
+      const response = await axios.post(`${API_BASE_URL}/quotations/`, finalData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert(`Success! Quotation saved with ID: ${response.data.quotation_id}`);
