@@ -1439,12 +1439,24 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(() => {
+    let isReload = false;
+    try {
+      if (window.performance) {
+        const navEntries = window.performance.getEntriesByType("navigation");
+        if (navEntries.length > 0) {
+          isReload = navEntries[0].type === "reload";
+        } else if (window.performance.navigation) {
+          isReload = window.performance.navigation.type === 1;
+        }
+      }
+    } catch (e) {
+      console.error("Error checking performance navigation:", e);
+    }
+
     const leadModalOpen = sessionStorage.getItem('leadModalOpen') === 'true';
     const navigatingFromLeadModal = sessionStorage.getItem('navigatingFromLeadModal') === 'true';
 
-
-
-    return leadModalOpen && navigatingFromLeadModal;
+    return (leadModalOpen && navigatingFromLeadModal) || (leadModalOpen && isReload);
   });
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');

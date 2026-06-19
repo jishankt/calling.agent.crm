@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
 import ItemModal from "../item/ItemModal";
 import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, FileText, X } from "lucide-react";
+import OpportunityTypeModal from "../opportunity/OpportunityTypeModal"
+import SalesStageModal from "../salesStage/SalesStageModal"
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -451,10 +453,14 @@ const defaultFormState = {
   tags: '',
   notes: '',
   address: '',
+  jobTitle: '',
+  whatsapp: '',
 };
 
 export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmit, initialData }) {
   const navigate = useNavigate();
+  const [showOppTypeModal, setShowOppTypeModal] = useState(false);
+  const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
 const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState(() => {
@@ -1030,30 +1036,31 @@ const response = await fetch(url, {
   }, []);
 
 
-  useEffect(() => {
-    const fetchOppTypes = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/opportunity-types`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
 
-        if (response.ok) {
-          const data = await response.json();
-          if (Array.isArray(data)) {
-            if (data.length > 0 && typeof data[0] === 'object') {
-              setOppTypeOptions(data.map(item => item.name || item.id || "")); 
-            } else {
-              setOppTypeOptions(data);
-            }
-          } else if (data && data.data && Array.isArray(data.data)) {
-            setOppTypeOptions(data.data.map(item => item.name || item));
+    const fetchOppTypes = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/opportunity-types`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          if (data.length > 0 && typeof data[0] === 'object') {
+            setOppTypeOptions(data.map(item => item.name || item.id || "")); 
+          } else {
+            setOppTypeOptions(data);
           }
+        } else if (data && data.data && Array.isArray(data.data)) {
+          setOppTypeOptions(data.data.map(item => item.name || item));
         }
-      } catch (error) {
-        console.error("Error fetching opportunity types:", error);
       }
-    };
+    } catch (error) {
+      console.error("Error fetching opportunity types:", error);
+    }
+  };
+
+  useEffect(() => {
     fetchOppTypes();
   }, []);
 
@@ -1087,34 +1094,38 @@ const response = await fetch(url, {
     fetchLeadSources();
   }, []);
 
-  useEffect(() => {
-    const fetchSalesStages = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-        // നിങ്ങളുടെ യഥാർത്ഥ API endpoint ഇവിടെ കൊടുക്കുക
-        const response = await fetch(`${API_BASE_URL}/sales-stages`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+  // 1. ഫംഗ്ഷനെ പുറത്തേക്ക് മാറ്റുന്നു (അപ്പോൾ മറ്റ് സ്ഥലങ്ങളിൽ നിന്നും ഇതിനെ വിളിക്കാം)
+  const fetchSalesStages = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/sales-stages`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
 
-        if (response.ok) {
-          const data = await response.json();
-          // ഡാറ്റയുടെ ഫോർമാറ്റ് അനുസരിച്ച് മാപ്പ് ചെയ്യുക 
-          if (Array.isArray(data)) {
-            if (data.length > 0 && typeof data[0] === 'object') {
-              setStageOptions(data.map(item => item.name || item.id || "")); 
-            } else {
-              setStageOptions(data);
-            }
-          } else if (data && data.data && Array.isArray(data.data)) {
-            setStageOptions(data.data.map(item => item.name || item));
+      if (response.ok) {
+        const data = await response.json();
+        // ഡാറ്റയുടെ ഫോർമാറ്റ് അനുസരിച്ച് മാപ്പ് ചെയ്യുക 
+        if (Array.isArray(data)) {
+          if (data.length > 0 && typeof data[0] === 'object') {
+            setStageOptions(data.map(item => item.name || item.id || "")); 
+          } else {
+            setStageOptions(data);
           }
+        } else if (data && data.data && Array.isArray(data.data)) {
+          setStageOptions(data.data.map(item => item.name || item));
         }
-      } catch (error) {
-        console.error("Error fetching sales stages:", error);
       }
-    };
+    } catch (error) {
+      console.error("Error fetching sales stages:", error);
+    }
+  };
+
+  // 2. പേജ് ലോഡ് ആകുമ്പോൾ ഈ ഫംഗ്ഷൻ വിളിക്കാൻ useEffect ഉപയോഗിക്കുന്നു
+  useEffect(() => {
     fetchSalesStages();
   }, []);
+
+
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -1332,7 +1343,9 @@ useEffect(() => {
           territory: initialData.territory || '',
           currency: initialData.currency || 'INR',
           probability: initialData.probability || 50,
-          dealValue: initialData.dealValue || initialData.deal_value || '',
+          dealValue: (initialData.dealValue || initialData.deal_value) 
+    ? String(initialData.dealValue || initialData.deal_value).replace(/,/g, '') 
+    : '',
           closingDate: formattedDate,
 
           // 3. Source & Assignment
@@ -1343,7 +1356,9 @@ useEffect(() => {
           // 4. Organization Details
           noOfEmployees: initialData.noOfEmployees || initialData.no_of_employees || '', 
           industry: initialData.industry || '',
-          annualRevenue: initialData.annualRevenue || initialData.annual_revenue || '', 
+          annualRevenue: (initialData.annualRevenue || initialData.annual_revenue) 
+    ? String(initialData.annualRevenue || initialData.annual_revenue).replace(/,/g, '') 
+    : '',
           marketSegment: initialData.marketSegment || initialData.market_segment || '', 
           website: initialData.website || '',
           city: initialData.city || '',
@@ -1354,6 +1369,8 @@ useEffect(() => {
           stage: initialData.stage || 'Qualification',
           printLanguage: initialData.printLanguage || initialData.print_language || 'English', 
           opportunityDate: formattedOppDate,
+          jobTitle: initialData.jobTitle || initialData.job_title || '',
+          whatsapp: initialData.whatsapp || '',
         });
       } else {
         // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
@@ -2055,10 +2072,10 @@ useEffect(() => {
                           <label>Contact Person</label>
                           <input type="text" name="contactPerson" value={formData.contactPerson} onChange={handleChange} placeholder="Primary contact" />
                         </div>
-                          <div className="form-group">
-                            <label>Job Title</label>
-                          <input type="text" name="jobTitle" value={formData.jobTitle || ''} onChange={handleChange} style={{ height: "40px", background: "#e0f2fe", borderColor: "#93c5fd" }} />
-                      </div>
+                         <div className="form-group">
+  <label>Job Title</label>
+  <input type="text" name="jobTitle" value={formData.jobTitle || ''} onChange={handleChange} placeholder="e.g. Sales Manager" />
+</div>
                         <div className="form-group">
                           <label>Contact Email</label>
                           <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="email@example.com" />
@@ -2314,16 +2331,19 @@ useEffect(() => {
                               
                               {/* Footer Options */}
                               <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0", borderBottomLeftRadius: "8px", borderBottomRightRadius: "8px" }}>
-                                <div 
-                                  onClick={() => { 
-                                    setIsStageDropdownOpen(false); 
-                                    navigate('/sales-stages/create'); 
-                                  }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
-                                </div>
+                               <div 
+  onClick={(e) => { 
+    e.preventDefault();
+    e.stopPropagation(); // 👈 ഫോം സബ്മിറ്റ് ആവാതിരിക്കാൻ
+    setIsStageDropdownOpen(false); 
+    setShowSalesStageModal(true); // 👈 മോഡൽ ഓപ്പൺ ചെയ്യുന്നു
+  }}
+  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "8px" }}
+  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} 
+  onMouseLeave={(e) => e.target.style.background = "transparent"}
+>
+  <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
+</div>
                                 <div 
                                   onClick={() => { setIsStageDropdownOpen(false); setIsStageAdvSearchOpen(true); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
@@ -2507,12 +2527,16 @@ useEffect(() => {
                               </div>
                               <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
                                 <div 
-                                  onClick={() => { setIsOppTypeDropdownOpen(false); navigate('/opportunity-types/new'); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  + Create Opportunity Type
-                                </div>
+  onClick={() => { 
+    setIsOppTypeDropdownOpen(false); 
+    setShowOppTypeModal(true); // 👈 Navigate ഒഴിവാക്കി Modal open ചെയ്യുന്നു
+  }}
+  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
+  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} 
+  onMouseLeave={(e) => e.target.style.background = "transparent"}
+>
+  + Create Opportunity Type
+</div>
                                 <div 
                                   onClick={() => { setIsOppTypeDropdownOpen(false); setIsOppTypeAdvSearchOpen(true); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
@@ -2621,11 +2645,6 @@ useEffect(() => {
 
                       
 
-
-                         
-
-
-
                       </div>
                     </div>
               
@@ -2637,17 +2656,18 @@ useEffect(() => {
                         <div className="section-title">Organization Details</div>
                       </div>
                       <div className="four-col-grid">
-                        <div className="form-group">
-                          <label>No of Employees</label>
-                          <select name="noOfEmployees" value={formData.noOfEmployees} onChange={handleChange} style={{ appearance: "auto" }}>
-                            <option value="">Select...</option>
-                            <option value="1-10">1-10</option>
-                            <option value="11-50">11-50</option>
-                            <option value="51-200">51-200</option>
-                            <option value="201-500">201-500</option>
-                            <option value="500+">500+</option>
-                          </select>
-                        </div>
+                      <div className="form-group">
+  <label>No of Employees</label>
+  <select name="noOfEmployees" value={formData.noOfEmployees} onChange={handleChange} style={{ appearance: "auto" }}>
+    <option value="">Select...</option>
+    <option value="1-10">1-10</option>
+    <option value="11-50">11-50</option>
+    <option value="51-200">51-200</option>
+    <option value="201-500">201-500</option>
+    <option value="501-1000">501-1000</option>
+    <option value="1000+">1000+</option>
+  </select>
+</div>
                         <div className="form-group" style={{ position: "relative" }}>
                           <label>Industry</label>
                           <div 
@@ -3267,18 +3287,27 @@ useEffect(() => {
 
       {/* Footer Actions */}
       <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-       <div 
-          onMouseDown={(e) => { 
-            e.preventDefault();
-            e.stopPropagation();
-            setActiveItemRowId(null); 
-            setIsCreateItemModalOpen(true); // 👈 മോഡൽ തുറക്കാൻ കമാൻഡ് കൊടുക്കുന്നു
-          }}
-          style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-          onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-        >
-          + Create a new Item
-        </div>
+      <div 
+  onMouseDown={(e) => { 
+    e.preventDefault();
+    e.stopPropagation();
+    setActiveItemRowId(null); 
+    
+    // 1. ഇതുവരെ ഫോമിൽ ടൈപ്പ് ചെയ്ത ഡാറ്റ നഷ്ടപ്പെടാതിരിക്കാൻ സേവ് ചെയ്യുന്നു
+    sessionStorage.setItem('oppFormData', JSON.stringify(formData));
+    sessionStorage.setItem('returnToLeadScreen', 'true');
+    
+    // 2. Item ക്രിയേറ്റ് ചെയ്യുന്ന പേജിലേക്ക് പോകുന്നു
+    // ശ്രദ്ധിക്കുക: നിങ്ങളുടെ Item Create പേജിന്റെ ശരിയായ URL ഇവിടെ മാറ്റിക്കൊടുക്കുക
+    navigate('/items/new'); 
+  }}
+  style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
+  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} 
+  onMouseLeave={(e) => e.target.style.background = "transparent"}
+>
+  + Create a new Item
+</div>
+
         <div 
           onMouseDown={(e) => { /* 👈 onClick മാറ്റി onMouseDown ആക്കി */
             e.preventDefault();
@@ -3399,6 +3428,8 @@ useEffect(() => {
             </div>
             
           </form>
+
+          
         </div>
       </div>
 
@@ -4234,6 +4265,40 @@ useEffect(() => {
               } catch (error) {
                 console.error("Error creating item:", error);
               }
+            }}
+          />
+        </div>
+      )}
+
+      {showOppTypeModal && (
+        <OpportunityTypeModal
+          isOpen={showOppTypeModal}
+          onClose={() => setShowOppTypeModal(false)}
+          isEditing={false}
+          onSuccess={() => {
+            // പുതിയ Type create ചെയ്തു കഴിഞ്ഞാൽ ഉടനെ list അപ്ഡേറ്റ് ചെയ്യാൻ
+            fetchOppTypes();
+            setShowOppTypeModal(false);
+          }}
+        />
+      )}
+
+      {/* --- Sales Stage Sub-Modal --- */}
+      {showSalesStageModal && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}> {/* 👈 ഈ div കൂട്ടിച്ചേർക്കുക */}
+          <SalesStageModal
+            isOpen={showSalesStageModal}
+            onClose={() => setShowSalesStageModal(false)}
+            isEditing={false}
+            onSuccess={(newStageName) => {
+              // 1. ലിസ്റ്റ് പുതുക്കാൻ ഫംഗ്ഷൻ വിളിക്കുക
+              fetchSalesStages(); 
+              
+              // 2. പുതിയതായി ഉണ്ടാക്കിയ സ്റ്റേജ് ഫോമിലേക്ക് സെലക്ട് ആവാൻ
+              setFormData(prev => ({ ...prev, stage: newStageName }));
+              
+              // 3. മോഡൽ ക്ലോസ് ചെയ്യുക
+              setShowSalesStageModal(false);
             }}
           />
         </div>

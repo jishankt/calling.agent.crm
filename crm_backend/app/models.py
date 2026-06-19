@@ -250,6 +250,7 @@ class Company(Base):
 
 class CountryMaster(Base):
     __tablename__ = "country_master"  
+    __table_args__ = {"schema": "public"}
     id = Column(Integer, primary_key=True, index=True)
     country_name = Column(String(100), unique=True, nullable=False)
     date_format = Column(String(50), default="dd-mm-yyyy")
@@ -263,14 +264,16 @@ class CountryMaster(Base):
 
 class State(Base):
     __tablename__ = "states"
+    __table_args__ = {"schema": "public"}
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
     state_name = Column(String(255), index=True, nullable=False)
-    country_id = Column(Integer, ForeignKey("country_master.id"), nullable=False)
+    country_id = Column(Integer, ForeignKey("public.country_master.id"), nullable=False)
     # Relationship
     country = relationship("CountryMaster", back_populates="states")
  
 class CurrencyMaster(Base):
     __tablename__ = "currency_master" 
+    __table_args__ = {"schema": "public"}
     id = Column(Integer, primary_key=True, index=True)
     currency_name = Column(String(100), unique=True, nullable=False) # e.g., US Dollar
     enabled = Column(Boolean, default=True) # Checkbox

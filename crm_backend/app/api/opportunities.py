@@ -436,7 +436,6 @@ def create_sales_stage(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    # 1. Permission Check
     if not has_permission(db, current_user["role"], "SalesStage", "create"):
         raise HTTPException(status_code=403, detail="No permission to create sales stages")
     
@@ -455,8 +454,9 @@ def create_sales_stage(
         )
         
         db.add(new_stage)
-        db.commit() 
-        db.refresh(new_stage)
+        db.flush()             
+        db.refresh(new_stage)   
+        db.commit()             
         
         return new_stage
 

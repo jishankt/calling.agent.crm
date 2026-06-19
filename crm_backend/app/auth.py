@@ -716,6 +716,7 @@ def setup_tenant_database(db: Session, schema_name: str):
         db.execute(text(f"""
             CREATE TABLE IF NOT EXISTS {schema_name}.opportunities (
                 id VARCHAR PRIMARY KEY,
+                lead_id VARCHAR,
                 deal_value NUMERIC(15, 2),
                 closing_date DATE NOT NULL,
                 series VARCHAR DEFAULT 'CRM-OPP-.YYYY.-',
