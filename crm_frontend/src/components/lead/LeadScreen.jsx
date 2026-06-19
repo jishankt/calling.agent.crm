@@ -5161,6 +5161,13 @@ export default function LeadScreen() {
         setShowNewEventModal(true);
       }
 
+      // Restore opportunity modal
+      const opportunityModalWasOpen = sessionStorage.getItem('opportunityModalWasOpen');
+      if (opportunityModalWasOpen === 'true') {
+        sessionStorage.removeItem('opportunityModalWasOpen');
+        setIsConvertModalOpen(true);
+      }
+
       // Refetch counts when returning
       fetchOpportunityCount();
       fetchQuotationCount();

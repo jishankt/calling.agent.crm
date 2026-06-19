@@ -459,6 +459,15 @@ const defaultFormState = {
 
 export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmit, initialData }) {
   const navigate = useNavigate();
+
+  const navigateToNested = (path) => {
+    sessionStorage.setItem('oppFormData', JSON.stringify(formData));
+    if (window.location.pathname.startsWith('/lead/')) {
+      sessionStorage.setItem('opportunityModalWasOpen', 'true');
+      sessionStorage.setItem('returnToLeadScreen', 'true');
+    }
+    navigate(path);
+  };
   const [showOppTypeModal, setShowOppTypeModal] = useState(false);
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
@@ -673,7 +682,7 @@ const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
   const launchDirectAddressCreationForm = () => {
     setShowAddressDropdown(false);
-    navigate('/addresses/new');
+    navigateToNested('/addresses/new');
   };
 
 
@@ -1492,7 +1501,7 @@ useEffect(() => {
                           boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px", zIndex: 99999
                         }}>
                           <div 
-                            onClick={() => { setIsTopCreateMenuOpen(false); navigate(`/customers/new`); }}
+                            onClick={() => { setIsTopCreateMenuOpen(false); navigateToNested(`/customers/new`); }}
                             style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                           >
                             <User size={16} color="#64748b" /> Customer
@@ -1502,7 +1511,7 @@ useEffect(() => {
                               setIsTopCreateMenuOpen(false);
                               const quotationData = { opportunity_id: id, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '' };
                               sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                              navigate(`/quotations/new`);
+                              navigateToNested(`/quotations/new`);
                             }}
                             style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                           >
@@ -1785,7 +1794,7 @@ useEffect(() => {
       </div>
       <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
         <div 
-          onClick={() => { setIsSeriesDropdownOpen(false); navigate('/naming-series/new'); }}
+          onClick={() => { setIsSeriesDropdownOpen(false); navigateToNested('/naming-series/new'); }}
           style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
           onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
         >
@@ -2166,7 +2175,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsTerritoryDropdownOpen(false); navigate('/territories/new'); }}
+                                  onClick={() => { setIsTerritoryDropdownOpen(false); navigateToNested('/territories/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2251,7 +2260,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsCurrencyDropdownOpen(false); navigate('/currencies/new'); }}
+                                  onClick={() => { setIsCurrencyDropdownOpen(false); navigateToNested('/currencies/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2457,7 +2466,7 @@ useEffect(() => {
 
 
                                 <div 
-                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
+                                  onClick={() => { setIsDropdownOpen(false); navigateToNested('/create-source?returnTo=/opportunities/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
                                   onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
                                 >
@@ -2621,7 +2630,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsOwnerDropdownOpen(false); navigate('/users/create'); }}
+                                  onClick={() => { setIsOwnerDropdownOpen(false); navigateToNested('/users/create'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2726,7 +2735,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsIndustryDropdownOpen(false); navigate('/industries/new'); }}
+                                  onClick={() => { setIsIndustryDropdownOpen(false); navigateToNested('/industries/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2811,7 +2820,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsMarketSegmentDropdownOpen(false); navigate('/market-segments/new'); }}
+                                  onClick={() => { setIsMarketSegmentDropdownOpen(false); navigateToNested('/market-segments/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2900,7 +2909,7 @@ useEffect(() => {
                                     {/* Footer Actions */}
                                     <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                       {/* <div 
-                                        onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
+                                        onClick={() => { setIsCountryDropdownOpen(false); navigateToNested('/countries/new'); }}
                                         style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                         onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                       >
@@ -2988,7 +2997,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsStateProvinceDropdownOpen(false); navigate('/states/new'); }}
+                                  onClick={() => { setIsStateProvinceDropdownOpen(false); navigateToNested('/states/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -3299,7 +3308,7 @@ useEffect(() => {
     
     // 2. Item ക്രിയേറ്റ് ചെയ്യുന്ന പേജിലേക്ക് പോകുന്നു
     // ശ്രദ്ധിക്കുക: നിങ്ങളുടെ Item Create പേജിന്റെ ശരിയായ URL ഇവിടെ മാറ്റിക്കൊടുക്കുക
-    navigate('/items/new'); 
+    navigateToNested('/items/new'); 
   }}
   style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
   onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} 

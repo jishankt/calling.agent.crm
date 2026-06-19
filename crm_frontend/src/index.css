@@ -126,3 +126,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .sidebar-tab-item:hover { background: #f8fafc; color: #1e293b; }
 .sidebar-tab-item.active { background: #e6f4ea; color: #099268; font-weight: 600; }
 
+
+/* --- GLOBAL MODAL OVERLAY OVERRIDES --- */
+/* Ensures that any full-screen modal respects the 72px Navbar */
+div[class$="-overlay"],
+div[class*="overlay"][style*="inset: 0"] {
+  top: 72px !important;
+  inset: 72px 0 0 0 !important;
+}
+
+div[class$="-overlay"] > div[class$="-container"],
+div[class*="overlay"][style*="inset: 0"] > div[class*="container"] {
+  height: 100% !important;
+  max-height: calc(100vh - 72px) !important;
+}

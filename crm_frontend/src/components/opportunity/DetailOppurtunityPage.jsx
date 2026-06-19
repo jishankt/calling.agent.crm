@@ -472,6 +472,10 @@ export default function DetailOpportunityPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   
+  const [initialFormData, setInitialFormData] = useState(null);
+  const [initialItems, setInitialItems] = useState(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  
   // Items state
   const [items, setItems] = useState([]);
   const [itemsFullData, setItemsFullData] = useState([]);
@@ -688,7 +692,7 @@ export default function DetailOpportunityPage() {
             formattedOppDate = oppDateObj.toISOString().split('T')[0];
           }
 
-          setFormData({
+          const fetchedFormData = {
             series: initialData.series || 'CRM-OPP-.YYYY.-',
             title: initialData.title || '',
             opportunityFrom: initialData.opportunity_from || '',
@@ -724,7 +728,10 @@ export default function DetailOpportunityPage() {
             products: initialData.products || '',
             tags: initialData.tags || '',
             notes: initialData.notes || '',
-          });
+          };
+          
+          setFormData(fetchedFormData);
+          setInitialFormData(fetchedFormData);
 
           // Fetch associated items
           const itemsResponse = await fetch(`${API_BASE_URL}/opportunities/${id}/items`, {
@@ -733,17 +740,20 @@ export default function DetailOpportunityPage() {
           if (itemsResponse.ok) {
             const itemsData = await itemsResponse.json();
             const rawItems = itemsData.data || itemsData.items || (Array.isArray(itemsData) ? itemsData : []);
-            setItems(rawItems.map((item, idx) => ({
+            const fetchedItems = rawItems.map((item, idx) => ({
               id: idx,
               itemCode: item.item_code || '',
               description: item.description || '',
               qty: item.qty || 0,
               rate: item.rate || 0,
-            })));
+            }));
+            setItems(fetchedItems);
+            setInitialItems(fetchedItems);
           } else {
             // 👇 404 വന്നാൽ ക്രാഷ് ആവാതിരിക്കാൻ ഇത് ചേർക്കുക 👇
             console.warn(`Items API error: ${itemsResponse.status}`);
             setItems([]); 
+            setInitialItems([]);
           }
 
         }
@@ -757,6 +767,13 @@ export default function DetailOpportunityPage() {
     fetchOpportunityDetails();
     fetchAttachments();
   }, [id]);
+
+  useEffect(() => {
+    if (!initialFormData || !initialItems) return;
+    const formChanged = JSON.stringify(formData) !== JSON.stringify(initialFormData);
+    const itemsChanged = JSON.stringify(items) !== JSON.stringify(initialItems);
+    setHasUnsavedChanges(formChanged || itemsChanged);
+  }, [formData, items, initialFormData, initialItems]);
 
 
   // 🟢 പുതിയ ഫങ്ഷൻ: എണ്ണം എടുക്കാൻ
@@ -1207,7 +1224,9 @@ export default function DetailOpportunityPage() {
 
       if (response.ok) {
         alert("Opportunity successfully updated!");
-        navigate(-1); 
+        setInitialFormData(formData);
+        setInitialItems(items);
+        setHasUnsavedChanges(false);
       } else {
         alert("Failed to update opportunity.");
       }
@@ -1244,166 +1263,160 @@ export default function DetailOpportunityPage() {
           {/* 👇 ബട്ടണുകൾ ഒന്നിച്ച് നിർത്താൻ പുതിയ flex div 👇 */}
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             
-            {/* Create Button Menu */}
-            <div style={{ position: "relative" }}>
-              <button 
-                type="button"
-                onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
-                style={{
-                  display: "flex", alignItems: "center", gap: "6px",
-                  padding: "8px 16px", background: "#f8fafc", border: "1px solid #cbd5e1",
-                  borderRadius: "8px", fontSize: "14px", fontWeight: "600",
-                  color: "#0f172a", cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
-                  transition: "all 0.2s"
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.borderColor = "#94a3b8"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
-              >
-                <span>+ Create</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isTopCreateMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}>
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </button>
+            {!hasUnsavedChanges && (
+              <>
+                {/* Create Button Menu */}
+                <div style={{ position: "relative" }}>
+                  <button 
+                    type="button"
+                    onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
+                    style={{
+                      display: "flex", alignItems: "center", gap: "6px",
+                      padding: "8px 16px", background: "#f8fafc", border: "1px solid #cbd5e1",
+                      borderRadius: "8px", fontSize: "14px", fontWeight: "600",
+                      color: "#0f172a", cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                      transition: "all 0.2s"
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.borderColor = "#94a3b8"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
+                  >
+                    <span>+ Create</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isTopCreateMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}>
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
 
-              {/* Dropdown Menu */}
-              {isTopCreateMenuOpen && (
-                <>
-                  <div 
-                    onClick={() => setIsTopCreateMenuOpen(false)} 
-                    style={{ position: "fixed", inset: 0, zIndex: 99998 }} 
-                  ></div>
-                  <div style={{
-                    position: "absolute", top: "100%", right: 0, marginTop: "8px",
-                    background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
-                    boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
-                    zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column" 
-                  }}>
-                    <div 
-                      onClick={() => {
-                        setIsTopCreateMenuOpen(false);
-                        navigate('/customers/new'); 
-                      }}
-                      style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                    >
-                      Customer
-                    </div>
-                    <div 
-                      onClick={() => {
-                        setIsTopCreateMenuOpen(false);
-                        navigate('/quotations/new')
-                      }}
-                      style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer" }}
-                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                    >
-                      Quotation
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-            {/* 👆 Create Menu അവസാനിക്കുന്നു 👆 */}
+                  {/* Dropdown Menu */}
+                  {isTopCreateMenuOpen && (
+                    <>
+                      <div 
+                        onClick={() => setIsTopCreateMenuOpen(false)} 
+                        style={{ position: "fixed", inset: 0, zIndex: 99998 }} 
+                      ></div>
+                      <div style={{
+                        position: "absolute", top: "100%", right: 0, marginTop: "8px",
+                        background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
+                        boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
+                        zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column" 
+                      }}>
+                        <div 
+                          onClick={() => {
+                            setIsTopCreateMenuOpen(false);
+                            navigate('/customers/new'); 
+                          }}
+                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                          onMouseLeave={(e) => e.target.style.background = "transparent"}
+                        >
+                          Customer
+                        </div>
+                        <div 
+                          onClick={() => {
+                            setIsTopCreateMenuOpen(false);
+                            navigate('/quotations/new')
+                          }}
+                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer" }}
+                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                          onMouseLeave={(e) => e.target.style.background = "transparent"}
+                        >
+                          Quotation
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {/* 👆 Create Menu അവസാനിക്കുന്നു 👆 */}
 
-           
+                {/* 👇 പുതിയ Three Dot Menu 👇 */}
+                <div style={{ position: "relative" }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                    style={{
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      height: "38px", width: "38px", background: "#ffffff",
+                      border: "1px solid #cbd5e1", borderRadius: "8px",
+                      color: "#475569", cursor: "pointer", transition: "all 0.2s"
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#94a3b8"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "#ffffff"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
+                  >
+                    {/* 3 Dots SVG Icon */}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="1"></circle>
+                      <circle cx="12" cy="5" r="1"></circle>
+                      <circle cx="12" cy="19" r="1"></circle>
+                    </svg>
+                  </button>
 
-              {/* 👇 പുതിയ Three Dot Menu 👇 */}
-            <div style={{ position: "relative" }}>
-              <button
-                type="button"
-                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                style={{
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  height: "38px", width: "38px", background: "#ffffff",
-                  border: "1px solid #cbd5e1", borderRadius: "8px",
-                  color: "#475569", cursor: "pointer", transition: "all 0.2s"
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#94a3b8"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = "#ffffff"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
-              >
-                {/* 3 Dots SVG Icon */}
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="1"></circle>
-                  <circle cx="12" cy="5" r="1"></circle>
-                  <circle cx="12" cy="19" r="1"></circle>
-                </svg>
-              </button>
+                  {/* Three Dot Dropdown Menu */}
+                  {isMoreMenuOpen && (
+                    <>
+                      <div onClick={() => setIsMoreMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99998 }}></div>
+                      <div style={{
+                        position: "absolute", top: "100%", right: 0, marginTop: "8px",
+                        background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
+                        boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
+                        zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column"
+                      }}>
+                        <div
+                          onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
+                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                          onMouseLeave={(e) => e.target.style.background = "transparent"}
+                        >
+                          <span>⚙️</span> Customize Form
+                        </div>
+                        <div
+                          onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                          onMouseLeave={(e) => e.target.style.background = "transparent"}
+                        >
+                          <span>🖨️</span> Print
+                        </div>
+                        <div
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            if (window.confirm("Are you sure you want to delete this Opportunity?")) {
+                              console.log("Delete triggered");
+                            }
+                          }}
+                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#ef4444", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", borderTop: "1px solid #f1f5f9" }}
+                          onMouseEnter={(e) => e.target.style.background = "#fef2f2"}
+                          onMouseLeave={(e) => e.target.style.background = "transparent"}
+                        >
+                          <span>🗑️</span> Delete
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {/* 👆 Three Dot Menu തീർന്നു 👆 */}
+              </>
+            )}
 
-              {/* Three Dot Dropdown Menu */}
-{isMoreMenuOpen && (
-  <>
-    <div onClick={() => setIsMoreMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99998 }}></div>
-    <div style={{
-      position: "absolute", top: "100%", right: 0, marginTop: "8px",
-      background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
-      boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
-      zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column"
-    }}>
-      
-      {/* 1. Customize Form */}
-      <div
-        onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
-        style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-        onMouseLeave={(e) => e.target.style.background = "transparent"}
-      >
-        <span>⚙️</span> Customize Form
-      </div>
-
-      {/* 2. Print */}
-      <div
-        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
-        style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-        onMouseLeave={(e) => e.target.style.background = "transparent"}
-      >
-        <span>🖨️</span> Print
-      </div>
-
-      {/* 3. Delete */}
-      <div
-        onClick={() => {
-          setIsMoreMenuOpen(false);
-          if (window.confirm("Are you sure you want to delete this Opportunity?")) {
-            // നിങ്ങളുടെ delete ലോജിക് ഇവിടെ നൽകുക
-            console.log("Delete triggered");
-          }
-        }}
-        style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#ef4444", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", borderTop: "1px solid #f1f5f9" }}
-        onMouseEnter={(e) => e.target.style.background = "#fef2f2"}
-        onMouseLeave={(e) => e.target.style.background = "transparent"}
-      >
-        <span>🗑️</span> Delete
-      </div>
-      
-    </div>
-  </>
-)}
-
-
-            </div>
-            {/* 👆 Three Dot Menu തീർന്നു 👆 */}
-
-
-              <div style={{ width: "1px", height: "24px", background: "#cbd5e1", margin: "0 4px" }} /> 
+            {hasUnsavedChanges && (
+              <>
+                <button type="button" className="btn btn-secondary" onClick={() => {
+                  setFormData(initialFormData);
+                  setItems(initialItems);
+                  setHasUnsavedChanges(false);
+                }} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
+                  Cancel
+                </button>
+                
+                <button type="button" className="btn btn-primary" onClick={handleUpdate} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
+                  {isSaving ? "Saving..." : (
+                    <>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><polyline points="20 6 9 17 4 12" /></svg>
+                      Update
+                    </>
+                  )}
+                </button>
+              </>
+            )}
             
-            <button type="button" className="btn btn-secondary" onClick={() => navigate(-1)} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
-              Cancel
-            </button>
-            
-            <button type="button" className="btn btn-primary" onClick={handleUpdate} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
-              {isSaving ? "Saving..." : (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><polyline points="20 6 9 17 4 12" /></svg>
-                  Update
-                </>
-              )}
-            </button>
-
-
-
-
           </div>
         </div>
 
