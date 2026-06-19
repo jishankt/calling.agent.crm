@@ -340,87 +340,16 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             except:
                 pass
 
+
+
         # ---------------------------------------------------------
         # 2. Dynamic Separate Database Setup (Database-per-tenant)
         # ---------------------------------------------------------
-        cleaned = re.sub(r'[^a-zA-Z0-9_]', '_', data.company_name.lower())
-        cleaned = re.sub(r'_+', '_', cleaned).strip('_')
-        db_name = f"kylecrm_{cleaned}"
+       
 
-        try:
-            from app.database import SQLALCHEMY_DATABASE_URL, Base
-            system_url = SQLALCHEMY_DATABASE_URL.rsplit('/', 1)[0] + "/postgres"
-            engine_master = create_engine(system_url, isolation_level="AUTOCOMMIT")
-            
-            with engine_master.connect() as conn:
-                exists = conn.execute(text(f"SELECT 1 FROM pg_database WHERE datname='{db_name}'")).fetchone()
-                if not exists:
-                    conn.execute(text(f"CREATE DATABASE {db_name}"))
-                    print(f"✅ Dynamic Database Created successfully: {db_name}")
 
-            tenant_url = SQLALCHEMY_DATABASE_URL.rsplit('/', 1)[0] + f"/{db_name}"
-            engine_tenant = create_engine(tenant_url)
-            Base.metadata.create_all(bind=engine_tenant)
-            print(f"✅ Schema Migrations completed on database: {db_name}")
 
-            from sqlalchemy.orm import sessionmaker
-            TenantSession = sessionmaker(bind=engine_tenant)
-            tenant_db = TenantSession()
-            try:
-                tenant_co_exists = tenant_db.query(models.Company).filter(models.Company.id == new_company_id).first()
-                if not tenant_co_exists:
-                    tenant_company = models.Company(
-                        id=new_company_id, # Same ID
-                        company_name=data.company_name,
-                        abbr=abbr,
-                        default_currency="INR",
-                        country=data.location or "India",
-                        is_group=False,
-                        company_size=data.company_size,
-                        industry=data.industry,
-                        business_model=data.business_model,
-                        company_website=data.company_website,
-                        owner_id=user.id
-                    )
-                    tenant_db.add(tenant_company)
 
-                tenant_user_exists = tenant_db.query(models.User).filter(models.User.id == user.id).first()
-                if not tenant_user_exists:
-                    tenant_user = models.User(
-                        id=user.id, # Same ID
-                        email=user.email,
-                        hashed_password=user.hashed_password,
-                        first_name=user.first_name,
-                        last_name=user.last_name,
-                        mobile=user.mobile,
-                        role=user.role,
-                        employee_type=user.employee_type,
-                        location=None,
-                        country=data.location,
-                        designation=user.designation,
-                        current_workflow=user.current_workflow,
-                        team_structure=user.team_structure,
-                        position=user.position,
-                        primary_goal=user.primary_goal,
-                        company_id=new_company_id 
-                    )
-                    tenant_db.add(tenant_user)
-
-                tenant_db.commit()
-                try:
-                    tenant_db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE((SELECT MAX(id) FROM users), 1))"))
-                    tenant_db.commit()
-                except Exception as seq_err:
-                    print(f"⚠️ Failed to reset tenant users sequence: {seq_err}")
-                print(f"✅ Tenant database {db_name} seeded successfully!")
-            except Exception as seed_err:
-                tenant_db.rollback()
-                print(f"⚠️ Error seeding tenant database: {seed_err}")
-            finally:
-                tenant_db.close()
-                
-        except Exception as db_err:
-            print(f"⚠️ Dynamic Database Creation Warning: {db_err}")
 
         access_token = create_access_token(
             data={
@@ -447,7 +376,6 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             status_code=500, 
             detail=f"Failed to update onboarding data: {str(e)}"
         )
-
 
 
 @router.post("/api/login")
@@ -592,4 +520,3 @@ async def reset_password(data: schemas.ResetPassword, db: Session = Depends(get_
     return {"success": True, "detail": "Password has been reset successfully."}
 
 from sqlalchemy.orm import Session
-

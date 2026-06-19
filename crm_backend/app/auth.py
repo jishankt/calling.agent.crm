@@ -605,11 +605,13 @@ def setup_tenant_database(db: Session, schema_name: str):
                 parent_company_id VARCHAR REFERENCES {schema_name}.companies(id),
                 owner_id INTEGER,
                 registration_details TEXT,
+                allow_lead_distribution BOOLEAN DEFAULT FALSE,
+                lead_distribution_type VARCHAR(100),
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE
             );
         """))
-        db.commit() 
+        db.commit()
 
         db.execute(text(f"""
             CREATE TABLE IF NOT EXISTS {schema_name}.users (

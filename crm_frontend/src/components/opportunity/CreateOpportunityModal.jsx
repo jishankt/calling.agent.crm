@@ -3,11 +3,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
 import ItemModal from "../item/ItemModal";
-import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare } from "lucide-react";
-
+import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, FileText, X } from "lucide-react";
 
 const modalCss = `
-  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -62,7 +61,8 @@ const modalCss = `
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Inter', sans-serif; /* 👈 Changed */
+    line-height: 1.5; /* 👈 Added */
     position: relative;
     animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -71,6 +71,16 @@ const modalCss = `
     from { opacity: 0; transform: translateY(30px); }
     to   { opacity: 1; transform: translateY(0); }
   }
+    @keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
   /* ── HEADER ── */
   .modal-header {
@@ -151,10 +161,10 @@ const modalCss = `
     border: none;
     padding: 12px 16px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500; /* 👈 Changed from 600 */
     color: #64748b;
     cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Inter', sans-serif; /* 👈 Changed */
     text-align: left;
     border-radius: 8px;
     transition: all 0.2s ease;
@@ -188,17 +198,13 @@ const modalCss = `
 
   /* ── TWO COLUMN LAYOUT ── */
   .two-column-dashboard {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
-    width: 100%;
-  }
-
-  .dashboard-column {
     display: flex;
     flex-direction: column;
     gap: 24px;
+    width: 100%;
+  }
+  .dashboard-column {
+    display: contents; 
   }
 
   /* ── SECTION CARD ── */
@@ -241,9 +247,9 @@ const modalCss = `
   }
 
   .section-title {
-    font-family: 'Sora', sans-serif;
-    font-size: 15px;
-    font-weight: 700;
+    font-family: 'Inter', sans-serif; /* 👈 Changed */
+    font-size: 18px; /* 👈 Changed from 15px */
+    font-weight: 600; /* 👈 Changed from 700 */
     color: #0f172a;
     letter-spacing: -0.3px;
   }
@@ -251,8 +257,8 @@ const modalCss = `
   /* ── FORM GRID ── */
   .four-col-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px 24px;
+    grid-template-columns: 1fr 1fr; 
+    gap: 24px 32px;
   }
 
   .full-width {
@@ -267,14 +273,14 @@ const modalCss = `
   }
 
   .form-group label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
+    font-family: 'Inter', sans-serif; /* 👈 Added */
+    font-size: 14px; /* 👈 Changed from 11px */
+    font-weight: 500; /* 👈 Changed from 700 */
+    color: #334155; /* 👈 Slightly darker for better readability */
     display: flex;
     align-items: center;
     gap: 4px;
+    /* text-transform ഉം letter-spacing ഉം ഡിലീറ്റ് ചെയ്തു */
   }
 
   .required-star {
@@ -292,7 +298,9 @@ const modalCss = `
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     font-size: 14px;
-    font-family: 'DM Sans', sans-serif;
+    font-family: 'Inter', sans-serif; /* 👈 Changed */
+    font-weight: 400; /* 👈 Added */
+    font-variant-numeric: tabular-nums; /* 👈 Added for neat columns */
     color: #1e293b;
     background: #ffffff;
     transition: all 0.2s ease;
@@ -380,13 +388,14 @@ const modalCss = `
   /* Buttons */
   .btn {
     height: 44px; padding: 0 24px; border-radius: 8px; font-size: 14px; font-weight: 600;
-    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer; font-family: 'Inter', sans-serif; /* 👈 Changed */
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     border: none; display: flex; align-items: center; gap: 8px; outline: none;
   }
   .btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
   .btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
   .btn-primary { background: #099268; color: #ffffff; font-family: 'Sora', sans-serif; box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2); }
-  .btn-primary:hover { background: #087f5b; box-shadow: 0 6px 16px rgba(9, 146, 104, 0.3); transform: translateY(-1px); }
+  .btn-primary { background: #099268; color: #ffffff; font-family: 'Inter', sans-serif; /* 👈 Changed */ box-shadow: 0 4px 12px rgba(9, 146, 104, 0.2); }
 
   /* Responsive */
   @media (max-width: 1024px) {
@@ -416,7 +425,7 @@ const defaultFormState = {
   contactPerson: '',
   contactEmail: '',
   contactPhone: '',
-  opportunityDate: '', 
+  opportunityDate: new Date().toISOString().split('T')[0],
   dealValue: '',
   currency: '',
   stage: '',
@@ -621,9 +630,15 @@ const [loading, setLoading] = useState(false);
   const [isSeriesAdvSearchOpen, setIsSeriesAdvSearchOpen] = useState(false);
   const [seriesAdvSearchTerm, setSeriesAdvSearchTerm] = useState("");
 
+ const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+
 
   const companyNameForAvatar = formData.company || formData.leadName || 'New';
   const initials = companyNameForAvatar.substring(0, 2).toUpperCase();
+
+  const [isTopCreateMenuOpen, setIsTopCreateMenuOpen] = useState(false);
+  const [isSavedLocally, setIsSavedLocally] = useState(false); // 👈 Save ആയോ എന്ന് നോക്കാൻ
   
   const filteredSearchOptions = addressOptions.filter(addr =>
     addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
@@ -681,6 +696,8 @@ const [loading, setLoading] = useState(false);
       item.id === id ? { ...item, [field]: value } : item
     ));
   };
+
+  
 
   const handleRemoveRow = (id) => {
     setItems(items.filter(item => item.id !== id));
@@ -1256,14 +1273,15 @@ const response = await fetch(url, {
 
     // 👇 പുതിയതായി ചേർക്കേണ്ട ഭാഗം 👇
     // സബ്മിറ്റ് അടിക്കുമ്പോൾ പഴയ ഡാറ്റ ക്ലിയർ ആക്കാൻ 
-    sessionStorage.removeItem('oppFormData');
-    setFormData({
-      ...defaultFormState,
-      company: localStorage.getItem("setup_company_name") || ""
-    });
+    // sessionStorage.removeItem('oppFormData');
+    // setFormData({
+    //   ...defaultFormState,
+    //   company: localStorage.getItem("setup_company_name") || ""
+    // });
     // 👆 പുതിയ ഭാഗം തീർന്നു 👆
 
     onSubmit(payload);
+    setIsSavedLocally(true);
   };
 
   const handleCloseModal = () => {
@@ -1290,7 +1308,7 @@ useEffect(() => {
           formattedDate = dateObj.toISOString().split('T')[0];
         }
 
-        let formattedOppDate = '';
+        let formattedOppDate = new Date().toISOString().split('T')[0];
         if (initialData.opportunityDate || initialData.opportunity_date) {
           const dateVal = initialData.opportunityDate || initialData.opportunity_date;
           const oppDateObj = new Date(dateVal);
@@ -1358,6 +1376,8 @@ useEffect(() => {
   const isEditMode = !!initialData;
   console.log("Modal Initial Data:", initialData);
 
+  
+
   return (
     <>
       <style>{modalCss}</style>
@@ -1367,179 +1387,20 @@ useEffect(() => {
 
 
          {/* ── HEADER ── */}
-          <div className="modal-header">
-            
-            {/* Left Side: Icon and Title */}
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <div style={{
-                width: "32px", height: "32px", borderRadius: "8px",
-                background: "linear-gradient(135deg, #0e8a66, #0a6b50)", display: "flex",
-                alignItems: "center", justifyContent: "center", flexShrink: 0
-              }}>
-                <svg viewBox="0 0 24 24" style={{ width: "15px", height: "15px", stroke: "#fff", fill: "none", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }}>
-                  <path d="M12 2v4M12 22v-4M4 12H2M6 12H4M20 12h-2M22 12h-2M19.07 4.93l-2.83 2.83M4.93 19.07l2.83-2.83M19.07 19.07l-2.83-2.83M4.93 4.93l2.83 2.83"/>
-                  <circle cx="12" cy="12" r="4"/>
-                </svg>
-              </div>
-              <h2 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                {isEditMode ? "Edit Opportunity" : "Create New Opportunity"}
-                <span style={{ fontSize: "12.5px", color: "#9b98b8", fontWeight: 400, fontFamily: "'DM Sans', sans-serif" }}>· Fill all required fields</span>
-              </h2>
-            </div>
-
-            {/* Right Side: Buttons */}
-       {/* Right Side: Buttons */}
-<div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-  {/* Customize Button with Dropdown */}
-  <div style={{ position: "relative" }}>
-    <button
-      type="button"
-      onClick={() => setIsCustomizeMode(!isCustomizeMode)}
-      style={{
-        padding: "6px 14px",
-        borderRadius: "8px",
-        fontSize: "13px",
-        fontWeight: 600,
-        cursor: "pointer",
-        background: isCustomizeMode ? "#099268" : "#ffffff",
-        color: isCustomizeMode ? "#ffffff" : "#475569",
-        border: isCustomizeMode ? "none" : "1px solid #cbd5e1",
-        transition: "all 0.2s",
-        display: "flex",
-        alignItems: "center",
-        gap: "6px",
-        boxShadow: isCustomizeMode ? "0 4px 12px rgba(9, 146, 104, 0.2)" : "none",
-        fontFamily: "'DM Sans', sans-serif"
-      }}
-    >
-      <span>⚙️</span>
-      {/* Button text changes based on state */}
-      {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
-      {/* Small dropdown arrow */}
-      <svg 
-        width="12" 
-        height="12" 
-        viewBox="0 0 24 24" 
-        fill="none" 
-        stroke="currentColor" 
-        strokeWidth="2.5" 
-        strokeLinecap="round" 
-        strokeLinejoin="round"
-        style={{ 
-          marginLeft: "2px",
-          transform: isCustomizeMode ? "rotate(180deg)" : "rotate(0deg)",
-          transition: "transform 0.2s ease"
-        }}
-      >
-        <polyline points="6 9 12 15 18 9" />
-      </svg>
-    </button>
-
-    {/* Dropdown Menu - appears when isCustomizeMode is true */}
-    {isCustomizeMode && (
-      <div 
-        style={{
-          position: "absolute",
-          top: "calc(100% + 6px)",
-          right: 0,
-          background: "#ffffff",
-          borderRadius: "10px",
-          boxShadow: "0 8px 24px rgba(0,0,0,0.15)",
-          border: "1px solid #e2e8f0",
-          minWidth: "220px",
-          zIndex: 100,
-          overflow: "hidden",
-          animation: "fadeIn 0.2s ease"
-        }}
-      >
-        {/* Option 1: Customize Form */}
-        <div
-          onClick={() => {
-            setIsCustomizeMode(false);
-            // ഇവിടെ CustomizeFormModal open ചെയ്യാനുള്ള logic
-            // setIsCustomizeFormModalOpen(true);
-            console.log("Open Customize Form Modal");
-          }}
-          style={{
-            padding: "12px 16px",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            fontSize: "13px",
-            fontWeight: 500,
-            color: "#1e293b",
-            transition: "all 0.15s",
-            borderBottom: "1px solid #f1f5f9"
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
-          onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-        >
-          <span style={{ fontSize: "16px" }}>⚙️</span>
-          <span>Open Customize Form</span>
-        </div>
-
-        {/* Option 2: Reset Default Layout */}
-        <div
-          onClick={async () => {
-            if (window.confirm("Are you sure you want to reset the form layout to default?")) {
-              console.log("Reset layout clicked");
-              // Reset logic here
-            }
-            setIsCustomizeMode(false);
-          }}
-          style={{
-            padding: "12px 16px",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            fontSize: "13px",
-            fontWeight: 500,
-            color: "#ef4444",
-            transition: "all 0.15s"
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.background = "#fef2f2"}
-          onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 12a9 9 0 1 0 9-9m0 0v6m0-6h-6" />
-          </svg>
-          <span>Reset Default Layout</span>
-        </div>
-      </div>
-    )}
-  </div>
-
-  {/* Close Button */}
-  <button type="button" className="close-btn" onClick={handleCloseModal}>✕</button>
-</div>
-
-
-
-
-
-
-            
-          </div>
-
-
-
-        
-
-
 
           
+        
+
 
           {/* ── ENTIRE CONTENT WRAPPED IN FORM ── */}
 
 
-          <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}>
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}>
 
-
-            <div style={{ 
+            {/* ── ACTION BAR ── */}
+           <div style={{ 
               display: "flex", 
-              justifyContent: "flex-end", 
+              justifyContent: "space-between", /* 👈 ഇത് space-between ആക്കി */
               alignItems: "center", 
               padding: "10px 40px", 
               background: "#ffffff", 
@@ -1547,43 +1408,158 @@ useEffect(() => {
               flexShrink: 0,
               zIndex: 10
             }}>
+              
+              {/* ── LEFT SIDE: Icon & Title ── */}
               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 500, marginRight: "8px" }}>
-                  Fields marked <span style={{ color: "#ef4444", fontWeight: 700 }}>*</span> are required
+                <div style={{
+                  width: "32px", height: "32px", borderRadius: "8px",
+                  background: "linear-gradient(135deg, #0e8a66, #0a6b50)", display: "flex",
+                  alignItems: "center", justifyContent: "center", flexShrink: 0
+                }}>
+                  <svg viewBox="0 0 24 24" style={{ width: "15px", height: "15px", stroke: "#fff", fill: "none", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }}>
+                    <path d="M12 2v4M12 22v-4M4 12H2M6 12H4M20 12h-2M22 12h-2M19.07 4.93l-2.83 2.83M4.93 19.07l2.83-2.83M19.07 19.07l-2.83-2.83M4.93 4.93l2.83 2.83"/>
+                    <circle cx="12" cy="12" r="4"/>
+                  </svg>
                 </div>
+               <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 600, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+  {isEditMode ? "Edit Opportunity" : "Create New Opportunity"}
+  <span style={{ fontSize: "12px", color: "#9b98b8", fontWeight: 400, fontFamily: "'Inter', sans-serif" }}>· Fill all required fields</span>
+</h2>
+              </div>
+
+
+              {/* ── RIGHT SIDE: Action Buttons ── */}
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                
                 <button type="button" className="btn btn-secondary" style={{ height: "36px", padding: "0 16px", fontSize: "13px" }} onClick={handleCloseModal}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ height: "36px", padding: "0 16px", fontSize: "13px" }}>
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: "6px" }}>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {isEditMode ? "Update Opportunity" : "Create Opportunity"}
-                </button>
+                
+                {/* 👇 Save / Create ബട്ടൺ ലോജിക് 👇 */}
+                {!isSavedLocally ? (
+                  <button 
+                    type="button"
+                    onClick={handleSubmit}
+                    className="btn btn-primary" 
+                    style={{ height: "36px", padding: "0 16px", fontSize: "13px", background: "#1e293b", border: "none" }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: "6px" }}>
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {isEditMode ? "Save" : "Save"}
+                  </button>
+                ) : (
+
+                  
+                  <div style={{ position: "relative" }}>
+                    <button 
+                      type="button"
+                      onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
+                      style={{
+                        display: "flex", alignItems: "center", gap: "6px",
+                        height: "36px", padding: "0 16px", background: "#099268", 
+                        border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: "600",
+                        color: "#ffffff", cursor: "pointer", transition: "all 0.2s"
+                      }}
+                    >
+                      <span>Create</span>
+                      <ChevronDown size={14} style={{ transform: isTopCreateMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }} />
+                    </button>
+
+                    {isTopCreateMenuOpen && (
+                      <>
+                        <div onClick={() => setIsTopCreateMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99998 }}></div>
+                        <div style={{
+                          position: "absolute", top: "100%", right: 0, marginTop: "8px",
+                          background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
+                          boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px", zIndex: 99999
+                        }}>
+                          <div 
+                            onClick={() => { setIsTopCreateMenuOpen(false); navigate(`/customers/new`); }}
+                            style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
+                          >
+                            <User size={16} color="#64748b" /> Customer
+                          </div>
+                          <div 
+                            onClick={() => {
+                              setIsTopCreateMenuOpen(false);
+                              const quotationData = { opportunity_id: id, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '' };
+                              sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+                              navigate(`/quotations/new`);
+                            }}
+                            style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+                          >
+                            <FileText size={16} color="#64748b" /> Quotation
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+
+
+
+                {/* Vertical Divider */}
+                <div style={{ width: "1px", height: "24px", background: "#cbd5e1", margin: "0 4px" }}></div>
+
+                {/* 4. Customize (3-dots) Menu */}
+                <div style={{ position: "relative" }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                    style={{
+                      width: "36px", height: "36px", borderRadius: "8px",
+                      background: isMoreMenuOpen ? "#099268" : "#f8fafc",
+                      border: isMoreMenuOpen ? "none" : "1px solid #cbd5e1",
+                      color: isMoreMenuOpen ? "#ffffff" : "#64748b",
+                      cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+                      transition: "all 0.2s ease"
+                    }}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="12" cy="5" r="2.5" />
+                      <circle cx="12" cy="12" r="2.5" />
+                      <circle cx="12" cy="19" r="2.5" />
+                    </svg>
+                  </button>
+                  
+                  {isMoreMenuOpen && (
+                    <>
+                      {/* പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ ക്ലോസ് ആവാനുള്ള അദൃശ്യമായ ലെയർ */}
+                      <div 
+                        onClick={() => setIsMoreMenuOpen(false)} 
+                        style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 99998 }}
+                      ></div>
+
+                      {/* യഥാർത്ഥ ഡ്രോപ്പ്ഡൗൺ മെനു */}
+                      <div style={{ position: "absolute", top: "100%", right: 0, marginTop: "8px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px", zIndex: 99999 }}>
+                        <div 
+                          onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }} 
+                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                          onMouseLeave={(e) => e.target.style.background = "transparent"}
+                        >
+                          <span>⚙️</span> Customize
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                </div>
+
+                {/* 5. Close (X) Button */}
+                <button type="button" className="close-btn" style={{ margin: 0, width: "36px", height: "36px" }} onClick={handleCloseModal}>✕</button>
+
               </div>
             </div>
+
+
 
             {/* ── LAYOUT WRAPPER: LEFT PANEL + RIGHT CONTENT ── */}
             <div style={{ display: 'flex', flex: 1, minHeight: '0' }}>
               
               {/* 👇 LEFT PANEL WITH TABS 👇 */}
-
-
-              {/* <div className="left-panel">
-                <div className="sidebar-tabs">
-                  {['Details', 'Contacts', 'Items'].map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      className={`sidebar-tab-button ${activeTab === tab ? 'active' : ''}`}
-                      onClick={() => setActiveTab(tab)}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-              </div> */}
-
 
 
               <div className="left-panel">
@@ -1734,7 +1710,7 @@ useEffect(() => {
                 <div className="two-column-dashboard">
                   
                   {/* ── LEFT COLUMN ── */}
-                  <div className="dashboard-column">
+                  
                     {/* Section 1: Opportunity Details */}
                     <div className="form-section-card">
                       <div className="section-title-wrapper">
@@ -1743,7 +1719,7 @@ useEffect(() => {
                       </div>
                       <div className="four-col-grid">
                         
-                       <div className="form-group full-width" style={{ position: "relative" }}>
+                       <div className="form-group" style={{ position: "relative" }}>
   <label>Series <span className="required-star">*</span></label>
   <div 
     onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
@@ -1808,6 +1784,19 @@ useEffect(() => {
       </div>
     </div>
   )}
+</div>
+
+
+                       <div className="form-group">
+  <label>Opportunity Date</label>
+  <input 
+    type="date" 
+    name="opportunityDate" 
+    value={formData.opportunityDate} 
+    onChange={handleChange} 
+    onClick={(e) => e.target.showPicker && e.target.showPicker()}
+    style={{ cursor: "pointer" }} 
+  />
 </div>
 
 
@@ -2028,7 +2017,7 @@ useEffect(() => {
                         </div>
 
                         
-                        <div className="form-group full-width">
+                        <div className="form-group">
                           <label>Opportunity Title <span className="required-star">*</span></label>
                           <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="e.g. Acme Corp — Enterprise License" />
                         </div>
@@ -2066,13 +2055,27 @@ useEffect(() => {
                           <label>Contact Person</label>
                           <input type="text" name="contactPerson" value={formData.contactPerson} onChange={handleChange} placeholder="Primary contact" />
                         </div>
+                          <div className="form-group">
+                            <label>Job Title</label>
+                          <input type="text" name="jobTitle" value={formData.jobTitle || ''} onChange={handleChange} style={{ height: "40px", background: "#e0f2fe", borderColor: "#93c5fd" }} />
+                      </div>
                         <div className="form-group">
                           <label>Contact Email</label>
                           <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="email@example.com" />
                         </div>
-                        <div className="form-group full-width">
+                        <div className="form-group">
                           <label>Contact Phone</label>
                           <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
+                        </div>
+
+                         <div className="form-group">
+                          <label>Alternative Number</label>
+                          <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
+                        </div>
+
+                        <div className="form-group">
+                          <label>WhatsApp</label>
+                          <input type="text" name="whatsapp" value={formData.whatsapp || ''} onChange={handleChange} style={{ height: "40px" }} />
                         </div>
                         
                       
@@ -2087,7 +2090,7 @@ useEffect(() => {
                       </div>
                       <div className="four-col-grid">
 
-                          <div className="form-group full-width" style={{ position: "relative" }}>
+                          <div className="form-group" style={{ position: "relative" }}>
                           <label>Territory</label>
                           <div 
                             onClick={() => setIsTerritoryDropdownOpen(!isTerritoryDropdownOpen)}
@@ -2172,7 +2175,7 @@ useEffect(() => {
 
 
                       {/* Currency Field (Probability ഡിസൈനിൽ) */}
-                        <div className="form-group full-width" style={{ position: "relative" }}>
+                        <div className="form-group" style={{ position: "relative" }}>
                           <label>Currency</label>
                           <div 
                             onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
@@ -2253,8 +2256,91 @@ useEffect(() => {
                             </div>
                           )}
                         </div>
+
+                        <div className="form-group" style={{ position: "relative" }}>
+                          <label>Sales Stage <span className="required-star">*</span></label>
+                          <div 
+                            onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)}
+                            style={{
+                              height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                              borderRadius: "8px", fontSize: "14px", color: formData.stage ? "#1e293b" : "#94a3b8",
+                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                              boxShadow: isStageDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+                            }}
+                          >
+                            {formData.stage || "Select a stage..."}
+                          </div>
+                          
+                          {isStageDropdownOpen && (
+                            <div style={{
+                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
+                            }}>
+                              {/* Search Box */}
+                              <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
+                                <input 
+                                  type="text" placeholder="Search..." value={stageSearchTerm} onChange={(e) => setStageSearchTerm(e.target.value)}
+                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
+                                />
+                              </div>
+
+                              {/* Scrollable List */}
+                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+                                {stageOptions
+                                  .filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase()))
+                                  .map((s, index) => (
+                                    <div 
+                                      key={index}
+                                      onClick={() => {
+                                        setFormData(prev => ({ ...prev, stage: s }));
+                                        setIsStageDropdownOpen(false); 
+                                        setStageSearchTerm("");
+                                      }}
+                                      style={{ 
+                                        padding: "10px 16px", fontSize: "14px", color: "#334155", 
+                                        cursor: "pointer", borderBottom: "1px solid #f1f5f9",
+                                        fontWeight: formData.stage === s ? "700" : "500"
+                                      }}
+                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                    >
+                                      {s}
+                                    </div>
+                                  ))}
+                                  {stageOptions.filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase())).length === 0 && (
+                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
+                                  )}
+                              </div>
+                              
+                              {/* Footer Options */}
+                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0", borderBottomLeftRadius: "8px", borderBottomRightRadius: "8px" }}>
+                                <div 
+                                  onClick={() => { 
+                                    setIsStageDropdownOpen(false); 
+                                    navigate('/sales-stages/create'); 
+                                  }}
+                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "8px" }}
+                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                >
+                                  <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
+                                </div>
+                                <div 
+                                  onClick={() => { setIsStageDropdownOpen(false); setIsStageAdvSearchOpen(true); }}
+                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                  </svg>
+                                  Advanced Search
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       
-                       <div className="form-group full-width">
+                       <div className="form-group">
                           <label>Probability (%)</label>
                           <input 
                             type="number" 
@@ -2266,7 +2352,7 @@ useEffect(() => {
                             placeholder="0"
                           />
                         </div>
-                     <div className="form-group full-width">
+                     <div className="form-group">
   <label>Opportunity Amount</label>
   <input 
     type="number" 
@@ -2291,10 +2377,10 @@ useEffect(() => {
 </div>
                       </div>
                     </div>
-                  </div>
+              
 
                   {/* ── RIGHT COLUMN ── */}
-                  <div className="dashboard-column">
+               
                     
                     {/* Section 3: Source & Assignment */}
                     <div className="form-section-card">
@@ -2305,18 +2391,74 @@ useEffect(() => {
                       <div className="four-col-grid">
 
 
+                           <div className="form-group" style={{ position: "relative" }}>
+                          <label>Lead Source</label>
+                          <div 
+                            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                            style={{
+                              height: "44px", padding: "0 16px", border: `1px solid ${isDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                              borderRadius: "8px", fontSize: "14px", color: formData.leadSource ? "#1e293b" : "#94a3b8",
+                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                              boxShadow: isDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+                            }}
+                          >
+                            {formData.leadSource || "Select source..."}
+                          </div>
+                          {isDropdownOpen && (
+                            <div style={{
+                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
+                            }}>
+                              <div style={{ padding: "8px" }}>
+                                <input 
+                                  type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
+                                />
+                              </div>
+                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+                                {leadSourceOptions
+                                  .filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase()))
+                                  .map((source, index) => (
+                                    <div 
+                                      key={index}
+                                      onClick={() => {
+                                        setFormData(prev => ({ ...prev, leadSource: source }));
+                                        setIsDropdownOpen(false); setSearchTerm("");
+                                      }}
+                                      style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                    >
+                                      {source}
+                                    </div>
+                                ))}
+                              </div>
+                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
 
-                        <div className="form-group">
-  <label>Opportunity Date</label>
-  <input 
-    type="date" 
-    name="opportunityDate" 
-    value={formData.opportunityDate} 
-    onChange={handleChange} 
-    onClick={(e) => e.target.showPicker && e.target.showPicker()}
-    style={{ cursor: "pointer" }} 
-  />
-</div>
+
+                                <div 
+                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
+                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
+                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                >
+                                  + Create a new Source
+                                </div>
+
+                                
+                                <div 
+                                  onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
+                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
+                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                >
+                                  Advanced Search
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+
+                       
 
 
                         
@@ -2388,7 +2530,7 @@ useEffect(() => {
 
                         
                     
-                        <div className="form-group full-width" style={{ position: "relative" }}>
+                        <div className="form-group" style={{ position: "relative" }}>
                           <label>Opportunity Owner</label>
                           <div 
                             onClick={() => setIsOwnerDropdownOpen(!isOwnerDropdownOpen)}
@@ -2476,6 +2618,8 @@ useEffect(() => {
                             </div>
                           )}
                         </div>
+
+                      
 
 
                          
@@ -2854,14 +2998,6 @@ useEffect(() => {
                         </div>
 
 
-
-
-
-
-
-
-
-
                       </div>
                     </div>
 
@@ -2873,157 +3009,7 @@ useEffect(() => {
                       </div>
                       <div className="four-col-grid">
 
-                          <div className="form-group" style={{ position: "relative" }}>
-                          <label>Lead Source</label>
-                          <div 
-                            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.leadSource ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.leadSource || "Select source..."}
-                          </div>
-                          {isDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                            }}>
-                              <div style={{ padding: "8px" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                {leadSourceOptions
-                                  .filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase()))
-                                  .map((source, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        setFormData(prev => ({ ...prev, leadSource: source }));
-                                        setIsDropdownOpen(false); setSearchTerm("");
-                                      }}
-                                      style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                    >
-                                      {source}
-                                    </div>
-                                ))}
-                              </div>
-                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-
-
-                                <div 
-                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  + Create a new Source
-                                </div>
-
-                                
-                                <div 
-                                  onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  Advanced Search
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-
-                        <div className="form-group full-width" style={{ position: "relative" }}>
-                          <label>Sales Stage <span className="required-star">*</span></label>
-                          <div 
-                            onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)}
-                            style={{
-                              height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.stage ? "#1e293b" : "#94a3b8",
-                              background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                              boxShadow: isStageDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                            }}
-                          >
-                            {formData.stage || "Select a stage..."}
-                          </div>
-                          
-                          {isStageDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
-                            }}>
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={stageSearchTerm} onChange={(e) => setStageSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
-                              {/* Scrollable List */}
-                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                {stageOptions
-                                  .filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase()))
-                                  .map((s, index) => (
-                                    <div 
-                                      key={index}
-                                      onClick={() => {
-                                        setFormData(prev => ({ ...prev, stage: s }));
-                                        setIsStageDropdownOpen(false); 
-                                        setStageSearchTerm("");
-                                      }}
-                                      style={{ 
-                                        padding: "10px 16px", fontSize: "14px", color: "#334155", 
-                                        cursor: "pointer", borderBottom: "1px solid #f1f5f9",
-                                        fontWeight: formData.stage === s ? "700" : "500"
-                                      }}
-                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                    >
-                                      {s}
-                                    </div>
-                                  ))}
-                                  {stageOptions.filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No options found</div>
-                                  )}
-                              </div>
-                              
-                              {/* Footer Options */}
-                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0", borderBottomLeftRadius: "8px", borderBottomRightRadius: "8px" }}>
-                                <div 
-                                  onClick={() => { 
-                                    setIsStageDropdownOpen(false); 
-                                    navigate('/sales-stages/create'); 
-                                  }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
-                                </div>
-                                <div 
-                                  onClick={() => { setIsStageDropdownOpen(false); setIsStageAdvSearchOpen(true); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                  </svg>
-                                  Advanced Search
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="form-group full-width">
+                          <div className="form-group">
                           <label>Print Language</label>
                           <input type="text" name="printLanguage" value={formData.printLanguage} onChange={handleChange} placeholder="e.g. English" />
                         </div>
@@ -3031,7 +3017,8 @@ useEffect(() => {
 
                       </div>
                     </div>
-                  </div>
+                 
+
                 </div>
               </div>
             )}
@@ -3048,37 +3035,15 @@ useEffect(() => {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "24px", alignItems: "start" }}>
                       
                       {/* Column 1 */}
-                      <div className="form-group">
-                        <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Job Title</label>
-                        <input type="text" name="jobTitle" value={formData.jobTitle || ''} onChange={handleChange} style={{ height: "40px", background: "#e0f2fe", borderColor: "#93c5fd" }} />
-                      </div>
                       
-                      {/* Column 2 */}
-                      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                        <div className="form-group">
-                          <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Contact Email</label>
-                          <input type="email" name="contactEmail" value={formData.contactEmail || ''} onChange={handleChange} style={{ height: "40px" }} />
-                        </div>
-                        <div className="form-group">
-                          <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Contact Mobile</label>
-                          <input type="text" name="contactPhone" value={formData.contactPhone || ''} onChange={handleChange} style={{ height: "40px" }} />
-                        </div>
-                      </div>
+
+                    
+                      
+                     
 
                       {/* Column 3 */}
                       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                        <div className="form-group">
-                          <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>WhatsApp</label>
-                          <input type="text" name="whatsapp" value={formData.whatsapp || ''} onChange={handleChange} style={{ height: "40px" }} />
-                        </div>
-                        <div className="form-group">
-                          <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Phone</label>
-                          <input type="text" name="phone" value={formData.phone || ''} onChange={handleChange} style={{ height: "40px" }} />
-                        </div>
-                        <div className="form-group">
-                          <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Phone Ext.</label>
-                          <input type="text" name="phoneExt" value={formData.phoneExt || ''} onChange={handleChange} style={{ height: "40px" }} />
-                        </div>
+                        
                       </div>
 
                     </div>
@@ -3338,12 +3303,49 @@ useEffect(() => {
                             <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
                               <input type="text" value={item.description} onChange={(e) => handleItemChange(item.id, 'description', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", outline: "none", fontSize: "13px", background: "transparent" }} />
                             </div>
-                            <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
-                              <input type="number" value={item.qty} onChange={(e) => handleItemChange(item.id, 'qty', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }} />
-                            </div>
-                            <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
-                              <input type="number" value={item.rate} onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }} />
-                            </div>
+
+                           <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
+  <input 
+    type="number" 
+    value={item.qty} 
+    onChange={(e) => handleItemChange(item.id, 'qty', e.target.value)} 
+    onFocus={(e) => {
+      // ക്ലിക്ക് ചെയ്യുമ്പോൾ 0 ആണെങ്കിൽ ക്ലിയർ ചെയ്യുക
+      if (item.qty === 0 || item.qty === '0') {
+        handleItemChange(item.id, 'qty', '');
+      }
+    }}
+    onBlur={(e) => {
+      // പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ ഫീൽഡ് കാലിയാണെങ്കിൽ വീണ്ടും 0 ആക്കുക
+      if (e.target.value === '') {
+        handleItemChange(item.id, 'qty', 0);
+      }
+    }}
+    style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }} 
+  />
+</div>
+
+<div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
+  <input 
+    type="number" 
+    value={item.rate} 
+    onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)} 
+    onFocus={(e) => {
+      // ക്ലിക്ക് ചെയ്യുമ്പോൾ 0 ആണെങ്കിൽ ക്ലിയർ ചെയ്യുക
+      if (item.rate === 0 || item.rate === '0') {
+        handleItemChange(item.id, 'rate', '');
+      }
+    }}
+    onBlur={(e) => {
+      // പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ ഫീൽഡ് കാലിയാണെങ്കിൽ വീണ്ടും 0 ആക്കുക
+      if (e.target.value === '') {
+        handleItemChange(item.id, 'rate', 0);
+      }
+    }}
+    style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }} 
+  />
+</div>
+
                             <div style={{ padding: "10px", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "flex-end", fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>
                               {(Number(item.qty) * Number(item.rate)).toFixed(2)}
                             </div>
@@ -3405,7 +3407,7 @@ useEffect(() => {
         <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div className="form-section-card" style={{ width: "550px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
+              <h3 style={{ fontFamily: "'Inter', sans-serif", fontSize: "18px", fontWeight: 600, color: "#0f172a" }}>
                 Advanced Search: Lead Source
               </h3>
               <button type="button" onClick={() => setIsAdvSearchOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
@@ -4224,10 +4226,10 @@ useEffect(() => {
                   setIsCreateItemModalOpen(false);
                   window.location.reload(); 
                 } else {
-                  
+                  // 👇 സ്ക്രീനിൽ കൃത്യമായ എറർ കാണിക്കാനുള്ള മാറ്റം 👇
                   const errorData = await response.json();
                   const errorMessage = errorData.detail || "Failed to create item.";
-                  alert("Error: " + errorMessage); 
+                  alert("Error: " + errorMessage); // സ്ക്രീനിൽ "Error: Item 'apple14' already exists" എന്ന് വരും!
                 }
               } catch (error) {
                 console.error("Error creating item:", error);
@@ -4236,6 +4238,16 @@ useEffect(() => {
           />
         </div>
       )}
+
+        <CustomizeFormModal
+    isOpen={showCustomizeModal}
+    onClose={() => setShowCustomizeModal(false)}
+    doctype="Opportunity"
+    onSave={() => {
+      console.log("Create Opportunity Form layout saved");
+      setShowCustomizeModal(false);
+    }}
+  />
 
     </>
   );

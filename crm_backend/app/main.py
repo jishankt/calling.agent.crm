@@ -1,4 +1,3 @@
-
 from app.api import quotations
 from app.api import item
 from typing import Optional
@@ -433,6 +432,47 @@ try:
                 if not stage_exists:
                     conn.execute(text(f"ALTER TABLE {schema}.opportunities ADD COLUMN stage VARCHAR DEFAULT 'Prospecting' NOT NULL"))
                     print(f"[OK] Added stage column to {schema}.opportunities successfully")
+
+                lead_id_col_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'opportunities' 
+                        AND column_name = 'lead_id'
+                    )
+                """), {"schema": schema}).scalar()
+
+                if not lead_id_col_exists:
+                    conn.execute(text(
+                        f"ALTER TABLE {schema}.opportunities ADD COLUMN lead_id VARCHAR"
+                    ))
+                    print(f"[OK] Added lead_id to {schema}.opportunities")
+
+
+            companies_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'companies'
+                )
+            """), {"schema": schema}).scalar()
+
+            if companies_exists:
+                for col, col_type in [
+                    ("allow_lead_distribution", "BOOLEAN DEFAULT FALSE"),
+                    ("lead_distribution_type", "VARCHAR"),
+                ]:
+                    col_exists = conn.execute(text("""
+                        SELECT EXISTS (
+                            SELECT FROM information_schema.columns 
+                            WHERE table_schema = :schema AND table_name = 'companies' 
+                            AND column_name = :col
+                        )
+                    """), {"schema": schema, "col": col}).scalar()
+                    
+                    if not col_exists:
+                        conn.execute(text(
+                            f"ALTER TABLE {schema}.companies ADD COLUMN {col} {col_type}"
+                        ))
+                        print(f"[OK] Added {col} to {schema}.companies")
 
 except Exception as migration_err:
     print(f"[WARNING] Startup Migration Warning: {migration_err}")

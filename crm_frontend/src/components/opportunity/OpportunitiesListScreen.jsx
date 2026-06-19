@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import CreateOpportunityModal from "./CreateOpportunityModal";
-import { useParams, useNavigate,useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import Sidebar from "../Sidebar";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -17,8 +17,11 @@ const css = `
     width: 100%;
   }
 
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+    font-family: 'Inter', sans-serif; /* 👈 Changed */
+    line-height: 1.5; /* 👈 Added */
     background: #f5f7fa;
     color: #1e293b;
   }
@@ -49,8 +52,8 @@ const css = `
   }
 
   .page-title {
-    font-size: 20px;
-    font-weight: 600;
+    font-size: 24px; /* 👈 Changed from 20px */
+    font-weight: 700; /* 👈 Changed from 600 */
     color: #0f172a;
   }
 
@@ -63,8 +66,8 @@ const css = `
   .btn {
     padding: 8px 20px;
     border-radius: 6px;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 14px; /* 👈 Changed from 13px */
+    font-weight: 600; /* 👈 Changed from 500 */
     cursor: pointer;
     transition: all 0.2s;
     border: none;
@@ -129,7 +132,8 @@ const css = `
     padding: 8px 12px 8px 36px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 14px; /* 👈 Changed from 13px */
+    font-weight: 400; /* 👈 Added */
     transition: all 0.2s;
   }
 
@@ -148,7 +152,8 @@ const css = `
     padding: 7px 12px;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    font-size: 13px;
+    font-size: 14px; /* 👈 Changed from 13px */
+    font-weight: 400; /* 👈 Added */
     background: white;
     cursor: pointer;
   }
@@ -196,11 +201,11 @@ const css = `
   .data-table th {
     text-align: left;
     padding: 14px 16px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    font-size: 14px; /* 👈 Changed from 12px */
+    font-weight: 600; /* 👈 Added */
+    color: #334155; /* 👈 Slightly darker */
+    /* text-transform: uppercase; (ഡിലീറ്റ് ചെയ്യുക) */
+    /* letter-spacing: 0.5px; (ഡിലീറ്റ് ചെയ്യുക) */
     border-bottom: 1px solid #e2e8f0;
     background: #f8fafc;
     cursor: pointer;
@@ -214,7 +219,9 @@ const css = `
     padding: 14px 16px;
     border-bottom: 1px solid #f1f5f9;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 13px; /* 👈 Already 13px */
+    font-weight: 400; /* 👈 Added */
+    font-variant-numeric: tabular-nums; /* 👈 For numbers alignment */
   }
 
   .data-table tr:hover {
@@ -225,7 +232,7 @@ const css = `
   .stage-badge {
     padding: 4px 10px;
     border-radius: 20px;
-    font-size: 11px;
+    font-size: 12px; /* 👈 Changed from 11px */
     font-weight: 500;
     display: inline-block;
   }
@@ -282,6 +289,7 @@ const css = `
 
   .card-title p {
     font-size: 12px;
+    font-weight: 400; /* 👈 Added */
     color: #64748b;
   }
 
@@ -305,13 +313,16 @@ const css = `
   .detail-label {
     color: #64748b;
     margin-bottom: 4px;
-    font-size: 11px;
-    text-transform: uppercase;
+    font-size: 12px; /* 👈 Changed from 11px */
+    font-weight: 500; /* 👈 Added */
+    /* text-transform: uppercase; (ഡിലീറ്റ് ചെയ്യുക) */
   }
 
   .detail-value {
-    font-weight: 500;
+    font-weight: 400; /* 👈 Changed from 500 */
+    font-size: 14px; /* 👈 Added */
     color: #1e293b;
+    font-variant-numeric: tabular-nums; /* 👈 Added */
   }
 
   .card-footer {
@@ -340,11 +351,12 @@ const css = `
     flex-direction: column;
   }
 
-  .column-header {
+ .column-header {
     padding: 16px;
     background: white;
     border-radius: 12px 12px 0 0;
     border-bottom: 1px solid #e2e8f0;
+    font-size: 16px; /* 👈 Added */
     font-weight: 600;
     display: flex;
     justify-content: space-between;
@@ -378,8 +390,7 @@ const css = `
     border-color: #cbd5e1;
     box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   }
-
-  .kanban-title {
+.kanban-title {
     font-weight: 600;
     font-size: 14px;
     margin-bottom: 4px;
@@ -387,6 +398,7 @@ const css = `
 
   .kanban-company {
     font-size: 12px;
+    font-weight: 400; /* 👈 Added */
     color: #64748b;
     margin-bottom: 8px;
   }
@@ -395,6 +407,7 @@ const css = `
     font-size: 14px;
     font-weight: 600;
     color: #0f172a;
+    font-variant-numeric: tabular-nums; /* 👈 Added */
   }
 
   /* Pagination */
@@ -496,12 +509,15 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const [successMessage, setSuccessMessage] = useState("");
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
+  const [searchParams] = useSearchParams();
+  const leadIdFilter = searchParams.get('lead_id');
+
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
   const { id } = useParams();
-  
+
 
 
   // Fetch Opportunities from Backend
@@ -540,6 +556,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         rawAmount: opp.deal_value || opp.opportunity_amount || 0,
         currency: opp.currency || "INR",
         stage: opp.stage || "Qualification",
+        lead_id: opp.lead_id || null,
         probability: opp.probability || 0,
         expectedClose: opp.closing_date || opp.expected_closing_date,
         assignedTo: opp.opportunity_owner || "Unassigned",
@@ -569,12 +586,12 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   // Create Opportunity API Call
   const handleCreateOpportunity = async (payload) => {
     try {
-      
+
 
       const token = localStorage.getItem('access_token');
       const searchParams = new URLSearchParams(window.location.search);
       const schemaParam = searchParams.get('schema');
-      
+
       let url = `${API_BASE_URL}/opportunities`;
       if (schemaParam) {
         url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
@@ -584,7 +601,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
       const response = await fetch(url, {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
           "Authorization": token ? `Bearer ${token}` : ""
         },
@@ -600,7 +617,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
       // Refresh the list after successful creation
       await fetchOpportunities();
 
-      setIsCreateModalOpen(false);
+      // setIsCreateModalOpen(false);
       setSuccessMessage("Opportunity successfully created!"); // 👈 പുതിയ മെസ്സേജ്
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
@@ -610,7 +627,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   };
 
 
-  
+
   const filteredOpportunities = opportunities.filter(opp => {
     const oppName = opp.name || '';
     const oppCompany = opp.company || '';
@@ -620,7 +637,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
       oppLeadName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
     const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
-    return matchesSearch && matchesStage && matchesPriority;
+    const matchesLead = !leadIdFilter || opp.lead_id === leadIdFilter || String(opp.lead_id) === String(leadIdFilter);
+    return matchesSearch && matchesStage && matchesPriority && matchesLead;
   });
 
   const sortedOpportunities = [...filteredOpportunities].sort((a, b) => {
@@ -733,11 +751,12 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
           <div className="top-bar">
             <h2 className="page-title">Opportunities</h2>
             <div className="top-bar-actions">
-              <button className="btn btn-secondary">Import</button>
-              <button className="btn btn-secondary">Export</button>
 
-            
-            <div style={{ position: "relative" }}>
+              {/* <button className="btn btn-secondary">Import</button>
+              <button className="btn btn-secondary">Export</button> */}
+
+
+              <div style={{ position: "relative" }}>
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -826,6 +845,30 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
               <button className={`view-btn ${viewMode === 'kanban' ? 'active' : ''}`} onClick={() => setViewMode('kanban')}>Kanban</button>
             </div>
           </div>
+          {leadIdFilter && (
+            <div style={{
+              padding: '10px 32px',
+              background: '#eff6ff',
+              borderBottom: '1px solid #bfdbfe',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: '13px',
+              color: '#1d4ed8'
+            }}>
+              <span>Showing opportunities linked to this lead</span>
+              <button
+                onClick={() => navigate('/opportunity')}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  color: '#1d4ed8', fontWeight: 600, fontSize: '13px',
+                  textDecoration: 'underline'
+                }}
+              >
+                Clear filter
+              </button>
+            </div>
+          )}
 
           {viewMode === 'table' && (
             <div className="table-container">

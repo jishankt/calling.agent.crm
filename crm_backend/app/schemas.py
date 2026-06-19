@@ -153,6 +153,7 @@ from datetime import datetime, date
 from decimal import Decimal
 
 class OpportunityBase(BaseModel):
+    lead_id: Optional[str] = None
     # 1. Opportunity Details
     series: str
     opportunity_from: str
@@ -190,7 +191,6 @@ class OpportunityBase(BaseModel):
     stage: str
     print_language: Optional[str] = None
     opportunity_date: Optional[date] = None
-
 class OpportunityCreate(OpportunityBase):
     addresses: List[dict] = []  
 

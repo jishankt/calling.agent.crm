@@ -1255,7 +1255,6 @@ const INITIAL_LAYOUT = [
       { fieldname: "territory", label: "Territory" },
       { fieldname: "noOfEmployees", label: "No of Employees" },
       { fieldname: "industry", label: "Industry" },
-      { fieldname: "fax", label: "Fax" },
       { fieldname: "marketSegment", label: "Market Segment" },
       { fieldname: "currency", label: "Currency" },
     ]
@@ -1332,7 +1331,18 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     }
     const baseForm = initialData || INITIAL_FORM;
     if (!baseForm.company) {
-      return { ...baseForm, company: localStorage.getItem("setup_company_name") || "" };
+      // ✅ Try localStorage first, then fall back to JWT token
+      let companyName = localStorage.getItem("setup_company_name") || "";
+      if (!companyName) {
+        try {
+          const token = localStorage.getItem('access_token');
+          if (token) {
+            const decoded = JSON.parse(atob(token.split('.')[1]));
+            companyName = decoded.company_name || "";
+          }
+        } catch (e) { }
+      }
+      return { ...baseForm, company: companyName };
     }
     return baseForm;
   });
@@ -1417,7 +1427,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     additional_info: "Details",
     address_contacts: "Address",
     contact_info: "Contact",
-    
+
     // Shared keys
     organization: "Details",
     qualification: "Details",
@@ -2363,13 +2373,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             />
           </div>
         );
-      case "fax":
-        return (
-          <div className="form-group" key="fax">
-            <label>{label}</label>
-            <input type="text" value={formData.fax} onChange={(e) => handleChange("fax", e.target.value)} placeholder="Fax number" />
-          </div>
-        );
       case "marketSegment":
         const fixedMarketSegments = ["Lower Income", "Middle Income", "Upper Income"];
         return (
@@ -3159,7 +3162,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               </button>
 
               {/* Close button */}
-              <button className="close-btn" onClick={handleMainClose}>✕</button>
             </div>
           </div>
 
@@ -3214,11 +3216,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               </div>
 
               {TABS.map(tab => {
-                const sections = getActiveLayout().filter(
-                  section => sectionToTabMap[section.key] === tab.id
-                );
-                const fieldCount = sections.reduce((acc, sec) => acc + sec.fields.length, 0);
-
                 return (
                   <button
                     key={tab.id}
@@ -3228,9 +3225,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                   >
                     <span className="tab-icon">{tab.icon}</span>
                     <span>{tab.label}</span>
-                    {fieldCount > 0 && (
-                      <span className="tab-badge">{fieldCount}</span>
-                    )}
                   </button>
                 );
               })}

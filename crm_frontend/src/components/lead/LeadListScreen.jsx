@@ -1459,7 +1459,8 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
   });
   const [isFilterActive, setIsFilterActive] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
@@ -1626,7 +1627,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
     } catch (err) {
       console.error('Error fetching leads:', err);
-      setError(err.message);  
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -1652,6 +1653,18 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     sessionStorage.removeItem('leadModalOpen');
     fetchLeads();
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.action-icons')) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+
 
   const filteredLeads = leads.filter(lead => {
     const canView = canViewLead(permissions, lead.lead_owner, permissions.email);
@@ -1758,7 +1771,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
     </svg>
   );
 
-  
+
 
   if (loading) {
     return (
@@ -1876,17 +1889,38 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
                   <RefreshIcon />
                 </button>
 
-                <button
-                  className="icon-btn"
-                  title="Customize Form"
-                  onClick={() => setShowCustomizeModal(true)}
-                  style={{ fontSize: 13, fontWeight: 600, color: "#374151" }}
-                >
-                  ⚙ Customize
-                </button>
-                <button className="icon-btn" title="More Actions">
-                  <MoreIcon />
-                </button>
+                <div style={{ position: 'relative' }}>
+                  <button
+                    className="icon-btn"
+                    title="More Actions"
+                    onClick={() => setShowMoreMenu(prev => !prev)}
+                  >
+                    <MoreIcon />
+                  </button>
+
+                  {showMoreMenu && (
+                    <div style={{
+                      position: 'absolute', top: '100%', right: 0, marginTop: 4,
+                      background: 'white', border: '1px solid var(--gray-200)',
+                      borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                      zIndex: 100, minWidth: 160,
+                    }}>
+                      <button
+                        onClick={() => { setShowCustomizeModal(true); setShowMoreMenu(false); }}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 8,
+                          width: '100%', padding: '10px 16px', background: 'none',
+                          border: 'none', cursor: 'pointer', fontSize: 13,
+                          color: 'var(--gray-700)', textAlign: 'left',
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--gray-50)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                      >
+                        ⚙ Customize
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {permissions.canCreateLeads && (
@@ -2201,10 +2235,15 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
       {/* Create Lead Modal */}
       <CreateLeadModal
         isOpen={isCreateModalOpen}
+        // In the CreateLeadModal onClose prop, replace the existing inline function:
         onClose={() => {
           sessionStorage.removeItem('leadModalOpen');
           sessionStorage.removeItem('leadModalFormData');
           setIsCreateModalOpen(false);
+          // Clean up any sentinel entries left in history
+          if (window.history.state?.modalOpen) {
+            window.history.replaceState(null, '', window.location.pathname);
+          }
         }}
         onSubmit={handleCreateLead}
       />

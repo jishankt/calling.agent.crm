@@ -872,6 +872,186 @@ const css = `
     background: #f0fdf4 !important;
     box-shadow: 0 4px 12px rgba(9, 146, 104, 0.08);
   }
+    /* ===== INLINE EDITABLE FIELD STYLES ===== */
+.inline-input {
+  width: 100%;
+  padding: 6px 10px;
+  border: 2px solid #099268;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  height: 36px;
+  background: #f8fafc;
+  color: #1e293b;
+  transition: all 0.2s;
+  box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+  font-family: 'Inter', sans-serif;
+}
+
+.inline-input:focus {
+  border-color: #099268;
+  box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
+}
+
+.inline-dropdown {
+  width: 100%;
+  padding: 6px 10px;
+  border: 2px solid #099268;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  height: 36px;
+  background: #f8fafc;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1);
+  font-family: 'Inter', sans-serif;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+}
+
+.inline-dropdown:focus {
+  border-color: #099268;
+  box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.15);
+}
+
+.view-field-container {
+  cursor: pointer;
+  padding: 4px 8px;
+  min-height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  transition: all 0.2s ease;
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.view-field-container:hover {
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.view-field-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.view-field-value {
+  color: #1e293b;
+  font-weight: 400;
+}
+
+.view-field-placeholder {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.view-field-edit-icon {
+  font-size: 10px;
+  color: #94a3b8;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.view-field-container:hover .view-field-edit-icon {
+  opacity: 1;
+}
+
+/* ===== DETAILS VIEW LAYOUT ===== */
+/* ===== DETAILS VIEW LAYOUT ===== */
+.details-section {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #e9ecf2;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.details-section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0f172a;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px 24px;
+}
+
+.details-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.details-field-label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+  margin-bottom: 2px;
+  padding-left: 2px;
+}
+
+/* ===== CHECKBOX FIELDS ===== */
+.checkbox-field-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  height: 44px;
+}
+
+.checkbox-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  white-space: nowrap;
+  min-width: 100px;
+}
+
+.checkbox-field-value {
+  flex: 1;
+  max-width: 120px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1200px) {
+  .details-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 992px) {
+  .details-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .details-grid {
+    grid-template-columns: 1fr;
+  }
+}
 `;
 
 
@@ -2562,7 +2742,6 @@ const INITIAL_LAYOUT = [
       { fieldname: "territory", label: "Territory" },
       { fieldname: "noOfEmployees", label: "No of Employees" },
       { fieldname: "industry", label: "Industry" },
-      { fieldname: "fax", label: "Fax" },
       { fieldname: "marketSegment", label: "Market Segment" },
       { fieldname: "currency", label: "Currency" },
     ]
@@ -3079,10 +3258,157 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
   );
 }
 
+function InlineEditableField({
+  value,
+  onSave,
+  fieldName,
+  type = "text",
+  options = null,
+  placeholder = "-",
+  isRequired = false
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [tempValue, setTempValue] = useState(value || "");
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setTempValue(value || "");
+    }
+  }, [value, isEditing]);
+
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isEditing]);
+
+  const handleSave = () => {
+    if (isRequired && !tempValue.trim()) {
+      alert(`${fieldName} is required`);
+      return;
+    }
+    onSave(fieldName, tempValue);
+    setIsEditing(false);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSave();
+    } else if (e.key === 'Escape') {
+      setTempValue(value || "");
+      setIsEditing(false);
+    }
+  };
+
+  if (isEditing) {
+    if (options) {
+      return (
+        <select
+          ref={inputRef}
+          value={tempValue}
+          onChange={e => setTempValue(e.target.value)}
+          onBlur={handleSave}
+          onKeyDown={handleKeyDown}
+          style={{
+            width: '100%',
+            padding: '6px 10px',
+            border: '2px solid #099268',
+            borderRadius: '6px',
+            fontSize: '14px',
+            outline: 'none',
+            height: '36px',
+            background: '#f8fafc',
+            color: '#1e293b',
+            cursor: 'pointer',
+            boxShadow: '0 0 0 3px rgba(9, 146, 104, 0.1)',
+            fontFamily: 'Inter, sans-serif',
+            appearance: 'none',
+            backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%2364748b\' strokeWidth=\'2\' strokeLinecap=\'round\' strokeLinejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")',
+            backgroundRepeat: 'no-repeat',
+            backgroundPosition: 'right 10px center',
+            paddingRight: '30px'
+          }}
+          autoFocus
+        >
+          <option value="">Select...</option>
+          {options.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
+      );
+    }
+
+    return (
+      <input
+        ref={inputRef}
+        type={type}
+        value={tempValue}
+        onChange={e => setTempValue(e.target.value)}
+        onBlur={handleSave}
+        onKeyDown={handleKeyDown}
+        style={{
+          width: '100%',
+          padding: '6px 10px',
+          border: '2px solid #099268',
+          borderRadius: '6px',
+          fontSize: '14px',
+          outline: 'none',
+          height: '36px',
+          background: '#f8fafc',
+          color: '#1e293b',
+          boxShadow: '0 0 0 3px rgba(9, 146, 104, 0.1)',
+          fontFamily: 'Inter, sans-serif'
+        }}
+        autoFocus
+      />
+    );
+  }
+
+  return (
+    <div
+      onClick={() => setIsEditing(true)}
+      style={{
+        cursor: 'text',
+        padding: '6px 10px',
+        minHeight: '36px',
+        borderRadius: '6px',
+        display: 'flex',
+        alignItems: 'center',
+        width: '100%',
+        transition: 'all 0.2s ease',
+        backgroundColor: 'transparent',
+        border: '1px solid transparent',
+        color: '#1e293b',
+        fontSize: '14px',
+        fontWeight: 400,
+        boxSizing: 'border-box'
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.backgroundColor = '#f0fdf4';
+        e.currentTarget.style.borderColor = '#bbf7d0';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = 'transparent';
+        e.currentTarget.style.borderColor = 'transparent';
+      }}
+    >
+      <span style={{ color: value ? '#1e293b' : '#94a3b8' }}>
+        {value || <span style={{ fontStyle: 'italic', color: '#94a3b8' }}>{placeholder}</span>}
+      </span>
+    </div>
+  );
+}
+
 function EditableField({ label, value, onChange, type = "text", options = null, placeholder = "Add..." }) {
   const [editing, setEditing] = useState(false);
   const [tempValue, setTempValue] = useState(value || "");
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!editing) {
+      setTempValue(value || "");
+    }
+  }, [value, editing])
 
   useEffect(() => {
     if (editing && inputRef.current) inputRef.current.focus();
@@ -3198,6 +3524,357 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
   );
 }
 
+function FormBuilderModal({
+  isOpen,
+  onClose,
+  fields,
+  onSave,
+  onAddField,
+  onEditField,
+  onDeleteField
+}) {
+  const [localFields, setLocalFields] = useState([]);
+  const [editingField, setEditingField] = useState(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newField, setNewField] = useState({
+    label: '',
+    fieldname: '',
+    fieldtype: 'Data',
+    options: '',
+    section: 'main_info'
+  });
+
+  useEffect(() => {
+    if (isOpen) {
+      setLocalFields([...fields]);
+    }
+  }, [isOpen, fields]);
+
+  const handleSave = () => {
+    onSave(localFields);
+    onClose();
+  };
+
+  const handleDelete = (index) => {
+    if (window.confirm('Are you sure you want to delete this field?')) {
+      const updated = [...localFields];
+      updated.splice(index, 1);
+      setLocalFields(updated);
+      if (onDeleteField) onDeleteField(index);
+    }
+  };
+
+  const handleEdit = (index) => {
+    setEditingField({ ...localFields[index], index });
+    setShowAddForm(true);
+  };
+
+  const handleAddNew = () => {
+    setEditingField(null);
+    setNewField({
+      label: '',
+      fieldname: '',
+      fieldtype: 'Data',
+      options: '',
+      section: 'main_info'
+    });
+    setShowAddForm(true);
+  };
+
+  const handleSaveField = () => {
+    if (editingField) {
+      // Edit existing
+      const updated = [...localFields];
+      updated[editingField.index] = {
+        fieldname: newField.fieldname || editingField.fieldname,
+        label: newField.label || editingField.label,
+        fieldtype: newField.fieldtype || editingField.fieldtype,
+        options: newField.options || editingField.options,
+        section: newField.section || editingField.section,
+        is_custom: editingField.is_custom || false
+      };
+      setLocalFields(updated);
+      if (onEditField) onEditField(editingField.index, updated[editingField.index]);
+    } else {
+      // Add new
+      const fieldData = {
+        fieldname: newField.fieldname || `custom_${Date.now()}`,
+        label: newField.label || 'New Field',
+        fieldtype: newField.fieldtype || 'Data',
+        options: newField.options || '',
+        section: newField.section || 'main_info',
+        is_custom: true
+      };
+      setLocalFields([...localFields, fieldData]);
+      if (onAddField) onAddField(fieldData);
+    }
+    setShowAddForm(false);
+    setEditingField(null);
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0,
+        background: 'rgba(0,0,0,0.5)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        zIndex: 1300, backdropFilter: 'blur(4px)'
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: 'white',
+          borderRadius: '20px',
+          width: '700px',
+          maxWidth: '95%',
+          maxHeight: '90vh',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 25px 50px rgba(0,0,0,0.25)'
+        }}
+      >
+        {/* Header */}
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '24px 32px 20px',
+          borderBottom: '1px solid #f1f3f5'
+        }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+              Customize Form Fields
+            </h3>
+            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748b' }}>
+              Manage fields displayed on this lead
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: '#64748b', fontSize: '24px', lineHeight: 1,
+              width: '36px', height: '36px', borderRadius: '8px',
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = '#f3f4f6'}
+            onMouseLeave={e => e.currentTarget.style.background = 'none'}
+          >
+            ×
+          </button>
+        </div>
+
+        {/* Body */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 32px' }}>
+          {showAddForm ? (
+            <div style={{
+              background: '#f8fafc',
+              borderRadius: '12px',
+              padding: '24px',
+              border: '1px solid #e2e8f0'
+            }}>
+              <h4 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 600 }}>
+                {editingField ? 'Edit Field' : 'Add New Field'}
+              </h4>
+
+              <div style={{ display: 'grid', gap: '16px' }}>
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Field Label <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newField.label || (editingField?.label || '')}
+                    onChange={e => setNewField({ ...newField, label: e.target.value })}
+                    style={{
+                      width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
+                      borderRadius: '8px', fontSize: '14px', outline: 'none'
+                    }}
+                    placeholder="e.g. Spouse Name"
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Field Type
+                  </label>
+                  <select
+                    value={newField.fieldtype || (editingField?.fieldtype || 'Data')}
+                    onChange={e => setNewField({ ...newField, fieldtype: e.target.value })}
+                    style={{
+                      width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
+                      borderRadius: '8px', fontSize: '14px', outline: 'none'
+                    }}
+                  >
+                    <option value="Data">Data (Text)</option>
+                    <option value="Select">Select (Dropdown)</option>
+                    <option value="Check">Check (Checkbox)</option>
+                    <option value="Date">Date</option>
+                    <option value="Text">Text (Multi-line)</option>
+                  </select>
+                </div>
+
+                {newField.fieldtype === 'Select' && (
+                  <div>
+                    <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                      Options (comma separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={newField.options || (editingField?.options || '')}
+                      onChange={e => setNewField({ ...newField, options: e.target.value })}
+                      style={{
+                        width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
+                        borderRadius: '8px', fontSize: '14px', outline: 'none'
+                      }}
+                      placeholder="Option 1, Option 2, Option 3"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
+                    Section
+                  </label>
+                  <select
+                    value={newField.section || (editingField?.section || 'main_info')}
+                    onChange={e => setNewField({ ...newField, section: e.target.value })}
+                    style={{
+                      width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
+                      borderRadius: '8px', fontSize: '14px', outline: 'none'
+                    }}
+                  >
+                    <option value="main_info">Main Information</option>
+                    <option value="organization">Organization</option>
+                    <option value="address_contacts">Address & Contacts</option>
+                    <option value="contact_info">Contact Information</option>
+                    <option value="qualification">Qualification</option>
+                    <option value="additional_info">Additional Information</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '20px' }}>
+                <button
+                  onClick={() => setShowAddForm(false)}
+                  style={{
+                    padding: '8px 20px', borderRadius: '8px', border: '1px solid #e2e8f0',
+                    background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveField}
+                  style={{
+                    padding: '8px 20px', borderRadius: '8px', border: 'none',
+                    background: '#099268', color: 'white', cursor: 'pointer',
+                    fontSize: '14px', fontWeight: 600
+                  }}
+                >
+                  {editingField ? 'Update Field' : 'Add Field'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <span style={{ fontSize: '14px', color: '#64748b' }}>
+                  {localFields.length} fields configured
+                </span>
+                <button
+                  onClick={handleAddNew}
+                  style={{
+                    padding: '6px 16px', borderRadius: '8px', border: 'none',
+                    background: '#099268', color: 'white', cursor: 'pointer',
+                    fontSize: '13px', fontWeight: 600,
+                    display: 'flex', alignItems: 'center', gap: '6px'
+                  }}
+                >
+                  <Plus size={16} /> Add Field
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {localFields.map((field, index) => (
+                  <div
+                    key={index}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      padding: '12px 16px', border: '1px solid #e2e8f0',
+                      borderRadius: '8px', background: 'white',
+                      transition: 'background 0.2s'
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '14px' }}>{field.label}</div>
+                      <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+                        {field.fieldname} • {field.fieldtype} • {field.section}
+                        {field.is_custom && <span style={{ color: '#099268', marginLeft: '6px' }}>Custom</span>}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        onClick={() => handleEdit(index)}
+                        style={{
+                          padding: '4px 8px', border: 'none', background: 'none',
+                          cursor: 'pointer', color: '#64748b'
+                        }}
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        onClick={() => handleDelete(index)}
+                        style={{
+                          padding: '4px 8px', border: 'none', background: 'none',
+                          cursor: 'pointer', color: '#ef4444'
+                        }}
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div style={{
+          display: 'flex', justifyContent: 'flex-end', gap: '12px',
+          padding: '16px 32px 24px', borderTop: '1px solid #f1f3f5'
+        }}>
+          <button
+            onClick={onClose}
+            style={{
+              padding: '8px 24px', borderRadius: '8px', border: '1px solid #e2e8f0',
+              background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            style={{
+              padding: '8px 24px', borderRadius: '8px', border: 'none',
+              background: '#0f172a', color: 'white', cursor: 'pointer',
+              fontSize: '14px', fontWeight: 600
+            }}
+          >
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const DEFAULT_FIELDS_SET = new Set(
   INITIAL_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
 );
@@ -3233,6 +3910,7 @@ export default function LeadScreen() {
   const [newFieldOptions, setNewFieldOptions] = useState("");
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
   const [prospectCount, setProspectCount] = useState(0);
+
 
   const [currencyOptions, setCurrencyOptions] = useState([]);
   const [currenciesLoading, setCurrenciesLoading] = useState(false);
@@ -3349,6 +4027,18 @@ export default function LeadScreen() {
   const [showAttachmentsDropdown, setShowAttachmentsDropdown] = useState(false);
   const attachmentsDropdownRef = useRef(null);
 
+  const [showFormBuilder, setShowFormBuilder] = useState(false);
+  const [formBuilderMode, setFormBuilderMode] = useState('view'); // 'view', 'edit', 'add'
+  const [editingFieldData, setEditingFieldData] = useState(null);
+  const [formBuilderFields, setFormBuilderFields] = useState([]);
+  const [newFieldData, setNewFieldData] = useState({
+    label: '',
+    fieldname: '',
+    fieldtype: 'Data',
+    options: '',
+    section: 'main_info'
+  });
+
 
 
 
@@ -3401,6 +4091,7 @@ export default function LeadScreen() {
 
 
 
+
   const fetchOpportunityCount = async () => {
     if (!id || id === 'new') return;
     try {
@@ -3410,16 +4101,14 @@ export default function LeadScreen() {
       });
       if (response.ok) {
         const data = await response.json();
-        const count = Array.isArray(data) ? data.length : 0;
-        setOpportunityCount(count);
-        // Store in sessionStorage for persistence across refreshes
-        sessionStorage.setItem(`opportunity_count_${id}`, count.toString());
+        setOpportunityCount(Array.isArray(data) ? data.length : 0);
       }
     } catch (error) {
       console.error("Failed to fetch opportunity count:", error);
     }
   };
 
+  // REMOVE the sessionStorage.setItem lines from fetchQuotationCount:
   const fetchQuotationCount = async () => {
     if (!id || id === 'new') return;
     try {
@@ -3429,15 +4118,14 @@ export default function LeadScreen() {
       });
       if (response.ok) {
         const data = await response.json();
-        const count = Array.isArray(data) ? data.length : 0;
-        setQuotationCount(count);
-        sessionStorage.setItem(`quotation_count_${id}`, count.toString());
+        setQuotationCount(Array.isArray(data) ? data.length : 0);
       }
     } catch (error) {
       console.error("Failed to fetch quotation count:", error);
     }
   };
 
+  // REMOVE the sessionStorage.setItem lines from fetchProspectCount:
   const fetchProspectCount = async () => {
     if (!id || id === 'new') return;
     try {
@@ -3447,9 +4135,7 @@ export default function LeadScreen() {
       });
       if (response.ok) {
         const data = await response.json();
-        const count = Array.isArray(data) ? data.length : 0;
-        setProspectCount(count);
-        sessionStorage.setItem(`prospect_count_${id}`, count.toString());
+        setProspectCount(Array.isArray(data) ? data.length : 0);
       }
     } catch (error) {
       console.error("Failed to fetch prospect count:", error);
@@ -4022,6 +4708,28 @@ export default function LeadScreen() {
     }
   }, [id]);
 
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      // Only close if clicking outside the entire dropdown container
+      if (showCreateDropdown) {
+        const dropdownContainer = document.querySelector('.create-dropdown-container');
+        if (dropdownContainer && !dropdownContainer.contains(event.target)) {
+          setShowCreateDropdown(false);
+        }
+      }
+      if (showActionDropdown) {
+        const dropdownContainer = document.querySelector('.action-dropdown-container');
+        if (dropdownContainer && !dropdownContainer.contains(event.target)) {
+          setShowActionDropdown(false);
+        }
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showCreateDropdown, showActionDropdown]);
+
+
 
   const handleNavigateToIndustry = () => {
     const selected = form?.industry;
@@ -4491,18 +5199,8 @@ export default function LeadScreen() {
     fetchActivities();
   }, [id]);
 
-  // Add this inside your component, right after useState declarations
-  useEffect(() => {
-    if (id) {
-      const savedOpportunityCount = sessionStorage.getItem(`opportunity_count_${id}`);
-      const savedQuotationCount = sessionStorage.getItem(`quotation_count_${id}`);
-      const savedProspectCount = sessionStorage.getItem(`prospect_count_${id}`);
 
-      if (savedOpportunityCount) setOpportunityCount(parseInt(savedOpportunityCount));
-      if (savedQuotationCount) setQuotationCount(parseInt(savedQuotationCount));
-      if (savedProspectCount) setProspectCount(parseInt(savedProspectCount));
-    }
-  }, [id]);
+
 
   useEffect(() => {
     if (!showNewTaskModal && !showNewEventModal && !showCreateUserModal &&
@@ -4993,12 +5691,7 @@ export default function LeadScreen() {
     return updatedLayout;
   };
 
-  // Reset to view mode when switching away from Details tab
-  useEffect(() => {
-    if (activeTab !== 'Details') {
-      setViewMode('view');
-    }
-  }, [activeTab]);
+
 
   const handleDragStart = (e, sectionIdx, fieldIdx) => {
     setDraggedField({ sectionIdx, fieldIdx });
@@ -5753,524 +6446,253 @@ export default function LeadScreen() {
     );
   };
 
-  // ADD THIS FUNCTION HERE - Before renderSectionCard
   const renderViewDetails = () => {
     if (!form) return null;
 
-    // Get all custom fields from the form
-    const customFieldsData = form.custom_fields || {};
-
-    // Helper function to render custom field values
-    const renderCustomFieldValue = (fieldname, label) => {
-      const value = customFieldsData[fieldname];
+    const renderField = (fieldname, label, value, type = "text", options = null, isRequired = false) => {
       return (
-        <div key={fieldname}>
-          <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>{label}</div>
-          <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-            {value !== undefined && value !== null && value !== '' ?
-              (typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value)
-              : '-'}
+        <div className="details-field" key={fieldname}>
+          <div className="details-field-label">
+            {label}
+            {isRequired && <span style={{ color: '#ef4444', marginLeft: '2px' }}>*</span>}
+          </div>
+          <InlineEditableField
+            fieldName={fieldname}
+            value={value || ''}
+            onSave={(field, val) => handleChange(field, val)}
+            type={type}
+            options={options}
+            placeholder="—"
+            isRequired={isRequired}
+          />
+        </div>
+      );
+    };
+
+    // Helper for custom fields
+    const renderCustomField = (fieldname, label, fieldtype, options) => {
+      const value = form.custom_fields?.[fieldname];
+      return (
+        <div className="details-field" key={fieldname}>
+          <div className="details-field-label">{label}</div>
+          <InlineEditableField
+            fieldName={fieldname}
+            value={value !== undefined && value !== null && value !== '' ?
+              (typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value) :
+              ''}
+            onSave={(field, val) => handleCustomChange(field, val)}
+            type={fieldtype === 'Select' ? 'select' : fieldtype === 'Date' ? 'date' : 'text'}
+            options={fieldtype === 'Select' ? (options ? options.split(',').map(o => o.trim()) : null) : null}
+            placeholder="—"
+          />
+        </div>
+      );
+    };
+
+    // Helper for checkbox fields - LABEL FIRST, then Yes/No
+    const renderCheckboxField = (fieldname, label, value) => {
+      return (
+        <div className="checkbox-field-row" key={fieldname}>
+          <span className="checkbox-field-label">{label}</span>
+          <div className="checkbox-field-value">
+            <InlineEditableField
+              fieldName={fieldname}
+              value={value ? 'Yes' : 'No'}
+              onSave={(field, val) => handleChange(field, val === 'Yes')}
+              type="select"
+              options={['Yes', 'No']}
+              placeholder="—"
+            />
           </div>
         </div>
       );
     };
 
-    // Get all custom fields from the layout that aren't in the standard sections
-    const customFieldsFromLayout = [];
-    const activeLayout = getActiveLayout();
-    activeLayout.forEach(section => {
-      section.fields.forEach(field => {
-        if (field.is_custom && !['disabled', 'unsubscribed', 'blogSubscriber'].includes(field.fieldname)) {
-          customFieldsFromLayout.push({
-            fieldname: field.fieldname,
-            label: field.label
-          });
-        }
-      });
-    });
-
     return (
-      <div style={{ padding: '32px 40px' }}>
+      // AFTER
+      <div style={{ padding: '32px 40px' }} onFocus={() => setIsDirty(true)}>
         {/* Overview Section */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          border: '1px solid #e9ecf2',
-          padding: '24px',
-          marginBottom: '24px',
-          position: 'relative'
-        }}>
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '20px'
-          }}>
-            <div style={{ fontSize: '18px', fontWeight: 600 }}>
-              Overview
-            </div>
-
-          </div>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '20px'
-          }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Lead Owner</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.leadOwner || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Status</div>
-              <div style={{
-                fontSize: '14px',
-                color: '#1e293b',
-                marginTop: '4px',
-                display: 'inline-block',
-                padding: '2px 12px',
-                borderRadius: '12px',
-                background: form.status === 'Lead' ? '#dbeafe' : '#f1f5f9',
-                color: form.status === 'Lead' ? '#2563eb' : '#475569'
-              }}>
-                {form.status || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Lead Category</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.leadCategory || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Source</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.source || '-'}
-              </div>
-            </div>
+        <div className="details-section">
+          <div className="details-section-title">Overview</div>
+          <div className="details-grid">
+            {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
+            {renderField('status', 'Status', form.status, 'select', STATUS_OPTIONS, true)}
+            {renderField('leadCategory', 'Lead Category', form.leadCategory, 'select', LEAD_CATEGORY_OPTIONS)}
+            {renderField('source', 'Source', form.source, 'select', sourceOptions)}
           </div>
         </div>
 
         {/* Personal Information Section */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          border: '1px solid #e9ecf2',
-          padding: '24px',
-          marginBottom: '24px'
-        }}>
-          <div style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            marginBottom: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
-            <User size={18} />
-            Personal Information
+        <div className="details-section">
+          <div className="details-section-title">
+            <User size={18} /> Personal Information
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '20px'
-          }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Salutation</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.salutation || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>First Name</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.firstName || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Middle Name</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.middleName || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Last Name</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.lastName || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Job Title</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.jobTitle || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Gender</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.gender || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Mobile No</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Email</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.email || '-'}
-              </div>
-            </div>
-
-            {/* Render custom fields that belong to this section */}
-            {customFieldsFromLayout
-              .filter(f => f.fieldname.startsWith('custom_') && !f.fieldname.includes('organization') && !f.fieldname.includes('address'))
-              .map(f => renderCustomFieldValue(f.fieldname, f.label))}
+          <div className="details-grid">
+            {renderField('salutation', 'Salutation', form.salutation, 'select', salutationOptions)}
+            {renderField('firstName', 'First Name', form.firstName, 'text', null, true)}
+            {renderField('middleName', 'Middle Name', form.middleName)}
+            {renderField('lastName', 'Last Name', form.lastName)}
+            {renderField('jobTitle', 'Job Title', form.jobTitle)}
+            {renderField('gender', 'Gender', form.gender, 'select', genderOptions)}
+            {renderField('mobileNo', 'Mobile No', form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '')}
+            {renderField('email', 'Email', form.email, 'email')}
           </div>
         </div>
 
         {/* Contact Information Section */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          border: '1px solid #e9ecf2',
-          padding: '24px',
-          marginBottom: '24px'
-        }}>
-          <div style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            marginBottom: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
-            <Phone size={18} />
-            Contact Information
+        <div className="details-section">
+          <div className="details-section-title">
+            <Phone size={18} /> Contact Information
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '20px'
-          }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Phone</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.phone || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Website</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.website || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>WhatsApp</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.whatsapp || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Phone Ext.</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.phoneExt || '-'}
-              </div>
-            </div>
-
-            {/* Render custom contact fields */}
-            {customFieldsFromLayout
-              .filter(f => f.fieldname.includes('contact') || f.fieldname.includes('phone') || f.fieldname.includes('email'))
-              .map(f => renderCustomFieldValue(f.fieldname, f.label))}
+          <div className="details-grid">
+            {renderField('phone', 'Phone', form.phone)}
+            {renderField('website', 'Website', form.website)}
+            {renderField('whatsapp', 'WhatsApp', form.whatsapp)}
+            {renderField('phoneExt', 'Phone Ext.', form.phoneExt)}
           </div>
         </div>
 
         {/* Organization Information Section */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          border: '1px solid #e9ecf2',
-          padding: '24px',
-          marginBottom: '24px'
-        }}>
-          <div style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            marginBottom: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
-            <Briefcase size={18} />
-            Organization Information
+        <div className="details-section">
+          <div className="details-section-title">
+            <Briefcase size={18} /> Organization Information
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '20px'
-          }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Organization Name</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.organizationName || form.company || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Annual Revenue</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.annualRevenue || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Territory</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.territory || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>No of Employees</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.noOfEmployees || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Industry</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.industry || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Fax</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.fax || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Market Segment</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.marketSegment || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Currency</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.currency || '-'}
-              </div>
-            </div>
-
-            {/* Render custom organization fields */}
-            {customFieldsFromLayout
-              .filter(f => f.fieldname.includes('organization') || f.fieldname.includes('company') || f.fieldname.includes('revenue'))
-              .map(f => renderCustomFieldValue(f.fieldname, f.label))}
+          <div className="details-grid">
+            {renderField('organizationName', 'Organization Name', form.organizationName || form.company, 'text', null, true)}
+            {renderField('annualRevenue', 'Annual Revenue', form.annualRevenue)}
+            {renderField('territory', 'Territory', form.territory, 'select', territoryOptions)}
+            {renderField('noOfEmployees', 'No of Employees', form.noOfEmployees, 'select', EMPLOYEE_COUNT_OPTIONS)}
+            {renderField('industry', 'Industry', form.industry, 'select', industryOptions)}
+            {renderField('marketSegment', 'Market Segment', form.marketSegment, 'select', marketSegmentOptions || ["Lower Income", "Middle Income", "Upper Income"])}
+            {renderField('currency', 'Currency', form.currency, 'select', TOP_CURRENCIES)}
           </div>
         </div>
 
-        {/* Address & Contacts Section */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          border: '1px solid #e9ecf2',
-          padding: '24px',
-          marginBottom: '24px'
-        }}>
-          <div style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            marginBottom: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
-            <MapPin size={18} />
-            Address & Contacts
+        {/* Address Section */}
+        <div className="details-section">
+          <div className="details-section-title">
+            <MapPin size={18} /> Address
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '20px'
-          }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Address Line 1</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.addressLine1 || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Address Line 2</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.addressLine2 || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Landmark</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.landmark || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>City</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.city || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>State/Province</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.stateProvince || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Postal Code</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.postalCode || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Country</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.country || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Address Type</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.addressType || '-'}
-              </div>
-            </div>
-
-            {/* Render custom address fields */}
-            {customFieldsFromLayout
-              .filter(f => f.fieldname.includes('address') || f.fieldname.includes('city') || f.fieldname.includes('state') || f.fieldname.includes('country'))
-              .map(f => renderCustomFieldValue(f.fieldname, f.label))}
+          <div className="details-grid">
+            {renderField('addressLine1', 'Address Line 1', form.addressLine1)}
+            {renderField('addressLine2', 'Address Line 2', form.addressLine2)}
+            {renderField('landmark', 'Landmark', form.landmark)}
+            {renderField('city', 'City', form.city)}
+            {renderField('stateProvince', 'State/Province', form.stateProvince, 'select', stateOptions)}
+            {renderField('postalCode', 'Postal Code', form.postalCode)}
+            {renderField('country', 'Country', form.country, 'select', countryOptions)}
+            {renderField('addressType', 'Address Type', form.addressType, 'select', ["Office", "Home", "Business", "Other"])}
           </div>
         </div>
 
         {/* Qualification Section */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          border: '1px solid #e9ecf2',
-          padding: '24px',
-          marginBottom: '24px'
-        }}>
-          <div style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            marginBottom: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
-            <CheckCircle size={18} />
-            Qualification
+        <div className="details-section">
+          <div className="details-section-title">
+            <CheckCircle size={18} /> Qualification
           </div>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '20px'
-          }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Qualification Status</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.qualificationStatus || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Qualified By</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.qualifiedBy || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Qualified On</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.qualifiedOn ? formatDate(form.qualifiedOn) : '-'}
-              </div>
-            </div>
-
-            {/* Render custom qualification fields */}
-            {customFieldsFromLayout
-              .filter(f => f.fieldname.includes('qualification') || f.fieldname.includes('qualified'))
-              .map(f => renderCustomFieldValue(f.fieldname, f.label))}
+          <div className="details-grid">
+            {renderField('qualificationStatus', 'Qualification Status', form.qualificationStatus, 'select', QUALIFICATION_OPTIONS)}
+            {renderField('qualifiedBy', 'Qualified By', form.qualifiedBy)}
+            {renderField('qualifiedOn', 'Qualified On', form.qualifiedOn, 'date')}
           </div>
         </div>
 
         {/* Additional Information Section */}
-        <div style={{
-          background: 'white',
-          borderRadius: '16px',
-          border: '1px solid #e9ecf2',
-          padding: '24px'
-        }}>
-          <div style={{
-            fontSize: '18px',
-            fontWeight: 600,
-            marginBottom: '20px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}>
-            <FileText size={18} />
-            Additional Information
+        <div className="details-section">
+          <div className="details-section-title">
+            <FileText size={18} /> Additional Information
           </div>
+          <div className="details-grid">
+            {renderField('requestType', 'Request Type', form.requestType, 'select', REQUEST_TYPE_OPTIONS)}
+            {renderField('campaignName', 'Campaign Name', form.campaignName, 'select', campaignOptions)}
+            {renderField('printLanguage', 'Print Language', form.printLanguage)}
+            {renderField('company', 'Company', form.company)}
+          </div>
+
+          {/* Checkbox Fields - LABEL FIRST, then Yes/No */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-            gap: '20px'
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: '12px',
+            marginTop: '20px',
+            paddingTop: '20px',
+            borderTop: '1px solid #e2e8f0'
           }}>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Request Type</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.requestType || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Campaign Name</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.campaignName || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Print Language</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.printLanguage || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Company</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.company || '-'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Disabled</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.disabled ? 'Yes' : 'No'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Unsubscribed</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.unsubscribed ? 'Yes' : 'No'}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 500 }}>Blog Subscriber</div>
-              <div style={{ fontSize: '14px', color: '#1e293b', marginTop: '4px' }}>
-                {form.blogSubscriber ? 'Yes' : 'No'}
-              </div>
-            </div>
-
-            {/* Render custom additional fields */}
-            {customFieldsFromLayout
-              .filter(f => !f.fieldname.includes('disabled') && !f.fieldname.includes('unsubscribed') && !f.fieldname.includes('blog'))
-              .map(f => renderCustomFieldValue(f.fieldname, f.label))}
+            {renderCheckboxField('disabled', 'Disabled', form.disabled)}
+            {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
+            {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
           </div>
         </div>
+        {/* ── ADD THIS BLOCK RIGHT HERE ── */}
+        {(() => {
+          const layout = getActiveLayout();
+
+          // Group custom fields by their section
+          const customFieldsBySection = {};
+          layout.forEach(section => {
+            const sectionCustomFields = section.fields.filter(f => f.is_custom);
+            if (sectionCustomFields.length > 0) {
+              customFieldsBySection[section.key] = {
+                label: section.label,
+                fields: sectionCustomFields
+              };
+            }
+          });
+
+          if (Object.keys(customFieldsBySection).length === 0) return null;
+
+          return Object.entries(customFieldsBySection).map(([sectionKey, sectionData]) => (
+            <div className="details-section" key={`custom-${sectionKey}`}>
+              <div className="details-section-title">
+                <Tag size={18} /> {sectionData.label} — Custom Fields
+              </div>
+              <div className="details-grid">
+                {sectionData.fields.map(cf => {
+                  const value = form.custom_fields?.[cf.fieldname];
+
+                  if (cf.fieldtype === 'Check') {
+                    return (
+                      <div className="checkbox-field-row" key={cf.fieldname}>
+                        <span className="checkbox-field-label">{cf.label}</span>
+                        <div className="checkbox-field-value">
+                          <InlineEditableField
+                            fieldName={cf.fieldname}
+                            value={value ? 'Yes' : 'No'}
+                            onSave={(field, val) => handleCustomChange(field, val === 'Yes')}
+                            type="select"
+                            options={['Yes', 'No']}
+                            placeholder="—"
+                          />
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="details-field" key={cf.fieldname}>
+                      <div className="details-field-label">{cf.label}</div>
+                      <InlineEditableField
+                        fieldName={cf.fieldname}
+                        value={value !== undefined && value !== null && value !== '' ? String(value) : ''}
+                        onSave={(field, val) => handleCustomChange(field, val)}
+                        type={
+                          cf.fieldtype === 'Select' ? 'select' :
+                            cf.fieldtype === 'Date' ? 'date' : 'text'
+                        }
+                        options={
+                          cf.fieldtype === 'Select' && cf.options
+                            ? cf.options.split(',').map(o => o.trim()).filter(Boolean)
+                            : null
+                        }
+                        placeholder="—"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ));
+        })()}
       </div>
     );
   };
@@ -6632,131 +7054,117 @@ export default function LeadScreen() {
           </div>
           <div className="topbar-right">
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              {/* Create Button with Dropdown */}
-              <div style={{ position: 'relative' }}>
-                <button
-                  className="tb-btn"
-                  onClick={() => setShowCreateDropdown(!showCreateDropdown)}
-                  style={{ background: '#099268', color: 'white', border: 'none' }}
-                >
-                  Create <ChevronDown />
+
+              {/* Multipurpose Save/Create Button */}
+              {isDirty ? (
+                <button className="save-btn" onClick={handleSave} disabled={saving}>
+                  {saving ? "Saving..." : "Save"}
                 </button>
-                {showCreateDropdown && (
-                  <div style={{
-                    position: 'absolute', top: '100%', right: 0, background: 'white',
-                    border: '1px solid #e2e8f0', borderRadius: '10px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
-                    minWidth: '200px', padding: '8px 0', marginTop: '6px'
-                  }}>
-                    {/* Opportunity */}
-                    <div
-                      onClick={() => {
-                        setShowCreateDropdown(false);
-                        handleConvertToOpportunity();
-                      }}
-                      style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                      Opportunity
-                    </div>
+              ) : (
+                <div className="create-dropdown-container" style={{ position: 'relative' }}>
+                  <button
+                    className="save-btn"
+                    onClick={() => setShowCreateDropdown(!showCreateDropdown)}
+                  >
+                    Create <ChevronDown size={16} style={{ marginLeft: '4px' }} />
+                  </button>
+                  {showCreateDropdown && (
+                    <div style={{
+                      position: 'absolute', top: '100%', right: 0, background: 'white',
+                      border: '1px solid #e2e8f0', borderRadius: '10px',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
+                      minWidth: '200px', padding: '8px 0', marginTop: '6px'
+                    }}>
+                      {/* Opportunity */}
+                      <div
+                        onClick={() => {
+                          setShowCreateDropdown(false);
+                          handleConvertToOpportunity();
+                        }}
+                        style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        Opportunity
+                      </div>
 
-                    {/* Customer - Modal */}
-                    <div
-                      onClick={() => {
-                        window.history.pushState({ modal: 'customer' }, '');
-                        setShowCreateDropdown(false);
-                        setShowCreateCustomerModal(true);
-                      }}
-                      style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="9" cy="7" r="4" />
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                      </svg>
-                      Customer
-                    </div>
+                      {/* Customer */}
+                      <div
+                        onClick={() => {
+                          window.history.pushState({ modal: 'customer' }, '');
+                          setShowCreateDropdown(false);
+                          setShowCreateCustomerModal(true);
+                        }}
+                        style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                        Customer
+                      </div>
 
-                    {/* Quotation - Page Navigation */}
-                    <div
-                      onClick={() => {
-                        setShowCreateDropdown(false);
-                        const quotationData = {
-                          lead_id: id,
-                          party: fullName || form?.organizationName || form?.firstName,
-                          customer_name: fullName || form?.organizationName || form?.firstName,
-                          company: form?.organizationName || form?.company,
-                          email: form?.email,
-                          phone: form?.phone || form?.mobileNo,
-                          mobile: form?.mobileNo,
-                          address: form?.addressLine1 ?
-                            `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` :
-                            '',
-                          address_line_1: form?.addressLine1 || '',
-                          address_line_2: form?.addressLine2 || '',
-                          city: form?.city || '',
-                          state: form?.stateProvince || '',
-                          country: form?.country || '',
-                          postal_code: form?.postalCode || '',
-                          currency: form?.currency || 'USD',
-                          source: form?.source || '',
-                          sales_person: form?.leadOwner || '',
-                          territory: form?.territory || '',
-                          industry: form?.industry || '',
-                          website: form?.website || '',
-                          notes: form?.notes || ''
-                        };
-                        sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                        saveCurrentState();
-                        navigate(`/quotations/new?lead_id=${id}`);
-                      }}
-                      style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <polyline points="14 2 14 8 20 8" />
-                        <line x1="16" y1="13" x2="8" y2="13" />
-                        <line x1="16" y1="17" x2="8" y2="17" />
-                        <polyline points="10 9 9 9 8 9" />
-                      </svg>
-                      Quotation
+                      {/* Quotation */}
+                      <div
+                        onClick={() => {
+                          setShowCreateDropdown(false);
+                          const quotationData = {
+                            lead_id: id,
+                            party: fullName || form?.organizationName || form?.firstName,
+                            customer_name: fullName || form?.organizationName || form?.firstName,
+                            company: form?.organizationName || form?.company,
+                            email: form?.email,
+                            phone: form?.phone || form?.mobileNo,
+                            mobile: form?.mobileNo,
+                            address: form?.addressLine1 ?
+                              `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` :
+                              '',
+                            address_line_1: form?.addressLine1 || '',
+                            address_line_2: form?.addressLine2 || '',
+                            city: form?.city || '',
+                            state: form?.stateProvince || '',
+                            country: form?.country || '',
+                            postal_code: form?.postalCode || '',
+                            currency: form?.currency || 'USD',
+                            source: form?.source || '',
+                            sales_person: form?.leadOwner || '',
+                            territory: form?.territory || '',
+                            industry: form?.industry || '',
+                            website: form?.website || '',
+                            notes: form?.notes || ''
+                          };
+                          sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+                          saveCurrentState();
+                          navigate(`/quotations/new?lead_id=${id}`);
+                        }}
+                        style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                          <line x1="16" y1="13" x2="8" y2="13" />
+                          <line x1="16" y1="17" x2="8" y2="17" />
+                          <polyline points="10 9 9 9 8 9" />
+                        </svg>
+                        Quotation
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-
-              {viewMode === 'view' && activeTab === 'Details' && (
-                <button
-                  className="tb-btn"
-                  onClick={() => setViewMode('edit')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 16px',
-                    background: '#f1f5f9',
-                    color: '#475569',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '8px',
-                    fontSize: '13px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#e2e8f0'}
-                  onMouseLeave={e => e.currentTarget.style.background = '#f1f5f9'}
-                >
-                  <Pencil size={14} />
-                  Edit
-                </button>
+                  )}
+                </div>
               )}
 
               {/* Action Button with Three Dots Menu */}
-              <div style={{ position: 'relative' }}>
+              <div className="action-dropdown-container" style={{ position: 'relative' }}>
                 <button className="tb-btn-icon" onClick={() => setShowActionDropdown(!showActionDropdown)}>
                   <MoreVertical />
                 </button>
@@ -6774,13 +7182,8 @@ export default function LeadScreen() {
                         setShowActionDropdown(false);
                       }}
                       style={{
-                        padding: '10px 18px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        transition: 'background 0.15s'
+                        padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
+                        display: 'flex', alignItems: 'center', gap: '10px', transition: 'background 0.15s'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background = 'white'}
@@ -6791,20 +7194,15 @@ export default function LeadScreen() {
                       Customize Form
                     </div>
 
-                    {/* Print Option */}
+                    {/* Print */}
                     <div
                       onClick={() => {
                         window.print();
                         setShowActionDropdown(false);
                       }}
                       style={{
-                        padding: '10px 18px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        transition: 'background 0.15s'
+                        padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
+                        display: 'flex', alignItems: 'center', gap: '10px', transition: 'background 0.15s'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
                       onMouseLeave={e => e.currentTarget.style.background = 'white'}
@@ -6816,7 +7214,7 @@ export default function LeadScreen() {
                     {/* Divider */}
                     <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
 
-                    {/* Delete Option */}
+                    {/* Delete */}
                     <div
                       onClick={async () => {
                         setShowActionDropdown(false);
@@ -6827,12 +7225,10 @@ export default function LeadScreen() {
                             if (companySchema) {
                               url = `${API_BASE_URL}/admin/master/leads/${id}?company_schema=${companySchema}`;
                             }
-
                             const response = await fetch(url, {
                               method: 'DELETE',
                               headers: { 'Authorization': `Bearer ${token}` }
                             });
-
                             if (response.ok) {
                               alert('Lead deleted successfully');
                               navigate('/leadlist');
@@ -6847,14 +7243,9 @@ export default function LeadScreen() {
                         }
                       }}
                       style={{
-                        padding: '10px 18px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        color: '#ef4444',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        transition: 'background 0.15s'
+                        padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
+                        color: '#ef4444', display: 'flex', alignItems: 'center',
+                        gap: '10px', transition: 'background 0.15s'
                       }}
                       onMouseEnter={e => e.currentTarget.style.background = '#fef2f2'}
                       onMouseLeave={e => e.currentTarget.style.background = 'white'}
@@ -6867,14 +7258,8 @@ export default function LeadScreen() {
                   </div>
                 )}
               </div>
+
             </div>
-
-            {/* Remove the separate print button from here */}
-            {/* <button className="tb-btn-icon" onClick={() => window.print()}><Printer /></button> */}
-
-            <button className="save-btn" onClick={handleSave} disabled={saving}>
-              {saving ? "Saving..." : "Save"}
-            </button>
           </div>
         </div>
 
@@ -7227,17 +7612,7 @@ export default function LeadScreen() {
             )}
 
             {activeTab === 'Details' && form && (
-              viewMode === 'view' ? (
-                renderViewDetails()
-              ) : (
-                <div className={isCustomizeMode ? "form-sections-container" : "form-content"}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%' }}>
-                    {getActiveLayout().map((section, sectionIdx) => {
-                      return renderSectionCard(section, sectionIdx);
-                    })}
-                  </div>
-                </div>
-              )
+              renderViewDetails()  // Remove viewMode conditional, just render this
             )}
 
             {activeTab === 'Activities' && (
@@ -7946,7 +8321,7 @@ export default function LeadScreen() {
                           sessionStorage.setItem('activeTab', 'Connections');
                           sessionStorage.setItem('leadFormData', JSON.stringify(form));
                           sessionStorage.setItem('leadId', id);
-                          navigate(`/opportunities?lead_id=${id}`);
+                          navigate(`/opportunity?lead_id=${id}`);
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
@@ -8143,7 +8518,22 @@ export default function LeadScreen() {
               <div className="avatar-circle" style={{ width: 44, height: 44, fontSize: 18, borderRadius: "50%" }}>
                 {initials}
               </div>
-              <div style={{ fontWeight: 700, fontSize: 16 }}>{fullName || "Lead"}</div>
+              <div style={{ fontWeight: 700, fontSize: 16 }}>{fullName || "Lead"}
+                <button
+                  onClick={() => setShowFormBuilder(true)}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    color: '#94a3b8', padding: '4px', borderRadius: '4px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    transition: 'all 0.2s'
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#099268'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = '#94a3b8'; }}
+                  title="Customize Form Fields"
+                >
+                  <Pencil size={16} />
+                </button>
+              </div>
             </div>
 
             <div className="sidebar-section-title">
@@ -8200,6 +8590,10 @@ export default function LeadScreen() {
         </div>
       )}
 
+
+
+      {/* DIRECT CREATE */}
+
       {showCreateOpportunityModal && (
         <CreateOpportunityModal
           isOpen={showCreateOpportunityModal}
@@ -8246,14 +8640,14 @@ export default function LeadScreen() {
               setOpportunityCount(prev => prev + 1);
               setRecentOpportunities(prev => [savedOpportunity, ...prev]);
 
-              setShowCreateOpportunityModal(false);
+              // setShowCreateOpportunityModal(false);
               alert("Opportunity successfully created!");
-              navigate('/opportunity');
+              // navigate('/opportunity');
 
             } catch (error) {
               console.error("Failed to create opportunity:", error);
               alert("Failed to create opportunity: " + error.message);
-              setShowCreateOpportunityModal(false);
+              // setShowCreateOpportunityModal(false);
             }
           }}
 
@@ -8291,7 +8685,10 @@ export default function LeadScreen() {
 
 
 
-      {/* four */}
+
+
+
+     {/* CONVERT */}
       {isConvertModalOpen && (
         <CreateOpportunityModal
           isOpen={isConvertModalOpen}
@@ -8338,20 +8735,20 @@ export default function LeadScreen() {
               setOpportunityCount(prev => prev + 1);
               setRecentOpportunities(prev => [savedOpportunity, ...prev]);
 
-              setIsConvertModalOpen(false);
-              setConvertModalData(null);
+              // setIsConvertModalOpen(false);
+              // setConvertModalData(null);
               sessionStorage.removeItem('leadModalFormData');
               sessionStorage.removeItem('leadModalOpen');
               sessionStorage.removeItem('navigatingFromModal');
 
-              navigate('/opportunity');
+              // navigate('/opportunity');
               alert("Lead successfully converted to Opportunity!");
 
             } catch (error) {
               console.error("Failed to create opportunity on conversion:", error);
               alert("Failed to create opportunity: " + error.message);
-              setIsConvertModalOpen(false);
-              setConvertModalData(null);
+              // setIsConvertModalOpen(false);
+              // setConvertModalData(null);
             }
           }}
 
@@ -8388,6 +8785,8 @@ export default function LeadScreen() {
           isEditing={false}
         />
       )}
+
+
 
       {activeAdvSearch && (
         <AdvancedSearchModal
@@ -8699,6 +9098,106 @@ export default function LeadScreen() {
         id="global-attachment-upload"
         style={{ display: 'none' }}
         onChange={handleFileUpload}
+      />
+
+      {/* Form Builder Modal */}
+      <FormBuilderModal
+        isOpen={showFormBuilder}
+        onClose={() => setShowFormBuilder(false)}
+        fields={getActiveLayout().flatMap(section =>
+          section.fields.map(f => ({
+            ...f,
+            section: section.key
+          }))
+        )}
+        onSave={async (updatedFields) => {
+          // Reconstruct the layout from updated fields
+          const sections = {};
+          updatedFields.forEach(field => {
+            if (!sections[field.section]) {
+              sections[field.section] = [];
+            }
+            sections[field.section].push({
+              fieldname: field.fieldname,
+              label: field.label,
+              is_custom: field.is_custom || false,
+              fieldtype: field.fieldtype,
+              options: field.options
+            });
+          });
+
+          // Create new layout
+          const newLayout = INITIAL_LAYOUT.map(section => {
+            if (sections[section.key]) {
+              return {
+                ...section,
+                fields: sections[section.key]
+              };
+            }
+            return section;
+          });
+
+          // Save layout
+          await saveCustomLayout(newLayout);
+          await fetchCustomFields();
+          setShowFormBuilder(false);
+        }}
+        onAddField={async (fieldData) => {
+          const token = localStorage.getItem('access_token');
+          const slug = fieldData.fieldname || `custom_${Date.now()}`;
+          const payload = {
+            doctype: "Lead",
+            section: fieldData.section || "main_info",
+            label: fieldData.label,
+            fieldname: slug,
+            fieldtype: fieldData.fieldtype,
+            options: fieldData.fieldtype === 'Select' ? fieldData.options : null
+          };
+
+          await fetch(`${API_BASE_URL}/custom-fields`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+            body: JSON.stringify(payload)
+          });
+
+          await fetchCustomFields();
+        }}
+        onEditField={async (index, fieldData) => {
+          // Update custom field
+          const token = localStorage.getItem('access_token');
+          const existingField = customFields.find(cf => cf.fieldname === fieldData.fieldname);
+          if (existingField) {
+            const payload = {
+              label: fieldData.label,
+              fieldtype: fieldData.fieldtype,
+              options: fieldData.options,
+              section: fieldData.section
+            };
+
+            await fetch(`${API_BASE_URL}/custom-fields/${existingField.id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+              body: JSON.stringify(payload)
+            });
+
+            await fetchCustomFields();
+          }
+        }}
+        onDeleteField={async (index) => {
+          // Delete custom field
+          const fieldToDelete = getActiveLayout().flatMap(section => section.fields)[index];
+          if (fieldToDelete && fieldToDelete.is_custom) {
+            const token = localStorage.getItem('access_token');
+            const existingField = customFields.find(cf => cf.fieldname === fieldToDelete.fieldname);
+            if (existingField) {
+              await fetch(`${API_BASE_URL}/custom-fields/${existingField.id}`, {
+                method: "DELETE",
+                headers: { "Authorization": `Bearer ${token}` }
+              });
+              await fetchCustomFields();
+            }
+          }
+        }}
       />
     </>
   );

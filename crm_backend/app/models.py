@@ -10,7 +10,7 @@ from sqlalchemy import (
     Enum as SAEnum, Identity
 )
 from sqlalchemy.sql import func
-from sqlalchemy.orm import relationship, Mapped, mapped_column
+from sqlalchemy.orm import relationship, Mapped, mapped_column, backref
 from app.database import Base
 
 class User(Base):
@@ -136,6 +136,7 @@ class Opportunity(Base):
 
     # --- DB Mandatory Fields ---
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    lead_id = Column(String, nullable=True)
     
     # 1. Opportunity Details
     series = Column(String, default="CRM-OPP-.YYYY.-", nullable=False)
@@ -240,6 +241,8 @@ class Company(Base):
     lead_distribution_type = Column(String(50), nullable=True)
 
     parent_company_id = Column(String, ForeignKey("companies.id"), nullable=True)
+    children = relationship("Company", backref=backref("parent", remote_side=[id]))
+
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     users = relationship("User", back_populates="company", foreign_keys=[User.company_id])
     created_at = Column(DateTime(timezone=True), server_default=func.now())

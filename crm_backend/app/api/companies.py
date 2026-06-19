@@ -31,22 +31,33 @@ def create_company(
     company_data: schemas.CompanyCreate, 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
-):
-    # Check if company with same name already exists
+): 
+    # 1. Permission Check
     if not has_permission(db, current_user["role"], "Company", "create"):
-        raise HTTPException(403, "No permission to create companies")
+        raise HTTPException(status_code=403, detail="No permission to create companies")
+        
+    # 2. Duplicate Check
     existing_company = db.query(Company).filter(Company.company_name == company_data.company_name).first()
     if existing_company:
         raise HTTPException(status_code=400, detail="Company with this name already exists")
     
-    # Create new company instance
-    new_company = Company(**company_data.model_dump())
+    # 3. Create Instance
+    # exclude_none=True ഉപയോഗിക്കുന്നത് parent_company_id null ആകുമ്പോൾ പ്രശ്നമുണ്ടാക്കാതിരിക്കാനാണ്
+    new_company = Company(**company_data.model_dump(exclude_unset=True, exclude_none=True))
     
-    db.add(new_company)
-    db.commit()
-    db.refresh(new_company)
-    
-    return new_company
+    # 4. Database Operations
+    try:
+        db.add(new_company)
+        db.flush()   # ID ജനറേറ്റ് ചെയ്യാൻ flush മാത്രം മതി (Tenant DB-യിൽ ഇത് സുരക്ഷിതമാണ്)
+        db.commit()  # അതിന് ശേഷം പെർമനന്റ് ആയി സേവ് ചെയ്യുന്നു
+        
+        # refresh വിളിക്കുന്നതിന് പകരം new_company-യിലെ വിവരങ്ങൾ നേരിട്ട് റിട്ടേൺ ചെയ്യാം
+        return new_company
+        
+    except Exception as e:
+        db.rollback() 
+        print(f"Error creating company: {str(e)}") # എറർ കൃത്യമായി ടെർമിനലിൽ കാണാൻ
+        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 
 
@@ -136,4 +147,3 @@ def delete_company(
     db.commit()
     
     return {"message": f"Company '{company_name}' has been successfully deleted"}
-

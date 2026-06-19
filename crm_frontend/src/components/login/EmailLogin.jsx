@@ -38,7 +38,7 @@ const EmailLogin = () => {
                     try {
                         const decoded = JSON.parse(atob(data.access_token.split('.')[1]));
                         const userId = decoded.user_id !== undefined ? decoded.user_id : "0";
-                        navigate(`/users/${userId}`, { state: { showPasswordPrompt: !decoded.has_password } });
+                        navigate("/dashboard", { state: { showPasswordPrompt: !decoded.has_password } });
                     } catch (err) {
                         console.error("Token decoding error:", err);
                         navigate("/dashboard");

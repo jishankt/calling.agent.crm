@@ -84,8 +84,14 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
 
 
 @router.get("/api/opportunities", response_model=list[schemas.OpportunityResponse])
-def get_opportunities(db: Session = Depends(get_db)):
-    return db.query(models.Opportunity).all()
+def get_opportunities(
+    lead_id: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    query = db.query(models.Opportunity)
+    if lead_id:
+        query = query.filter(models.Opportunity.lead_id == lead_id)
+    return query.all()
 
 
 

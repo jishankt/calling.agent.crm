@@ -288,6 +288,9 @@ const Onboarding = () => {
             if (response.data.status === 'success') {
                 localStorage.setItem('token', response.data.access_token);
                 localStorage.setItem('access_token', response.data.access_token);
+
+                localStorage.setItem('setup_company_name', formData.companyName);
+                
                 const userIdVal = user_id || "0";
                 const decoded = JSON.parse(atob(response.data.access_token.split('.')[1]));
                 setTimeout(() => navigate(`/users/${userIdVal}`, { state: { showPasswordPrompt: !decoded.has_password } }), 2000);
@@ -832,143 +835,110 @@ const Onboarding = () => {
                                     </div>
                                 )}
 
-                                {/* Navigation Buttons */}
-                                <div style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    marginTop: 'auto',
-                                    paddingTop: '32px',
-                                    gap: '12px'
-                                }}>
-                                    {/* 🌟 USER CANNOT GO BACK TO OTP PAGE ONCE VERIFIED 🌟 */}
-                                    {step > 2 && (
-                                        <motion.button
-                                            whileHover={{ x: -2 }}
-                                            onClick={handleBack}
-                                            style={{
-                                                padding: '10px 20px',
-                                                background: 'transparent',
-                                                border: '1px solid #e2e8f0',
-                                                borderRadius: '40px',
-                                                color: '#64748b',
-                                                cursor: 'pointer',
-                                                fontSize: '0.75rem',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '8px'
-                                            }}
-                                        >
-                                            <FiArrowLeft size={16} /> Back
-                                        </motion.button>
-                                    )}
 
-                                    <div style={{ marginLeft: step <= 2 ? 'auto' : '0', display: 'flex', gap: '12px' }}>
-                                        {/* 🌟 OTP (STEP 1) CANNOT BE SKIPPED 🌟 */}
-                                        {step > 1 && step < 7 && (
-                                            <motion.button
-                                                whileHover={{ scale: 1.02 }}
-                                                onClick={handleSkip}
-                                                style={{
-                                                    padding: '10px 24px',
-                                                    background: 'transparent',
-                                                    border: '1px solid #e2e8f0',
-                                                    borderRadius: '40px',
-                                                    color: '#64748b',
-                                                    cursor: 'pointer',
-                                                    fontSize: '0.75rem',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '8px'
-                                                }}
-                                            >
-                                                <FiSkipForward size={16} /> Skip
-                                            </motion.button>
-                                        )}
 
-                                        {step < 7 ? (
-                                            <motion.button
-                                                whileHover={{ scale: 1.02 }}
-                                                whileTap={{ scale: 0.98 }}
-                                                // 🌟 DYNAMIC ONCLICK: VERIFY OTP OR GO NEXT 🌟
-                                                onClick={() => {
-                                                    if (step === 1) {
-                                                        handleVerifyOTP();
-                                                    } else {
-                                                        handleNext();
-                                                    }
-                                                }}
-                                                disabled={!isStepValid() || verifyingOtp}
-                                                style={{
-                                                    padding: '10px 32px',
-                                                    background: (!isStepValid() || verifyingOtp) ? '#cbd5e1' : 'linear-gradient(135deg, #667eea, #764ba2)',
-                                                    border: 'none',
-                                                    borderRadius: '40px',
-                                                    color: 'white',
-                                                    cursor: (!isStepValid() || verifyingOtp) ? 'not-allowed' : 'pointer',
-                                                    fontSize: '0.75rem',
-                                                    fontWeight: 600,
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '8px'
-                                                }}
-                                            >
-                                                {verifyingOtp ? "Verifying..." : "Continue"} <FiArrowRight size={16} />
-                                            </motion.button>
-                                        ) : (
-                                            <motion.button
-                                                whileHover={{ scale: 1.02 }}
-                                                whileTap={{ scale: 0.98 }}
-                                                onClick={handleSubmit}
-                                                disabled={loading}
-                                                style={{
-                                                    padding: '10px 32px',
-                                                    background: loading ? '#cbd5e1' : 'linear-gradient(135deg, #10b981, #059669)',
-                                                    border: 'none',
-                                                    borderRadius: '40px',
-                                                    color: 'white',
-                                                    cursor: loading ? 'not-allowed' : 'pointer',
-                                                    fontSize: '0.75rem',
-                                                    fontWeight: 600,
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '8px'
-                                                }}
-                                            >
-                                                {loading ? (
-                                                    <>
-                                                        <motion.div
-                                                            animate={{ rotate: 360 }}
-                                                            transition={{ duration: 1, repeat: Infinity }}
-                                                            style={{ width: '16px', height: '16px', border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%' }}
-                                                        />
-                                                        Setting up...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <FiCheckCircle size={16} /> Get Started
-                                                    </>
-                                                )}
-                                            </motion.button>
-                                        )}
-                                    </div>
-                                </div>
+                               {/* Navigation Buttons */}
+<div style={{
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 'auto',
+    paddingTop: '32px',
+    gap: '12px'
+}}>
+    {/* 🌟 USER CANNOT GO BACK TO OTP PAGE ONCE VERIFIED 🌟 */}
+    {step > 2 && (
+        <motion.button
+            whileHover={{ x: -2 }}
+            onClick={handleBack}
+            style={{
+                padding: '10px 20px',
+                background: 'transparent',
+                border: '1px solid #e2e8f0',
+                borderRadius: '40px',
+                color: '#64748b',
+                cursor: 'pointer',
+                fontSize: '0.75rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+            }}
+        >
+            <FiArrowLeft size={16} /> Back
+        </motion.button>
+    )}
 
-                                {/* Optional hint */}
-                                {step > 1 && step !== 7 && (
-                                    <p style={{
-                                        textAlign: 'center',
-                                        marginTop: '24px',
-                                        fontSize: '0.65rem',
-                                        color: '#94a3b8',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '4px'
-                                    }}>
-                                        <FiSmile size={12} /> This step is optional - feel free to skip
-                                    </p>
-                                )}
+    <div style={{ marginLeft: step <= 2 ? 'auto' : '0', display: 'flex', gap: '12px' }}>
+        
+        {/* Skip button ഇവിടുന്ന് remove ചെയ്തു */}
+
+        {step < 7 ? (
+            <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => {
+                    if (step === 1) {
+                        handleVerifyOTP();
+                    } else {
+                        handleNext();
+                    }
+                }}
+                disabled={!isStepValid() || verifyingOtp}
+                style={{
+                    padding: '10px 32px',
+                    background: (!isStepValid() || verifyingOtp) ? '#cbd5e1' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                    border: 'none',
+                    borderRadius: '40px',
+                    color: 'white',
+                    cursor: (!isStepValid() || verifyingOtp) ? 'not-allowed' : 'pointer',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                }}
+            >
+                {verifyingOtp ? "Verifying..." : "Continue"} <FiArrowRight size={16} />
+            </motion.button>
+        ) : (
+            <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleSubmit}
+                disabled={loading}
+                style={{
+                    padding: '10px 32px',
+                    background: loading ? '#cbd5e1' : 'linear-gradient(135deg, #10b981, #059669)',
+                    border: 'none',
+                    borderRadius: '40px',
+                    color: 'white',
+                    cursor: loading ? 'not-allowed' : 'pointer',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                }}
+            >
+                {loading ? (
+                    <>
+                        <motion.div
+                            animate={{ rotate: 360 }}
+                            transition={{ duration: 1, repeat: Infinity }}
+                            style={{ width: '16px', height: '16px', border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%' }}
+                        />
+                        Setting up...
+                    </>
+                ) : (
+                    <>
+                        <FiCheckCircle size={16} /> Get Started
+                    </>
+                )}
+            </motion.button>
+        )}
+    </div>
+</div>
+
                             </motion.div>
                         </AnimatePresence>
                     </motion.div>
