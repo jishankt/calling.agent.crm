@@ -41,7 +41,7 @@ import WarehouseModal from "../warehouse/WarehouseModal";
 import AccountModal from "../accounts/AccountModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import PriceListModal from "../priceList/PriceListModal";
-import SupplierModal from "../supplier/SupplierModal";
+
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 
 const INITIAL_FORM = {
@@ -2564,20 +2564,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 />
             )}
 
-            {/* Create Supplier Modal */}
-            {showCreateSupplierModal && (
-                <SupplierModal
-                    isOpen={showCreateSupplierModal}
-                    onClose={() => setShowCreateSupplierModal(false)}
-                    onSuccess={async (newSupplier) => {
-                        await refreshSuppliers();
-                        if (newSupplier?.supplier_name) {
-                            handleChange("supplier", newSupplier.id);
-                        }
-                        setShowCreateSupplierModal(false);
-                    }}
-                />
-            )}
+
 
             {/* Advanced Search Modal */}
             {activeAdvSearch && (

@@ -745,6 +745,17 @@ const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000"
 const LEAD_CATEGORY_OPTIONS = ["Individual", "Corporate", "Sales", "Business"];
 const TOP_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD", "AED", "SGD", "CNY"];
 const TOP_COUNTRIES = ["India", "United States", "United Kingdom", "United Arab Emirates", "Australia", "Canada", "Singapore", "Germany", "China", "Saudi Arabia"];
+const PRIMARY_CONTACT_OPTIONS = ["Email", "Mobile No", "Phone", "WhatsApp"];
+const PRIMARY_CONTACT_FIELD_MAP = {
+  "Email": "email",
+  "Mobile No": "mobileNo",
+  "Phone": "phone",
+  "WhatsApp": "whatsapp",
+};
+
+const getStateFieldLabel = (country) => {
+  return country === "United Arab Emirates" ? "Emirate" : "State/Province";
+};
 
 function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoading, onNavigateToDetail }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -825,15 +836,6 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
             />
             {isOpen && !usersLoading && (
               <div className="dropdown-list">
-                <input
-                  type="text"
-                  className="searchable-input"
-                  style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px" }}
-                  placeholder="Search users..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onClick={(e) => e.stopPropagation()}
-                />
                 {filteredUsers.slice(0, 20).map(user => (
                   <div key={user.id} className="dropdown-item" onClick={() => {
                     onChange(user.email);
@@ -870,32 +872,6 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
               </div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (isValidUser && selectedUser.id) {
-                saveModalStateAndNavigate(`/users/${selectedUser.id}`);
-              } else {
-                alert("Please select a valid user first");
-              }
-            }}
-            disabled={!isValidUser}
-            style={{
-              height: "44px", width: "44px", padding: "0",
-              border: "1.5px solid #dee2e6", borderRadius: "12px",
-              background: isValidUser ? "#fff" : "#f8f9fa",
-              cursor: isValidUser ? "pointer" : "not-allowed",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "all 0.2s", flexShrink: 0,
-            }}
-            title={isValidUser ? `View ${selectedUser.email} details` : "User details not available"}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-          </button>
         </div>
       </div>
 
@@ -987,15 +963,6 @@ function SearchableDropdown({
         />
         {isOpen && !loading && (
           <div className="dropdown-list">
-            <input
-              type="text"
-              className="searchable-input"
-              style={{ margin: "8px", width: "calc(100% - 16px)", height: "40px", fontSize: "14px" }}
-              placeholder="Search..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onClick={(e) => e.stopPropagation()}
-            />
             {filteredOptions.length > 0 ? (
               filteredOptions.slice(0, 20).map(opt => (
                 <div
@@ -1041,33 +1008,6 @@ function SearchableDropdown({
           </div>
         )}
       </div>
-      {canNavigate && onNavigateToDetail && value && (
-        <button
-          type="button"
-          onClick={onNavigateToDetail}
-          style={{
-            height: "44px",
-            width: "44px",
-            padding: "0",
-            border: "1.5px solid #e2e8f0",
-            borderRadius: "12px",
-            background: "#fff",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            transition: "all 0.2s",
-            flexShrink: 0,
-          }}
-          title={`View ${value} details`}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="16" x2="12" y2="12" />
-            <line x1="12" y1="8" x2="12.01" y2="8" />
-          </svg>
-        </button>
-      )}
     </div>
   );
 }
@@ -1198,6 +1138,7 @@ const INITIAL_FORM = {
   website: "",
   whatsapp: "",
   phoneExt: "",
+  primaryContact: "Mobile No",
   organizationName: "",
   annualRevenue: "",
   territory: "",
@@ -1282,7 +1223,8 @@ const INITIAL_LAYOUT = [
       { fieldname: "phone", label: "Phone" },
       { fieldname: "website", label: "Website" },
       { fieldname: "whatsapp", label: "WhatsApp" },
-      { fieldname: "phoneExt", label: "Phone Ext." }
+      { fieldname: "phoneExt", label: "Phone Ext." },
+      { fieldname: "primaryContact", label: "Primary Contact" }
     ]
   },
   {
@@ -1314,9 +1256,11 @@ const DEFAULT_FIELDS_SET = new Set(
 
 const isDefaultField = (fieldname) => DEFAULT_FIELDS_SET.has(fieldname);
 
-export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
+export default function CreateLeadPage({ onSubmit, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { initialData, isEditing: isEditingState } = location.state || {};
+  const isEditing = isEditingState || !!initialData?.id;
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSubModal = searchParams.get('modal');
   const activeAdvSearch = searchParams.get('adv_search');
@@ -1464,7 +1408,8 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     sessionStorage.removeItem('leadModalOpen');
     sessionStorage.removeItem('navigatingFromLeadModal');
     closeSubModal();
-    onClose();
+    if (onClose) onClose();
+    else navigate(-1);
   };
 
   const navigateAway = (path) => {
@@ -2009,21 +1954,19 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   };
 
   useEffect(() => {
-    if (isOpen) {
-      fetchUsers();
-      fetchGenderOptions();
-      fetchSalutationOptions();
-      fetchSourceOptions();
-      fetchTerritoryOptions();
-      fetchCountryOptions();
-      fetchMarketSegmentOptions();
-      fetchIndustryOptions();
-      fetchCampaignOptions();
-      fetchCustomFields();
-      fetchCustomLayout();
-      fetchCurrencyOptions();
-    }
-  }, [isOpen]);
+    fetchUsers();
+    fetchGenderOptions();
+    fetchSalutationOptions();
+    fetchSourceOptions();
+    fetchTerritoryOptions();
+    fetchCountryOptions();
+    fetchMarketSegmentOptions();
+    fetchIndustryOptions();
+    fetchCampaignOptions();
+    fetchCustomFields();
+    fetchCustomLayout();
+    fetchCurrencyOptions();
+  }, []);
 
   useEffect(() => {
     if (formData.country) {
@@ -2032,11 +1975,9 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
   }, [formData.country]);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchCustomFields();
-      fetchCustomLayout();
-    }
-  }, [isOpen]);
+    fetchCustomFields();
+    fetchCustomLayout();
+  }, []);
 
   useEffect(() => {
     const navigatingBack = sessionStorage.getItem('navigatingFromLeadModal') === 'true';
@@ -2052,7 +1993,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         console.error("Error restoring form data:", err);
       }
     }
-  }, [isOpen, location.pathname]);
+  }, [location.pathname]);
 
   const getReactDateFormat = (apiFormat) => {
     if (!apiFormat) return "dd-MM-yyyy";
@@ -2088,7 +2029,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 users={users}
                 onRefreshUsers={fetchUsers}
                 usersLoading={usersLoading}
-                onNavigateToDetail={(id) => navigateAway(`/users/${id}`)}
               />
             )}
           </div>
@@ -2107,7 +2047,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onCreateNew={() => openSubModal('new-salutation')}
                 onAdvancedSearch={() => openAdvSearch("salutation")}
                 canNavigate={true}
-                onNavigateToDetail={handleNavigateToSalutation}
                 loading={salutationsLoading}
               />
             )}
@@ -2127,7 +2066,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onCreateNew={() => openSubModal('new-gender')}
                 onAdvancedSearch={() => openAdvSearch("gender")}
                 canNavigate={true}
-                onNavigateToDetail={handleNavigateToGender}
                 loading={gendersLoading}
               />
             )}
@@ -2136,10 +2074,13 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       case "status":
         return (
           <div className="form-group" key="status">
-            <label>{label} <span className="required-star">*</span></label>
-            <select value={formData.status} onChange={(e) => handleChange("status", e.target.value)} required>
-              {STATUS_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
-            </select>
+            <label>{label}</label>
+            <input
+              type="text"
+              value={formData.status}
+              disabled
+              style={{ background: "#f1f5f9", color: "#64748b", cursor: "not-allowed" }}
+            />
           </div>
         );
       case "leadCategory":
@@ -2179,7 +2120,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onCreateNew={() => openSubModal('new-source')}
                 onAdvancedSearch={() => openAdvSearch("source")}
                 canNavigate={true}
-                onNavigateToDetail={handleNavigateToSource}
                 loading={sourcesLoading}
               />
             )}
@@ -2212,14 +2152,14 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       case "email":
         return (
           <div className="form-group" key="email">
-            <label>{label}</label>
+            <label>{label} {formData.primaryContact === "Email" && <span className="required-star">*</span>}</label>
             <input type="email" value={formData.email} onChange={(e) => handleChange("email", e.target.value)} placeholder="name@company.com" />
           </div>
         );
       case "mobileNo":
         return (
           <div className="form-group" key="mobileNo">
-            <label>{label}</label>
+            <label>{label} {formData.primaryContact === "Mobile No" && <span className="required-star">*</span>}</label>
             <div style={{ display: "flex", gap: "0" }}>
               <select
                 value={formData.countryCode || "+91"}
@@ -2262,7 +2202,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       case "phone":
         return (
           <div className="form-group" key="phone">
-            <label>{label}</label>
+            <label>{label} {formData.primaryContact === "Phone" && <span className="required-star">*</span>}</label>
             <input type="tel" value={formData.phone} onChange={(e) => handleChange("phone", e.target.value)} placeholder="Phone number" />
           </div>
         );
@@ -2276,7 +2216,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       case "whatsapp":
         return (
           <div className="form-group" key="whatsapp">
-            <label>{label}</label>
+            <label>{label} {formData.primaryContact === "WhatsApp" && <span className="required-star">*</span>}</label>
             <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="WhatsApp number" />
           </div>
         );
@@ -2285,6 +2225,15 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           <div className="form-group" key="phoneExt">
             <label>{label}</label>
             <input type="text" value={formData.phoneExt} onChange={(e) => handleChange("phoneExt", e.target.value)} placeholder="Ext. 123" />
+          </div>
+        );
+      case "primaryContact":
+        return (
+          <div className="form-group" key="primaryContact">
+            <label>{label}</label>
+            <select value={formData.primaryContact} onChange={(e) => handleChange("primaryContact", e.target.value)}>
+              {PRIMARY_CONTACT_OPTIONS.map(opt => <option key={opt}>{opt}</option>)}
+            </select>
           </div>
         );
       case "organizationName":
@@ -2319,7 +2268,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onCreateNew={() => openSubModal('new-territory')}
                 onAdvancedSearch={() => openAdvSearch("territory")}
                 canNavigate={true}
-                onNavigateToDetail={handleNavigateToTerritory}
                 loading={territoriesLoading}
               />
             )}
@@ -2350,7 +2298,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onCreateNew={() => openSubModal('new-industry')}
                 onAdvancedSearch={() => openAdvSearch("industry")}
                 canNavigate={true}
-                onNavigateToDetail={handleNavigateToIndustry}
               />
             )}
           </div>
@@ -2368,7 +2315,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
               entityName="Currency"
               onAdvancedSearch={() => openAdvSearch("currency")}
               canNavigate={!!formData.currency && !!currencyIdMap[formData.currency]}
-              onNavigateToDetail={handleNavigateToCurrency}
               loading={currenciesLoading}
             />
           </div>
@@ -2419,18 +2365,19 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
           </div>
         );
       case "stateProvince":
+        const stateFieldLabel = getStateFieldLabel(formData.country);
         return (
           <div className="form-group" key="stateProvince">
-            <label>{label}</label>
+            <label>{stateFieldLabel}</label>
             {statesLoading ? (
-              <input type="text" className="searchable-input" value="Loading states..." disabled />
+              <input type="text" className="searchable-input" value={`Loading ${stateFieldLabel.toLowerCase()}s...`} disabled />
             ) : (
               <SearchableDropdown
                 options={stateOptions}
                 value={formData.stateProvince}
                 onChange={(val) => handleChange("stateProvince", val)}
-                placeholder={formData.country ? "Select state..." : "Please select a country first"}
-                entityName="State"
+                placeholder={formData.country ? `Select ${stateFieldLabel.toLowerCase()}...` : "Please select a country first"}
+                entityName={stateFieldLabel}
                 onCreateNew={() => {
                   if (!formData.country) {
                     alert("Please select a country first");
@@ -2440,7 +2387,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 }}
                 onAdvancedSearch={() => openAdvSearch("state")}
                 canNavigate={true}
-                onNavigateToDetail={handleNavigateToState}
               />
             )}
           </div>
@@ -2476,7 +2422,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 entityName="Country"
                 onAdvancedSearch={() => openAdvSearch("country")}
                 canNavigate={true}
-                onNavigateToDetail={handleNavigateToCountry}
               />
             )}
           </div>
@@ -2547,10 +2492,6 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
                 onCreateNew={() => openSubModal('new-campaign')}
                 onAdvancedSearch={() => openAdvSearch("campaign")}
                 canNavigate={true}
-                onNavigateToDetail={() => {
-                  const id = campaignIdMap[formData.campaignName];
-                  if (id) navigateAway(`/campaigns/${id}`);
-                }}
               />
             )}
           </div>
@@ -2942,6 +2883,13 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       return;
     }
 
+    const primaryField = PRIMARY_CONTACT_FIELD_MAP[formData.primaryContact];
+    const primaryValue = primaryField ? formData[primaryField] : null;
+    if (!primaryField || !primaryValue || !primaryValue.toString().trim()) {
+      setError(`"${formData.primaryContact || "Primary Contact"}" is selected as the primary contact method but has no value. Please fill it in or choose a different primary contact.`);
+      return;
+    }
+
     let leadOwner = formData.leadOwner;
     const currentUserRole = permissions.role;
 
@@ -2983,6 +2931,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
         website: formData.website || null,
         whatsapp: formData.whatsapp || null,
         phone_ext: formData.phoneExt || null,
+        primary_contact: formData.primaryContact || null,
         organization_name: formData.organizationName,
         annual_revenue: formData.annualRevenue || null,
         territory: formData.territory,
@@ -3053,12 +3002,19 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
       }
 
       const saved = await response.json();
-      onSubmit(saved);
+      if (onSubmit) {
+        onSubmit(saved);
+      } else {
+        alert(`Lead successfully ${isEditing ? 'updated' : 'created'}!`);
+        navigate('/leadlist');
+      }
+      
       if (!isEditing) setFormData(INITIAL_FORM);
       sessionStorage.removeItem('leadModalFormData');
       sessionStorage.removeItem('leadModalOpen');
       sessionStorage.removeItem('navigatingFromLeadModal');
-      onClose();
+      
+      if (onClose) onClose();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -3066,13 +3022,11 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
     }
   };
 
-  if (!isOpen) return null;
-
   return (
     <>
       <style>{modalCss}</style>
-      <div className="modal-overlay" onClick={handleMainClose}>
-        <div className="modal-container" onClick={e => e.stopPropagation()}>
+      <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: '100vh', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
 
           {/* NEW HEADER WITH SAVE BUTTON */}
           <div className="modal-header">
@@ -3231,7 +3185,7 @@ export default function CreateLeadModal({ isOpen, onClose, onSubmit, initialData
             </div>
 
             {/* RIGHT CONTENT AREA */}
-            <div className="modal-content-area">
+            <div className="modal-content-area" style={{ flex: 1, overflowY: "auto" }}>
               <form onSubmit={handleSubmit}>
                 {error && (
                   <div style={{

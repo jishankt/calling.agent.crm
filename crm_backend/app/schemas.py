@@ -88,6 +88,7 @@ class LeadBase(BaseModel):
     request_type: Optional[str] = None
     source: Optional[str] = None
     lead_category: Optional[str] = None
+    disposition: Optional[str] = None
 
     # Contact Information
     email: Optional[EmailStr] = None
@@ -96,6 +97,8 @@ class LeadBase(BaseModel):
     phone_ext: Optional[str] = None
     whatsapp: Optional[str] = None
     website: Optional[str] = None
+    primary_contact: Optional[str] = None
+    image: Optional[str] = None
 
     # Organization
     organization_name: Optional[str] = None
@@ -142,6 +145,26 @@ class LeadResponse(LeadBase):
 
     class Config:
         from_attributes = True
+
+class LeadTagCreate(BaseModel):
+    tag_name: str
+    color: Optional[str] = "#099268"
+
+class LeadTagResponse(BaseModel):
+    id: int
+    lead_id: str
+    tag_name: str
+    color: Optional[str] = None
+    created_by: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class SendEmailRequest(BaseModel):
+    to: EmailStr
+    subject: str
+    body: str
         
         
        
@@ -152,8 +175,49 @@ from typing import Optional
 from datetime import datetime, date
 from decimal import Decimal
 
+# OPPORTUNITY
+
+
+from pydantic import BaseModel, Field
+from typing import Optional, List, Any
+from datetime import datetime, date
+from decimal import Decimal
+
+# --- 1. Address Schema ---
+class OpportunityAddressResponse(BaseModel):
+    id: str
+    address_title: Optional[str] = None
+    city: Optional[str] = None
+    country: Optional[str] = None
+    address_type: Optional[str] = None
+    is_primary_address: Optional[bool] = False
+    is_shipping_address: Optional[bool] = False
+
+    class Config:
+        from_attributes = True
+
+
+class OpportunityItemBase(BaseModel):
+    item_code: str
+    description: Optional[str] = None
+    qty: float = 0.0
+    rate: float = 0.0
+    amount: float = 0.0
+
+class OpportunityItemCreate(OpportunityItemBase):
+    pass
+
+class OpportunityItemResponse(OpportunityItemBase):
+    id: str
+    opportunity_id: str
+
+    class Config:
+        from_attributes = True
+
+# --- 3. Main Opportunity Schema ---
 class OpportunityBase(BaseModel):
     lead_id: Optional[str] = None
+    
     # 1. Opportunity Details
     series: str
     opportunity_from: str
@@ -162,8 +226,12 @@ class OpportunityBase(BaseModel):
     company: str
     status: Optional[str] = "Open"
     contact_person: Optional[str] = None
+    job_title: Optional[str] = None             
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
+    primary_contact_number: Optional[str] = None 
+    alternative_number: Optional[str] = None     
+    whatsapp: Optional[str] = None              
 
     # 2. Deal Information
     territory: Optional[str] = None
@@ -191,38 +259,18 @@ class OpportunityBase(BaseModel):
     stage: str
     print_language: Optional[str] = None
     opportunity_date: Optional[date] = None
+    tags: Optional[str] = None                  
+
 class OpportunityCreate(OpportunityBase):
     addresses: List[dict] = []  
-
-class OpportunityResponse(OpportunityBase):
-    id: str
-    created_at: datetime
-    updated_at: Optional[datetime] = None
-    addresses: List[Any] = []
-
-    class Config:
-        from_attributes = True
-class OpportunityCreate(OpportunityBase):
-    addresses: List[dict] = []
-
-class OpportunityAddressResponse(BaseModel):
-    id: str
-    address_title: Optional[str] = None
-    city: Optional[str] = None
-    country: Optional[str] = None
-    address_type: Optional[str] = None
-    is_primary_address: Optional[bool] = False
-    is_shipping_address: Optional[bool] = False
-
-    class Config:
-        from_attributes = True
+    items: List[dict] = []
 
 class OpportunityResponse(OpportunityBase):
     id: str
     created_at: datetime
     updated_at: Optional[datetime] = None
     addresses: List[OpportunityAddressResponse] = []
-
+    items: List[OpportunityItemResponse] = []  
     class Config:
         from_attributes = True
 

@@ -657,6 +657,34 @@ export default function Navbar() {
   const userRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const [daysLeft, setDaysLeft] = useState(null)
+  const [showWarning, setShowWarning] = useState(true);
+
+
+
+  useEffect(() => {
+    const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+    if (token) {
+        try {
+            const decoded = JSON.parse(atob(token.split('.')[1]));
+            
+            console.log("Decoded Token Data:", decoded); 
+            
+            if (decoded.trial_ends_at) {
+                const trialEndsAt = new Date(decoded.trial_ends_at);
+                const today = new Date();
+                const diffTime = trialEndsAt - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                setDaysLeft(diffDays > 0 ? diffDays : 0);
+            } else {
+                console.log("Trial date is missing in token!"); 
+            }
+        } catch (err) {
+            console.error("Error decoding token:", err);
+        }
+    }
+}, []);
+
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -808,6 +836,51 @@ export default function Navbar() {
 
           {/* Right Section */}
           <div className="navbar-right">
+
+         {daysLeft !== null && (
+  <div style={{
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '4px 10px',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: '600',
+    whiteSpace: 'nowrap',      /* ← this was the root cause */
+    letterSpacing: '0.01em',
+    lineHeight: '1',
+    cursor: 'default',
+    ...(daysLeft > 7
+      ? { background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0' }
+      : daysLeft > 0
+      ? { background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a' }
+      : { background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }
+    ),
+  }}>
+    <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <span style={{
+        width: '7px',
+        height: '7px',
+        borderRadius: '50%',
+        backgroundColor: daysLeft > 7 ? '#16a34a' : daysLeft > 0 ? '#d97706' : '#dc2626',
+        display: 'block',
+        position: 'relative',
+        zIndex: 1,
+      }} />
+      <span style={{
+        position: 'absolute',
+        inset: '-2px',
+        borderRadius: '50%',
+        backgroundColor: daysLeft > 7 ? '#16a34a' : daysLeft > 0 ? '#d97706' : '#dc2626',
+        animation: `trialPulse ${daysLeft > 7 ? '2s' : daysLeft > 0 ? '1.8s' : '1.2s'} ease-out infinite`,
+      }} />
+    </span>
+    {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+  </div>
+)}
+
+
+
             {/* Search Bar */}
             <div className="nav-search-container" ref={searchRef}>
               <div className="nav-search-wrapper">
@@ -924,7 +997,67 @@ export default function Navbar() {
           </div>
 
         </div>
-      </nav>
+     </nav>
+
+      {/* 🌟 3 ദിവസമോ അതിൽ താഴെയോ ആണെങ്കിൽ ഈ Warning Banner വരും 🌟 */}
+      {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
+        <div style={{
+          backgroundColor: '#fffbeb', // ഇളം മഞ്ഞ നിറം
+          borderBottom: '1px solid #fde68a',
+          color: '#92400e',
+          padding: '10px 24px',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '12px',
+          fontSize: '13px',
+          fontWeight: '600',
+          position: 'relative',
+          zIndex: 999,
+          animation: 'slideDown 0.3s ease-out'
+        }}>
+          <span style={{ fontSize: '16px' }}>⚠️</span>
+          <span>
+            Your trial expires in <strong>{daysLeft} days</strong>. To avoid interruption in your sales workflow, please upgrade your plan.
+          </span>
+          <button 
+            onClick={() => {/* ഇവിടെ അപ്‌ഗ്രേഡ് പേജിലേക്കുള്ള ലിങ്ക് കൊടുക്കാം */}}
+            style={{
+              backgroundColor: '#d97706',
+              color: 'white',
+              border: 'none',
+              padding: '4px 12px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              marginLeft: '10px',
+              transition: 'all 0.2s'
+            }}
+          >
+            Upgrade Now
+          </button>
+          
+          {/* Close Button */}
+          <button 
+            onClick={() => setShowWarning(false)}
+            style={{
+              position: 'absolute',
+              right: '20px',
+              background: 'transparent',
+              border: 'none',
+              color: '#b45309',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: 'bold'
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      
     </>
   );
 }

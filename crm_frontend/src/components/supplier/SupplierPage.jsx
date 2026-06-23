@@ -7,9 +7,9 @@ import ShareModal from "../lead/ShareModal";
 import AddToDoModal from "../lead/AddToDoModal";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { SUPPLIER_DEFAULT_SECTIONS } from "./SupplierDefaults";
-import "./SupplierModal.css";
+import "./SupplierPage.css";
 
-export default function SupplierModal() {
+export default function SupplierPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const [submitting, setSubmitting] = useState(false);

@@ -26,16 +26,25 @@ DOCTYPES = [
     ]
 
 
+
+from fastapi import HTTPException, Depends
+from sqlalchemy.orm import Session
+# ബാക്കി ഇംപോർട്ടുകൾ നിങ്ങളുടെ കോഡിൽ ഉള്ളത് പോലെ
+
 @router.post("/api/opportunities", response_model=schemas.OpportunityResponse)
 def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Depends(get_db)):
     try:
         print("Backend Received Payload:", opportunity.model_dump())
-        opp_data = opportunity.model_dump(exclude={"addresses"})
+        
+        # 👇 'addresses', 'items', 'attachments' എന്നിവ മെയിൻ ടേബിളിൽ നിന്ന് ഒഴിവാക്കുന്നു 👇
+        opp_data = opportunity.model_dump(exclude={"addresses", "items", "attachments"})
+        
         db_opportunity = models.Opportunity(**opp_data)
         
         db.add(db_opportunity)
         db.flush()
         
+        # --- Address സേവ് ചെയ്യുന്ന ഭാഗം ---
         if opportunity.addresses:
             for addr_payload in opportunity.addresses:
                 addr_id = addr_payload.get('address_id') or addr_payload.get('id')
@@ -65,10 +74,23 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
                 )
                 db.add(db_link)
 
-        db.flush() # Flush address links just in case
+        # --- 👇 Items പുതിയ ടേബിളിലേക്ക് സേവ് ചെയ്യുന്ന കോഡ് 👇 ---
+        if hasattr(opportunity, 'items') and opportunity.items:
+            for item in opportunity.items:
+                db_item = models.OpportunityItem(
+                    opportunity_id=db_opportunity.id,
+                    item_code=item.get('item_code') or item.get('itemCode', ''), # React-ൽ നിന്ന് വരുന്ന പേര്
+                    description=item.get('description', ''),
+                    qty=item.get('qty', 0),
+                    rate=item.get('rate', 0),
+                    amount=item.get('amount', 0)
+                )
+                db.add(db_item)
+
+        db.flush() # Flush address links and items just in case
         db.refresh(db_opportunity)
         
-        # Format addresses for response
+        # Format addresses and items for response
         resp_opp = schemas.OpportunityResponse.model_validate(db_opportunity)
         
         db.commit()
@@ -82,17 +104,34 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
 
 
 
+from sqlalchemy import or_
+from typing import Optional
 
 @router.get("/api/opportunities", response_model=list[schemas.OpportunityResponse])
 def get_opportunities(
     lead_id: Optional[str] = None,
+    tag: Optional[str] = None,         
+    search_query: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(models.Opportunity)
+
     if lead_id:
         query = query.filter(models.Opportunity.lead_id == lead_id)
-    return query.all()
 
+    if tag:
+        query = query.filter(models.Opportunity.tags.ilike(f"%{tag}%"))
+
+    if search_query:
+        query = query.filter(
+            or_(
+                models.Opportunity.title.ilike(f"%{search_query}%"),
+                models.Opportunity.company.ilike(f"%{search_query}%"),
+                models.Opportunity.tags.ilike(f"%{search_query}%")
+            )
+        )
+
+    return query.all()
 
 
 @router.put("/api/opportunities/{opp_id}", response_model=schemas.OpportunityResponse)
@@ -328,6 +367,7 @@ def create_opportunity_type(
     
     return new_type
 
+
 @router.put("/api/opportunity-types/{type_id}", response_model=schemas.OpportunityTypeResponse)
 def update_opportunity_type(
     type_id: int,
@@ -353,14 +393,10 @@ def update_opportunity_type(
             raise HTTPException(status_code=400, detail=f"Opportunity type '{type_data.name}' already exists")
         db_type.name = type_data.name
     
-    # Handle description - IMPORTANT: This must update even if description is None/empty
-    # Always update description if it's provided in the request (including null)
-    if 'description' in type_data._fields_:
-        # Check if description was actually sent in the request
-        if type_data.description is None:
-            db_type.description = None
-        else:
-            db_type.description = type_data.description if type_data.description else None
+    update_data = type_data.dict(exclude_unset=True)
+    
+    if 'description' in update_data:
+        db_type.description = type_data.description
     
     if type_data.is_active is not None:
         db_type.is_active = type_data.is_active
@@ -371,6 +407,8 @@ def update_opportunity_type(
     db.refresh(db_type)
     
     return db_type
+
+    
 
 @router.delete("/api/opportunity-types/{type_id}")
 def delete_opportunity_type(

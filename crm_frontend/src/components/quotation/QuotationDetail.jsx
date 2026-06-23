@@ -5,7 +5,7 @@ import axios from 'axios';
 import AccountModal from '../accounts/AccountModal';
 import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 
-import CreateLeadModal from '../lead/CreateLeadModal';
+
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
 import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react';
@@ -1141,7 +1141,7 @@ const QuotationDetail = () => {
                                 style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
-                                  setShowLeadModal(true);
+                                  window.open('/lead/new', '_blank');
                                   setShowPartyMenu(false);
                                 }}
                               >
@@ -2153,18 +2153,7 @@ const QuotationDetail = () => {
         </>
       )}
 
-      <CreateLeadModal
-        isOpen={showLeadModal}
-        onClose={() => setShowLeadModal(false)}
-        onSubmit={async (newLead) => {
-          await fetchPartyData('Lead');
-          if (newLead && newLead.id) {
-            setSelectedParty(newLead.id);
-            setHeader(prev => ({ ...prev, customer: newLead.id }));
-          }
-          setShowLeadModal(false);
-        }}
-      />
+
 
       {showItemModal && (
         <ItemModal

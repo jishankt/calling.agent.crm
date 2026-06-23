@@ -4,8 +4,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
 import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
-import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, Image as ImageIcon, FileText, FileSpreadsheet, X, ChevronDown } from "lucide-react";
-
+import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, 
+         Image as ImageIcon, FileText, FileSpreadsheet, X, ChevronDown, 
+         ChevronRight, Link as LinkIcon, Globe, Mail, Phone } from "lucide-react";
 
 const pageCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -368,12 +369,11 @@ const pageCss = `
   }
   .sidebar-field-input:focus { box-shadow: 0 0 0 3px rgba(9, 146, 104, 0.1); }
   @media (max-width: 1200px) { .right-sidebar { display: none; } }
-
-
 `;
 
 
 const CLOSED_LOST = "Closed Lost";
+
 
 const defaultFormState = {
   series: 'CRM-OPP-.YYYY.-',
@@ -383,9 +383,25 @@ const defaultFormState = {
   status: 'Open', 
   visitId: '', 
   company: '',
+  
+  // ── Contact Information ──
   contactPerson: '',
+  jobTitle: '',
   contactEmail: '',
+  
+  contactPhoneCode: '+91',
   contactPhone: '',
+  
+  primaryContactCode: '+91',
+  primaryContactNumber: '',
+  
+  alternativeNumberCode: '+91',
+  alternativeNumber: '',
+  
+  whatsappCode: '+91',
+  whatsapp: '',
+  // ─────────────────────────
+
   opportunityDate: new Date().toISOString().split('T')[0],
   dealValue: '',
   currency: '',
@@ -412,6 +428,7 @@ const defaultFormState = {
   tags: '',
   notes: '',
 };
+
 
 function EditableField({ label, value, onChange, type = "text", options = null, placeholder = "Add..." }) {
   const [editing, setEditing] = useState(false);
@@ -468,13 +485,11 @@ export default function DetailOpportunityPage() {
   
   
   const [activeTab, setActiveTab] = useState("Details");
+  const [isConnectionsOpen, setIsConnectionsOpen] = useState(true);
+  const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
   const [formData, setFormData] = useState(defaultFormState);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  
-  const [initialFormData, setInitialFormData] = useState(null);
-  const [initialItems, setInitialItems] = useState(null);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   
   // Items state
   const [items, setItems] = useState([]);
@@ -588,15 +603,48 @@ export default function DetailOpportunityPage() {
   const [attachments, setAttachments] = useState([]);
   const [attachmentsLoading, setAttachmentsLoading] = useState(false);
 
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
-
   const [customerCount, setCustomerCount] = useState(0);
   const [quotationCount, setQuotationCount] = useState(0);
+
+  const [isTagInputOpen, setIsTagInputOpen] = useState(false);
+  const [newTagValue, setNewTagValue] = useState("");
+  const tagsList = formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState({
+  deal: false,
+  contact: false,
+  org: true,
+  additional: true,
+});
+
+const toggleSidebarSection = (key) => {
+  setSidebarCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
+};
 
 
   // Helper variables for Left Panel
   const companyNameForAvatar = formData.company || formData.leadName || 'No Name';
   const initials = companyNameForAvatar.substring(0, 2).toUpperCase();
+
+  const handleAddTag = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (newTagValue.trim()) {
+        const updatedTags = tagsList.length > 0 ? `${formData.tags}, ${newTagValue.trim()}` : newTagValue.trim();
+        setFormData(prev => ({ ...prev, tags: updatedTags }));
+        setNewTagValue("");
+        setIsTagInputOpen(false);
+      }
+    }
+  };
+
+  const handleRemoveTag = (tagToRemove) => {
+    const updatedTags = tagsList.filter(t => t !== tagToRemove).join(', ');
+    setFormData(prev => ({ ...prev, tags: updatedTags }));
+  };
 
   const oppFromOptionsList = [
     { label: "Customer", category: "Selling" },
@@ -642,7 +690,7 @@ export default function DetailOpportunityPage() {
       finally { setAddressLoading(false); }
     };
     
-    if (activeTab === "Contacts") fetchAddresses(); // Contacts ടാബ് തുറക്കുമ്പോൾ മാത്രം ഫെച്ച് ചെയ്യുക
+    if (activeTab === "Address") fetchAddresses(); // Address ടാബ് തുറക്കുമ്പോൾ മാത്രം ഫെച്ച് ചെയ്യുക
   }, [activeTab]);
 
   // Fetch items for dropdown
@@ -692,7 +740,21 @@ export default function DetailOpportunityPage() {
             formattedOppDate = oppDateObj.toISOString().split('T')[0];
           }
 
-          const fetchedFormData = {
+          const parsePhoneNumber = (fullNumber) => {
+            if (!fullNumber) return { code: '+91', number: '' };
+            const parts = fullNumber.trim().split(' ');
+            if (parts.length > 1) {
+              return { code: parts[0], number: parts.slice(1).join(' ') };
+            }
+            return { code: '+91', number: fullNumber };
+          };
+
+          const contactPhoneObj = parsePhoneNumber(initialData.contact_phone);
+          const primaryContactObj = parsePhoneNumber(initialData.primary_contact_number);
+          const alternativeObj = parsePhoneNumber(initialData.alternative_number);
+          const whatsappObj = parsePhoneNumber(initialData.whatsapp);
+
+          setFormData({
             series: initialData.series || 'CRM-OPP-.YYYY.-',
             title: initialData.title || '',
             opportunityFrom: initialData.opportunity_from || '',
@@ -702,7 +764,19 @@ export default function DetailOpportunityPage() {
             company: initialData.company || '',
             contactPerson: initialData.contact_person || '',
             contactEmail: initialData.contact_email || '',
-            contactPhone: initialData.contact_phone || '',
+            
+            contactPhoneCode: contactPhoneObj.code,
+            contactPhone: contactPhoneObj.number,
+            
+            primaryContactCode: primaryContactObj.code,
+            primaryContactNumber: primaryContactObj.number,
+            
+            alternativeNumberCode: alternativeObj.code,
+            alternativeNumber: alternativeObj.number,
+            
+            whatsappCode: whatsappObj.code,
+            whatsapp: whatsappObj.number,
+
             opportunityDate: formattedOppDate,
             dealValue: initialData.deal_value || '',
             currency: initialData.currency || 'INR',
@@ -728,33 +802,29 @@ export default function DetailOpportunityPage() {
             products: initialData.products || '',
             tags: initialData.tags || '',
             notes: initialData.notes || '',
-          };
-          
-          setFormData(fetchedFormData);
-          setInitialFormData(fetchedFormData);
+          });
 
           // Fetch associated items
           const itemsResponse = await fetch(`${API_BASE_URL}/opportunities/${id}/items`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
-          if (itemsResponse.ok) {
-            const itemsData = await itemsResponse.json();
-            const rawItems = itemsData.data || itemsData.items || (Array.isArray(itemsData) ? itemsData : []);
-            const fetchedItems = rawItems.map((item, idx) => ({
-              id: idx,
-              itemCode: item.item_code || '',
-              description: item.description || '',
-              qty: item.qty || 0,
-              rate: item.rate || 0,
-            }));
-            setItems(fetchedItems);
-            setInitialItems(fetchedItems);
-          } else {
-            // 👇 404 വന്നാൽ ക്രാഷ് ആവാതിരിക്കാൻ ഇത് ചേർക്കുക 👇
-            console.warn(`Items API error: ${itemsResponse.status}`);
-            setItems([]); 
-            setInitialItems([]);
-          }
+  headers: { 'Authorization': `Bearer ${token}` }
+});
+if (itemsResponse.ok) {
+  const itemsData = await itemsResponse.json();
+  const rawItems = itemsData.data || itemsData.items || (Array.isArray(itemsData) ? itemsData : []);
+  setItems(rawItems.map((item, idx) => ({
+    id: idx,
+    itemCode: item.item_code || '',
+    description: item.description || '',
+    qty: item.qty || 0,
+    rate: item.rate || 0,
+  })));
+} else if (itemsResponse.status === 404) {
+  // Route not yet implemented — silent fallback
+  setItems([]);
+} else {
+  console.warn(`Items API error: ${itemsResponse.status}`);
+  setItems([]);
+}
 
         }
       } catch (error) {
@@ -767,13 +837,6 @@ export default function DetailOpportunityPage() {
     fetchOpportunityDetails();
     fetchAttachments();
   }, [id]);
-
-  useEffect(() => {
-    if (!initialFormData || !initialItems) return;
-    const formChanged = JSON.stringify(formData) !== JSON.stringify(initialFormData);
-    const itemsChanged = JSON.stringify(items) !== JSON.stringify(initialItems);
-    setHasUnsavedChanges(formChanged || itemsChanged);
-  }, [formData, items, initialFormData, initialItems]);
 
 
   // 🟢 പുതിയ ഫങ്ഷൻ: എണ്ണം എടുക്കാൻ
@@ -1074,32 +1137,35 @@ export default function DetailOpportunityPage() {
   };
 
   const fetchAttachments = async () => {
-    if (!id || id === 'new') return;
-    setAttachmentsLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/opportunities/${id}/attachments`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const fixedAttachments = data.map(att => ({
-          ...att,
-          url: att.url.replace('/api', '') 
-        }));
-        setAttachments(fixedAttachments);
-      } else {
-        // 👇 എറർ വന്നാൽ ആപ്പ് സേഫ് ആക്കാൻ 👇
-        console.warn(`Attachments API error: ${response.status}`);
-        setAttachments([]);
-      }
-    } catch (error) {
-      console.error("Failed to fetch attachments:", error);
+  if (!id || id === 'new') return;
+  setAttachmentsLoading(true);
+  try {
+    const token = localStorage.getItem('access_token');
+    const response = await fetch(`${API_BASE_URL}/opportunities/${id}/attachments`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const fixedAttachments = data.map(att => ({
+        ...att,
+        url: att.url.replace('/api', '')
+      }));
+      setAttachments(fixedAttachments);
+    } else if (response.status === 404) {
+      // Route not yet implemented — silent fallback
       setAttachments([]);
-    } finally {
-      setAttachmentsLoading(false);
+    } else {
+      console.warn(`Attachments API error: ${response.status}`);
+      setAttachments([]);
     }
-  };
+  } catch (error) {
+    console.error("Failed to fetch attachments:", error);
+    setAttachments([]);
+  } finally {
+    setAttachmentsLoading(false);
+  }
+};
+
 
   const handleFileUpload = async (event) => {
     const files = event.target.files;
@@ -1178,7 +1244,12 @@ export default function DetailOpportunityPage() {
         company: formData.company,
         contact_person: formData.contactPerson,
         contact_email: formData.contactEmail,
-        contact_phone: formData.contactPhone,
+
+        contact_phone: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
+        primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` : '',
+        alternative_number: formData.alternativeNumber ? `${formData.alternativeNumberCode || '+91'} ${formData.alternativeNumber}` : '',
+        whatsapp: formData.whatsapp ? `${formData.whatsappCode || '+91'} ${formData.whatsapp}` : '',
+
         opportunity_date: formData.opportunityDate || null,
         deal_value: formData.dealValue ? parseFloat(formData.dealValue) : 0,
         currency: formData.currency,
@@ -1224,9 +1295,7 @@ export default function DetailOpportunityPage() {
 
       if (response.ok) {
         alert("Opportunity successfully updated!");
-        setInitialFormData(formData);
-        setInitialItems(items);
-        setHasUnsavedChanges(false);
+        navigate(-1); 
       } else {
         alert("Failed to update opportunity.");
       }
@@ -1263,160 +1332,166 @@ export default function DetailOpportunityPage() {
           {/* 👇 ബട്ടണുകൾ ഒന്നിച്ച് നിർത്താൻ പുതിയ flex div 👇 */}
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             
-            {!hasUnsavedChanges && (
-              <>
-                {/* Create Button Menu */}
-                <div style={{ position: "relative" }}>
-                  <button 
-                    type="button"
-                    onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
-                    style={{
-                      display: "flex", alignItems: "center", gap: "6px",
-                      padding: "8px 16px", background: "#f8fafc", border: "1px solid #cbd5e1",
-                      borderRadius: "8px", fontSize: "14px", fontWeight: "600",
-                      color: "#0f172a", cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
-                      transition: "all 0.2s"
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.borderColor = "#94a3b8"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
-                  >
-                    <span>+ Create</span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isTopCreateMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}>
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </button>
+            {/* Create Button Menu */}
+            <div style={{ position: "relative" }}>
+              <button 
+                type="button"
+                onClick={() => setIsTopCreateMenuOpen(!isTopCreateMenuOpen)}
+                style={{
+                  display: "flex", alignItems: "center", gap: "6px",
+                  padding: "8px 16px", background: "#f8fafc", border: "1px solid #cbd5e1",
+                  borderRadius: "8px", fontSize: "14px", fontWeight: "600",
+                  color: "#0f172a", cursor: "pointer", fontFamily: "'DM Sans', sans-serif",
+                  transition: "all 0.2s"
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.borderColor = "#94a3b8"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
+              >
+                <span>+ Create</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isTopCreateMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}>
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
 
-                  {/* Dropdown Menu */}
-                  {isTopCreateMenuOpen && (
-                    <>
-                      <div 
-                        onClick={() => setIsTopCreateMenuOpen(false)} 
-                        style={{ position: "fixed", inset: 0, zIndex: 99998 }} 
-                      ></div>
-                      <div style={{
-                        position: "absolute", top: "100%", right: 0, marginTop: "8px",
-                        background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
-                        boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
-                        zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column" 
-                      }}>
-                        <div 
-                          onClick={() => {
-                            setIsTopCreateMenuOpen(false);
-                            navigate('/customers/new'); 
-                          }}
-                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                          onMouseLeave={(e) => e.target.style.background = "transparent"}
-                        >
-                          Customer
-                        </div>
-                        <div 
-                          onClick={() => {
-                            setIsTopCreateMenuOpen(false);
-                            navigate('/quotations/new')
-                          }}
-                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer" }}
-                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                          onMouseLeave={(e) => e.target.style.background = "transparent"}
-                        >
-                          Quotation
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-                {/* 👆 Create Menu അവസാനിക്കുന്നു 👆 */}
+              {/* Dropdown Menu */}
+              {isTopCreateMenuOpen && (
+                <>
+                  <div 
+                    onClick={() => setIsTopCreateMenuOpen(false)} 
+                    style={{ position: "fixed", inset: 0, zIndex: 99998 }} 
+                  ></div>
+                  <div style={{
+                    position: "absolute", top: "100%", right: 0, marginTop: "8px",
+                    background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
+                    boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
+                    zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column" 
+                  }}>
+                    <div 
+                      onClick={() => {
+                        setIsTopCreateMenuOpen(false);
+                        navigate('/customers/new'); 
+                      }}
+                      style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                    >
+                      Customer
+                    </div>
+                    <div 
+                      onClick={() => {
+                        setIsTopCreateMenuOpen(false);
+                        navigate('/quotations/new')
+                      }}
+                      style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer" }}
+                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                    >
+                      Quotation
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+            {/* 👆 Create Menu അവസാനിക്കുന്നു 👆 */}
 
-                {/* 👇 പുതിയ Three Dot Menu 👇 */}
-                <div style={{ position: "relative" }}>
-                  <button
-                    type="button"
-                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                    style={{
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      height: "38px", width: "38px", background: "#ffffff",
-                      border: "1px solid #cbd5e1", borderRadius: "8px",
-                      color: "#475569", cursor: "pointer", transition: "all 0.2s"
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#94a3b8"; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = "#ffffff"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
-                  >
-                    {/* 3 Dots SVG Icon */}
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="1"></circle>
-                      <circle cx="12" cy="5" r="1"></circle>
-                      <circle cx="12" cy="19" r="1"></circle>
-                    </svg>
-                  </button>
+           
 
-                  {/* Three Dot Dropdown Menu */}
-                  {isMoreMenuOpen && (
-                    <>
-                      <div onClick={() => setIsMoreMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99998 }}></div>
-                      <div style={{
-                        position: "absolute", top: "100%", right: 0, marginTop: "8px",
-                        background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
-                        boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
-                        zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column"
-                      }}>
-                        <div
-                          onClick={() => { setIsMoreMenuOpen(false); setShowCustomizeModal(true); }}
-                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                          onMouseLeave={(e) => e.target.style.background = "transparent"}
-                        >
-                          <span>⚙️</span> Customize Form
-                        </div>
-                        <div
-                          onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
-                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                          onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                          onMouseLeave={(e) => e.target.style.background = "transparent"}
-                        >
-                          <span>🖨️</span> Print
-                        </div>
-                        <div
-                          onClick={() => {
-                            setIsMoreMenuOpen(false);
-                            if (window.confirm("Are you sure you want to delete this Opportunity?")) {
-                              console.log("Delete triggered");
-                            }
-                          }}
-                          style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#ef4444", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", borderTop: "1px solid #f1f5f9" }}
-                          onMouseEnter={(e) => e.target.style.background = "#fef2f2"}
-                          onMouseLeave={(e) => e.target.style.background = "transparent"}
-                        >
-                          <span>🗑️</span> Delete
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-                {/* 👆 Three Dot Menu തീർന്നു 👆 */}
-              </>
-            )}
+              {/* 👇 പുതിയ Three Dot Menu 👇 */}
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                style={{
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  height: "38px", width: "38px", background: "#ffffff",
+                  border: "1px solid #cbd5e1", borderRadius: "8px",
+                  color: "#475569", cursor: "pointer", transition: "all 0.2s"
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; e.currentTarget.style.borderColor = "#94a3b8"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "#ffffff"; e.currentTarget.style.borderColor = "#cbd5e1"; }}
+              >
+                {/* 3 Dots SVG Icon */}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="1"></circle>
+                  <circle cx="12" cy="5" r="1"></circle>
+                  <circle cx="12" cy="19" r="1"></circle>
+                </svg>
+              </button>
 
-            {hasUnsavedChanges && (
-              <>
-                <button type="button" className="btn btn-secondary" onClick={() => {
-                  setFormData(initialFormData);
-                  setItems(initialItems);
-                  setHasUnsavedChanges(false);
-                }} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
-                  Cancel
-                </button>
-                
-                <button type="button" className="btn btn-primary" onClick={handleUpdate} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
-                  {isSaving ? "Saving..." : (
-                    <>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><polyline points="20 6 9 17 4 12" /></svg>
-                      Update
-                    </>
-                  )}
-                </button>
-              </>
-            )}
+              {/* Three Dot Dropdown Menu */}
+{isMoreMenuOpen && (
+  <>
+    <div onClick={() => setIsMoreMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 99998 }}></div>
+    <div style={{
+      position: "absolute", top: "100%", right: 0, marginTop: "8px",
+      background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px",
+      boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px",
+      zIndex: 99999, overflow: "hidden", display: "flex", flexDirection: "column"
+    }}>
+      
+      {/* 1. Customize Form */}
+     <div
+  onClick={() => { setIsMoreMenuOpen(false); setIsCustomizeMode(true); }} 
+  style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+  onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+  onMouseLeave={(e) => e.target.style.background = "transparent"}
+>
+  <span>⚙️</span> Customize Form
+</div>
+
+      {/* 2. Print */}
+      <div
+        onClick={() => { setIsMoreMenuOpen(false); window.print(); }}
+        style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+        onMouseLeave={(e) => e.target.style.background = "transparent"}
+      >
+        <span>🖨️</span> Print
+      </div>
+
+      {/* 3. Delete */}
+      <div
+        onClick={() => {
+          setIsMoreMenuOpen(false);
+          if (window.confirm("Are you sure you want to delete this Opportunity?")) {
+            // നിങ്ങളുടെ delete ലോജിക് ഇവിടെ നൽകുക
+            console.log("Delete triggered");
+          }
+        }}
+        style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#ef4444", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", borderTop: "1px solid #f1f5f9" }}
+        onMouseEnter={(e) => e.target.style.background = "#fef2f2"}
+        onMouseLeave={(e) => e.target.style.background = "transparent"}
+      >
+        <span>🗑️</span> Delete
+      </div>
+      
+    </div>
+  </>
+)}
+
+
+            </div>
+            {/* 👆 Three Dot Menu തീർന്നു 👆 */}
+
+
+              <div style={{ width: "1px", height: "24px", background: "#cbd5e1", margin: "0 4px" }} /> 
             
+            <button type="button" className="btn btn-secondary" onClick={() => navigate(-1)} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
+              Cancel
+            </button>
+            
+            <button type="button" className="btn btn-primary" onClick={handleUpdate} disabled={isSaving} style={{ height: '38px', padding: '0 16px', fontSize: '13px' }}>
+              {isSaving ? "Saving..." : (
+                <>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><polyline points="20 6 9 17 4 12" /></svg>
+                  Update
+                </>
+              )}
+            </button>
+
+
+
+
           </div>
         </div>
 
@@ -1442,8 +1517,9 @@ export default function DetailOpportunityPage() {
               </div>
             </div>
 
-           <div className="sidebar-tabs">
-            {['Details', 'Contacts', 'Items', 'Connections'].map((tab) => (
+          <div className="sidebar-tabs">
+            {/* ആദ്യത്തെ 3 ടാബുകൾ (Details, Address, Items) */}
+            {['Details', 'Address', 'Items'].map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -1453,6 +1529,56 @@ export default function DetailOpportunityPage() {
                 {tab}
               </button>
             ))}
+
+            {/* 👇 4. Connections (Dropdown in Sidebar) 👇 */}
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <button
+                type="button"
+                className={`sidebar-tab-button ${activeTab === 'Connections' ? 'active' : ''}`}
+                onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
+              >
+                Connections
+                <ChevronDown 
+                  size={16} 
+                  style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }} 
+                />
+              </button>
+
+              {/* ഡ്രോപ്പ്ഡൗൺ വിരിയുമ്പോൾ വരുന്ന ഭാഗം */}
+              {isSidebarConnectionsOpen && (
+                <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px" }}>
+                  
+                  {/* Customer */}
+                  <div 
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }} 
+                    onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"} 
+                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                  >
+                    <span onClick={() => { sessionStorage.setItem('returnToOppScreen', 'true'); navigate(`/customers?opportunity_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Customer</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{customerCount}</span>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/customers/new?opportunity_id=${id}`); }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                    </div>
+                  </div>
+
+                  {/* Quotation */}
+                  <div 
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }} 
+                    onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"} 
+                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                  >
+                    <span onClick={() => { sessionStorage.setItem('returnToOppScreen', 'true'); navigate(`/quotations?opportunity_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Quotation</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{quotationCount}</span>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/quotations/new?opportunity_id=${id}`); }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                    </div>
+                  </div>
+
+                </div>
+              )}
+            </div>
+            {/* 👆 Connections Dropdown കഴിഞ്ഞു 👆 */}
           </div>
 
             {/* Meta Items */}
@@ -1588,16 +1714,71 @@ export default function DetailOpportunityPage() {
               </div>
 
 
-              {/* Tags */}
-              <div className="meta-row">
-                <div className="meta-row-left">
-                  <Tag size={18} />
-                  <span>Tags</span>
+
+             {/* Tags Section */}
+              <div className="meta-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="meta-row-left">
+                    <Tag size={18} />
+                    <span>Tags</span>
+                  </div>
+                  <button 
+                    type="button" 
+                    className="meta-add"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsTagInputOpen(!isTagInputOpen);
+                    }}
+                  >
+                    <Plus size={16} />
+                  </button>
                 </div>
-                <button className="meta-add">
-                  <Plus size={16} />
-                </button>
+
+                {/* Tag ആഡ് ചെയ്യാനുള്ള ഇൻപുട്ട് ഫീൽഡ് */}
+                {isTagInputOpen && (
+                  <div style={{ marginTop: '12px' }}>
+                    <input 
+                      type="text" 
+                      value={newTagValue}
+                      onChange={(e) => setNewTagValue(e.target.value)}
+                      onKeyDown={handleAddTag}
+                      placeholder="Type tag & press Enter..."
+                      style={{ 
+                        width: '100%', padding: '8px 12px', fontSize: '12px', 
+                        border: '1px solid #099268', borderRadius: '6px', outline: 'none',
+                        boxShadow: '0 0 0 2px rgba(9, 146, 104, 0.1)'
+                      }}
+                      autoFocus
+                    />
+                  </div>
+                )}
+
+                {/* ആഡ് ചെയ്ത ടാഗുകൾ കാണിക്കാൻ */}
+                {tagsList.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+                    {tagsList.map((tag, idx) => (
+                      <div key={idx} style={{ 
+                        display: 'flex', alignItems: 'center', gap: '6px', background: '#f1f5f9', 
+                        padding: '4px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: 500, 
+                        color: '#475569', border: '1px solid #e2e8f0' 
+                      }}>
+                        <span>{tag}</span>
+                        <button 
+                          type="button" 
+                          onClick={() => handleRemoveTag(tag)}
+                          style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 0 }}
+                          onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                          onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
+
+
 
               {/* Share */}
              {/* Share */}
@@ -1644,7 +1825,7 @@ export default function DetailOpportunityPage() {
 
 
         {/* <div className="tabs-container">
-          {['Details', 'Contacts', 'Items'].map((tab) => (
+          {['Details', 'Address', 'Items'].map((tab) => (
             <button
               key={tab}
               type="button"
@@ -1710,9 +1891,7 @@ export default function DetailOpportunityPage() {
                             position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                             border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                           }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input type="text" placeholder="Search..." value={oppFromSearchTerm} onChange={(e) => setOppFromSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} />
-                            </div>
+                          
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
                               {oppFromOptionsList.filter(opt => opt.label.toLowerCase().includes(oppFromSearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { if (formData.opportunityFrom !== opt.label) { setFormData(prev => ({ ...prev, opportunityFrom: opt.label, leadName: "" })); } else { setFormData(prev => ({ ...prev, opportunityFrom: opt.label })); } setIsOppFromDropdownOpen(false); setOppFromSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
@@ -1756,14 +1935,7 @@ export default function DetailOpportunityPage() {
       background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", 
       boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
     }}>
-      <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-        <input 
-          type="text" placeholder="Search..." value={partySearchTerm} 
-          onChange={(e) => setPartySearchTerm(e.target.value)}
-          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", 
-                    borderRadius: "6px", fontSize: "13px", outline: "none" }}
-        />
-      </div>
+     
 
       <div style={{ maxHeight: "160px", overflowY: "auto" }}>
         {(formData.opportunityFrom === 'Customer' ? customerOptions : leadOptions)
@@ -1857,9 +2029,7 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isCompanyDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                              <input type="text" placeholder="Search..." value={companySearchTerm} onChange={(e) => setCompanySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} />
-                            </div>
+                          
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                               {companyOptions.filter(opt => opt?.toLowerCase().includes(companySearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, company: opt })); setIsCompanyDropdownOpen(false); setCompanySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.company === opt ? "700" : "600", color: "#0f172a", background: formData.company === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.company !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
@@ -1886,25 +2056,129 @@ export default function DetailOpportunityPage() {
                         <label>Contact Person</label>
                         <input type="text" name="contactPerson" value={formData.contactPerson} onChange={handleChange} placeholder="Primary contact" />
                       </div>
-                       <div className="form-group">
-                  <label>Job Title</label>
-                  <input type="text" name="jobTitle" value={formData.jobTitle || ''} onChange={handleChange} style={{ height: "40px", background: "#e0f2fe", borderColor: "#93c5fd" }} />
-                </div>
+                      <div className="form-group">
+  <label>Job Title</label>
+  <input 
+    type="text" 
+    name="jobTitle" 
+    value={formData.jobTitle || ''} 
+    onChange={handleChange} 
+    placeholder="e.g. Sales Manager" 
+  />
+</div>
                       <div className="form-group">
                         <label>Contact Email</label>
                         <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="email@example.com" />
                       </div>
+                         {/* 1. Contact Phone */}
+
+
+{/* 1. Contact Phone */}
                       <div className="form-group">
                         <label>Contact Phone</label>
-                        <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <select 
+                            name="contactPhoneCode" 
+                            value={formData.contactPhoneCode || '+91'} 
+                            onChange={handleChange}
+                            style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+                          >
+                            <option value="+91">+91 </option>
+                            <option value="+971">+971 </option>
+                            <option value="+1">+1 </option>
+                            <option value="+44">+44 </option>
+                          </select>
+                          <input 
+                            type="tel" 
+                            name="contactPhone" 
+                            value={formData.contactPhone || ''} 
+                            onChange={handleChange} 
+                            placeholder="XXXXX XXXXX" 
+                            style={{ flex: 1 }}
+                          />
+                        </div>
                       </div>
 
-                       <div className="form-group">
+                      {/* 2. Primary Contact Number */}
+                      <div className="form-group">
+                        <label>Primary Contact Number</label>
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <select 
+                            name="primaryContactCode" 
+                            value={formData.primaryContactCode || '+91'} 
+                            onChange={handleChange}
+                            style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+                          >
+                            <option value="+91">+91 </option>
+                            <option value="+971">+971 </option>
+                            <option value="+1">+1 </option>
+                            <option value="+44">+44 </option>
+                          </select>
+                          <input 
+                            type="tel" 
+                            name="primaryContactNumber" 
+                            value={formData.primaryContactNumber || ''} 
+                            onChange={handleChange} 
+                            placeholder="XXXXX XXXXX" 
+                            style={{ flex: 1 }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* 3. Alternative Number */}
+                      <div className="form-group">
                         <label>Alternative Number</label>
-                        <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <select 
+                            name="alternativeNumberCode" 
+                            value={formData.alternativeNumberCode || '+91'} 
+                            onChange={handleChange}
+                            style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+                          >
+                            <option value="+91">+91 </option>
+                            <option value="+971">+971 </option>
+                            <option value="+1">+1 </option>
+                            <option value="+44">+44 </option>
+                          </select>
+                          <input 
+                            type="tel" 
+                            name="alternativeNumber" 
+                            value={formData.alternativeNumber || ''} 
+                            onChange={handleChange} 
+                            placeholder="XXXXX XXXXX" 
+                            style={{ flex: 1 }}
+                          />
+                        </div>
                       </div>
 
+                      {/* 4. WhatsApp */}
+                      <div className="form-group">
                         <label>WhatsApp</label>
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <select 
+                            name="whatsappCode" 
+                            value={formData.whatsappCode || '+91'} 
+                            onChange={handleChange}
+                            style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+                          >
+                            <option value="+91">+91 </option>
+                            <option value="+971">+971 </option>
+                            <option value="+1">+1 </option>
+                            <option value="+44">+44 </option>
+                          </select>
+                          <input 
+                            type="tel" 
+                            name="whatsapp" 
+                            value={formData.whatsapp || ''} 
+                            onChange={handleChange} 
+                            placeholder="XXXXX XXXXX" 
+                            style={{ flex: 1 }}
+                          />
+                        </div>
+                      </div>
+
+
+
                     </div>
                   </div>
 
@@ -1922,7 +2196,7 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isTerritoryDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={territorySearchTerm} onChange={(e) => setTerritorySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
+                           
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                               {territoryOptions.filter(opt => opt?.toLowerCase().includes(territorySearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, territory: opt })); setIsTerritoryDropdownOpen(false); setTerritorySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.territory === opt ? "700" : "600", color: "#0f172a", background: formData.territory === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.territory !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.territory !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
@@ -1943,7 +2217,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isCurrencyDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={currencySearchTerm} onChange={(e) => setCurrencySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                               {currencyOptions.filter(opt => opt?.toLowerCase().includes(currencySearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, currency: opt })); setIsCurrencyDropdownOpen(false); setCurrencySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.currency === opt ? "700" : "600", color: "#0f172a", background: formData.currency === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.currency !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.currency !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
@@ -1964,7 +2237,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isStageDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50 }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}><input type="text" placeholder="Search..." value={stageSearchTerm} onChange={(e) => setStageSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "160px", overflowY: "auto" }}>
                               {stageOptions.filter(s => s?.toLowerCase().includes(stageSearchTerm.toLowerCase())).map((s, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, stage: s })); setIsStageDropdownOpen(false); setStageSearchTerm(""); }} style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontWeight: formData.stage === s ? "700" : "500" }} onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}>{s}</div>
@@ -2013,7 +2285,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden" }}>
-                            <div style={{ padding: "8px" }}><input type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "160px", overflowY: "auto" }}>
                               {leadSourceOptions.filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase())).map((source, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, leadSource: source })); setIsDropdownOpen(false); setSearchTerm(""); }} style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}>{source}</div>
@@ -2033,7 +2304,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isOppTypeDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden" }}>
-                            <div style={{ padding: "8px" }}><input type="text" placeholder="Search..." value={oppTypeSearchTerm} onChange={(e) => setOppTypeSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "160px", overflowY: "auto" }}>
                               {oppTypeOptions.filter(type => type?.toLowerCase().includes(oppTypeSearchTerm.toLowerCase())).map((type, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, opportunityType: type })); setIsOppTypeDropdownOpen(false); setOppTypeSearchTerm(""); }} style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}>{type}</div>
@@ -2054,7 +2324,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isOwnerDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={ownerSearchTerm} onChange={(e) => setOwnerSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
                               {ownerOptions.filter(opt => (opt.email && opt.email.toLowerCase().includes(ownerSearchTerm.toLowerCase())) || (opt.name && opt.name.toLowerCase().includes(ownerSearchTerm.toLowerCase()))).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, assignedTo: opt.email })); setIsOwnerDropdownOpen(false); setOwnerSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
@@ -2098,7 +2367,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isIndustryDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={industrySearchTerm} onChange={(e) => setIndustrySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
                               {industryOptions.filter(opt => opt?.toLowerCase().includes(industrySearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, industry: opt })); setIsIndustryDropdownOpen(false); setIndustrySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", fontWeight: formData.industry === opt ? "700" : "600", color: "#0f172a" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>{opt}</div>
@@ -2122,7 +2390,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isMarketSegmentDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={marketSegmentSearchTerm} onChange={(e) => setMarketSegmentSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                               {marketSegmentOptions.filter(opt => opt?.toLowerCase().includes(marketSegmentSearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, marketSegment: opt })); setIsMarketSegmentDropdownOpen(false); setMarketSegmentSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.marketSegment === opt ? "700" : "600", color: "#0f172a", background: formData.marketSegment === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.marketSegment !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.marketSegment !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
@@ -2152,7 +2419,6 @@ export default function DetailOpportunityPage() {
                         </div>
                         {isCountryDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                               {countryOptions.filter(opt => opt?.toLowerCase().includes(countrySearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, country: opt, stateProvince: "" })); setIsCountryDropdownOpen(false); setCountrySearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.country === opt ? "700" : "600", color: "#0f172a", background: formData.country === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.country !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
@@ -2166,13 +2432,12 @@ export default function DetailOpportunityPage() {
                       </div>
 
                       <div className="form-group" style={{ position: "relative" }}>
-                        <label>State/Province</label>
+                        <label>{formData.country === "United Arab Emirates" ? "Emirate" : "State/Province"}</label>
                         <div onClick={() => setIsStateProvinceDropdownOpen(!isStateProvinceDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isStateProvinceDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.stateProvince ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isStateProvinceDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.stateProvince || "Select State/Province..."}
                         </div>
                         {isStateProvinceDropdownOpen && (
                           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}><input type="text" placeholder="Search..." value={stateProvinceSearchTerm} onChange={(e) => setStateProvinceSearchTerm(e.target.value)} style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }} /></div>
                             <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                               {stateProvinceOptions.filter(opt => opt?.toLowerCase().includes(stateProvinceSearchTerm.toLowerCase())).map((opt, index) => (
                                 <div key={index} onClick={() => { setFormData(prev => ({ ...prev, stateProvince: opt })); setIsStateProvinceDropdownOpen(false); setStateProvinceSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", margin: "0 8px 4px 8px", borderRadius: "6px", fontSize: "14px", fontWeight: formData.stateProvince === opt ? "700" : "600", color: "#0f172a", background: formData.stateProvince === opt ? "#f1f5f9" : "transparent" }} onMouseEnter={(e) => { if(formData.stateProvince !== opt) e.currentTarget.style.background = "#f8fafc" }} onMouseLeave={(e) => { if(formData.stateProvince !== opt) e.currentTarget.style.background = "transparent" }}>{opt}</div>
@@ -2218,7 +2483,7 @@ export default function DetailOpportunityPage() {
 
             
           </form>
-        ) : activeTab === "Contacts" ? (
+        ) : activeTab === "Address" ? (
           <div className="page-body">
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column", padding: "20px 24px" }}>
               <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: "0 0 20px 0" }}>Primary Contact</h3>
@@ -2383,114 +2648,141 @@ export default function DetailOpportunityPage() {
         ) : null}
 
 
-        {activeTab === "Connections" && (
-              <div className="page-body">
-                <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column", padding: "24px 32px" }}>
-                  <div style={{ marginBottom: '24px' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: 600, color: '#1e293b', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: "'Inter', sans-serif" }}>
-                      Connections <ChevronDown size={18} style={{ display: 'inline' }} />
-                    </h3>
+       {activeTab === "Connections" && (
+  <div className="page-body">
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", maxWidth: "400px" }}>
+      
+      {/* --- CONNECTIONS ACCORDION --- */}
+      <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+        
+        {/* Accordion Header */}
+        <div 
+          onClick={() => {
+            // ഇതിനായി മുകളിൽ ഒരു സ്റ്റേറ്റ് വേണം: const [isConnectionsOpen, setIsConnectionsOpen] = useState(true);
+            setIsConnectionsOpen(!isConnectionsOpen); 
+          }}
+          style={{ 
+            padding: "16px 20px", display: "flex", justifyContent: "space-between", 
+            alignItems: "center", cursor: "pointer", background: isConnectionsOpen ? "#f8fafc" : "#ffffff",
+            borderBottom: isConnectionsOpen ? "1px solid #e2e8f0" : "none", transition: "all 0.2s"
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <LinkIcon size={16} color="#64748b" />
+            <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#1e293b', margin: 0, fontFamily: "'Inter', sans-serif" }}>
+              Connections
+            </h3>
+          </div>
+          <ChevronDown 
+            size={18} 
+            color="#64748b" 
+            style={{ transform: isConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.3s" }} 
+          />
+        </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      
-                      {/* 1. CUSTOMER CONNECTION */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div
-                          style={{ background: '#e3f2fd', borderRadius: '8px', padding: '10px 16px', width: '280px', cursor: 'pointer', transition: 'all 0.2s', height: '42px', display: 'flex', alignItems: 'center' }}
-                          onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                          onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                          onClick={() => {
-                            sessionStorage.setItem('returnToOppScreen', 'true');
-                            sessionStorage.setItem('activeTab', 'Connections');
-                            navigate(`/customers?opportunity_id=${id}`);
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
-                            <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Customer</span>
-                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#4361ee', background: '#e0e7ff', padding: '2px 8px', borderRadius: '16px', marginLeft: 'auto' }}>
-                             {customerCount}
-                            </span>
-                          </div>
-                        </div>
-<button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // Customer വിവരങ്ങൾ പ്രീ-ഫിൽ ചെയ്യാൻ (ആവശ്യമെങ്കിൽ)
-                            const customerData = {
-                              opportunity_id: id,
-                              customer_name: formData.leadName || formData.company,
-                              email_id: formData.contactEmail,
-                              mobile_no: formData.contactPhone,
-                              territory: formData.territory || '',
-                              sales_person: formData.assignedTo || ''
-                            };
-                            sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
-                            
-                            // Create Customer പേജിലേക്ക് പോകാൻ
-                            navigate(`/customers/new?opportunity_id=${id}`);
-                          }}
-                          style={{ background: '#f1f3f5', border: 'none', borderRadius: '8px', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#495057', transition: 'all 0.2s', flexShrink: 0 }}
-                          onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                          onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                          title="Create Customer"
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
-
-                      {/* 2. QUOTATION CONNECTION */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <div
-                          style={{ background: '#e3f2fd', borderRadius: '8px', padding: '10px 16px', width: '280px', cursor: 'pointer', transition: 'all 0.2s', height: '42px', display: 'flex', alignItems: 'center' }}
-                          onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                          onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                          onClick={() => {
-                            sessionStorage.setItem('returnToOppScreen', 'true');
-                            sessionStorage.setItem('activeTab', 'Connections');
-                            navigate(`/quotations?opportunity_id=${id}`);
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
-                            <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Quotation</span>
-                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#4361ee', background: '#e0e7ff', padding: '2px 8px', borderRadius: '16px', marginLeft: 'auto' }}>
-                              {quotationCount}
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const quotationData = {
-                              opportunity_id: id,
-                              party: formData.leadName || formData.company,
-                              customer_name: formData.leadName || formData.company,
-                              company: formData.company,
-                              email: formData.contactEmail,
-                              phone: formData.contactPhone,
-                              currency: formData.currency || 'USD',
-                              territory: formData.territory || '',
-                              sales_person: formData.assignedTo || ''
-                            };
-                            sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                            navigate(`/quotations/new?opportunity_id=${id}`);
-                          }}
-                          style={{ background: '#f1f3f5', border: 'none', borderRadius: '8px', width: '42px', height: '42px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#495057', transition: 'all 0.2s', flexShrink: 0 }}
-                          onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                          onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                          title="Create Quotation"
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </div>
-
-                    </div>
-                  </div>
+        {/* Accordion Body (Dropdown Content) */}
+        {isConnectionsOpen && (
+          <div style={{ padding: "16px 20px", display: 'flex', flexDirection: 'column', gap: '12px', background: "#ffffff" }}>
+            
+            {/* 1. CUSTOMER CONNECTION */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div
+                style={{ flex: 1, background: '#f1f5f9', border: "1px solid #e2e8f0", borderRadius: '6px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center' }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#e2e8f0'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                onClick={() => {
+                  sessionStorage.setItem('returnToOppScreen', 'true');
+                  sessionStorage.setItem('activeTab', 'Connections');
+                  navigate(`/customers?opportunity_id=${id}`);
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: '#334155' }}>Customer</span>
+                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#ffffff', background: '#0ea5e9', padding: '2px 6px', borderRadius: '12px', marginLeft: 'auto' }}>
+                    {customerCount}
+                  </span>
                 </div>
               </div>
-            )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const customerData = {
+                    opportunity_id: id,
+                    customer_name: formData.leadName || formData.company,
+                    email_id: formData.contactEmail,
+                    mobile_no: formData.contactPhone,
+                    territory: formData.territory || '',
+                    sales_person: formData.assignedTo || ''
+                  };
+                  sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
+                  navigate(`/customers/new?opportunity_id=${id}`);
+                }}
+                style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748b', transition: 'all 0.2s', flexShrink: 0 }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = '#099268'; e.currentTarget.style.borderColor = '#099268'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.color = '#64748b'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                title="Create Customer"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+
+            {/* 2. QUOTATION CONNECTION */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div
+                style={{ flex: 1, background: '#f1f5f9', border: "1px solid #e2e8f0", borderRadius: '6px', padding: '8px 12px', cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center' }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#e2e8f0'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
+                onClick={() => {
+                  sessionStorage.setItem('returnToOppScreen', 'true');
+                  sessionStorage.setItem('activeTab', 'Connections');
+                  navigate(`/quotations?opportunity_id=${id}`);
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: '#334155' }}>Quotation</span>
+                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#ffffff', background: '#0ea5e9', padding: '2px 6px', borderRadius: '12px', marginLeft: 'auto' }}>
+                    {quotationCount}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const quotationData = {
+                    opportunity_id: id,
+                    party: formData.leadName || formData.company,
+                    customer_name: formData.leadName || formData.company,
+                    company: formData.company,
+                    email: formData.contactEmail,
+                    phone: formData.contactPhone,
+                    currency: formData.currency || 'USD',
+                    territory: formData.territory || '',
+                    sales_person: formData.assignedTo || ''
+                  };
+                  sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+                  navigate(`/quotations/new?opportunity_id=${id}`);
+                }}
+                style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748b', transition: 'all 0.2s', flexShrink: 0 }}
+                onMouseEnter={e => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.color = '#099268'; e.currentTarget.style.borderColor = '#099268'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.color = '#64748b'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                title="Create Quotation"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+
+          </div>
+        )}
+      </div>
+
+    </div>
+  </div>
+)}
+
+
+        
 
 
         
@@ -2501,38 +2793,238 @@ export default function DetailOpportunityPage() {
 
 
           {/* 👇 ഇത് പുതിയതായി ചേർക്കുന്ന RIGHT SIDEBAR 👇 */}
+        
+
           <div className="right-sidebar">
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-              <div className="avatar-circle" style={{ width: 44, height: 44, fontSize: 18, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg, #e2e8f0, #cbd5e1)", color: "#64748b", fontWeight: 700 }}>
-                {initials}
-              </div>
-              <div style={{ fontWeight: 700, fontSize: 16 }}>{formData.title || formData.leadName || "Opportunity"}</div>
-            </div>
+  {/* CRM Panel Header */}
+  <div style={{ marginBottom: '4px' }}>
+    <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '12px', fontWeight: 500 }}>
+      {formData.series}
+    </div>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', paddingBottom: '16px', borderBottom: '1px solid #f1f5f9', marginBottom: '8px' }}>
+      <div style={{
+        width: '52px', height: '52px', borderRadius: '50%',
+        background: 'linear-gradient(135deg, #e2e8f0, #cbd5e1)',
+        color: '#64748b', display: 'flex', alignItems: 'center',
+        justifyContent: 'center', fontSize: '18px', fontWeight: 700, marginBottom: '10px'
+      }}>
+        {initials}
+      </div>
+      <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>
+        {formData.title || formData.leadName || 'Opportunity'}
+      </div>
+      <div style={{ display: 'flex', gap: '8px' }}>
+        {/* Call */}
+        <a href={formData.contactPhone ? `tel:${formData.contactPhoneCode}${formData.contactPhone}` : undefined}
+          style={{
+            width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #e2e8f0',
+            background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: '#64748b', cursor: 'pointer', textDecoration: 'none', transition: 'all 0.15s'
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#0f172a'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#64748b'; }}
+          title="Call">
+          <Phone size={15} />
+        </a>
+        {/* Email */}
+        <a href={formData.contactEmail ? `mailto:${formData.contactEmail}` : undefined}
+          style={{
+            width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #e2e8f0',
+            background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: '#64748b', cursor: 'pointer', textDecoration: 'none', transition: 'all 0.15s'
+          }}
+          onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#0f172a'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#64748b'; }}
+          title="Email">
+          <Mail size={15} />
+        </a>
+        {/* Website */}
+        {formData.website && (
+          <a href={formData.website.startsWith('http') ? formData.website : `https://${formData.website}`}
+            target="_blank" rel="noreferrer"
+            style={{
+              width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #e2e8f0',
+              background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#64748b', cursor: 'pointer', textDecoration: 'none', transition: 'all 0.15s'
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#0f172a'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#64748b'; }}
+            title="Website">
+            <Globe size={15} />
+          </a>
+        )}
+        {/* WhatsApp */}
+        {formData.whatsapp && (
+          <a href={`https://wa.me/${formData.whatsappCode?.replace('+','')}${formData.whatsapp}`}
+            target="_blank" rel="noreferrer"
+            style={{
+              width: '32px', height: '32px', borderRadius: '8px', border: '1px solid #e2e8f0',
+              background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#64748b', cursor: 'pointer', textDecoration: 'none', transition: 'all 0.15s'
+            }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#0f172a'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#64748b'; }}
+            title="WhatsApp">
+            {/* WhatsApp icon */}
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+            </svg>
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
 
-            <div className="sidebar-section-title">
-              <ChevronDown size={14} /> Details
-            </div>
-            <EditableField label="Opportunity Title" value={formData.title} 
-              onChange={v => handleChange({ target: { name: "title", value: v } })} placeholder="Add Title..." />
-            <EditableField label="Company" value={formData.company} 
-              onChange={v => handleChange({ target: { name: "company", value: v } })} placeholder="Add Company..." />
-            <EditableField label="Territory" value={formData.territory} 
-              onChange={v => handleChange({ target: { name: "territory", value: v } })} options={territoryOptions} />
-            <EditableField label="Source" value={formData.leadSource} 
-              onChange={v => handleChange({ target: { name: "leadSource", value: v } })} options={leadSourceOptions} placeholder="Add Source..." />
-            <EditableField label="Opportunity Type" value={formData.opportunityType} 
-              onChange={v => handleChange({ target: { name: "opportunityType", value: v } })} options={oppTypeOptions} />
+  {/* Section 1: Deal Details */}
+  <div>
+    <div
+      onClick={() => toggleSidebarSection('deal')}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', cursor: 'pointer', marginTop: '8px' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+        <ChevronRight size={14} style={{ color: '#94a3b8', transition: 'transform 0.2s', transform: sidebarCollapsed.deal ? 'rotate(0deg)' : 'rotate(90deg)' }} />
+        Deal Details
+      </div>
+    </div>
+    {!sidebarCollapsed.deal && (
+      <div>
+        <EditableField label="Opportunity Title" value={formData.title}
+          onChange={v => handleChange({ target: { name: 'title', value: v } })} placeholder="Add title..." />
+        <EditableField label="Stage" value={formData.stage}
+          onChange={v => handleChange({ target: { name: 'stage', value: v } })}
+          options={stageOptions} placeholder="Select stage..." />
+        <EditableField label="Status" value={formData.status}
+          onChange={v => handleChange({ target: { name: 'status', value: v } })}
+          options={['Open', 'Quotation', 'Converted', 'Lost']} />
+        <EditableField label="Priority" value={formData.priority}
+          onChange={v => handleChange({ target: { name: 'priority', value: v } })}
+          options={['High', 'Medium', 'Low']} />
+        <EditableField label="Probability (%)" value={formData.probability?.toString()}
+          onChange={v => handleChange({ target: { name: 'probability', value: v } })}
+          type="number" placeholder="0" />
+        <EditableField label="Deal Value" value={formData.dealValue?.toString()}
+          onChange={v => handleChange({ target: { name: 'dealValue', value: v } })}
+          type="number" placeholder="0.00" />
+        <EditableField label="Currency" value={formData.currency}
+          onChange={v => handleChange({ target: { name: 'currency', value: v } })}
+          options={currencyOptions} placeholder="Select..." />
+        <EditableField label="Closing Date" value={formData.closingDate}
+          onChange={v => handleChange({ target: { name: 'closingDate', value: v } })}
+          type="date" />
+        <EditableField label="Assigned To" value={formData.assignedTo}
+          onChange={v => handleChange({ target: { name: 'assignedTo', value: v } })}
+          options={ownerOptions.map(o => o.email)} placeholder="Select owner..." />
+        <EditableField label="Lead Source" value={formData.leadSource}
+          onChange={v => handleChange({ target: { name: 'leadSource', value: v } })}
+          options={leadSourceOptions} placeholder="Select source..." />
+        <EditableField label="Opportunity Type" value={formData.opportunityType}
+          onChange={v => handleChange({ target: { name: 'opportunityType', value: v } })}
+          options={oppTypeOptions} placeholder="Select type..." />
+        <EditableField label="Territory" value={formData.territory}
+          onChange={v => handleChange({ target: { name: 'territory', value: v } })}
+          options={territoryOptions} placeholder="Select territory..." />
+      </div>
+    )}
+  </div>
 
-            <div className="sidebar-section-title">
-              <ChevronDown size={14} /> Contact
-            </div>
-            <EditableField label="Contact Person" value={formData.contactPerson} 
-              onChange={v => handleChange({ target: { name: "contactPerson", value: v } })} />
-            <EditableField label="Email" value={formData.contactEmail} type="email"
-              onChange={v => handleChange({ target: { name: "contactEmail", value: v } })} placeholder="Add Email..." />
-            <EditableField label="Phone" value={formData.contactPhone} type="tel"
-              onChange={v => handleChange({ target: { name: "contactPhone", value: v } })} placeholder="Add Phone..." />
-          </div>
+  {/* Section 2: Contact */}
+  <div>
+    <div
+      onClick={() => toggleSidebarSection('contact')}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', cursor: 'pointer', marginTop: '8px', borderTop: '1px solid #f1f5f9' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+        <ChevronRight size={14} style={{ color: '#94a3b8', transition: 'transform 0.2s', transform: sidebarCollapsed.contact ? 'rotate(0deg)' : 'rotate(90deg)' }} />
+        Contact
+      </div>
+    </div>
+    {!sidebarCollapsed.contact && (
+      <div>
+        <EditableField label="Party / Lead Name" value={formData.leadName}
+          onChange={v => handleChange({ target: { name: 'leadName', value: v } })} placeholder="Add name..." />
+        <EditableField label="Company" value={formData.company}
+          onChange={v => handleChange({ target: { name: 'company', value: v } })} placeholder="Add company..." />
+        <EditableField label="Contact Person" value={formData.contactPerson}
+          onChange={v => handleChange({ target: { name: 'contactPerson', value: v } })} placeholder="Add contact..." />
+        <EditableField label="Email" value={formData.contactEmail}
+          onChange={v => handleChange({ target: { name: 'contactEmail', value: v } })}
+          type="email" placeholder="email@example.com" />
+        <EditableField label="Phone" value={formData.contactPhone}
+          onChange={v => handleChange({ target: { name: 'contactPhone', value: v } })}
+          type="tel" placeholder="Add phone..." />
+        <EditableField label="WhatsApp" value={formData.whatsapp}
+          onChange={v => handleChange({ target: { name: 'whatsapp', value: v } })}
+          type="tel" placeholder="Add WhatsApp..." />
+        <EditableField label="Website" value={formData.website}
+          onChange={v => handleChange({ target: { name: 'website', value: v } })} placeholder="www.example.com" />
+      </div>
+    )}
+  </div>
+
+  {/* Section 3: Organization */}
+  <div>
+    <div
+      onClick={() => toggleSidebarSection('org')}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', cursor: 'pointer', marginTop: '8px', borderTop: '1px solid #f1f5f9' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+        <ChevronRight size={14} style={{ color: '#94a3b8', transition: 'transform 0.2s', transform: sidebarCollapsed.org ? 'rotate(0deg)' : 'rotate(90deg)' }} />
+        Organization
+      </div>
+    </div>
+    {!sidebarCollapsed.org && (
+      <div>
+        <EditableField label="Industry" value={formData.industry}
+          onChange={v => handleChange({ target: { name: 'industry', value: v } })}
+          options={industryOptions} placeholder="Select industry..." />
+        <EditableField label="Market Segment" value={formData.marketSegment}
+          onChange={v => handleChange({ target: { name: 'marketSegment', value: v } })}
+          options={marketSegmentOptions} placeholder="Select segment..." />
+        <EditableField label="No. of Employees" value={formData.noOfEmployees}
+          onChange={v => handleChange({ target: { name: 'noOfEmployees', value: v } })}
+          options={['1-10', '11-50', '51-200', '201-500', '500+']} />
+        <EditableField label="Annual Revenue" value={formData.annualRevenue?.toString()}
+          onChange={v => handleChange({ target: { name: 'annualRevenue', value: v } })}
+          type="number" placeholder="0.00" />
+        <EditableField label="Country" value={formData.country}
+          onChange={v => handleChange({ target: { name: 'country', value: v } })}
+          options={countryOptions} placeholder="Select country..." />
+        <EditableField label="State/Province" value={formData.stateProvince}
+          onChange={v => handleChange({ target: { name: 'stateProvince', value: v } })} placeholder="Add state..." />
+        <EditableField label="City" value={formData.city}
+          onChange={v => handleChange({ target: { name: 'city', value: v } })} placeholder="Add city..." />
+      </div>
+    )}
+  </div>
+
+  {/* Section 4: Additional */}
+  <div>
+    <div
+      onClick={() => toggleSidebarSection('additional')}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', cursor: 'pointer', marginTop: '8px', borderTop: '1px solid #f1f5f9' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+        <ChevronRight size={14} style={{ color: '#94a3b8', transition: 'transform 0.2s', transform: sidebarCollapsed.additional ? 'rotate(0deg)' : 'rotate(90deg)' }} />
+        Additional
+      </div>
+    </div>
+    {!sidebarCollapsed.additional && (
+      <div>
+        <EditableField label="Pipeline" value={formData.pipeline}
+          onChange={v => handleChange({ target: { name: 'pipeline', value: v } })}
+          options={['Sales', 'Pre-Sales', 'Post-Sales']} />
+        <EditableField label="Print Language" value={formData.printLanguage}
+          onChange={v => handleChange({ target: { name: 'printLanguage', value: v } })} placeholder="English" />
+        <EditableField label="Products" value={formData.products}
+          onChange={v => handleChange({ target: { name: 'products', value: v } })} placeholder="Add products..." />
+        <EditableField label="Notes" value={formData.notes}
+          onChange={v => handleChange({ target: { name: 'notes', value: v } })} placeholder="Add notes..." />
+      </div>
+    )}
+  </div>
+</div>
+
+
           {/* 👆 RIGHT SIDEBAR ഇവിടെ തീർന്നു 👆 */}
 
 

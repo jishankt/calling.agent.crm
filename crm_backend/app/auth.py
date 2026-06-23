@@ -4,6 +4,7 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from datetime import datetime, timezone, timedelta
 from passlib.context import CryptContext
+from sqlalchemy.orm import Session
 
 # Configuration
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -49,13 +50,11 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
             "email": email,
             "role": payload.get("role"),
             "user_id": payload.get("user_id"),
-            "company_name": payload.get("company_name")
+            "company_name": payload.get("company_name"),
+            "company_id": payload.get("company_id") 
         }
     except JWTError:
         raise credentials_exception
-
-from sqlalchemy.orm import Session
-
 def setup_tenant_database(db: Session, schema_name: str):
     try:
         db.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema_name}"))
@@ -641,6 +640,7 @@ def setup_tenant_database(db: Session, schema_name: str):
                 is_recording BOOLEAN DEFAULT FALSE,
                 role VARCHAR DEFAULT 'user',
                 roles JSON DEFAULT '[]'::json,
+                trial_ends_at TIMESTAMP WITH TIME ZONE,
                 company_id VARCHAR REFERENCES {schema_name}.companies(id) ON DELETE SET NULL
             );
         """))
@@ -663,12 +663,15 @@ def setup_tenant_database(db: Session, schema_name: str):
                 request_type VARCHAR(100),
                 source VARCHAR,
                 lead_category VARCHAR(50),
+                disposition VARCHAR(50),
                 email VARCHAR UNIQUE,
                 mobile_no VARCHAR(20),
                 phone VARCHAR(20),
                 phone_ext VARCHAR(10),
                 whatsapp VARCHAR(20),
                 website VARCHAR(255),
+                primary_contact VARCHAR(255),
+                image VARCHAR,
                 organization_name VARCHAR(255),
                 annual_revenue VARCHAR(100),
                 territory VARCHAR(100),
@@ -725,9 +728,16 @@ def setup_tenant_database(db: Session, schema_name: str):
                 title VARCHAR NOT NULL,
                 company VARCHAR NOT NULL,
                 status VARCHAR DEFAULT 'Open',
+                
                 contact_person VARCHAR,
+                job_title VARCHAR,                
                 contact_email VARCHAR,
                 contact_phone VARCHAR,
+                primary_contact_number VARCHAR,    
+                alternative_number VARCHAR,       
+                whatsapp VARCHAR,                 
+                tags VARCHAR,                      
+                
                 territory VARCHAR,
                 currency VARCHAR(10) DEFAULT 'INR',
                 probability FLOAT DEFAULT 50.0,
@@ -747,6 +757,22 @@ def setup_tenant_database(db: Session, schema_name: str):
                 opportunity_date DATE,
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.opportunity_items (
+                id VARCHAR PRIMARY KEY,
+                opportunity_id VARCHAR NOT NULL,
+                item_code VARCHAR NOT NULL,
+                description VARCHAR,
+                qty NUMERIC(15, 2) DEFAULT 0,
+                rate NUMERIC(15, 2) DEFAULT 0,
+                amount NUMERIC(15, 2) DEFAULT 0,
+                CONSTRAINT fk_opportunity
+                    FOREIGN KEY(opportunity_id) 
+                    REFERENCES {schema_name}.opportunities(id)
+                    ON DELETE CASCADE
             );
         """))
 

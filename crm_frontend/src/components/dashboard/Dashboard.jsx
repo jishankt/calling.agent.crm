@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom"; // 🌟 NEW: Imported useLocation
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
@@ -243,6 +243,99 @@ const styles = `
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
   }
 
+  /* 🌟 NEW: Password Modal Styles 🌟 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+
+  .password-modal {
+    background: white;
+    padding: 32px;
+    border-radius: 24px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .password-modal h2 {
+    font-family: 'Sora', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text-main);
+  }
+
+  .password-modal p {
+    color: var(--text-sub);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 6px;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+  }
+
+  .form-group input:focus {
+    border-color: var(--primary);
+  }
+
+  .modal-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.2s;
+  }
+
+  .modal-btn:hover {
+    background: #5044b5;
+  }
+
+  .modal-btn:disabled {
+    background: #cbd5e1;
+    cursor: not-allowed;
+  }
+
+  .error-text {
+    color: var(--danger);
+    font-size: 13px;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
   @media (max-width: 1024px) {
     .dashboard-layout {
       grid-template-columns: 1fr;
@@ -327,8 +420,25 @@ const STAT_CONFIG = [
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const location = useLocation(); // 🌟 NEW: To read the state passed from onboarding
   const [stats, setStats] = useState(null);
   const [user, setUser] = useState(null);
+
+  // 🌟 NEW: Password Reset Modal States
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passError, setPassError] = useState("");
+  const [isUpdatingPass, setIsUpdatingPass] = useState(false);
+
+  // 🌟 NEW: Trigger modal if onboarding set the flag
+  useEffect(() => {
+    if (location.state?.showPasswordPrompt) {
+      setShowPasswordModal(true);
+      // Clear the state so refreshing doesn't pop the modal up again
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -353,7 +463,7 @@ export default function Dashboard() {
 
         let currentUser =
           currentUserEmail === "admin"
-            ? { first_name: "Admin", last_name: "User", role: "super_admin" }
+            ? { id: "admin-1", first_name: "Admin", last_name: "User", role: "super_admin" }
             : usersRes.data.users?.find((u) => u.email === currentUserEmail);
 
         if (!currentUser) {
@@ -378,6 +488,55 @@ export default function Dashboard() {
     month: "long",
     day: "numeric",
   });
+
+  // 🌟 NEW: Handle Password Submit
+const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      setPassError("Password must be at least 6 characters long.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPassError("Passwords do not match.");
+      return;
+    }
+
+    setIsUpdatingPass(true);
+    setPassError("");
+
+    try {
+      const token = localStorage.getItem("token");
+      
+      // 1. Reliably extract the user_id straight from the JWT
+      const decodedToken = JSON.parse(atob(token.split(".")[1]));
+      const realUserId = decodedToken.user_id;
+
+      if (!realUserId) {
+        setPassError("Session error: Could not identify user.");
+        setIsUpdatingPass(false);
+        return;
+      }
+
+      // 2. Exact match to your User Detail page endpoint and payload
+      await axios.post(
+        `${API_BASE_URL}/users/${realUserId}/change-password`, 
+        { 
+            current_password: "defaultPassword123", // The default set during onboarding
+            new_password: newPassword,
+            logout_all_devices: false
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      setShowPasswordModal(false);
+    } catch (err) {
+      console.error(err);
+      // Try to grab the exact error from FastAPI if it sends one
+      setPassError(err.response?.data?.detail || "Failed to update password. Please try again.");
+    } finally {
+      setIsUpdatingPass(false);
+    }
+  };
 
   return (
     <div className="app-container">
@@ -470,6 +629,46 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* 🌟 NEW: Password Reset Modal UI 🌟 */}
+      {showPasswordModal && (
+        <div className="modal-overlay">
+          <div className="password-modal">
+            <h2>Secure your account</h2>
+            <p>You are using a default password. Please create a new secure password to continue.</p>
+            
+            <form onSubmit={handlePasswordSubmit}>
+              <div className="form-group">
+                <label>New Password</label>
+                <input 
+                  type="password" 
+                  placeholder="Enter new password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </div>
+              
+              <div className="form-group">
+                <label>Confirm Password</label>
+                <input 
+                  type="password" 
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              {passError && <div className="error-text">{passError}</div>}
+
+              <button type="submit" className="modal-btn" disabled={isUpdatingPass}>
+                {isUpdatingPass ? "Updating..." : "Update Password"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

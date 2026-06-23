@@ -33,11 +33,8 @@ const SetupLoader = () => {
         return () => clearInterval(id);
     }, []);
 
-    const positions = [
-        { top: '14%', left: '50%' },
-        { top: '77%', left: '78%' },
-        { top: '77%', left: '22%' },
-    ];
+    // The 'positions' array has been completely removed.
+    // Alignment is now handled dynamically by the angle math below.
 
     return (
         <div style={{ textAlign: 'center' }}>
@@ -49,12 +46,13 @@ const SetupLoader = () => {
             </p>
 
             {/* Cycle ring */}
-            <div style={{ position: 'relative', width: 220, height: 220, margin: '0 auto 32px' }}>
+            <div style={{ position: 'relative', width: 220, height: 220, margin: '0 auto 32px', left: 0, right: 0 }}>
                 {/* Static dashed ring */}
                 <div style={{
                     position: 'absolute', inset: 0, borderRadius: '50%',
                     border: '2px dashed rgba(255,255,255,0.12)'
                 }} />
+                
                 {/* Spinning arc */}
                 <motion.div
                     animate={{ rotate: 360 }}
@@ -66,34 +64,50 @@ const SetupLoader = () => {
                         borderRightColor: 'rgba(118,75,162,0.4)',
                     }}
                 />
-                {/* Nodes */}
-                {SETUP_NODES.map((n, i) => (
-                    <motion.div
-                        key={i}
-                        animate={active === i
-                            ? { scale: [1, 1.15, 1], boxShadow: ['0 0 0 0px rgba(102,126,234,0.4)', '0 0 0 10px rgba(102,126,234,0)', '0 0 0 0px rgba(102,126,234,0)'] }
-                            : { scale: 1 }
-                        }
-                        transition={{ duration: 0.6 }}
-                        style={{
-                            position: 'absolute',
-                            top: positions[i].top, left: positions[i].left,
-                            transform: 'translate(-50%, -50%)',
-                            width: 64, height: 64, borderRadius: '50%',
-                            background: active === i
-                                ? 'linear-gradient(135deg, rgba(102,126,234,0.5), rgba(118,75,162,0.5))'
-                                : 'rgba(255,255,255,0.08)',
-                            border: `1.5px solid ${active === i ? 'rgba(102,126,234,0.8)' : 'rgba(255,255,255,0.15)'}`,
-                            display: 'flex', flexDirection: 'column',
-                            alignItems: 'center', justifyContent: 'center',
-                            color: '#fff', fontSize: 11, fontWeight: 600,
-                            gap: 3, transition: 'background 0.3s, border 0.3s',
-                        }}
-                    >
-                        {n.icon}
-                        {n.label}
-                    </motion.div>
-                ))}
+                
+                {/* Nodes - Aligned using pure angular math */}
+                {SETUP_NODES.map((n, i) => {
+                    // 0° (Top), 120° (Bottom Right), 240° (Bottom Left)
+                    const angle = i * 120;
+                    // Pushes nodes exactly to the edge of the 220px container
+                    const radius = 110; 
+
+                    return (
+                        <div
+                            key={i}
+                            style={{
+                                position: 'absolute',
+                                top: '50%',
+                                left: '50%',
+                                // Moves to center -> rotates -> pushes out -> rotates back upright
+                                transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${radius}px) rotate(-${angle}deg)`,
+                                zIndex: 2,
+                            }}
+                        >
+                            <motion.div
+                                animate={active === i
+                                    ? { scale: [1, 1.15, 1], boxShadow: ['0 0 0 0px rgba(102,126,234,0.4)', '0 0 0 10px rgba(102,126,234,0)', '0 0 0 0px rgba(102,126,234,0)'] }
+                                    : { scale: 1 }
+                                }
+                                transition={{ duration: 0.6 }}
+                                style={{
+                                    width: 64, height: 64, borderRadius: '50%',
+                                    background: active === i
+                                        ? 'linear-gradient(135deg, rgba(102,126,234,0.5), rgba(118,75,162,0.5))'
+                                        : 'rgba(255,255,255,0.08)',
+                                    border: `1.5px solid ${active === i ? 'rgba(102,126,234,0.8)' : 'rgba(255,255,255,0.15)'}`,
+                                    display: 'flex', flexDirection: 'column',
+                                    alignItems: 'center', justifyContent: 'center',
+                                    color: '#fff', fontSize: 11, fontWeight: 600,
+                                    gap: 3, transition: 'background 0.3s, border 0.3s',
+                                }}
+                            >
+                                {n.icon}
+                                {n.label}
+                            </motion.div>
+                        </div>
+                    );
+                })}
             </div>
 
             {/* Dots */}
@@ -290,10 +304,10 @@ const Onboarding = () => {
                 localStorage.setItem('access_token', response.data.access_token);
 
                 localStorage.setItem('setup_company_name', formData.companyName);
-                
+
                 const userIdVal = user_id || "0";
                 const decoded = JSON.parse(atob(response.data.access_token.split('.')[1]));
-                setTimeout(() => navigate(`/users/${userIdVal}`, { state: { showPasswordPrompt: !decoded.has_password } }), 2000);
+                setTimeout(() => navigate('/dashboard', { state: { showPasswordPrompt: !decoded.has_password } }), 2000);
             }
         } catch (error) {
             setShowSetup(false);
@@ -837,107 +851,107 @@ const Onboarding = () => {
 
 
 
-                               {/* Navigation Buttons */}
-<div style={{
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 'auto',
-    paddingTop: '32px',
-    gap: '12px'
-}}>
-    {/* 🌟 USER CANNOT GO BACK TO OTP PAGE ONCE VERIFIED 🌟 */}
-    {step > 2 && (
-        <motion.button
-            whileHover={{ x: -2 }}
-            onClick={handleBack}
-            style={{
-                padding: '10px 20px',
-                background: 'transparent',
-                border: '1px solid #e2e8f0',
-                borderRadius: '40px',
-                color: '#64748b',
-                cursor: 'pointer',
-                fontSize: '0.75rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-            }}
-        >
-            <FiArrowLeft size={16} /> Back
-        </motion.button>
-    )}
+                                {/* Navigation Buttons */}
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    marginTop: 'auto',
+                                    paddingTop: '32px',
+                                    gap: '12px'
+                                }}>
+                                    {/* 🌟 USER CANNOT GO BACK TO OTP PAGE ONCE VERIFIED 🌟 */}
+                                    {step > 2 && (
+                                        <motion.button
+                                            whileHover={{ x: -2 }}
+                                            onClick={handleBack}
+                                            style={{
+                                                padding: '10px 20px',
+                                                background: 'transparent',
+                                                border: '1px solid #e2e8f0',
+                                                borderRadius: '40px',
+                                                color: '#64748b',
+                                                cursor: 'pointer',
+                                                fontSize: '0.75rem',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '8px'
+                                            }}
+                                        >
+                                            <FiArrowLeft size={16} /> Back
+                                        </motion.button>
+                                    )}
 
-    <div style={{ marginLeft: step <= 2 ? 'auto' : '0', display: 'flex', gap: '12px' }}>
-        
-        {/* Skip button ഇവിടുന്ന് remove ചെയ്തു */}
+                                    <div style={{ marginLeft: step <= 2 ? 'auto' : '0', display: 'flex', gap: '12px' }}>
 
-        {step < 7 ? (
-            <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => {
-                    if (step === 1) {
-                        handleVerifyOTP();
-                    } else {
-                        handleNext();
-                    }
-                }}
-                disabled={!isStepValid() || verifyingOtp}
-                style={{
-                    padding: '10px 32px',
-                    background: (!isStepValid() || verifyingOtp) ? '#cbd5e1' : 'linear-gradient(135deg, #667eea, #764ba2)',
-                    border: 'none',
-                    borderRadius: '40px',
-                    color: 'white',
-                    cursor: (!isStepValid() || verifyingOtp) ? 'not-allowed' : 'pointer',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                }}
-            >
-                {verifyingOtp ? "Verifying..." : "Continue"} <FiArrowRight size={16} />
-            </motion.button>
-        ) : (
-            <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleSubmit}
-                disabled={loading}
-                style={{
-                    padding: '10px 32px',
-                    background: loading ? '#cbd5e1' : 'linear-gradient(135deg, #10b981, #059669)',
-                    border: 'none',
-                    borderRadius: '40px',
-                    color: 'white',
-                    cursor: loading ? 'not-allowed' : 'pointer',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                }}
-            >
-                {loading ? (
-                    <>
-                        <motion.div
-                            animate={{ rotate: 360 }}
-                            transition={{ duration: 1, repeat: Infinity }}
-                            style={{ width: '16px', height: '16px', border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%' }}
-                        />
-                        Setting up...
-                    </>
-                ) : (
-                    <>
-                        <FiCheckCircle size={16} /> Get Started
-                    </>
-                )}
-            </motion.button>
-        )}
-    </div>
-</div>
+                                        {/* Skip button ഇവിടുന്ന് remove ചെയ്തു */}
+
+                                        {step < 7 ? (
+                                            <motion.button
+                                                whileHover={{ scale: 1.02 }}
+                                                whileTap={{ scale: 0.98 }}
+                                                onClick={() => {
+                                                    if (step === 1) {
+                                                        handleVerifyOTP();
+                                                    } else {
+                                                        handleNext();
+                                                    }
+                                                }}
+                                                disabled={!isStepValid() || verifyingOtp}
+                                                style={{
+                                                    padding: '10px 32px',
+                                                    background: (!isStepValid() || verifyingOtp) ? '#cbd5e1' : 'linear-gradient(135deg, #667eea, #764ba2)',
+                                                    border: 'none',
+                                                    borderRadius: '40px',
+                                                    color: 'white',
+                                                    cursor: (!isStepValid() || verifyingOtp) ? 'not-allowed' : 'pointer',
+                                                    fontSize: '0.75rem',
+                                                    fontWeight: 600,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '8px'
+                                                }}
+                                            >
+                                                {verifyingOtp ? "Verifying..." : "Continue"} <FiArrowRight size={16} />
+                                            </motion.button>
+                                        ) : (
+                                            <motion.button
+                                                whileHover={{ scale: 1.02 }}
+                                                whileTap={{ scale: 0.98 }}
+                                                onClick={handleSubmit}
+                                                disabled={loading}
+                                                style={{
+                                                    padding: '10px 32px',
+                                                    background: loading ? '#cbd5e1' : 'linear-gradient(135deg, #10b981, #059669)',
+                                                    border: 'none',
+                                                    borderRadius: '40px',
+                                                    color: 'white',
+                                                    cursor: loading ? 'not-allowed' : 'pointer',
+                                                    fontSize: '0.75rem',
+                                                    fontWeight: 600,
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '8px'
+                                                }}
+                                            >
+                                                {loading ? (
+                                                    <>
+                                                        <motion.div
+                                                            animate={{ rotate: 360 }}
+                                                            transition={{ duration: 1, repeat: Infinity }}
+                                                            style={{ width: '16px', height: '16px', border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%' }}
+                                                        />
+                                                        Setting up...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <FiCheckCircle size={16} /> Get Started
+                                                    </>
+                                                )}
+                                            </motion.button>
+                                        )}
+                                    </div>
+                                </div>
 
                             </motion.div>
                         </AnimatePresence>

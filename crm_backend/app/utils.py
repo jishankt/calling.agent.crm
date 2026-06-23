@@ -69,7 +69,8 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                     employee_type=db_user.employee_type,
                     company_name=company_name,
                     custom_fields=db_user.custom_fields,
-                    is_recording=db_user.is_recording
+                    is_recording=db_user.is_recording,
+                    trial_ends_at=db_user.trial_ends_at
                 )
                 master_db.add(master_user)
                 master_db.commit()
@@ -98,6 +99,8 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                 master_user.temp_password = db_user.temp_password
                 master_user.custom_fields = db_user.custom_fields
                 master_user.is_recording = db_user.is_recording
+                master_user.trial_ends_at = db_user.trial_ends_at
+
                 master_db.commit()
                 print(f"User {db_user.email} updated in master database")
     except Exception as e:
@@ -127,4 +130,3 @@ def log_activity(
     )
     db.add(activity)
     db.commit()
-

@@ -1,11 +1,13 @@
 import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
 import ItemModal from "../item/ItemModal";
 import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, FileText, X } from "lucide-react";
 import OpportunityTypeModal from "../opportunity/OpportunityTypeModal"
 import SalesStageModal from "../salesStage/SalesStageModal"
+import AddressModal from "../addressList/AddressModal";
+
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -426,7 +428,6 @@ const defaultFormState = {
   company: '',
   contactPerson: '',
   contactEmail: '',
-  contactPhone: '',
   opportunityDate: new Date().toISOString().split('T')[0],
   dealValue: '',
   currency: '',
@@ -454,22 +455,21 @@ const defaultFormState = {
   notes: '',
   address: '',
   jobTitle: '',
-  whatsapp: '',
+ contactPhoneCode: '+91',
+  primaryContactCode: '+91',
+  alternativeNumberCode: '+91',
+  whatsappCode: '+91',
 };
 
-export default function CreateOpportunityModal({ isOpen = true, onClose, onSubmit, initialData }) {
+export default function CreateOpportunityPage({ initialData, onSubmit, onClose }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const pageInitialData = initialData || location.state?.initialData;
+  const isEditMode = !!pageInitialData;
 
-  const navigateToNested = (path) => {
-    sessionStorage.setItem('oppFormData', JSON.stringify(formData));
-    if (window.location.pathname.startsWith('/lead/')) {
-      sessionStorage.setItem('opportunityModalWasOpen', 'true');
-      sessionStorage.setItem('returnToLeadScreen', 'true');
-    }
-    navigate(path);
-  };
   const [showOppTypeModal, setShowOppTypeModal] = useState(false);
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
+  const [showAddressModal, setShowAddressModal] = useState(false);
   // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
 const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState(() => {
@@ -481,6 +481,24 @@ const [loading, setLoading] = useState(false);
       } catch (e) {
         console.error("Error parsing stored form data", e);
       }
+    }
+
+    if (pageInitialData) {
+      return {
+        series: pageInitialData.series || "CRM-OPP-.YYYY.-",
+        title: pageInitialData.title || "",
+        party: pageInitialData.party || pageInitialData.leadName || pageInitialData.company || "",
+        leadName: pageInitialData.leadName || pageInitialData.party || "",
+        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.assigned_to || "",
+        stage: pageInitialData.stage || "Qualification",
+        opportunityType: pageInitialData.opportunityType || "Sales",
+        opportunityDate: pageInitialData.opportunityDate || new Date().toISOString().split('T')[0],
+        closingDate: pageInitialData.closingDate || pageInitialData.closing_date || "",
+        currency: pageInitialData.currency || "INR",
+        opportunityAmount: pageInitialData.opportunityAmount || pageInitialData.deal_value || "",
+        status: pageInitialData.status || "Open",
+        probability: pageInitialData.probability || "",
+      };
     }
     // 2. സേവ് ചെയ്ത ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default നൽകുക
     return {
@@ -681,9 +699,9 @@ const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   };
 
   const launchDirectAddressCreationForm = () => {
-    setShowAddressDropdown(false);
-    navigateToNested('/addresses/new');
-  };
+   setShowAddressDropdown(false);
+   setShowAddressModal(true); 
+};
 
 
 
@@ -755,26 +773,28 @@ const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   }, []);
 
 
+// ഇതാണ് നിങ്ങളുടെ പുതിയ fetchAddresses ഫംഗ്ഷൻ
+const fetchAddresses = async () => {
+  setAddressLoading(true);
+  try {
+    const token = localStorage.getItem('access_token');
+    // 👇 ?t=${Date.now()} ചേർത്താൽ ബ്രൗസർ പഴയ ഡാറ്റ കാണിക്കില്ല
+    const response = await fetch(`${API_BASE_URL}/addresses?t=${Date.now()}`, { 
+      headers: { 'Authorization': `Bearer ${token}` } 
+    });
+    if (response.ok) {
+      const data = await response.json();
+      setAddressOptions(data); 
+    }
+  } catch (err) { console.error("Failed to fetch addresses:", err); }
+  finally { setAddressLoading(false); }
+};
 
+// പഴയ useEffect-ൽ ചെറിയ മാറ്റം:
+useEffect(() => {
+  fetchAddresses();
+}, []);
 
-  useEffect(() => {
-    const fetchAddresses = async () => {
-      setAddressLoading(true);
-      try {
-        const token = localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/addresses`, { 
-          headers: { 'Authorization': `Bearer ${token}` } 
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setAddressOptions(data); // Store raw objects
-        }
-      } catch (err) { console.error("Failed to fetch addresses:", err); }
-      finally { setAddressLoading(false); }
-    };
-    
-    if (isOpen) fetchAddresses();
-  }, [isOpen]);
 
 
   useEffect(() => {
@@ -1254,9 +1274,24 @@ const response = await fetch(url, {
       title: formData.title,
       company: formData.company,
       status: formData.status,
+      
+      // ── കോൺടാക്ട് വിവരങ്ങൾ ──
       contact_person: formData.contactPerson,
+      job_title: formData.jobTitle, // 👈 Job Title പുതിയതായി ചേർത്തു
       contact_email: formData.contactEmail,
-      contact_phone: formData.contactPhone,
+      contact_phone: formData.contactPhone 
+        ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` 
+        : '',
+      primary_contact_number: formData.primaryContactNumber 
+        ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` 
+        : '',
+      alternative_number: formData.alternativeNumber 
+        ? `${formData.alternativeNumberCode || '+91'} ${formData.alternativeNumber}` 
+        : '', 
+      whatsapp: formData.whatsapp 
+        ? `${formData.whatsappCode || '+91'} ${formData.whatsapp}` 
+        : '',
+
       territory: formData.territory,
       currency: formData.currency,
       probability: formData.probability ? parseFloat(formData.probability) : 0,
@@ -1276,12 +1311,10 @@ const response = await fetch(url, {
       stage: formData.stage,
       print_language: formData.printLanguage,
       opportunity_date: formData.opportunityDate || null,
-      addresses: addresses.length > 0 ? addresses : [],
-
-      items: items.length > 0 ? items : [],
-
-      attachments: pendingAttachments
       
+      addresses: addresses.length > 0 ? addresses : [],
+      items: items.length > 0 ? items : [],
+      attachments: pendingAttachments
     };
 
     // data
@@ -1291,124 +1324,135 @@ const response = await fetch(url, {
 
     console.log("Submitting Payload to Backend:", payload);
 
-    // 👇 പുതിയതായി ചേർക്കേണ്ട ഭാഗം 👇
-    // സബ്മിറ്റ് അടിക്കുമ്പോൾ പഴയ ഡാറ്റ ക്ലിയർ ആക്കാൻ 
-    // sessionStorage.removeItem('oppFormData');
-    // setFormData({
-    //   ...defaultFormState,
-    //   company: localStorage.getItem("setup_company_name") || ""
-    // });
-    // 👆 പുതിയ ഭാഗം തീർന്നു 👆
+    if (onSubmit) {
+      onSubmit(payload);
+    } else {
+      // Act as a page - do the POST or PUT directly
+      const token = localStorage.getItem('access_token');
+      const isEdit = isEditMode && pageInitialData?.id;
+      const url = isEdit ? `${API_BASE_URL}/opportunities/${pageInitialData.id}` : `${API_BASE_URL}/opportunities`;
+      
+      fetch(url, {
+        method: isEdit ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : ""
+        },
+        body: JSON.stringify(payload)
+      }).then(res => {
+        if (!res.ok) throw new Error(isEdit ? "Failed to update opportunity" : "Failed to create opportunity");
+        return res.json();
+      }).then(data => {
+        alert(`Opportunity successfully ${isEdit ? "updated" : "created"}!`);
+        navigate('/opportunity');
+      }).catch(err => {
+        console.error(err);
+        alert(`Failed to ${isEdit ? "update" : "create"} opportunity.`);
+      });
+    }
 
-    onSubmit(payload);
     setIsSavedLocally(true);
   };
 
   const handleCloseModal = () => {
     sessionStorage.removeItem('oppFormData');
     if (onClose) {
-      onClose(); // ഇത് ഒരു Modal ആയിട്ടാണ് തുറന്നതെങ്കിൽ ഈ ഭാഗം വർക്ക് ചെയ്യും
+      onClose();
     } else {
-      navigate(-1); // ഇത് ഒരു പ്രത്യേക പേജ് ആയിട്ടാണ് തുറന്നതെങ്കിൽ ബ്രൗസറിൽ പിന്നോട്ട് പോകും
+      navigate(-1);
     }
   };
 
   // TWO
 
-useEffect(() => {
+  useEffect(() => {
     // മോഡൽ തുറക്കുമ്പോഴും initialData ലഭ്യമാകുമ്പോഴും മാത്രം പ്രവർത്തിക്കുക
-    if (isOpen) {
-      if (initialData) {
-        console.log("Modal Received initialData:", initialData);
-        
-        let formattedDate = '';
-        if (initialData.closingDate || initialData.closing_date) {
-          const dateVal = initialData.closingDate || initialData.closing_date;
-          const dateObj = new Date(dateVal);
-          formattedDate = dateObj.toISOString().split('T')[0];
-        }
+    if (initialData) {
+      console.log("Modal Received initialData:", initialData);
+      
+      let formattedDate = '';
+      if (initialData.closingDate || initialData.closing_date) {
+        const dateVal = initialData.closingDate || initialData.closing_date;
+        const dateObj = new Date(dateVal);
+        formattedDate = dateObj.toISOString().split('T')[0];
+      }
 
-        let formattedOppDate = new Date().toISOString().split('T')[0];
-        if (initialData.opportunityDate || initialData.opportunity_date) {
-          const dateVal = initialData.opportunityDate || initialData.opportunity_date;
-          const oppDateObj = new Date(dateVal);
-          formattedOppDate = oppDateObj.toISOString().split('T')[0];
-        }
+      let formattedOppDate = new Date().toISOString().split('T')[0];
+      if (initialData.opportunityDate || initialData.opportunity_date) {
+        const dateVal = initialData.opportunityDate || initialData.opportunity_date;
+        const oppDateObj = new Date(dateVal);
+        formattedOppDate = oppDateObj.toISOString().split('T')[0];
+      }
 
+      setFormData({
+        // 1. Opportunity Details
+        series: initialData.series || 'CRM-OPP-.YYYY.-',
+        title: initialData.title || initialData.leadName || initialData.lead_name || initialData.party || '',
+        opportunityFrom: initialData.opportunityFrom || initialData.opportunity_from || '', 
+        leadName: initialData.leadName || initialData.lead_name || initialData.party || '', 
+        company: initialData.company || initialData.organization_name || initialData.organizationName || "",
+        custom_fields: initialData.custom_fields || {},
+        status: initialData.status || 'Open',
+        contactPerson: initialData.contactPerson || initialData.contact_person || '',
+        contactEmail: initialData.contactEmail || initialData.contact_email || initialData.email || '', 
+        contactPhone: initialData.contactPhone || initialData.contact_phone || initialData.phone || '', 
+
+        // 2. Deal Information
+        territory: initialData.territory || '',
+        currency: initialData.currency || 'INR',
+        probability: initialData.probability || 50,
+        dealValue: (initialData.dealValue || initialData.deal_value) 
+  ? String(initialData.dealValue || initialData.deal_value).replace(/,/g, '') 
+  : '',
+        closingDate: formattedDate,
+
+        // 3. Source & Assignment
+        leadSource: initialData.leadSource || initialData.source || '',
+        opportunityType: initialData.opportunityType || initialData.opportunity_type || '',
+        assignedTo: initialData.assignedTo || initialData.opportunityOwner || initialData.opportunity_owner || '', 
+
+        // 4. Organization Details
+        noOfEmployees: initialData.noOfEmployees || initialData.no_of_employees || '', 
+        industry: initialData.industry || '',
+        annualRevenue: (initialData.annualRevenue || initialData.annual_revenue) 
+  ? String(initialData.annualRevenue || initialData.annual_revenue).replace(/,/g, '') 
+  : '',
+        marketSegment: initialData.marketSegment || initialData.market_segment || '', 
+        website: initialData.website || '',
+        city: initialData.city || '',
+        stateProvince: initialData.stateProvince || initialData.state_province || '', 
+        country: initialData.country || '',
+
+        // 5. Additional Information
+        stage: initialData.stage || 'Qualification',
+        printLanguage: initialData.printLanguage || initialData.print_language || 'English', 
+        opportunityDate: formattedOppDate,
+        jobTitle: initialData.jobTitle || initialData.job_title || '',
+        whatsapp: initialData.whatsapp || '',
+      });
+    } else {
+      // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
+      const hasSavedData = sessionStorage.getItem('oppFormData');
+      if (!hasSavedData) {
         setFormData({
-          // 1. Opportunity Details
-          series: initialData.series || 'CRM-OPP-.YYYY.-',
-          title: initialData.title || initialData.leadName || initialData.lead_name || initialData.party || '',
-          opportunityFrom: initialData.opportunityFrom || initialData.opportunity_from || '', 
-          leadName: initialData.leadName || initialData.lead_name || initialData.party || '', 
-          company: initialData.company || initialData.organization_name || initialData.organizationName || "",
-          custom_fields: initialData.custom_fields || {},
-          status: initialData.status || 'Open',
-          contactPerson: initialData.contactPerson || initialData.contact_person || '',
-          contactEmail: initialData.contactEmail || initialData.contact_email || initialData.email || '', 
-          contactPhone: initialData.contactPhone || initialData.contact_phone || initialData.phone || '', 
-
-          // 2. Deal Information
-          territory: initialData.territory || '',
-          currency: initialData.currency || 'INR',
-          probability: initialData.probability || 50,
-          dealValue: (initialData.dealValue || initialData.deal_value) 
-    ? String(initialData.dealValue || initialData.deal_value).replace(/,/g, '') 
-    : '',
-          closingDate: formattedDate,
-
-          // 3. Source & Assignment
-          leadSource: initialData.leadSource || initialData.source || '',
-          opportunityType: initialData.opportunityType || initialData.opportunity_type || '',
-          assignedTo: initialData.assignedTo || initialData.opportunityOwner || initialData.opportunity_owner || '', 
-
-          // 4. Organization Details
-          noOfEmployees: initialData.noOfEmployees || initialData.no_of_employees || '', 
-          industry: initialData.industry || '',
-          annualRevenue: (initialData.annualRevenue || initialData.annual_revenue) 
-    ? String(initialData.annualRevenue || initialData.annual_revenue).replace(/,/g, '') 
-    : '',
-          marketSegment: initialData.marketSegment || initialData.market_segment || '', 
-          website: initialData.website || '',
-          city: initialData.city || '',
-          stateProvince: initialData.stateProvince || initialData.state_province || '', 
-          country: initialData.country || '',
-
-          // 5. Additional Information
-          stage: initialData.stage || 'Qualification',
-          printLanguage: initialData.printLanguage || initialData.print_language || 'English', 
-          opportunityDate: formattedOppDate,
-          jobTitle: initialData.jobTitle || initialData.job_title || '',
-          whatsapp: initialData.whatsapp || '',
+          ...defaultFormState,
+          company: localStorage.getItem("setup_company_name") || ""
         });
-      } else {
-        // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
-        const hasSavedData = sessionStorage.getItem('oppFormData');
-        if (!hasSavedData) {
-          setFormData({
-            ...defaultFormState,
-            company: localStorage.getItem("setup_company_name") || ""
-          });
-        }
       }
     }
-  }, [isOpen, initialData]);
+  }, [initialData]);
 
 
 
-
-  if (!isOpen) return null;
-
-  const isEditMode = !!initialData;
-  console.log("Modal Initial Data:", initialData);
+  
 
   
 
   return (
     <>
       <style>{modalCss}</style>
-<div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal-container" onClick={e => e.stopPropagation()}>
+      <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: '100vh', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
           {/* Header */}
 
 
@@ -1501,7 +1545,7 @@ useEffect(() => {
                           boxShadow: "0 10px 25px rgba(0,0,0,0.15)", minWidth: "160px", zIndex: 99999
                         }}>
                           <div 
-                            onClick={() => { setIsTopCreateMenuOpen(false); navigateToNested(`/customers/new`); }}
+                            onClick={() => { setIsTopCreateMenuOpen(false); navigate(`/customers/new`); }}
                             style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                           >
                             <User size={16} color="#64748b" /> Customer
@@ -1511,7 +1555,7 @@ useEffect(() => {
                               setIsTopCreateMenuOpen(false);
                               const quotationData = { opportunity_id: id, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '' };
                               sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                              navigateToNested(`/quotations/new`);
+                              navigate(`/quotations/new`);
                             }}
                             style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                           >
@@ -1604,7 +1648,7 @@ useEffect(() => {
 
                 {/* Tabs Navigation */}
                 <div className="sidebar-tabs">
-                  {['Details', 'Contacts', 'Items'].map((tab) => (
+                  {['Details', 'Address', 'Items'].map((tab) => (
                     <button
                       key={tab}
                       type="button"
@@ -1764,12 +1808,7 @@ useEffect(() => {
       position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
       border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
     }}>
-      <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9" }}>
-        <input 
-          type="text" placeholder="Search..." value={seriesSearchTerm} onChange={(e) => setSeriesSearchTerm(e.target.value)}
-          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-        />
-      </div>
+    
       <div style={{ maxHeight: "160px", overflowY: "auto" }}>
         {seriesOptions
           .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
@@ -1794,7 +1833,7 @@ useEffect(() => {
       </div>
       <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
         <div 
-          onClick={() => { setIsSeriesDropdownOpen(false); navigateToNested('/naming-series/new'); }}
+          onClick={() => { setIsSeriesDropdownOpen(false); navigate('/naming-series/new'); }}
           style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
           onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
         >
@@ -1846,13 +1885,6 @@ useEffect(() => {
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                             }}>
                               
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={oppFromSearchTerm} onChange={(e) => setOppFromSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
 
                               {/* Options List */}
                               <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
@@ -1937,13 +1969,7 @@ useEffect(() => {
                               position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
                             }}>
-                              <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={partySearchTerm} onChange={(e) => setPartySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
+                              
                              {/* Options List */}
 
 {/* Options List */}
@@ -2089,21 +2115,109 @@ useEffect(() => {
                           <label>Contact Email</label>
                           <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="email@example.com" />
                         </div>
-                        <div className="form-group">
-                          <label>Contact Phone</label>
-                          <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
-                        </div>
+                       {/* 1. Contact Phone */}
+<div className="form-group">
+  <label>Contact Phone</label>
+  <div style={{ display: "flex", gap: "8px" }}>
+    <select 
+      name="contactPhoneCode" 
+      value={formData.contactPhoneCode || '+91'} 
+      onChange={handleChange}
+      style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+    >
+      <option value="+91">+91</option>
+      <option value="+971">+971</option>
+      <option value="+1">+1 </option>
+      <option value="+44">+44 </option>
+    </select>
+    <input 
+      type="tel" 
+      name="contactPhone" 
+      value={formData.contactPhone || ''} 
+      onChange={handleChange} 
+      placeholder="XXXXX XXXXX" 
+      style={{ flex: 1 }}
+    />
+  </div>
+</div>
 
-                         <div className="form-group">
-                          <label>Alternative Number</label>
-                          <input type="tel" name="contactPhone" value={formData.contactPhone} onChange={handleChange} placeholder="+91 XXXXX XXXXX" />
-                        </div>
+{/* 2. Primary Contact Number */}
+<div className="form-group">
+  <label>Primary Contact Number</label>
+  <div style={{ display: "flex", gap: "8px" }}>
+    <select 
+      name="primaryContactCode" 
+      value={formData.primaryContactCode || '+91'} 
+      onChange={handleChange}
+      style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+    >
+      <option value="+91">+91</option>
+      <option value="+971">+971</option>
+      <option value="+1">+1 </option>
+      <option value="+44">+44 </option>
+    </select>
+    <input 
+      type="tel" 
+      name="primaryContactNumber" 
+      value={formData.primaryContactNumber || ''} 
+      onChange={handleChange} 
+      placeholder="XXXXX XXXXX" 
+      style={{ flex: 1 }}
+    />
+  </div>
+</div>
 
-                        <div className="form-group">
-                          <label>WhatsApp</label>
-                          <input type="text" name="whatsapp" value={formData.whatsapp || ''} onChange={handleChange} style={{ height: "40px" }} />
-                        </div>
-                        
+{/* 3. Alternative Number */}
+<div className="form-group">
+  <label>Alternative Number</label>
+  <div style={{ display: "flex", gap: "8px" }}>
+    <select 
+      name="alternativeNumberCode" 
+      value={formData.alternativeNumberCode || '+91'} 
+      onChange={handleChange}
+      style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+    >
+      <option value="+91">+91</option>
+      <option value="+971">+971</option>
+      <option value="+1">+1</option>
+      <option value="+44">+44</option>
+    </select>
+    <input 
+      type="tel" 
+      name="alternativeNumber" 
+      value={formData.alternativeNumber || ''} 
+      onChange={handleChange} 
+      placeholder="XXXXX XXXXX" 
+      style={{ flex: 1 }}
+    />
+  </div>
+</div>
+
+{/* 4. WhatsApp */}
+<div className="form-group">
+  <label>WhatsApp</label>
+  <div style={{ display: "flex", gap: "8px" }}>
+    <select 
+      name="whatsappCode" 
+      value={formData.whatsappCode || '+91'} 
+      onChange={handleChange}
+      style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+    >
+      <option value="+91">+91</option>
+      <option value="+971">+971</option>
+      <option value="+1">+1 </option>
+      <option value="+44">+44 </option>
+    </select>
+    <input 
+      type="tel" 
+      name="whatsapp" 
+      value={formData.whatsapp || ''} 
+      onChange={handleChange} 
+      placeholder="XXXXX XXXXX" 
+      style={{ flex: 1 }}
+    />
+  </div>
+</div>
                       
                       </div>
                     </div>
@@ -2136,13 +2250,6 @@ useEffect(() => {
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                             }}>
                               
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={territorySearchTerm} onChange={(e) => setTerritorySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
 
                               {/* Options List */}
                               <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
@@ -2175,7 +2282,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsTerritoryDropdownOpen(false); navigateToNested('/territories/new'); }}
+                                  onClick={() => { setIsTerritoryDropdownOpen(false); navigate('/territories/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2220,14 +2327,7 @@ useEffect(() => {
                               position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                             }}>
-                              
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={currencySearchTerm} onChange={(e) => setCurrencySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
+                             
 
                               {/* Options List */}
                               <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
@@ -2260,7 +2360,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsCurrencyDropdownOpen(false); navigateToNested('/currencies/new'); }}
+                                  onClick={() => { setIsCurrencyDropdownOpen(false); navigate('/currencies/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2302,13 +2402,7 @@ useEffect(() => {
                               position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50
                             }}>
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={stageSearchTerm} onChange={(e) => setStageSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
+                             
 
                               {/* Scrollable List */}
                               <div style={{ maxHeight: "160px", overflowY: "auto" }}>
@@ -2438,12 +2532,7 @@ useEffect(() => {
                               position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
                             }}>
-                              <div style={{ padding: "8px" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
+
                               <div style={{ maxHeight: "160px", overflowY: "auto" }}>
                                 {leadSourceOptions
                                   .filter(source => source?.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -2466,7 +2555,7 @@ useEffect(() => {
 
 
                                 <div 
-                                  onClick={() => { setIsDropdownOpen(false); navigateToNested('/create-source?returnTo=/opportunities/new'); }}
+                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
                                   onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
                                 >
@@ -2510,12 +2599,7 @@ useEffect(() => {
                               position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
                             }}>
-                              <div style={{ padding: "8px" }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={oppTypeSearchTerm} onChange={(e) => setOppTypeSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
+                              
                               <div style={{ maxHeight: "160px", overflowY: "auto" }}>
                                 {oppTypeOptions
                                   .filter(type => type?.toLowerCase().includes(oppTypeSearchTerm.toLowerCase()))
@@ -2583,14 +2667,7 @@ useEffect(() => {
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                             }}>
                               
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={ownerSearchTerm} onChange={(e) => setOwnerSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
+                             
                               {/* Options List (Fetched from User Doctype) */}
                               <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
                                 {ownerOptions
@@ -2630,7 +2707,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsOwnerDropdownOpen(false); navigateToNested('/users/create'); }}
+                                  onClick={() => { setIsOwnerDropdownOpen(false); navigate('/users/create'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2696,15 +2773,7 @@ useEffect(() => {
                               position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                             }}>
-                              
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={industrySearchTerm} onChange={(e) => setIndustrySearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
+                          
                               {/* Options List */}
                               <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
                                 {industryOptions
@@ -2735,7 +2804,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsIndustryDropdownOpen(false); navigateToNested('/industries/new'); }}
+                                  onClick={() => { setIsIndustryDropdownOpen(false); navigate('/industries/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2781,14 +2850,7 @@ useEffect(() => {
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                             }}>
                               
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={marketSegmentSearchTerm} onChange={(e) => setMarketSegmentSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
+                              
                               {/* Options List */}
                               <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                                 {marketSegmentOptions
@@ -2820,7 +2882,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsMarketSegmentDropdownOpen(false); navigateToNested('/market-segments/new'); }}
+                                  onClick={() => { setIsMarketSegmentDropdownOpen(false); navigate('/market-segments/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -2868,15 +2930,7 @@ useEffect(() => {
                                     position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                                     border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                                   }}>
-                                    
-                                    {/* Search Box */}
-                                    <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                      <input 
-                                        type="text" placeholder="Search..." value={countrySearchTerm} onChange={(e) => setCountrySearchTerm(e.target.value)}
-                                        style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                      />
-                                    </div>
-      
+                                   
                                     {/* Options List */}
                                     <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                                       {countryOptions
@@ -2909,7 +2963,7 @@ useEffect(() => {
                                     {/* Footer Actions */}
                                     <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                       {/* <div 
-                                        onClick={() => { setIsCountryDropdownOpen(false); navigateToNested('/countries/new'); }}
+                                        onClick={() => { setIsCountryDropdownOpen(false); navigate('/countries/new'); }}
                                         style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                         onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                       >
@@ -2939,7 +2993,7 @@ useEffect(() => {
 
 
                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>State/Province</label>
+                        <label>{formData.country === "United Arab Emirates" ? "Emirate" : "State/Province"}</label>
                           <div 
                             onClick={() => setIsStateProvinceDropdownOpen(!isStateProvinceDropdownOpen)}
                             style={{
@@ -2958,14 +3012,6 @@ useEffect(() => {
                               border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                             }}>
                               
-                              {/* Search Box */}
-                              <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9", flexShrink: 0 }}>
-                                <input 
-                                  type="text" placeholder="Search..." value={stateProvinceSearchTerm} onChange={(e) => setStateProvinceSearchTerm(e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-                                />
-                              </div>
-
                               {/* Options List */}
                               <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                                 {stateProvinceOptions
@@ -2997,7 +3043,7 @@ useEffect(() => {
                               {/* Footer Actions */}
                               <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                 <div 
-                                  onClick={() => { setIsStateProvinceDropdownOpen(false); navigateToNested('/states/new'); }}
+                                  onClick={() => { setIsStateProvinceDropdownOpen(false); navigate('/states/new'); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                   onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                 >
@@ -3053,7 +3099,7 @@ useEffect(() => {
             )}
 
             {/* ── CONTACTS TAB CONTENT ── */}
-            {activeTab === "Contacts" && (
+            {activeTab === "Address" && (
               <div className="modal-body">
                 <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column" }}>
                   
@@ -3249,17 +3295,7 @@ useEffect(() => {
       border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", 
       zIndex: 9999, overflow: "hidden", width: "260px" /* 👈 വീതി കൂട്ടി, വലതുവശത്തേക്ക് പോകാതിരിക്കാൻ */
     }}>
-      {/* Search Box */}
-      <div style={{ padding: "8px", borderBottom: "1px solid #f1f5f9" }}>
-        <input 
-          type="text" placeholder="Search..." value={itemSearchTerm} 
-          onChange={(e) => setItemSearchTerm(e.target.value)}
-          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none", boxSizing: "border-box" }}
-          onClick={(e) => e.stopPropagation()}
-          autoFocus
-        />
-      </div>
-
+      
       {/* Options List */}
       <div style={{ maxHeight: "160px", overflowY: "auto" }}>
         {itemsOptions
@@ -3308,7 +3344,7 @@ useEffect(() => {
     
     // 2. Item ക്രിയേറ്റ് ചെയ്യുന്ന പേജിലേക്ക് പോകുന്നു
     // ശ്രദ്ധിക്കുക: നിങ്ങളുടെ Item Create പേജിന്റെ ശരിയായ URL ഇവിടെ മാറ്റിക്കൊടുക്കുക
-    navigateToNested('/items/new'); 
+    navigate('/items/new'); 
   }}
   style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
   onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} 
@@ -3418,7 +3454,7 @@ useEffect(() => {
 
 
             {/* ── DUMMY CONTENT FOR OTHER TABS ── */}
-            {activeTab !== "Details" && activeTab !== "Contacts" && activeTab !== "Items" && (
+            {activeTab !== "Details" && activeTab !== "Address" && activeTab !== "Items" && (
               <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", background: "#f4f5fa" }}>
                 <div style={{ textAlign: "center", color: "#64748b", fontFamily: "'DM Sans', sans-serif" }}>
                   <h2 style={{ fontSize: "24px", fontWeight: "600", marginBottom: "8px", color: "#0f172a" }}>{activeTab}</h2>
@@ -3436,9 +3472,7 @@ useEffect(() => {
             </div>
             </div>
             
-          </form>
-
-          
+            </form>
         </div>
       </div>
 
@@ -4312,6 +4346,30 @@ useEffect(() => {
           />
         </div>
       )}
+
+
+
+     {showAddressModal && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}>
+          <AddressModal 
+            isOpen={showAddressModal}
+            onClose={() => setShowAddressModal(false)}
+            // 👇 ഇവിടെ onSuccess എന്നതിന് പകരം onSubmit എന്ന് കൊടുക്കുക 👇
+            onSubmit={(newAddress) => { 
+              // 1. ലിസ്റ്റിലേക്ക് ഉടനെ തന്നെ പുതിയ അഡ്രസ്സ് ചേർക്കുന്നു
+              if (newAddress) {
+                 setAddressOptions(prev => [...prev, newAddress]);
+              }
+              
+              // 2. ബാക്കെൻഡിൽ നിന്നും ലേറ്റസ്റ്റ് ഡാറ്റ കിട്ടാൻ ഇത് വിളിക്കാം
+              fetchAddresses(); 
+              
+              setShowAddressModal(false);
+            }}
+          />
+        </div>
+      )}
+      
 
         <CustomizeFormModal
     isOpen={showCustomizeModal}

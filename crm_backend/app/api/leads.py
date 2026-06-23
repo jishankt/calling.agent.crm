@@ -17,6 +17,8 @@ from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR, log_activity
+from app.mail_config import conf
+from fastapi_mail import FastMail, MessageSchema, MessageType
 
 router = APIRouter()
 DOCTYPES = [
@@ -641,3 +643,139 @@ async def delete_lead_task(
     )
     
     return {"message": "Task deleted successfully"}
+
+@router.post("/api/leads/{lead_id}/tags", response_model=schemas.LeadTagResponse)
+async def add_lead_tag(
+    lead_id: str,
+    tag: schemas.LeadTagCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    current_schema = db.execute(text("SELECT current_schema()")).scalar()
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    existing = db.query(models.LeadTag).filter(
+        models.LeadTag.lead_id == lead_id,
+        models.LeadTag.tag_name == tag.tag_name.strip()
+    ).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="This tag already exists on this lead")
+
+    new_tag = models.LeadTag(
+        lead_id=lead_id,
+        tag_name=tag.tag_name.strip(),
+        color=tag.color or "#099268",
+        created_by=current_user.get("email"),
+        created_at=get_utc_now()
+    )
+    db.add(new_tag)
+    db.commit()
+    # ❌ removed: db.refresh(new_tag)
+
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="TAG",
+        description=f"added tag '{new_tag.tag_name}'",
+        user_email=current_user.get("email")
+    )
+
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+    return new_tag
+
+
+@router.get("/api/leads/{lead_id}/tags", response_model=List[schemas.LeadTagResponse])
+async def get_lead_tags(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    current_schema = db.execute(text("SELECT current_schema()")).scalar()
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+
+    tags = db.query(models.LeadTag).filter(
+        models.LeadTag.lead_id == lead_id
+    ).order_by(models.LeadTag.created_at.asc()).all()
+    return tags
+
+
+@router.delete("/api/leads/{lead_id}/tags/{tag_id}")
+async def delete_lead_tag(
+    lead_id: str,
+    tag_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    current_schema = db.execute(text("SELECT current_schema()")).scalar()
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+
+    tag = db.query(models.LeadTag).filter(
+        models.LeadTag.id == tag_id,
+        models.LeadTag.lead_id == lead_id
+    ).first()
+    if not tag:
+        raise HTTPException(status_code=404, detail="Tag not found")
+
+    db.delete(tag)
+    db.commit()
+
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="TAG_DELETE",
+        description=f"removed tag '{tag.tag_name}'",
+        user_email=current_user.get("email")
+    )
+
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+    return {"message": "Tag deleted successfully"}
+
+@router.post("/api/leads/{lead_id}/send-email")
+async def send_lead_email(
+    lead_id: str,
+    email_data: schemas.SendEmailRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    # Permission check - same pattern as update_lead
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
+        if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
+            raise HTTPException(status_code=403, detail="Not authorized to send email for this lead")
+
+    message = MessageSchema(
+        subject=email_data.subject,
+        recipients=[email_data.to],
+        body=email_data.body,
+        subtype=MessageType.html
+    )
+
+    try:
+        fm = FastMail(conf)
+        await fm.send_message(message)
+    except Exception as e:
+        print(f"Failed to send email: {e}")
+        raise HTTPException(status_code=500, detail="Failed to send email")
+
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="EMAIL",
+        description=f"sent an email to {email_data.to} — \"{email_data.subject}\"",
+        user_email=user_email
+    )
+
+    return {"status": "success", "message": "Email sent successfully"}

@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   FileText,
   Pencil,
+  Camera
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -25,7 +26,6 @@ import NewTerritoryPage from "../territory/NewTerritoryPage";
 import IndustryModal from "../industry/IndustryModal";
 import NewMarketSegmentPage from "../marketSegments/NewMarketSegmentPage";
 import StateCreatePage from "../state/StateCreatePage";
-import CreateOpportunityModal from "../opportunity/CreateOpportunityModal";
 import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
@@ -301,6 +301,35 @@ const css = `
   overflow-y: auto;
   flex-shrink: 0;
   padding: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+  .right-sidebar:hover {
+  scrollbar-color: #d8dee8 transparent;
+}
+.right-sidebar::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+.right-sidebar:hover::-webkit-scrollbar-thumb {
+  background: #d8dee8;
+}
+  .right-area::-webkit-scrollbar {
+  width: 5px;
+}
+.right-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+.right-area::-webkit-scrollbar-thumb {
+  background: #d8dee8;
+  border-radius: 10px;
+}
+.right-area::-webkit-scrollbar-thumb:hover {
+  background: #b8c2d0;
+}
+
+.right-area {
+  scrollbar-width: thin;
+  scrollbar-color: #d8dee8 transparent;
 }
   .sidebar-section-title {
   display: flex;
@@ -361,6 +390,84 @@ const css = `
     top: 0;
     z-index: 50;
   }
+
+  .crm-panel-breadcrumb {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+.crm-panel-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 8px;
+}
+.crm-panel-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.crm-panel-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+.crm-panel-icon-row {
+  display: flex;
+  gap: 8px;
+}
+.crm-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.crm-icon-btn:hover { background: #f1f5f9; color: #0f172a; }
+.crm-icon-btn.danger:hover { background: #fef2f2; color: #ef4444; border-color: #fecaca; }
+
+.crm-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.crm-section-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.crm-section-toggle .chevron {
+  transition: transform 0.2s;
+  color: #94a3b8;
+}
+.crm-section-toggle .chevron.collapsed { transform: rotate(-90deg); }
+.crm-section-edit-icon { color: #94a3b8; cursor: pointer; }
+.crm-section-edit-icon:hover { color: #099268; }
 
   .number-cell, .financial-amount, .annual-revenue {
   font-variant-numeric: tabular-nums;
@@ -1177,8 +1284,9 @@ const formatDateTime = (dateString) => {
   }
 };
 
-const SECTIONS = ['Details', 'Activities', 'Notes', 'Connections'];
+const SECTIONS = ['Details', 'Activities', 'Notes'];
 const STATUS_OPTIONS = ["Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Do Not Contact"];
+const DISPOSITION_OPTIONS = ["Do Not Contact", "Contacted", "Virtual", "Unqualified", "Junk"];
 const LEAD_TYPE_OPTIONS = ["", "Client", "Channel Partner", "Consultant"];
 const REQUEST_TYPE_OPTIONS = ["", "Product Enquiry", "Request for Information", "Suggestions", "Other"];
 const EMPLOYEE_COUNT_OPTIONS = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
@@ -2268,7 +2376,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
 
   const handleSubmit = () => {
     if (!summary.trim()) {
-      alert("Please enter an event summary");
+      alert("Please enter an event subject");
       return;
     }
     if (!eventDate) {
@@ -2399,13 +2507,13 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "24px" }}>
               <div>
                 <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", display: "block", marginBottom: "8px" }}>
-                  Summary <span style={{ color: "#e53e3e" }}>*</span>
+                  Subject <span style={{ color: "#e53e3e" }}>*</span>
                 </label>
                 <input
                   type="text"
                   value={summary}
                   onChange={e => setSummary(e.target.value)}
-                  placeholder="Enter event summary..."
+                  placeholder="Enter event subject..."
                   style={{
                     width: "100%", height: "44px", padding: "0 16px",
                     border: "1.5px solid #e2e6ea", borderRadius: "10px",
@@ -2793,6 +2901,89 @@ const INITIAL_LAYOUT = [
     ]
   }
 ];
+
+const INITIAL_SIDEBAR_LAYOUT = [
+  {
+    key: "sidebarOverview",
+    label: "Overview",
+    fields: [
+      { fieldname: "leadOwner", label: "Lead Owner" },
+      { fieldname: "status", label: "Status" },
+      { fieldname: "leadCategory", label: "Lead Category" },
+      { fieldname: "source", label: "Source" },
+      { fieldname: "salutation", label: "Salutation" },
+      { fieldname: "firstName", label: "First Name" },
+      { fieldname: "middleName", label: "Middle Name" },
+      { fieldname: "lastName", label: "Last Name" },
+      { fieldname: "jobTitle", label: "Job Title" },
+      { fieldname: "gender", label: "Gender" },
+    ]
+  },
+  {
+    key: "sidebarContact",
+    label: "Contact & Address",
+    fields: [
+      { fieldname: "mobileNo", label: "Mobile No." },
+      { fieldname: "email", label: "Email" },
+      { fieldname: "phone", label: "Phone" },
+      { fieldname: "whatsapp", label: "WhatsApp" },
+      { fieldname: "phoneExt", label: "Phone Ext." },
+      { fieldname: "website", label: "Website" },
+      { fieldname: "addressLine1", label: "Address Line 1" },
+      { fieldname: "addressLine2", label: "Address Line 2" },
+      { fieldname: "landmark", label: "Landmark" },
+      { fieldname: "city", label: "City" },
+      { fieldname: "stateProvince", label: "State/Province" },
+      { fieldname: "postalCode", label: "Postal Code" },
+      { fieldname: "country", label: "Country" },
+      { fieldname: "addressType", label: "Address Type" },
+    ]
+  },
+  {
+    key: "sidebarOrg",
+    label: "Organization",
+    fields: [
+      { fieldname: "organizationName", label: "Organization Name" },
+      { fieldname: "annualRevenue", label: "Annual Revenue" },
+      { fieldname: "territory", label: "Territory" },
+      { fieldname: "noOfEmployees", label: "No of Employees" },
+      { fieldname: "industry", label: "Industry" },
+      { fieldname: "marketSegment", label: "Market Segment" },
+      { fieldname: "currency", label: "Currency" },
+    ]
+  },
+  {
+    key: "sidebarQualification",
+    label: "Qualification",
+    fields: [
+      { fieldname: "qualificationStatus", label: "Qualification Status" },
+      { fieldname: "qualifiedBy", label: "Qualified By" },
+      { fieldname: "qualifiedOn", label: "Qualified On" },
+    ]
+  },
+  {
+    key: "sidebarAdditional",
+    label: "Additional Information",
+    fields: [
+      { fieldname: "requestType", label: "Request Type" },
+      { fieldname: "campaignName", label: "Campaign Name" },
+      { fieldname: "printLanguage", label: "Print Language" },
+      { fieldname: "company", label: "Company" },
+      { fieldname: "disabled", label: "Disabled" },
+      { fieldname: "unsubscribed", label: "Unsubscribed" },
+      { fieldname: "blogSubscriber", label: "Blog Subscriber" },
+    ]
+  }
+];
+
+
+
+
+
+const DEFAULT_SIDEBAR_FIELDS_SET = new Set(
+  INITIAL_SIDEBAR_LAYOUT.flatMap(sec => sec.fields.map(f => f.fieldname))
+);
+const isDefaultSidebarField = (fieldname) => DEFAULT_SIDEBAR_FIELDS_SET.has(fieldname);
 
 function AddNoteModal({ onClose, onSave, initialContent = "" }) {
   const editorRef = useRef(null);
@@ -3258,6 +3449,234 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
   );
 }
 
+function SendEmailModal({ onClose, onSend, defaultTo = "", defaultSubject = "" }) {
+  const [to, setTo] = useState(defaultTo);
+  const [subject, setSubject] = useState(defaultSubject);
+  const [sending, setSending] = useState(false);
+  const editorRef = useRef(null);
+  const modalContentRef = useRef(null);
+
+  const handleModalClick = (e) => e.stopPropagation();
+  const handleOverlayClick = (e) => { if (e.target === e.currentTarget) onClose(); };
+
+  const exec = (cmd, value = null) => {
+    editorRef.current?.focus();
+    document.execCommand(cmd, false, value);
+  };
+
+  const handleSend = async () => {
+    if (!to.trim()) { alert("Please enter a recipient email"); return; }
+    if (!subject.trim()) { alert("Please enter a subject"); return; }
+    const content = editorRef.current?.innerHTML || "";
+    if (!content.trim() || content === "<br>") { alert("Please write a message"); return; }
+
+    setSending(true);
+    const ok = await onSend({ to: to.trim(), subject: subject.trim(), body: content });
+    setSending(false);
+    if (ok) onClose();
+  };
+
+  return (
+    <div
+      onClick={handleOverlayClick}
+      style={{
+        position: "fixed", inset: 0,
+        background: "rgba(0,0,0,0.45)",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        zIndex: 1300, backdropFilter: "blur(4px)"
+      }}
+    >
+      <div
+        ref={modalContentRef}
+        onClick={handleModalClick}
+        onMouseDown={(e) => e.stopPropagation()}
+        onMouseUp={(e) => e.stopPropagation()}
+        style={{
+          background: "white", borderRadius: "16px",
+          width: "900px", maxWidth: "95vw",
+          boxShadow: "0 25px 60px rgba(0,0,0,0.2)",
+          display: "flex", flexDirection: "column",
+          maxHeight: "90vh", overflow: "hidden"
+        }}
+      >
+        {/* Header */}
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "22px 28px 18px", borderBottom: "1px solid #f1f3f5"
+        }}>
+          <span style={{ fontSize: "20px", fontWeight: 600, color: "#111827" }}>New Email</span>
+          <button
+            onClick={onClose}
+            style={{
+              background: "none", border: "none", cursor: "pointer",
+              color: "#6b7280", fontSize: "24px", lineHeight: 1,
+              width: "36px", height: "36px", borderRadius: "8px",
+              display: "flex", alignItems: "center", justifyContent: "center"
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
+            onMouseLeave={e => e.currentTarget.style.background = "none"}
+          >×</button>
+        </div>
+
+        {/* To + Subject */}
+        <div style={{ padding: "18px 28px 0" }}>
+          <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid #f1f3f5", padding: "10px 0" }}>
+            <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", width: "70px" }}>To</label>
+            <input
+              type="email"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              placeholder="recipient@example.com"
+              style={{ flex: 1, border: "none", outline: "none", fontSize: "14px", color: "#111827", fontFamily: "inherit" }}
+            />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid #f1f3f5", padding: "10px 0" }}>
+            <label style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", width: "70px" }}>Subject</label>
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="Email subject"
+              style={{ flex: 1, border: "none", outline: "none", fontSize: "14px", color: "#111827", fontFamily: "inherit" }}
+            />
+          </div>
+        </div>
+
+        {/* Editor Box */}
+        <div style={{
+          margin: "18px 28px 20px",
+          border: "1.5px solid #e2e8f0",
+          borderRadius: "10px",
+          overflow: "hidden",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column"
+        }}>
+          {/* Toolbar */}
+          <div style={{
+            display: "flex", alignItems: "center", gap: "4px", padding: "10px 14px",
+            borderBottom: "1px solid #e2e8f0", background: "#fafafa", flexWrap: "wrap"
+          }}>
+            <select
+              onChange={e => { exec("formatBlock", e.target.value); e.target.value = "p"; }}
+              style={{
+                height: "36px", padding: "0 10px", border: "1px solid #e2e8f0",
+                borderRadius: "7px", fontSize: "13px", background: "white",
+                cursor: "pointer", marginRight: "4px", fontFamily: "inherit", color: "#374151"
+              }}
+            >
+              <option value="p">Normal</option>
+              <option value="h1">Heading 1</option>
+              <option value="h2">Heading 2</option>
+              <option value="h3">Heading 3</option>
+            </select>
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            {[
+              { label: "B", cmd: "bold", style: { fontWeight: "bold" } },
+              { label: "I", cmd: "italic", style: { fontStyle: "italic" } },
+              { label: "U", cmd: "underline", style: { textDecoration: "underline" } },
+              { label: "S", cmd: "strikeThrough", style: { textDecoration: "line-through" } },
+            ].map(({ label, cmd, style: s }) => (
+              <button key={cmd} onMouseDown={e => { e.preventDefault(); exec(cmd); }}
+                style={{
+                  ...s, background: "none", border: "none", borderRadius: "6px",
+                  padding: "0 10px", cursor: "pointer", fontSize: "15px",
+                  height: "36px", display: "flex", alignItems: "center",
+                  justifyContent: "center", color: "#374151", minWidth: "36px"
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+                onMouseLeave={e => e.currentTarget.style.background = "none"}
+              >{label}</button>
+            ))}
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            <button onMouseDown={e => { e.preventDefault(); exec("insertUnorderedList"); }}
+              style={{ background: "none", border: "none", borderRadius: "6px", padding: "0 10px", cursor: "pointer", height: "36px", color: "#374151", display: "flex", alignItems: "center", justifyContent: "center" }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Bullet List"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="9" y1="6" x2="20" y2="6" /><line x1="9" y1="12" x2="20" y2="12" /><line x1="9" y1="18" x2="20" y2="18" />
+                <circle cx="4" cy="6" r="1.5" fill="currentColor" /><circle cx="4" cy="12" r="1.5" fill="currentColor" /><circle cx="4" cy="18" r="1.5" fill="currentColor" />
+              </svg>
+            </button>
+            <button onMouseDown={e => { e.preventDefault(); exec("insertOrderedList"); }}
+              style={{ background: "none", border: "none", borderRadius: "6px", padding: "0 10px", cursor: "pointer", height: "36px", color: "#374151", display: "flex", alignItems: "center", justifyContent: "center" }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Numbered List"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="10" y1="6" x2="21" y2="6" /><line x1="10" y1="12" x2="21" y2="12" /><line x1="10" y1="18" x2="21" y2="18" />
+                <path d="M4 6h1v4" /><path d="M4 10h2" /><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+              </svg>
+            </button>
+
+            <div style={{ width: "1px", height: "28px", background: "#e2e8f0", margin: "0 6px" }} />
+
+            <button onMouseDown={e => {
+              e.preventDefault();
+              const url = prompt("Enter URL:");
+              if (url) exec("createLink", url);
+            }}
+              style={{ background: "none", border: "none", borderRadius: "6px", padding: "0 10px", cursor: "pointer", height: "36px", color: "#374151", display: "flex", alignItems: "center", justifyContent: "center" }}
+              onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
+              onMouseLeave={e => e.currentTarget.style.background = "none"}
+              title="Insert Link"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Editor */}
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            style={{
+              minHeight: "260px", maxHeight: "420px",
+              padding: "16px 20px", fontSize: "14px",
+              fontFamily: "Inter, sans-serif", color: "#111827",
+              outline: "none", lineHeight: "1.7", overflowY: "auto",
+              background: "white", flex: 1
+            }}
+          />
+        </div>
+
+        {/* Footer */}
+        <div style={{
+          display: "flex", justifyContent: "flex-end",
+          padding: "12px 28px 24px"
+        }}>
+          <button
+            onClick={handleSend}
+            disabled={sending}
+            style={{
+              padding: "11px 36px",
+              background: sending ? "#94a3b8" : "#111827", color: "white",
+              border: "none", borderRadius: "10px",
+              fontSize: "15px", fontWeight: 600,
+              cursor: sending ? "not-allowed" : "pointer", fontFamily: "inherit",
+              transition: "background 0.15s"
+            }}
+            onMouseEnter={e => { if (!sending) e.currentTarget.style.background = "#1f2937"; }}
+            onMouseLeave={e => { if (!sending) e.currentTarget.style.background = "#111827"; }}
+          >
+            {sending ? "Sending..." : "Send"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function InlineEditableField({
   value,
   onSave,
@@ -3422,8 +3841,12 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
   if (editing) {
     if (options) {
       return (
-        <div className="sidebar-field-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '4px' }}>
-          <span className="sidebar-field-label" style={{ fontSize: '11px', fontWeight: 600, color: '#64748b' }}>{label}</span>
+        <div className="sidebar-field-row" style={{ alignItems: 'center' }}>
+          <span className="sidebar-field-label" style={{
+            fontSize: '12px', fontWeight: 500, color: '#64748b', flexShrink: 0, marginRight: '8px'
+          }}>
+            {label}
+          </span>
           <select
             ref={inputRef}
             className="sidebar-field-input"
@@ -3432,15 +3855,17 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
             onBlur={commit}
             onKeyDown={e => e.key === "Enter" && commit()}
             style={{
-              height: '36px',
+              height: '32px',
               fontSize: '13px',
-              padding: '0 12px',
+              padding: '0 10px',
               border: '1.5px solid #099268',
-              borderRadius: '8px',
+              borderRadius: '6px',
               outline: 'none',
               background: '#f8fafc',
-              width: '100%',
-              color: '#1e293b'
+              maxWidth: '180px',
+              width: 'auto',
+              color: '#1e293b',
+              textAlign: 'right'
             }}
           >
             <option value="">Select...</option>
@@ -3450,8 +3875,12 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
       );
     }
     return (
-      <div className="sidebar-field-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '4px' }}>
-        <span className="sidebar-field-label" style={{ fontSize: '11px', fontWeight: 600, color: '#64748b' }}>{label}</span>
+      <div className="sidebar-field-row" style={{ alignItems: 'center' }}>
+        <span className="sidebar-field-label" style={{
+          fontSize: '12px', fontWeight: 500, color: '#64748b', flexShrink: 0, marginRight: '8px'
+        }}>
+          {label}
+        </span>
         <input
           ref={inputRef}
           className="sidebar-field-input"
@@ -3461,21 +3890,22 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
           onBlur={commit}
           onKeyDown={e => e.key === "Enter" && commit()}
           style={{
-            height: '36px',
+            height: '32px',
             fontSize: '13px',
-            padding: '0 12px',
+            padding: '0 10px',
             border: '1.5px solid #099268',
-            borderRadius: '8px',
+            borderRadius: '6px',
             outline: 'none',
             background: '#f8fafc',
-            width: '100%',
-            color: '#1e293b'
+            maxWidth: '180px',
+            width: 'auto',
+            color: '#1e293b',
+            textAlign: 'right'
           }}
         />
       </div>
     );
   }
-
   return (
     <div className="sidebar-field-row" style={{
       padding: '6px 0',
@@ -3524,102 +3954,136 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
   );
 }
 
-function FormBuilderModal({
-  isOpen,
-  onClose,
-  fields,
-  onSave,
-  onAddField,
-  onEditField,
-  onDeleteField
-}) {
-  const [localFields, setLocalFields] = useState([]);
-  const [editingField, setEditingField] = useState(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newField, setNewField] = useState({
-    label: '',
-    fieldname: '',
-    fieldtype: 'Data',
-    options: '',
-    section: 'main_info'
-  });
+
+
+function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, customFieldsList, onAddCustomField, onDeleteCustomField }) {
+  const [localLayout, setLocalLayout] = useState([]);
+  const [draggedItem, setDraggedItem] = useState(null); // { sectionIdx, fieldIdx }
+  const [editingLabel, setEditingLabel] = useState(null); // { sectionIdx, fieldIdx }
+  const [tempLabel, setTempLabel] = useState("");
+  const [addingToSection, setAddingToSection] = useState(null);
+  const [newFieldName, setNewFieldName] = useState("");
+  const [newFieldType, setNewFieldType] = useState("Data");
+  const [newFieldOptions, setNewFieldOptions] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setLocalFields([...fields]);
+      setLocalLayout(JSON.parse(JSON.stringify(initialLayout)));
+      setEditingLabel(null);
+      setAddingToSection(null);
     }
-  }, [isOpen, fields]);
-
-  const handleSave = () => {
-    onSave(localFields);
-    onClose();
-  };
-
-  const handleDelete = (index) => {
-    if (window.confirm('Are you sure you want to delete this field?')) {
-      const updated = [...localFields];
-      updated.splice(index, 1);
-      setLocalFields(updated);
-      if (onDeleteField) onDeleteField(index);
-    }
-  };
-
-  const handleEdit = (index) => {
-    setEditingField({ ...localFields[index], index });
-    setShowAddForm(true);
-  };
-
-  const handleAddNew = () => {
-    setEditingField(null);
-    setNewField({
-      label: '',
-      fieldname: '',
-      fieldtype: 'Data',
-      options: '',
-      section: 'main_info'
-    });
-    setShowAddForm(true);
-  };
-
-  const handleSaveField = () => {
-    if (editingField) {
-      // Edit existing
-      const updated = [...localFields];
-      updated[editingField.index] = {
-        fieldname: newField.fieldname || editingField.fieldname,
-        label: newField.label || editingField.label,
-        fieldtype: newField.fieldtype || editingField.fieldtype,
-        options: newField.options || editingField.options,
-        section: newField.section || editingField.section,
-        is_custom: editingField.is_custom || false
-      };
-      setLocalFields(updated);
-      if (onEditField) onEditField(editingField.index, updated[editingField.index]);
-    } else {
-      // Add new
-      const fieldData = {
-        fieldname: newField.fieldname || `custom_${Date.now()}`,
-        label: newField.label || 'New Field',
-        fieldtype: newField.fieldtype || 'Data',
-        options: newField.options || '',
-        section: newField.section || 'main_info',
-        is_custom: true
-      };
-      setLocalFields([...localFields, fieldData]);
-      if (onAddField) onAddField(fieldData);
-    }
-    setShowAddForm(false);
-    setEditingField(null);
-  };
+  }, [isOpen, initialLayout]);
 
   if (!isOpen) return null;
+
+  const handleDragStart = (sectionIdx, fieldIdx) => setDraggedItem({ sectionIdx, fieldIdx });
+
+  const handleDropOnField = (targetSectionIdx, targetFieldIdx) => {
+    if (!draggedItem) return;
+    setLocalLayout(prev => {
+      const layout = JSON.parse(JSON.stringify(prev));
+      const { sectionIdx: srcSec, fieldIdx: srcFld } = draggedItem;
+      if (srcSec === targetSectionIdx) {
+        const fields = [...layout[srcSec].fields];
+        const [moved] = fields.splice(srcFld, 1);
+        fields.splice(targetFieldIdx, 0, moved);
+        layout[srcSec].fields = fields;
+      } else {
+        const [moved] = layout[srcSec].fields.splice(srcFld, 1);
+        layout[targetSectionIdx].fields.splice(targetFieldIdx, 0, moved);
+      }
+      return layout;
+    });
+    setDraggedItem(null);
+  };
+
+  const handleDropOnSectionEnd = (targetSectionIdx) => {
+    if (!draggedItem) return;
+    setLocalLayout(prev => {
+      const layout = JSON.parse(JSON.stringify(prev));
+      const { sectionIdx: srcSec, fieldIdx: srcFld } = draggedItem;
+      if (srcSec === targetSectionIdx) {
+        const fields = [...layout[srcSec].fields];
+        const [moved] = fields.splice(srcFld, 1);
+        fields.push(moved);
+        layout[srcSec].fields = fields;
+      } else {
+        const [moved] = layout[srcSec].fields.splice(srcFld, 1);
+        layout[targetSectionIdx].fields.push(moved);
+      }
+      return layout;
+    });
+    setDraggedItem(null);
+  };
+
+  const startEditLabel = (sectionIdx, fieldIdx, currentLabel) => {
+    setEditingLabel({ sectionIdx, fieldIdx });
+    setTempLabel(currentLabel);
+  };
+
+  const commitLabelEdit = () => {
+    if (!editingLabel || !tempLabel.trim()) { setEditingLabel(null); return; }
+    setLocalLayout(prev => {
+      const layout = JSON.parse(JSON.stringify(prev));
+      layout[editingLabel.sectionIdx].fields[editingLabel.fieldIdx].label = tempLabel.trim();
+      return layout;
+    });
+    setEditingLabel(null);
+  };
+
+  const handleDeleteField = async (sectionIdx, fieldIdx, field) => {
+    if (!window.confirm(`Remove "${field.label}" from sidebar? ${field.is_custom ? "This will also delete the custom field everywhere." : ""}`)) return;
+    if (field.is_custom && onDeleteCustomField) {
+      await onDeleteCustomField(field.fieldname);
+    }
+    setLocalLayout(prev => {
+      const layout = JSON.parse(JSON.stringify(prev));
+      layout[sectionIdx].fields.splice(fieldIdx, 1);
+      return layout;
+    });
+  };
+
+  const handleAddField = async (sectionIdx) => {
+    if (!newFieldName.trim()) return;
+    const slug = "custom_" + newFieldName.trim().toLowerCase().replace(/[^a-z0-9]/g, "_");
+    const section = localLayout[sectionIdx];
+
+    if (onAddCustomField) {
+      await onAddCustomField({
+        label: newFieldName.trim(),
+        fieldname: slug,
+        fieldtype: newFieldType,
+        options: newFieldType === "Select" ? newFieldOptions : null,
+        section: section.label,
+      });
+    }
+
+    setLocalLayout(prev => {
+      const layout = JSON.parse(JSON.stringify(prev));
+      layout[sectionIdx].fields.push({
+        fieldname: slug, label: newFieldName.trim(), is_custom: true,
+        fieldtype: newFieldType, options: newFieldType === "Select" ? newFieldOptions : ""
+      });
+      return layout;
+    });
+
+    setNewFieldName(""); setNewFieldOptions(""); setNewFieldType("Data");
+    setAddingToSection(null);
+  };
+
+  const handleSaveAll = async () => {
+    setSaving(true);
+    const ok = await onSave(localLayout);
+    setSaving(false);
+    if (ok) onClose();
+  };
 
   return (
     <div
       onClick={onClose}
       style={{
-        position: 'fixed', inset: 0,
-        background: 'rgba(0,0,0,0.5)',
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         zIndex: 1300, backdropFilter: 'blur(4px)'
       }}
@@ -3627,247 +4091,182 @@ function FormBuilderModal({
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: 'white',
-          borderRadius: '20px',
-          width: '700px',
-          maxWidth: '95%',
-          maxHeight: '90vh',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
+          background: 'white', borderRadius: '20px', width: '640px', maxWidth: '95%',
+          maxHeight: '88vh', overflow: 'hidden', display: 'flex', flexDirection: 'column',
           boxShadow: '0 25px 50px rgba(0,0,0,0.25)'
         }}
       >
         {/* Header */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '24px 32px 20px',
-          borderBottom: '1px solid #f1f3f5'
+          padding: '22px 28px 18px', borderBottom: '1px solid #f1f3f5'
         }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
-              Customize Form Fields
+            <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
+              Customize Sidebar Fields
             </h3>
             <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748b' }}>
-              Manage fields displayed on this lead
+              Drag fields to reorder, rename, add, or remove them
             </p>
           </div>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: '#64748b', fontSize: '24px', lineHeight: 1,
-              width: '36px', height: '36px', borderRadius: '8px',
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }}
+          <button onClick={onClose} style={{
+            background: 'none', border: 'none', cursor: 'pointer', color: '#64748b',
+            fontSize: '22px', lineHeight: 1, width: '34px', height: '34px', borderRadius: '8px',
+            display: 'flex', alignItems: 'center', justifyContent: 'center'
+          }}
             onMouseEnter={e => e.currentTarget.style.background = '#f3f4f6'}
             onMouseLeave={e => e.currentTarget.style.background = 'none'}
-          >
-            ×
-          </button>
+          >×</button>
         </div>
 
         {/* Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 32px' }}>
-          {showAddForm ? (
-            <div style={{
-              background: '#f8fafc',
-              borderRadius: '12px',
-              padding: '24px',
-              border: '1px solid #e2e8f0'
-            }}>
-              <h4 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 600 }}>
-                {editingField ? 'Edit Field' : 'Add New Field'}
-              </h4>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '20px 28px' }}>
+          {localLayout.map((section, sectionIdx) => (
+            <div
+              key={section.key}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => { if (section.fields.length === 0) handleDropOnSectionEnd(sectionIdx); }}
+              style={{ marginBottom: '22px' }}
+            >
+              <div style={{
+                fontSize: '12px', fontWeight: 700, color: '#099268', textTransform: 'uppercase',
+                letterSpacing: '0.5px', marginBottom: '10px', paddingBottom: '6px',
+                borderBottom: '1px solid #e2e8f0'
+              }}>
+                {section.label}
+              </div>
 
-              <div style={{ display: 'grid', gap: '16px' }}>
-                <div>
-                  <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                    Field Label <span style={{ color: '#ef4444' }}>*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={newField.label || (editingField?.label || '')}
-                    onChange={e => setNewField({ ...newField, label: e.target.value })}
-                    style={{
-                      width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
-                      borderRadius: '8px', fontSize: '14px', outline: 'none'
-                    }}
-                    placeholder="e.g. Spouse Name"
-                  />
-                </div>
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => { if (section.fields.length === 0) handleDropOnSectionEnd(sectionIdx); }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '8px' }}
+              >
+                {section.fields.map((field, fieldIdx) => {
+                  const isEditingThis = editingLabel &&
+                    editingLabel.sectionIdx === sectionIdx && editingLabel.fieldIdx === fieldIdx;
+                  const isDragging = draggedItem &&
+                    draggedItem.sectionIdx === sectionIdx && draggedItem.fieldIdx === fieldIdx;
 
-                <div>
-                  <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                    Field Type
-                  </label>
-                  <select
-                    value={newField.fieldtype || (editingField?.fieldtype || 'Data')}
-                    onChange={e => setNewField({ ...newField, fieldtype: e.target.value })}
-                    style={{
-                      width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
-                      borderRadius: '8px', fontSize: '14px', outline: 'none'
-                    }}
-                  >
-                    <option value="Data">Data (Text)</option>
-                    <option value="Select">Select (Dropdown)</option>
-                    <option value="Check">Check (Checkbox)</option>
-                    <option value="Date">Date</option>
-                    <option value="Text">Text (Multi-line)</option>
-                  </select>
-                </div>
-
-                {newField.fieldtype === 'Select' && (
-                  <div>
-                    <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                      Options (comma separated)
-                    </label>
-                    <input
-                      type="text"
-                      value={newField.options || (editingField?.options || '')}
-                      onChange={e => setNewField({ ...newField, options: e.target.value })}
+                  return (
+                    <div
+                      key={field.fieldname}
+                      draggable
+                      onDragStart={() => handleDragStart(sectionIdx, fieldIdx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => { e.stopPropagation(); handleDropOnField(sectionIdx, fieldIdx); }}
+                      onDragEnd={() => setDraggedItem(null)}
                       style={{
-                        width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
-                        borderRadius: '8px', fontSize: '14px', outline: 'none'
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        padding: '10px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
+                        background: isDragging ? '#f0fdf4' : 'white', cursor: 'grab',
+                        opacity: isDragging ? 0.4 : 1, transition: 'background 0.15s'
                       }}
-                      placeholder="Option 1, Option 2, Option 3"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label style={{ fontSize: '13px', fontWeight: 500, color: '#475569', display: 'block', marginBottom: '4px' }}>
-                    Section
-                  </label>
-                  <select
-                    value={newField.section || (editingField?.section || 'main_info')}
-                    onChange={e => setNewField({ ...newField, section: e.target.value })}
-                    style={{
-                      width: '100%', padding: '8px 12px', border: '1.5px solid #e2e8f0',
-                      borderRadius: '8px', fontSize: '14px', outline: 'none'
-                    }}
-                  >
-                    <option value="main_info">Main Information</option>
-                    <option value="organization">Organization</option>
-                    <option value="address_contacts">Address & Contacts</option>
-                    <option value="contact_info">Contact Information</option>
-                    <option value="qualification">Qualification</option>
-                    <option value="additional_info">Additional Information</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '20px' }}>
-                <button
-                  onClick={() => setShowAddForm(false)}
-                  style={{
-                    padding: '8px 20px', borderRadius: '8px', border: '1px solid #e2e8f0',
-                    background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSaveField}
-                  style={{
-                    padding: '8px 20px', borderRadius: '8px', border: 'none',
-                    background: '#099268', color: 'white', cursor: 'pointer',
-                    fontSize: '14px', fontWeight: 600
-                  }}
-                >
-                  {editingField ? 'Update Field' : 'Add Field'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <span style={{ fontSize: '14px', color: '#64748b' }}>
-                  {localFields.length} fields configured
-                </span>
-                <button
-                  onClick={handleAddNew}
-                  style={{
-                    padding: '6px 16px', borderRadius: '8px', border: 'none',
-                    background: '#099268', color: 'white', cursor: 'pointer',
-                    fontSize: '13px', fontWeight: 600,
-                    display: 'flex', alignItems: 'center', gap: '6px'
-                  }}
-                >
-                  <Plus size={16} /> Add Field
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {localFields.map((field, index) => (
-                  <div
-                    key={index}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                      padding: '12px 16px', border: '1px solid #e2e8f0',
-                      borderRadius: '8px', background: 'white',
-                      transition: 'background 0.2s'
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: '14px' }}>{field.label}</div>
-                      <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                        {field.fieldname} • {field.fieldtype} • {field.section}
-                        {field.is_custom && <span style={{ color: '#099268', marginLeft: '6px' }}>Custom</span>}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                        <span style={{ color: '#cbd5e1', fontSize: '14px', fontWeight: 700, cursor: 'grab' }}>⠿</span>
+                        {isEditingThis ? (
+                          <input
+                            type="text"
+                            value={tempLabel}
+                            onChange={(e) => setTempLabel(e.target.value)}
+                            onBlur={commitLabelEdit}
+                            onKeyDown={(e) => { if (e.key === 'Enter') commitLabelEdit(); }}
+                            autoFocus
+                            style={{
+                              height: '30px', fontSize: '13px', padding: '0 8px', flex: 1,
+                              border: '1.5px solid #099268', borderRadius: '6px', outline: 'none'
+                            }}
+                          />
+                        ) : (
+                          <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {field.label}
+                          </span>
+                        )}
+                        {field.is_custom && (
+                          <span style={{
+                            fontSize: '10px', fontWeight: 700, color: '#099268', background: '#ebfbee',
+                            padding: '2px 6px', borderRadius: '6px', flexShrink: 0
+                          }}>
+                            Custom
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
+                        {!isEditingThis && (
+                          <button type="button" onClick={() => startEditLabel(sectionIdx, fieldIdx, field.label)}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', padding: '4px' }}
+                            title="Rename">✏️</button>
+                        )}
+                        <button type="button" onClick={() => handleDeleteField(sectionIdx, fieldIdx, field)}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', padding: '4px' }}
+                          title="Remove from sidebar">🗑️</button>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <button
-                        onClick={() => handleEdit(index)}
-                        style={{
-                          padding: '4px 8px', border: 'none', background: 'none',
-                          cursor: 'pointer', color: '#64748b'
-                        }}
-                      >
-                        ✏️
-                      </button>
-                      <button
-                        onClick={() => handleDelete(index)}
-                        style={{
-                          padding: '4px 8px', border: 'none', background: 'none',
-                          cursor: 'pointer', color: '#ef4444'
-                        }}
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-            </>
-          )}
+
+              {/* Add field row */}
+              {addingToSection === section.key ? (
+                <div style={{ marginTop: '10px', background: '#f8fafc', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                    <input type="text" value={newFieldName} onChange={(e) => setNewFieldName(e.target.value)}
+                      placeholder="Field label" style={{ height: '36px', fontSize: '13px', padding: '0 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', outline: 'none' }} />
+                    <select value={newFieldType} onChange={(e) => setNewFieldType(e.target.value)}
+                      style={{ height: '36px', fontSize: '13px', padding: '0 10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', outline: 'none' }}>
+                      <option value="Data">Data (Text)</option>
+                      <option value="Select">Select (Dropdown)</option>
+                      <option value="Check">Check (Checkbox)</option>
+                    </select>
+                  </div>
+                  {newFieldType === "Select" && (
+                    <input type="text" value={newFieldOptions} onChange={(e) => setNewFieldOptions(e.target.value)}
+                      placeholder="Option 1, Option 2" style={{ height: '36px', fontSize: '13px', padding: '0 10px', width: '100%', marginBottom: '10px', border: '1.5px solid #e2e8f0', borderRadius: '8px', outline: 'none', boxSizing: 'border-box' }} />
+                  )}
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                    <button type="button" onClick={() => setAddingToSection(null)}
+                      style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', cursor: 'pointer', background: 'white', border: '1px solid #e2e8f0' }}>
+                      Cancel
+                    </button>
+                    <button type="button" onClick={() => handleAddField(sectionIdx)}
+                      style={{ padding: '6px 14px', borderRadius: '7px', fontSize: '12px', cursor: 'pointer', background: '#099268', color: 'white', border: 'none', fontWeight: 600 }}>
+                      Add
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setAddingToSection(section.key)}
+                  style={{
+                    marginTop: '10px', width: '100%', border: '1.5px dashed #cbd5e1', background: 'transparent',
+                    color: '#64748b', padding: '8px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, cursor: 'pointer'
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#099268'; e.currentTarget.style.color = '#099268'; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = '#cbd5e1'; e.currentTarget.style.color = '#64748b'; }}
+                >
+                  + Add Field to {section.label}
+                </button>
+              )}
+            </div>
+          ))}
         </div>
 
         {/* Footer */}
         <div style={{
           display: 'flex', justifyContent: 'flex-end', gap: '12px',
-          padding: '16px 32px 24px', borderTop: '1px solid #f1f3f5'
+          padding: '16px 28px 22px', borderTop: '1px solid #f1f3f5'
         }}>
-          <button
-            onClick={onClose}
-            style={{
-              padding: '8px 24px', borderRadius: '8px', border: '1px solid #e2e8f0',
-              background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500
-            }}
-          >
+          <button onClick={onClose} style={{
+            padding: '9px 22px', borderRadius: '8px', border: '1px solid #e2e8f0',
+            background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500
+          }}>
             Cancel
           </button>
-          <button
-            onClick={handleSave}
-            style={{
-              padding: '8px 24px', borderRadius: '8px', border: 'none',
-              background: '#0f172a', color: 'white', cursor: 'pointer',
-              fontSize: '14px', fontWeight: 600
-            }}
-          >
-            Save Changes
+          <button onClick={handleSaveAll} disabled={saving} style={{
+            padding: '9px 22px', borderRadius: '8px', border: 'none',
+            background: saving ? '#94a3b8' : '#0f172a', color: 'white',
+            cursor: saving ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 600
+          }}>
+            {saving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>
       </div>
@@ -3911,12 +4310,15 @@ export default function LeadScreen() {
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
   const [prospectCount, setProspectCount] = useState(0);
 
+  const [sidebarCustomLayout, setSidebarCustomLayout] = useState(null);
+
 
   const [currencyOptions, setCurrencyOptions] = useState([]);
   const [currenciesLoading, setCurrenciesLoading] = useState(false);
   const [currencyIdMap, setCurrencyIdMap] = useState({});
   const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
   const [showAddNoteModal, setShowAddNoteModal] = useState(false);
+  const [showDispositionDropdown, setShowDispositionDropdown] = useState(false);
 
   const [collapsed, setCollapsed] = useState({
     main: false,
@@ -3925,6 +4327,11 @@ export default function LeadScreen() {
     address: true,
     qualification: true,
     additional: false,
+    sidebarOverview: false,
+    sidebarContact: true,
+    sidebarOrg: true,
+    sidebarQualification: true,
+    sidebarAdditional: true,
   });
 
   // Dropdown options state
@@ -3964,6 +4371,9 @@ export default function LeadScreen() {
   const [customFields, setCustomFields] = useState([]);
   const [activities, setActivities] = useState([]);
   const [showActionDropdown, setShowActionDropdown] = useState(false);
+
+  const [showConnectionsDropdown, setShowConnectionsDropdown] = useState(false);
+  const connectionsDropdownRef = useRef(null);
 
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
   const [marketSegmentIdMap, setMarketSegmentIdMap] = useState({});
@@ -4027,6 +4437,13 @@ export default function LeadScreen() {
   const [showAttachmentsDropdown, setShowAttachmentsDropdown] = useState(false);
   const attachmentsDropdownRef = useRef(null);
 
+  const [tags, setTags] = useState([]);
+  const [tagsLoading, setTagsLoading] = useState(false);
+  const [showTagsDropdown, setShowTagsDropdown] = useState(false);
+  const [newTagInput, setNewTagInput] = useState("");
+  const tagsDropdownRef = useRef(null);
+  const [showSendEmailModal, setShowSendEmailModal] = useState(false);
+
   const [showFormBuilder, setShowFormBuilder] = useState(false);
   const [formBuilderMode, setFormBuilderMode] = useState('view'); // 'view', 'edit', 'add'
   const [editingFieldData, setEditingFieldData] = useState(null);
@@ -4038,6 +4455,7 @@ export default function LeadScreen() {
     options: '',
     section: 'main_info'
   });
+
 
 
 
@@ -4170,6 +4588,67 @@ export default function LeadScreen() {
       setAttachments([]);
     } finally {
       setAttachmentsLoading(false);
+    }
+  };
+
+  const fetchTags = async () => {
+    if (!id || id === 'new') return;
+    setTagsLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/leads/${id}/tags`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setTags(await res.json());
+      }
+    } catch (e) {
+      console.error("Failed to fetch tags", e);
+    } finally {
+      setTagsLoading(false);
+    }
+  };
+
+  const handleAddTag = async (tagName) => {
+    if (!tagName.trim()) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/leads/${id}/tags`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ tag_name: tagName.trim() })
+      });
+      if (res.ok) {
+        const newTag = await res.json();
+        setTags(prev => [...prev, newTag]);
+        setNewTagInput("");
+        fetchActivities();
+      } else {
+        const err = await res.json();
+        alert(err.detail || "Failed to add tag");
+      }
+    } catch (e) {
+      console.error("Failed to add tag", e);
+      alert("Network error while adding tag");
+    }
+  };
+
+  const handleDeleteTag = async (tagId) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/leads/${id}/tags/${tagId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setTags(prev => prev.filter(t => t.id !== tagId));
+        fetchActivities();
+      }
+    } catch (e) {
+      console.error("Failed to delete tag", e);
     }
   };
 
@@ -4477,6 +4956,34 @@ export default function LeadScreen() {
     }
   };
 
+  const handleSendEmail = async ({ to, subject, body }) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/leads/${id}/send-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ to, subject, body })
+      });
+
+      if (response.ok) {
+        fetchActivities();
+        alert("Email sent successfully!");
+        return true;
+      } else {
+        const error = await response.json();
+        alert(error.detail || "Failed to send email");
+        return false;
+      }
+    } catch (err) {
+      console.error("Error sending email:", err);
+      alert("Network error. Please try again.");
+      return false;
+    }
+  };
+
   // ── Google Calendar ────────────────────────────────────────
   const fetchGCalEvents = async (token) => {
     if (!token) return;
@@ -4502,6 +5009,8 @@ export default function LeadScreen() {
       setGcalLoading(false);
     }
   };
+
+
 
   const googleLogin = useGoogleLogin({
     scope: "https://www.googleapis.com/auth/calendar.events",
@@ -4711,7 +5220,6 @@ export default function LeadScreen() {
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      // Only close if clicking outside the entire dropdown container
       if (showCreateDropdown) {
         const dropdownContainer = document.querySelector('.create-dropdown-container');
         if (dropdownContainer && !dropdownContainer.contains(event.target)) {
@@ -4724,10 +5232,16 @@ export default function LeadScreen() {
           setShowActionDropdown(false);
         }
       }
+      if (showDispositionDropdown) {
+        const dropdownContainer = document.querySelector('.disposition-dropdown-container');
+        if (dropdownContainer && !dropdownContainer.contains(event.target)) {
+          setShowDispositionDropdown(false);
+        }
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showCreateDropdown, showActionDropdown]);
+  }, [showCreateDropdown, showActionDropdown, showDispositionDropdown]);
 
 
 
@@ -4947,6 +5461,9 @@ export default function LeadScreen() {
 
 
 
+
+
+
   const fetchTerritoryOptions = async () => {
     setTerritoriesLoading(true);
     try {
@@ -5115,6 +5632,39 @@ export default function LeadScreen() {
     }
   };
 
+  const getActiveSidebarLayout = () => {
+    const layout = sidebarCustomLayout || INITIAL_SIDEBAR_LAYOUT;
+    const dbCustomFields = customFields.filter(f => f.doctype === "Lead");
+
+    const represented = new Set();
+    const updatedLayout = layout.map(sec => {
+      const secFields = sec.fields.map(f => {
+        represented.add(f.fieldname);
+        const foundDb = dbCustomFields.find(db => db.fieldname === f.fieldname);
+        if (foundDb) {
+          return {
+            fieldname: f.fieldname,
+            label: f.label || foundDb.label,
+            is_custom: true,
+            fieldtype: foundDb.fieldtype,
+            options: foundDb.options
+          };
+        }
+        return { ...f, is_custom: isDefaultSidebarField(f.fieldname) ? false : true };
+      });
+      return { ...sec, fields: secFields };
+    });
+
+    const gapFields = dbCustomFields.filter(f => !represented.has(f.fieldname));
+    if (gapFields.length > 0) {
+      updatedLayout[0].fields = [...updatedLayout[0].fields, ...gapFields.map(f => ({
+        fieldname: f.fieldname, label: f.label, is_custom: true, fieldtype: f.fieldtype, options: f.options
+      }))];
+    }
+
+    return updatedLayout;
+  };
+
 
   useEffect(() => {
     const shouldReturn = sessionStorage.getItem('returnToLeadScreen');
@@ -5188,6 +5738,26 @@ export default function LeadScreen() {
   }, [location?.pathname]);
 
   useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (tagsDropdownRef.current && !tagsDropdownRef.current.contains(event.target)) {
+        setShowTagsDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (connectionsDropdownRef.current && !connectionsDropdownRef.current.contains(event.target)) {
+        setShowConnectionsDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
     fetchLead();
     fetchSalutationOptions();
     fetchGenderOptions();
@@ -5204,6 +5774,8 @@ export default function LeadScreen() {
     fetchNotes();
     fetchCurrentUser();
     fetchActivities();
+    fetchTags();
+    fetchSidebarLayout();
   }, [id]);
 
 
@@ -5294,6 +5866,7 @@ export default function LeadScreen() {
       }
 
       setForm({
+        image: raw.image || "",
         series: raw.series || "CRM-LEAD-.YYYY.-",
         salutation: raw.salutation || "",
         firstName: raw.first_name || "",
@@ -5341,6 +5914,7 @@ export default function LeadScreen() {
         postalCode: raw.postal_code || "",
         addressType: raw.address_type || "Office",
         countryDateFormat: "dd-mm-yyyy",
+        disposition: raw.disposition || "",
       });
       setIsDirty(false);
     } catch (err) {
@@ -5392,6 +5966,10 @@ export default function LeadScreen() {
     const numericValue = value.toString().replace(/[^0-9]/g, '');
     if (!numericValue) return '';
     return new Intl.NumberFormat('en-IN').format(numericValue);
+  };
+
+  const getStateFieldLabel = (country) => {
+    return country === "United Arab Emirates" ? "Emirate" : "State/Province";
   };
 
   const handleChange = (field, value) => {
@@ -5459,6 +6037,7 @@ export default function LeadScreen() {
         disabled: form.disabled,
         unsubscribed: form.unsubscribed,
         blog_subscriber: form.blogSubscriber,
+        image: form.image || null,
         custom_fields: form.custom_fields,
 
         // FIX: Just use form.mobileNo directly since it's already clean
@@ -5472,6 +6051,7 @@ export default function LeadScreen() {
         landmark: form.landmark || null,
         postal_code: form.postalCode || null,
         address_type: form.addressType || "Office",
+        disposition: form.disposition || null,
       };
 
       const token = localStorage.getItem('access_token');
@@ -5506,6 +6086,102 @@ export default function LeadScreen() {
       alert("Save failed: " + err.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const SIDEBAR_FIELD_CONFIG = {
+    leadOwner: { options: users.map(u => u.email) },
+    status: { options: STATUS_OPTIONS },
+    leadCategory: { options: LEAD_CATEGORY_OPTIONS },
+    source: { options: sourceOptions },
+    salutation: { options: salutationOptions },
+    gender: { options: genderOptions },
+    stateProvince: { options: stateOptions },
+    country: { options: countryOptions },
+    addressType: { options: ["Office", "Home", "Business", "Other"] },
+    noOfEmployees: { options: EMPLOYEE_COUNT_OPTIONS },
+    industry: { options: industryOptions },
+    marketSegment: { options: ["Lower Income", "Middle Income", "Upper Income"] },
+    currency: { options: TOP_CURRENCIES },
+    qualificationStatus: { options: QUALIFICATION_OPTIONS },
+    qualifiedOn: { type: "date" },
+    requestType: { options: REQUEST_TYPE_OPTIONS.filter(Boolean) },
+    campaignName: { options: campaignOptions },
+    territory: { options: territoryOptions },
+    annualRevenue: { transform: formatIndianNumber },
+    disabled: { boolField: true },
+    unsubscribed: { boolField: true },
+    blogSubscriber: { boolField: true },
+  };
+
+  const fetchSidebarLayout = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/custom-fields/Lead_sidebar_layout`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const layoutRecord = data.find(f => f.fieldname === "lead_sidebar_layout");
+        if (layoutRecord && layoutRecord.options) {
+          try {
+            const parsed = JSON.parse(layoutRecord.options);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setSidebarCustomLayout(parsed);
+              return;
+            }
+          } catch (e) { console.error("Failed to parse sidebar layout JSON", e); }
+        }
+      }
+      setSidebarCustomLayout(null);
+    } catch (e) { console.error("Failed to fetch sidebar layout", e); }
+  };
+
+  const saveSidebarLayout = async (layoutToSave) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/Lead_sidebar_layout`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      let existingRecord = null;
+      if (checkRes.ok) {
+        const data = await checkRes.json();
+        existingRecord = data.find(f => f.fieldname === "lead_sidebar_layout");
+      }
+
+      const payload = {
+        doctype: "Lead_sidebar_layout",
+        section: "Layout",
+        label: "Lead Sidebar Layout",
+        fieldname: "lead_sidebar_layout",
+        fieldtype: "Text",
+        options: JSON.stringify(layoutToSave)
+      };
+
+      let res;
+      if (existingRecord && existingRecord.id) {
+        res = await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        res = await fetch(`${API_BASE_URL}/custom-fields`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      if (res.ok) {
+        setSidebarCustomLayout(layoutToSave);
+        return true;
+      }
+      console.error("Failed to persist sidebar layout");
+      return false;
+    } catch (e) {
+      console.error("Error saving sidebar layout", e);
+      return false;
     }
   };
 
@@ -5557,8 +6233,7 @@ export default function LeadScreen() {
 
     console.log("Converting lead with data:", opportunityData);
 
-    setConvertModalData(opportunityData);
-    setIsConvertModalOpen(true);
+    navigate('/opportunities/new', { state: { initialData: opportunityData } });
   };
 
   useEffect(() => {
@@ -6225,15 +6900,16 @@ export default function LeadScreen() {
           </div>
         );
       case 'stateProvince':
+        const stateLabel = getStateFieldLabel(form.country);
         return (
           <div className="form-group" key="stateProvince">
-            <div className="field-label">{label}</div>
+            <div className="field-label">{stateLabel}</div>
             <AdvancedSearchableDropdown
               options={stateOptions}
               value={form.stateProvince}
               onChange={(val) => handleChange('stateProvince', val)}
-              placeholder={form.country ? "Select state..." : "Select country first"}
-              entityName="State"
+              placeholder={form.country ? `Select ${stateLabel.toLowerCase()}...` : "Select country first"}
+              entityName={stateLabel}
               loading={statesLoading}
               onCreateNew={() => {
                 if (!form.country) return alert("Select country first");
@@ -6518,44 +7194,45 @@ export default function LeadScreen() {
     return (
       // AFTER
       <div style={{ padding: '32px 40px' }} onFocus={() => setIsDirty(true)}>
-        {/* Overview Section */}
+        {/* Overview & Personal Information Section */}
         <div className="details-section">
-          <div className="details-section-title">Overview</div>
+          <div className="details-section-title">
+            <User size={18} /> Overview
+          </div>
           <div className="details-grid">
             {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
             {renderField('status', 'Status', form.status, 'select', STATUS_OPTIONS, true)}
             {renderField('leadCategory', 'Lead Category', form.leadCategory, 'select', LEAD_CATEGORY_OPTIONS)}
             {renderField('source', 'Source', form.source, 'select', sourceOptions)}
-          </div>
-        </div>
-
-        {/* Personal Information Section */}
-        <div className="details-section">
-          <div className="details-section-title">
-            <User size={18} /> Personal Information
-          </div>
-          <div className="details-grid">
             {renderField('salutation', 'Salutation', form.salutation, 'select', salutationOptions)}
             {renderField('firstName', 'First Name', form.firstName, 'text', null, true)}
             {renderField('middleName', 'Middle Name', form.middleName)}
             {renderField('lastName', 'Last Name', form.lastName)}
             {renderField('jobTitle', 'Job Title', form.jobTitle)}
             {renderField('gender', 'Gender', form.gender, 'select', genderOptions)}
-            {renderField('mobileNo', 'Mobile No', form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '')}
-            {renderField('email', 'Email', form.email, 'email')}
           </div>
         </div>
 
-        {/* Contact Information Section */}
+        {/* Contact & Address Section */}
         <div className="details-section">
           <div className="details-section-title">
-            <Phone size={18} /> Contact Information
+            <Phone size={18} /> Contact & Address
           </div>
           <div className="details-grid">
+            {renderField('mobileNo', 'Mobile No', form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '')}
+            {renderField('email', 'Email', form.email, 'email')}
             {renderField('phone', 'Phone', form.phone)}
-            {renderField('website', 'Website', form.website)}
             {renderField('whatsapp', 'WhatsApp', form.whatsapp)}
             {renderField('phoneExt', 'Phone Ext.', form.phoneExt)}
+            {renderField('website', 'Website', form.website)}
+            {renderField('addressLine1', 'Address Line 1', form.addressLine1)}
+            {renderField('addressLine2', 'Address Line 2', form.addressLine2)}
+            {renderField('landmark', 'Landmark', form.landmark)}
+            {renderField('city', 'City', form.city)}
+            {renderField('stateProvince', getStateFieldLabel(form.country), form.stateProvince, 'select', stateOptions)}
+            {renderField('postalCode', 'Postal Code', form.postalCode)}
+            {renderField('country', 'Country', form.country, 'select', countryOptions)}
+            {renderField('addressType', 'Address Type', form.addressType, 'select', ["Office", "Home", "Business", "Other"])}
           </div>
         </div>
 
@@ -6575,22 +7252,7 @@ export default function LeadScreen() {
           </div>
         </div>
 
-        {/* Address Section */}
-        <div className="details-section">
-          <div className="details-section-title">
-            <MapPin size={18} /> Address
-          </div>
-          <div className="details-grid">
-            {renderField('addressLine1', 'Address Line 1', form.addressLine1)}
-            {renderField('addressLine2', 'Address Line 2', form.addressLine2)}
-            {renderField('landmark', 'Landmark', form.landmark)}
-            {renderField('city', 'City', form.city)}
-            {renderField('stateProvince', 'State/Province', form.stateProvince, 'select', stateOptions)}
-            {renderField('postalCode', 'Postal Code', form.postalCode)}
-            {renderField('country', 'Country', form.country, 'select', countryOptions)}
-            {renderField('addressType', 'Address Type', form.addressType, 'select', ["Office", "Home", "Business", "Other"])}
-          </div>
-        </div>
+
 
         {/* Qualification Section */}
         <div className="details-section">
@@ -7170,6 +7832,71 @@ export default function LeadScreen() {
                 </div>
               )}
 
+              {/* Disposition Dropdown */}
+              <div className="disposition-dropdown-container" style={{ position: 'relative' }}>
+                <button
+                  className="tb-btn"
+                  onClick={() => setShowDispositionDropdown(!showDispositionDropdown)}
+                  style={{
+                    background: form.disposition ? '#f0fdf4' : 'white',
+                    borderColor: form.disposition ? '#bbf7d0' : 'var(--border-color)',
+                    color: form.disposition ? '#099268' : 'var(--text-main)',
+                  }}
+                >
+                  {form.disposition || "Disposition"}
+                  <ChevronDown size={16} style={{ marginLeft: '4px' }} />
+                </button>
+                {showDispositionDropdown && (
+                  <div style={{
+                    position: 'absolute', top: '100%', left: 0, background: 'white',
+                    border: '1px solid #e2e8f0', borderRadius: '10px',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
+                    minWidth: '180px', padding: '8px 0', marginTop: '6px'
+                  }}>
+                    {DISPOSITION_OPTIONS.map(opt => (
+                      <div
+                        key={opt}
+                        onClick={() => {
+                          handleChange('disposition', opt);
+                          setShowDispositionDropdown(false);
+                        }}
+                        style={{
+                          padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
+                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          color: form.disposition === opt ? '#099268' : '#1e293b',
+                          fontWeight: form.disposition === opt ? 600 : 400,
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                      >
+                        {opt}
+                        {form.disposition === opt && (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2.5">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </div>
+                    ))}
+                    {form.disposition && (
+                      <>
+                        <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                        <div
+                          onClick={() => {
+                            handleChange('disposition', '');
+                            setShowDispositionDropdown(false);
+                          }}
+                          style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '13px', color: '#94a3b8' }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                        >
+                          Clear
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Action Button with Three Dots Menu */}
               <div className="action-dropdown-container" style={{ position: 'relative' }}>
                 <button className="tb-btn-icon" onClick={() => setShowActionDropdown(!showActionDropdown)}>
@@ -7359,6 +8086,102 @@ export default function LeadScreen() {
               ))}
             </div>
 
+            {/* Connections - dropdown instead of a tab */}
+            <div style={{ position: 'relative' }} ref={connectionsDropdownRef}>
+              <button
+                onClick={() => setShowConnectionsDropdown(prev => !prev)}
+                style={{
+                  display: 'flex', alignItems: 'center', width: '100%',
+                  padding: '10px 16px', marginBottom: '2px',
+                  background: showConnectionsDropdown ? '#f1f5f9' : 'transparent',
+                  border: 'none', borderRadius: '8px', fontSize: '14px',
+                  fontWeight: showConnectionsDropdown ? '600' : '500',
+                  color: showConnectionsDropdown ? '#099268' : '#64748b',
+                  cursor: 'pointer', transition: 'all 0.2s', fontFamily: 'inherit', gap: '12px'
+                }}
+                onMouseEnter={e => {
+                  if (!showConnectionsDropdown) {
+                    e.currentTarget.style.background = '#f8fafc';
+                    e.currentTarget.style.color = '#1e293b';
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!showConnectionsDropdown) {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = '#64748b';
+                  }
+                }}
+              >
+                <Share2 size={18} />
+                Connections
+                <ChevronDown
+                  size={14}
+                  style={{
+                    marginLeft: 'auto', transition: 'transform 0.2s',
+                    transform: showConnectionsDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
+                  }}
+                />
+              </button>
+
+              {showConnectionsDropdown && (
+                <div style={{
+                  background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px',
+                  marginTop: '4px', marginBottom: '8px', padding: '8px',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                  display: 'flex', flexDirection: 'column', gap: '6px'
+                }}>
+                  {[
+                    { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
+                    { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
+                    { label: 'Prospect', count: prospectCount, onOpen: () => navigate(`/prospects?lead_id=${id}`), onAdd: () => navigate(`/prospects/new?lead_id=${id}`) },
+                  ].map(item => (
+                    <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div
+                        onClick={() => {
+                          setShowConnectionsDropdown(false);
+                          sessionStorage.setItem('returnToLeadScreen', 'true');
+                          sessionStorage.setItem('activeTab', 'Details');
+                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                          sessionStorage.setItem('leadId', id);
+                          item.onOpen();
+                        }}
+                        style={{
+                          flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          padding: '8px 12px', background: '#f8fafc', borderRadius: '8px',
+                          cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#1e293b',
+                          transition: 'background 0.15s'
+                        }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+                        onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
+                      >
+                        <span>{item.label}</span>
+                        <span style={{
+                          fontSize: '11px', fontWeight: 700, color: '#4361ee',
+                          background: '#e0e7ff', padding: '2px 8px', borderRadius: '12px'
+                        }}>
+                          {item.count || 0}
+                        </span>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowConnectionsDropdown(false);
+                          item.onAdd();
+                        }}
+                        style={{
+                          background: '#f1f3f5', border: 'none', borderRadius: '6px',
+                          width: '30px', height: '30px', display: 'flex', alignItems: 'center',
+                          justifyContent: 'center', cursor: 'pointer', color: '#495057', flexShrink: 0
+                        }}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Divider */}
             <div className="meta-divider" />
 
@@ -7521,14 +8344,126 @@ export default function LeadScreen() {
               </div>
 
               {/* Tags */}
-              <div className="meta-row">
-                <div className="meta-row-left">
-                  <Tag size={18} />
-                  <span>Tags</span>
+              <div
+                className="meta-row"
+                style={{ flexDirection: 'column', alignItems: 'stretch', padding: '12px 24px', position: 'relative' }}
+                ref={tagsDropdownRef}
+              >
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+                  onClick={() => setShowTagsDropdown(prev => !prev)}
+                >
+                  <div className="meta-row-left">
+                    <Tag size={18} />
+                    <span>Tags</span>
+                    {tags.length > 0 && (
+                      <span style={{
+                        fontSize: '11px', fontWeight: 700, color: '#099268',
+                        background: '#ebfbee', borderRadius: '10px', padding: '2px 8px'
+                      }}>
+                        {tags.length}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <button
+                      className="meta-add"
+                      onClick={(e) => { e.stopPropagation(); setShowTagsDropdown(true); }}
+                    >
+                      <Plus size={16} />
+                    </button>
+                    <ChevronDown
+                      size={16}
+                      style={{
+                        color: '#94a3b8',
+                        transition: 'transform 0.2s',
+                        transform: showTagsDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
+                      }}
+                    />
+                  </div>
                 </div>
-                <button className="meta-add">
-                  <Plus size={16} />
-                </button>
+
+                {showTagsDropdown && (
+                  <div style={{
+                    position: 'absolute', top: '100%', left: '24px', right: '24px',
+                    background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                    marginTop: '8px', maxHeight: '320px', overflowY: 'auto', zIndex: 200,
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: '12px'
+                  }}>
+                    {/* Add new tag input */}
+                    <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+                      <input
+                        type="text"
+                        value={newTagInput}
+                        onChange={(e) => setNewTagInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddTag(newTagInput);
+                          }
+                        }}
+                        placeholder="Add a tag..."
+                        style={{
+                          flex: 1, height: '36px', padding: '0 10px',
+                          border: '1.5px solid #e2e8f0', borderRadius: '8px',
+                          fontSize: '13px', outline: 'none'
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        autoFocus
+                      />
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleAddTag(newTagInput); }}
+                        style={{
+                          height: '36px', padding: '0 14px', borderRadius: '8px',
+                          border: 'none', background: '#099268', color: 'white',
+                          fontSize: '13px', fontWeight: 600, cursor: 'pointer'
+                        }}
+                      >
+                        Add
+                      </button>
+                    </div>
+
+                    {/* Tag list */}
+                    {tagsLoading ? (
+                      <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '12px' }}>
+                        Loading...
+                      </div>
+                    ) : tags.length === 0 ? (
+                      <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '12px' }}>
+                        No tags yet
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {tags.map((tag) => (
+                          <div
+                            key={tag.id}
+                            style={{
+                              display: 'flex', alignItems: 'center', gap: '6px',
+                              padding: '4px 10px', borderRadius: '999px',
+                              background: (tag.color || '#099268') + '1A',
+                              border: `1px solid ${tag.color || '#099268'}`,
+                              fontSize: '12px', fontWeight: 600,
+                              color: tag.color || '#099268'
+                            }}
+                          >
+                            {tag.tag_name}
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleDeleteTag(tag.id); }}
+                              style={{
+                                background: 'none', border: 'none', cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: 'inherit', padding: 0
+                              }}
+                              title="Remove tag"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Share */}
@@ -8285,291 +9220,150 @@ export default function LeadScreen() {
               </div>
             )}
 
-            {activeTab === 'Connections' && (
-              <div style={{ padding: '32px 40px' }}>
-                <div style={{ marginBottom: '24px' }}>
-                  <h3 style={{
-                    fontSize: '18px',
-                    fontWeight: 600,
-                    color: '#1e293b',
-                    marginBottom: '16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                  }}>
-                    Connections <ChevronDown size={18} style={{ display: 'inline' }} />
-                  </h3>
-
-                  {/* Uniform container for all connection items */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-
-                    {/* Opportunity */}
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px'
-                    }}>
-                      <div
-                        style={{
-                          background: '#e3f2fd',
-                          borderRadius: '8px',
-                          padding: '10px 16px',
-                          width: '280px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                          height: '42px',
-                          display: 'flex',
-                          alignItems: 'center'
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                        onClick={() => {
-                          sessionStorage.setItem('returnToLeadScreen', 'true');
-                          sessionStorage.setItem('activeTab', 'Connections');
-                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                          sessionStorage.setItem('leadId', id);
-                          navigate(`/opportunity?lead_id=${id}`);
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
-                          <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Opportunity</span>
-                          <span style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: '#4361ee',
-                            background: '#e0e7ff',
-                            padding: '2px 8px',
-                            borderRadius: '16px',
-                            marginLeft: 'auto'
-                          }}>
-                            {opportunityCount || 0}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* + button */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleConvertToOpportunity();
-                        }}
-                        style={{
-                          background: '#f1f3f5',
-                          border: 'none',
-                          borderRadius: '8px',
-                          width: '42px',
-                          height: '42px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          color: '#495057',
-                          transition: 'all 0.2s',
-                          flexShrink: 0
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                      >
-                        <Plus size={16} />
-                      </button>
-                    </div>
-
-                    {/* Quotation */}
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px'
-                    }}>
-                      <div
-                        style={{
-                          background: '#e3f2fd',
-                          borderRadius: '8px',
-                          padding: '10px 16px',
-                          width: '280px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                          height: '42px',
-                          display: 'flex',
-                          alignItems: 'center'
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                        onClick={() => {
-                          sessionStorage.setItem('returnToLeadScreen', 'true');
-                          sessionStorage.setItem('activeTab', 'Connections');
-                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                          sessionStorage.setItem('leadId', id);
-                          navigate(`/quotations?lead_id=${id}`);
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
-                          <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Quotation</span>
-                          <span style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: '#4361ee',
-                            background: '#e0e7ff',
-                            padding: '2px 8px',
-                            borderRadius: '16px',
-                            marginLeft: 'auto'
-                          }}>
-                            {quotationCount || 0}
-                          </span>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/quotations/new?lead_id=${id}`);
-                        }}
-                        style={{
-                          background: '#f1f3f5',
-                          border: 'none',
-                          borderRadius: '8px',
-                          width: '42px',
-                          height: '42px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          color: '#495057',
-                          transition: 'all 0.2s',
-                          flexShrink: 0
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                      >
-                        <Plus size={16} />
-                      </button>
-                    </div>
-
-                    {/* Prospect */}
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px'
-                    }}>
-                      <div
-                        style={{
-                          background: '#e3f2fd',
-                          borderRadius: '8px',
-                          padding: '10px 16px',
-                          width: '280px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                          height: '42px',
-                          display: 'flex',
-                          alignItems: 'center'
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#bbdefb'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#e3f2fd'}
-                        onClick={() => {
-                          sessionStorage.setItem('returnToLeadScreen', 'true');
-                          sessionStorage.setItem('activeTab', 'Connections');
-                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                          sessionStorage.setItem('leadId', id);
-                          navigate(`/prospects?lead_id=${id}`);
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
-                          <span style={{ fontSize: '14px', fontWeight: 500, color: '#1e293b' }}>Prospect</span>
-                          <span style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: '#4361ee',
-                            background: '#e0e7ff',
-                            padding: '2px 8px',
-                            borderRadius: '16px',
-                            marginLeft: 'auto'
-                          }}>
-                            {prospectCount || 0}
-                          </span>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/prospects/new?lead_id=${id}`);
-                        }}
-                        style={{
-                          background: '#f1f3f5',
-                          border: 'none',
-                          borderRadius: '8px',
-                          width: '42px',
-                          height: '42px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          color: '#495057',
-                          transition: 'all 0.2s',
-                          flexShrink: 0
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#e9ecef'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#f1f3f5'}
-                      >
-                        <Plus size={16} />
-                      </button>
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="right-sidebar">
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-              <div className="avatar-circle" style={{ width: 44, height: 44, fontSize: 18, borderRadius: "50%" }}>
-                {initials}
-              </div>
-              <div style={{ fontWeight: 700, fontSize: 16 }}>{fullName || "Lead"}
-                <button
-                  onClick={() => setShowFormBuilder(true)}
-                  style={{
-                    background: 'none', border: 'none', cursor: 'pointer',
-                    color: '#94a3b8', padding: '4px', borderRadius: '4px',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    transition: 'all 0.2s'
+            <div className="crm-panel-breadcrumb">{lead?.series || form.series}</div>
+
+            <div className="crm-panel-header">
+              <div 
+                className="crm-panel-avatar" 
+                style={{ 
+                  cursor: 'pointer', 
+                  backgroundColor: '#f1f5f9', // light grayish blue
+                  backgroundImage: form.image ? `url(${form.image})` : 'none',
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#64748b', // darker gray for the text
+                  border: '1px dashed #cbd5e1',
+                  position: 'relative'
+                }}
+                onClick={() => document.getElementById('avatar-upload').click()}
+                title="Click to upload image"
+              >
+                {!form.image && <span style={{ fontSize: '24px', fontWeight: 'bold' }}>{initials}</span>}
+                
+                <div style={{
+                  position: 'absolute',
+                  bottom: '-4px',
+                  right: '-4px',
+                  background: '#ffffff',
+                  borderRadius: '50%',
+                  padding: '4px',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                }}>
+                  <Camera size={14} color="#64748b" />
+                </div>
+                <input 
+                  id="avatar-upload"
+                  type="file" 
+                  accept="image/*" 
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        handleChange('image', reader.result);
+                      };
+                      reader.readAsDataURL(file);
+                    }
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.color = '#099268'; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = '#94a3b8'; }}
-                  title="Customize Form Fields"
+                />
+              </div>
+              <div className="crm-panel-name">{fullName || "Lead"}</div>
+              <div className="crm-panel-icon-row">
+                <a className="crm-icon-btn" href={form.phone ? `tel:${form.phone}` : undefined} title="Call">
+                  <Phone size={15} />
+                </a>
+                <button className="crm-icon-btn" title="Email" onClick={() => setShowSendEmailModal(true)}>
+                  <Mail size={15} />
+                </button>
+                <button
+                  className="crm-icon-btn danger"
+                  title="Delete"
+                  onClick={async () => {
+                    if (window.confirm("Are you sure you want to delete this lead?")) {
+                      const token = localStorage.getItem('access_token');
+                      const res = await fetch(`${API_BASE_URL}/leads/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                      });
+                      if (res.ok) navigate('/leadlist');
+                    }
+                  }}
                 >
-                  <Pencil size={16} />
+                  <Trash2 size={15} />
+                </button>
+                <button
+                  className="crm-icon-btn"
+                  title="Customize Sidebar Fields"
+                  onClick={() => setShowFormBuilder(true)}
+                >
+                  <Pencil size={14} />
                 </button>
               </div>
             </div>
 
-            <div className="sidebar-section-title">
-              <ChevronDown size={14} /> Details
-            </div>
-            <EditableField label="Organization" value={form.organizationName}
-              onChange={v => handleChange("organizationName", v)} placeholder="Add Organization..." />
-            <EditableField label="Website" value={form.website}
-              onChange={v => handleChange("website", v)} placeholder="Add Website..." />
-            <EditableField label="Territory" value={form.territory}
-              onChange={v => handleChange("territory", v)} options={territoryOptions} />
-            <EditableField label="Job Title" value={form.jobTitle}
-              onChange={v => handleChange("jobTitle", v)} placeholder="Add Job Title..." />
-            <EditableField label="Source" value={form.source}
-              onChange={v => handleChange("source", v)} options={sourceOptions} placeholder="Add Source..." />
-
-            <div className="sidebar-section-title">
-              <ChevronDown size={14} /> Person
-            </div>
-            <EditableField label="Salutation" value={form.salutation}
-              onChange={v => handleChange("salutation", v)} options={salutationOptions} />
-            <EditableField label="First Name" value={form.firstName}
-              onChange={v => handleChange("firstName", v)} />
-            <EditableField label="Last Name" value={form.lastName}
-              onChange={v => handleChange("lastName", v)} placeholder="Add Last Name..." />
-            <EditableField label="Email" value={form.email}
-              onChange={v => handleChange("email", v)} placeholder="Add Email..." />
-            <EditableField label="Mobile No." value={form.mobileNo}
-              onChange={v => handleChange("mobileNo", v)} placeholder="Add Mobile..." />
+            {getActiveSidebarLayout().map((section) => (
+              <div key={section.key}>
+                <div className="crm-section-toggle" onClick={() => toggleSection(section.key)}>
+                  <div className="crm-section-toggle-left">
+                    <ChevronRight size={14} className="chevron" style={{ transform: collapsed[section.key] ? 'rotate(0deg)' : 'rotate(90deg)' }} />
+                    {section.label}
+                  </div>
+                </div>
+                {!collapsed[section.key] && (
+                  <div>
+                    {section.fields.map((field) => {
+                      if (field.is_custom) {
+                        const value = form.custom_fields?.[field.fieldname] || "";
+                        const opts = field.fieldtype === "Select"
+                          ? (field.options || "").split(",").map(o => o.trim()).filter(Boolean)
+                          : null;
+                        return (
+                          <EditableField
+                            key={field.fieldname}
+                            label={field.label}
+                            value={field.fieldtype === "Check" ? (value ? "Yes" : "No") : value}
+                            onChange={v => handleCustomChange(field.fieldname, field.fieldtype === "Check" ? v === "Yes" : v)}
+                            options={field.fieldtype === "Check" ? ["Yes", "No"] : opts}
+                            type={field.fieldtype === "Date" ? "date" : "text"}
+                            placeholder={`Add ${field.label}...`}
+                          />
+                        );
+                      }
+                      const config = SIDEBAR_FIELD_CONFIG[field.fieldname] || {};
+                      const rawValue = form[field.fieldname];
+                      const value = config.boolField ? (rawValue ? "Yes" : "No") : rawValue;
+                      const displayLabel = field.fieldname === "stateProvince" ? getStateFieldLabel(form.country) : field.label;
+                      return (
+                        <EditableField
+                          key={field.fieldname}
+                          label={field.label}
+                          value={value}
+                          onChange={(v) => {
+                            if (config.boolField) return handleChange(field.fieldname, v === "Yes");
+                            if (config.transform) return handleChange(field.fieldname, config.transform(v));
+                            return handleChange(field.fieldname, v);
+                          }}
+                          options={config.boolField ? ["Yes", "No"] : config.options}
+                          type={config.type || "text"}
+                          placeholder={`Add ${field.label}...`}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
 
         </div>
@@ -8695,7 +9489,7 @@ export default function LeadScreen() {
 
 
 
-     {/* CONVERT */}
+      {/* CONVERT */}
       {isConvertModalOpen && (
         <CreateOpportunityModal
           isOpen={isConvertModalOpen}
@@ -9041,6 +9835,15 @@ export default function LeadScreen() {
         />
       )}
 
+      {showSendEmailModal && (
+        <SendEmailModal
+          onClose={() => setShowSendEmailModal(false)}
+          onSend={handleSendEmail}
+          defaultTo={form.email || ""}
+          defaultSubject={`Regarding ${fullName || "your lead"}`}
+        />
+      )}
+
       {showAddToDoModal && (
         <AddToDoModal
           onClose={() => setShowAddToDoModal(false)}
@@ -9108,101 +9911,36 @@ export default function LeadScreen() {
       />
 
       {/* Form Builder Modal */}
-      <FormBuilderModal
+      <SidebarFormBuilderModal
         isOpen={showFormBuilder}
         onClose={() => setShowFormBuilder(false)}
-        fields={getActiveLayout().flatMap(section =>
-          section.fields.map(f => ({
-            ...f,
-            section: section.key
-          }))
-        )}
-        onSave={async (updatedFields) => {
-          // Reconstruct the layout from updated fields
-          const sections = {};
-          updatedFields.forEach(field => {
-            if (!sections[field.section]) {
-              sections[field.section] = [];
-            }
-            sections[field.section].push({
-              fieldname: field.fieldname,
-              label: field.label,
-              is_custom: field.is_custom || false,
-              fieldtype: field.fieldtype,
-              options: field.options
-            });
-          });
-
-          // Create new layout
-          const newLayout = INITIAL_LAYOUT.map(section => {
-            if (sections[section.key]) {
-              return {
-                ...section,
-                fields: sections[section.key]
-              };
-            }
-            return section;
-          });
-
-          // Save layout
-          await saveCustomLayout(newLayout);
-          await fetchCustomFields();
-          setShowFormBuilder(false);
-        }}
-        onAddField={async (fieldData) => {
+        initialLayout={getActiveSidebarLayout()}
+        onSave={async (newLayout) => await saveSidebarLayout(newLayout)}
+        onAddCustomField={async (fieldData) => {
           const token = localStorage.getItem('access_token');
-          const slug = fieldData.fieldname || `custom_${Date.now()}`;
           const payload = {
             doctype: "Lead",
-            section: fieldData.section || "main_info",
+            section: fieldData.section,
             label: fieldData.label,
-            fieldname: slug,
+            fieldname: fieldData.fieldname,
             fieldtype: fieldData.fieldtype,
-            options: fieldData.fieldtype === 'Select' ? fieldData.options : null
+            options: fieldData.options,
           };
-
           await fetch(`${API_BASE_URL}/custom-fields`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
             body: JSON.stringify(payload)
           });
-
           await fetchCustomFields();
         }}
-        onEditField={async (index, fieldData) => {
-          // Update custom field
+        onDeleteCustomField={async (fieldname) => {
           const token = localStorage.getItem('access_token');
-          const existingField = customFields.find(cf => cf.fieldname === fieldData.fieldname);
-          if (existingField) {
-            const payload = {
-              label: fieldData.label,
-              fieldtype: fieldData.fieldtype,
-              options: fieldData.options,
-              section: fieldData.section
-            };
-
-            await fetch(`${API_BASE_URL}/custom-fields/${existingField.id}`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-              body: JSON.stringify(payload)
+          const cfRecord = customFields.find(cf => cf.fieldname === fieldname);
+          if (cfRecord?.id) {
+            await fetch(`${API_BASE_URL}/custom-fields/${cfRecord.id}`, {
+              method: "DELETE", headers: { "Authorization": `Bearer ${token}` }
             });
-
             await fetchCustomFields();
-          }
-        }}
-        onDeleteField={async (index) => {
-          // Delete custom field
-          const fieldToDelete = getActiveLayout().flatMap(section => section.fields)[index];
-          if (fieldToDelete && fieldToDelete.is_custom) {
-            const token = localStorage.getItem('access_token');
-            const existingField = customFields.find(cf => cf.fieldname === fieldToDelete.fieldname);
-            if (existingField) {
-              await fetch(`${API_BASE_URL}/custom-fields/${existingField.id}`, {
-                method: "DELETE",
-                headers: { "Authorization": `Bearer ${token}` }
-              });
-              await fetchCustomFields();
-            }
           }
         }}
       />

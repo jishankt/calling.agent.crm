@@ -82,6 +82,7 @@ def google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db))
             "role": user.role,
             "user_id": user.id,
             "company_name": user.company_name,
+            "company_id": user.company_id,
             "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
             "exp": expire
         }
@@ -122,7 +123,6 @@ def google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db))
             "user_id": new_user.id,
             "email": new_user.email
         }
-
 # EMAIL OTP
 import random
 import logging
@@ -218,10 +218,11 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
         raise HTTPException(status_code=404, detail="User not found")
 
     try:
+        trial_end_date = datetime.now(timezone.utc) + timedelta(days=14)
+
         user.country = data.location
         user.current_workflow = data.current_workflow
         user.team_structure = data.team_structure
-        
         user.mobile = data.mobile
         user.position = data.position
         user.designation = data.designation
@@ -231,12 +232,13 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
         user.last_name = data.last_name
         user.employee_type = data.employee_type
         user.role = "Administrator"
+        user.trial_ends_at = trial_end_date 
         
         if data.password:
             user.hashed_password = get_password_hash(data.password)
 
         # ---------------------------------------------------------
-        # 🌟 1. Automatic Company Creation in Master DB (public)
+        # 1. Automatic Company Creation in Master DB (public)
         # ---------------------------------------------------------
         words = data.company_name.split()
         abbr = "".join([w[0].upper() for w in words if w])[:5] if words else "CO"
@@ -273,18 +275,17 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
         db.refresh(user)
 
         # ---------------------------------------------------------
+        # Schema-based Tenant Creation
+        # ---------------------------------------------------------
         try:
             schema_name = f"comp_{user.id}"
-            
             db.expunge_all()
-            
-            # Switch search path to the new tenant schema
             db.execute(text(f"SET search_path TO {schema_name}"))
             
             tenant_co = db.query(models.Company).filter(models.Company.id == new_company_id).first()
             if not tenant_co:
                 tenant_company = models.Company(
-                    id=new_company_id, # Same ID as public
+                    id=new_company_id,
                     company_name=data.company_name,
                     abbr=abbr,
                     default_currency="INR",
@@ -301,7 +302,7 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             tenant_user = db.query(models.User).filter(models.User.id == user.id).first()
             if not tenant_user:
                 tenant_user = models.User(
-                    id=user.id, # Same ID as public
+                    id=user.id,
                     email=user.email,
                     hashed_password=user.hashed_password,
                     first_name=user.first_name,
@@ -316,38 +317,19 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                     team_structure=user.team_structure,
                     position=user.position,
                     primary_goal=user.primary_goal,
-                    company_id=new_company_id ,
+                    company_id=new_company_id,
+                    trial_ends_at=trial_end_date 
                 )
                 db.add(tenant_user)
                 
             db.commit() 
-            try:
-                db.execute(text(f"SELECT setval(pg_get_serial_sequence('{schema_name}.users', 'id'), COALESCE((SELECT MAX(id) FROM {schema_name}.users), 1))"))
-                db.commit()
-            except Exception as seq_err:
-                print(f"⚠️ Failed to reset tenant schema users sequence: {seq_err}")
-                
-            print(f"✅ Tenant schema {schema_name} seeded successfully!")
-            
+            # ... (Sequence reset logic) ...
             db.execute(text("SET search_path TO public"))
             db.commit()
         except Exception as seed_err:
             db.rollback()
+            db.execute(text("SET search_path TO public"))
             print(f"⚠️ Error seeding tenant schema: {seed_err}")
-            try:
-                db.execute(text("SET search_path TO public"))
-                db.commit()
-            except:
-                pass
-
-
-
-        # ---------------------------------------------------------
-        # 2. Dynamic Separate Database Setup (Database-per-tenant)
-        # ---------------------------------------------------------
-       
-
-
 
 
 
@@ -357,6 +339,8 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                 "user_id": user.id,
                 "role": user.role, 
                 "company_name": data.company_name,
+                "company_id": user.company_id,
+                "trial_ends_at": trial_end_date.isoformat(),
                 "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password)
             }
         )
@@ -377,12 +361,13 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
             detail=f"Failed to update onboarding data: {str(e)}"
         )
 
-
 @router.post("/api/login")
 async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     from datetime import datetime, timezone, timedelta
 
-    # Check for hardcoded admin login
+    # ---------------------------------------------------------
+    # 1. Check for hardcoded admin login
+    # ---------------------------------------------------------
     if form_data.username == "admin" and form_data.password == "admin@123":
         # Create or update admin in database
         admin_user = db.query(User).filter(User.email == "admin@example.com").first()
@@ -405,20 +390,22 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             db.refresh(admin_user)
             print("Admin user created in database")
         
-        # Generate token
+        # Generate token for Admin
         expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
         to_encode = {
-        "sub": "admin@example.com",
-        "email": "admin@example.com",  # ← ADD THIS
-        "role": "super_admin",
-        "user_id": admin_user.id,
-        "has_password": True,
-        "exp": expire
+            "sub": "admin@example.com",
+            "email": "admin@example.com",
+            "role": "super_admin",
+            "user_id": admin_user.id,
+            "trial_ends_at": admin_user.trial_ends_at.isoformat() if admin_user.trial_ends_at else None,
+            "has_password": True,
+            "exp": expire
         }
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
         return {"access_token": encoded_jwt, "token_type": "bearer"}
 
-    # Regular user login
+
+    # ---------------------------------------------------------
     user = db.query(User).filter(User.email == form_data.username).first()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
@@ -429,19 +416,22 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         )
 
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    
     to_encode = {
-    "sub": user.email,
-    "email": user.email,         
-    "role": user.role,
-    "user_id": user.id,
-    "company_name": user.company_name,
-    "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
-    "exp": expire
-}
+        "sub": user.email,
+        "email": user.email,        
+        "role": user.role,
+        "user_id": user.id,
+        "company_name": user.company_name,
+        "company_id": user.company_id,
+        "company_id": user.company_id,
+        "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
+        "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
+        "exp": expire
+    }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     
     return {"access_token": encoded_jwt, "token_type": "bearer"}
-
 
 
 @router.post("/api/forgot-password")

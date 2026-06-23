@@ -3,6 +3,7 @@ import LoginPage from '../Pages/LoginPage'
 import DashboardPage from '../Pages/DashboardPage'
 import LeadListPage from '../Pages/LeadListPage'
 import LeadScreen from '../components/lead/LeadScreen'
+import CreateLeadPage from '../components/lead/CreateLeadPage'
 import OpportunityPage from '../Pages/OpportunityPage'
 import UserListScreen from '../components/user/UserListScreen'
 import OpportunityScreen from '../components/opportunity/OpportunityScreen'
@@ -84,13 +85,13 @@ import UOMModal from '../components/uom/UOMModal'
 import UOMConversion from '../components/uom/UOMConversion'
 import ItemUOMConversion from '../components/uom/ItemUOMConversion'
 import UOMDetail from '../components/uom/UOMDetail'
-import SupplierModal from '../components/supplier/SupplierModal'
+import SupplierPage from '../components/supplier/SupplierPage'
 import AddressModal from '../components/addressList/AddressModal'
 import SupplierList from '../components/supplier/SupplierList'
 import SupplierGroup from '../components/supplier/SupplierGroup'
 import SupplierDeatails from '../components/supplier/SupplierDeatails'
 import NamingSeries from '../components/namingSeries/NamingSeries'
-import CreateOpportunityModal from '../components/opportunity/CreateOpportunityModal'
+import CreateOpportunityPage from '../components/opportunity/CreateOpportunityPage'
 import OpportunitiesListScreen from '../components/opportunity/OpportunitiesListScreen'
 import DetailOpportunityPage from '../components/opportunity/DetailOppurtunityPage'
 import CompanyCreateModal from '../components/company/CompanyCreateModal'
@@ -124,8 +125,9 @@ function UserRouter() {
         <Route path='/dashboard' element={<DashboardPage />} />
         <Route path='/calendar' element={<CalendarPage />} />
         <Route path='/leadlist' element={<LeadListPage />} />
+        <Route path='/lead/new' element={<CreateLeadPage />} />
         <Route path='/lead/:id' element={<LeadScreen />} />
-        <Route path="/opportunities/new" element={<CreateOpportunityModal />} />
+        <Route path="/opportunities/new" element={<CreateOpportunityPage />} />
         <Route path="/opportunity" element={<OpportunitiesListScreen />} />
         <Route path="/opportunity/:id" element={<DetailOpportunityPage />} />
         <Route path="/companies/new" element={<CompanyCreateModal isOpen={true} />} />
@@ -200,8 +202,8 @@ function UserRouter() {
         <Route path="/uom/:id" element={<UOMDetail />} />
         <Route path="/uom/conversions" element={<UOMConversion />} />
         <Route path="/uom/items/:itemId" element={<ItemUOMConversion />} />
-        <Route path='/create-supplier' element={<SupplierModal/>}/>
-        <Route path='/suppliers/edit/:id' element={<SupplierModal/>}/>
+        <Route path='/create-supplier' element={<SupplierPage/>}/>
+        <Route path='/suppliers/edit/:id' element={<SupplierPage/>}/>
         <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/supplier-list" element={<SupplierList />} />
         <Route path="/create-supplier-group" element={<SupplierGroup />} />

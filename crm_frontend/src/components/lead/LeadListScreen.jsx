@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import CreateLeadModal from "./CreateLeadModal";
+
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import Sidebar from "../Sidebar";
@@ -1937,8 +1937,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
 
               {permissions.canCreateLeads && (
                 <button className="btn btn-primary" onClick={() => {
-                  sessionStorage.setItem('leadModalOpen', 'true');
-                  setIsCreateModalOpen(true);
+                  navigate('/lead/new');
                 }}>
                   + Add Lead
                 </button>
@@ -2244,21 +2243,7 @@ export default function LeadListScreen({ onLeadCreated, currentModule }) {
         </div>
       </div>
 
-      {/* Create Lead Modal */}
-      <CreateLeadModal
-        isOpen={isCreateModalOpen}
-        // In the CreateLeadModal onClose prop, replace the existing inline function:
-        onClose={() => {
-          sessionStorage.removeItem('leadModalOpen');
-          sessionStorage.removeItem('leadModalFormData');
-          setIsCreateModalOpen(false);
-          // Clean up any sentinel entries left in history
-          if (window.history.state?.modalOpen) {
-            window.history.replaceState(null, '', window.location.pathname);
-          }
-        }}
-        onSubmit={handleCreateLead}
-      />
+
 
       <CustomizeFormModal
         isOpen={showCustomizeModal}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import CreateOpportunityModal from "./CreateOpportunityModal";
+
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import Sidebar from "../Sidebar";
 import { API_BASE_URL } from "../../config";
@@ -505,7 +505,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const [sortField, setSortField] = useState('created_at');
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
   const [successMessage, setSuccessMessage] = useState("");
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
@@ -563,7 +563,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         priority: "Medium",
         status: opp.status || "Open",
         createdAt: opp.created_at,
-        company_schema: opp.company_schema || null
+        company_schema: opp.company_schema || null,
+        tags: opp.tags || "" 
       }));
 
       setOpportunities(formattedData);
@@ -583,48 +584,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   // Create Opportunity API Call
 
 
-  // Create Opportunity API Call
-  const handleCreateOpportunity = async (payload) => {
-    try {
 
-
-      const token = localStorage.getItem('access_token');
-      const searchParams = new URLSearchParams(window.location.search);
-      const schemaParam = searchParams.get('schema');
-
-      let url = `${API_BASE_URL}/opportunities`;
-      if (schemaParam) {
-        url = `${API_BASE_URL}/opportunities?company_schema=${schemaParam}`;
-      }
-
-      console.log("Final Payload sending to API:", payload); // ഒന്നുറപ്പിക്കാൻ പ്രിന്റ് ചെയ്യാം
-
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": token ? `Bearer ${token}` : ""
-        },
-        body: JSON.stringify(payload), // നേരിട്ട് payload അയക്കുന്നു
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error("Server Error Details:", errorData);
-        throw new Error("Failed to create opportunity");
-      }
-
-      // Refresh the list after successful creation
-      await fetchOpportunities();
-
-      // setIsCreateModalOpen(false);
-      setSuccessMessage("Opportunity successfully created!"); // 👈 പുതിയ മെസ്സേജ്
-      setTimeout(() => setSuccessMessage(""), 3000);
-    } catch (error) {
-      console.error("Error saving opportunity:", error);
-      alert("Failed to create opportunity. Check console.");
-    }
-  };
 
 
 
@@ -632,12 +592,19 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     const oppName = opp.name || '';
     const oppCompany = opp.company || '';
     const oppLeadName = opp.leadName || '';
-    const matchesSearch = oppName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const oppTags = opp.tags || ''; // 👈 ടാഗ് എടുക്കുന്നു
+
+    // 👇 ടാഗ് കൂടി സെർച്ച് ചെയ്യാൻ ഈ വരികൾ മാറ്റിയെഴുതുക 👇
+    const matchesSearch = 
+      oppName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       oppCompany.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      oppLeadName.toLowerCase().includes(searchTerm.toLowerCase());
+      oppLeadName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      oppTags.toLowerCase().includes(searchTerm.toLowerCase()); // 👈 ടാഗ് ചെക്ക് ചെയ്യുന്നു
+
     const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
     const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
     const matchesLead = !leadIdFilter || opp.lead_id === leadIdFilter || String(opp.lead_id) === String(leadIdFilter);
+    
     return matchesSearch && matchesStage && matchesPriority && matchesLead;
   });
 
@@ -805,9 +772,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
 
 
-              <button className="btn btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-                + Create Opportunity
-              </button>
+              <button className="btn btn-primary" onClick={() => navigate('/opportunities/new')}>+ Create Opportunity</button>
             </div>
           </div>
 
@@ -1022,11 +987,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         }}
       />
 
-      <CreateOpportunityModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSubmit={handleCreateOpportunity}
-      />
+
 
       {successMessage && (
         <div className="success-toast">

@@ -12,6 +12,13 @@ from sqlalchemy import (
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship, Mapped, mapped_column, backref
 from app.database import Base
+from sqlalchemy import Column, String, Numeric, ForeignKey
+from sqlalchemy.orm import relationship
+import uuid
+
+from sqlalchemy.sql import func
+from sqlalchemy.orm import relationship, Mapped, mapped_column, backref
+from app.database import Base
 
 class User(Base):
     __tablename__ = "users"
@@ -41,6 +48,7 @@ class User(Base):
     is_recording = Column(Boolean, default=False)
     role = Column(String, default="user")
     roles = Column(JSON, nullable=True, default=list)
+    trial_ends_at = Column(DateTime(timezone=True), nullable=True)
     company_id = Column(String, ForeignKey("companies.id"), nullable=True)
     company = relationship("Company", back_populates="users", foreign_keys=[company_id])
 
@@ -74,6 +82,7 @@ class Lead(Base):
     request_type = Column(String(100), nullable=True)
     source = Column(String, nullable=True)
     lead_category = Column(String(50), nullable=True)
+    disposition = Column(String(50), nullable=True)
 
     # Contact Information
     email = Column(String, unique=True, index=True, nullable=True)
@@ -82,6 +91,8 @@ class Lead(Base):
     phone_ext = Column(String(10), nullable=True)
     whatsapp = Column(String(20), nullable=True)
     website = Column(String(255), nullable=True)
+    primary_contact = Column(String(255), nullable=True)
+    image = Column(String, nullable=True)
 
     # Organization
     organization_name = Column(String(255), nullable=True)
@@ -127,9 +138,28 @@ class LeadCreate(BaseModel):
     organization_name: str
     series: Optional[str] = None
 
+
+class LeadTag(Base):
+    __tablename__ = "lead_tags"
+    id = Column(Integer, primary_key=True, index=True)
+    lead_id = Column(String, ForeignKey("leads.id", ondelete="CASCADE"), index=True, nullable=False)
+    tag_name = Column(String(100), nullable=False)
+    color = Column(String(20), nullable=True, default="#099268")  # optional, for colored chips
+    created_by = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint('lead_id', 'tag_name', name='uix_lead_tag'),
+    )
 # OPPORTUNITY
 
 # OPPORTUNITY
+
+# OPPORTUNITY
+
+from sqlalchemy import Column, String, Float, Numeric, Date, DateTime, func
+from sqlalchemy.orm import relationship
+import uuid
 
 class Opportunity(Base):
     __tablename__ = "opportunities"
@@ -145,9 +175,15 @@ class Opportunity(Base):
     title = Column(String, nullable=False)      # Opportunity Title
     company = Column(String, nullable=False)
     status = Column(String, default="Open")
+    
     contact_person = Column(String, nullable=True)
+    job_title = Column(String, nullable=True)                 # NEW
     contact_email = Column(String, nullable=True)
     contact_phone = Column(String, nullable=True)
+    primary_contact_number = Column(String, nullable=True)    # NEW
+    alternative_number = Column(String, nullable=True)        # NEW
+    whatsapp = Column(String, nullable=True)                  # NEW
+    # ---------------------------------------------
 
     # 2. Deal Information
     territory = Column(String, nullable=True)
@@ -175,6 +211,9 @@ class Opportunity(Base):
     stage = Column(String, nullable=False)             # Sales Stage
     print_language = Column(String, nullable=True)
     opportunity_date = Column(Date, nullable=True)
+    items = relationship("OpportunityItem", back_populates="opportunity", cascade="all, delete-orphan")
+
+    tags = Column(String(255), nullable=True)
 
     # --- DB Timestamps ---
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -187,6 +226,21 @@ class Opportunity(Base):
         secondaryjoin="Address.id==foreign(AddressLink.address_id)",
         viewonly=True
     )
+
+
+
+class OpportunityItem(Base):
+    __tablename__ = "opportunity_items"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    opportunity_id = Column(String, ForeignKey("opportunities.id", ondelete="CASCADE"), nullable=False)
+    
+    item_code = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+    qty = Column(Numeric(15, 2), default=0)
+    rate = Column(Numeric(15, 2), default=0)
+    amount = Column(Numeric(15, 2), default=0)
+    opportunity = relationship("Opportunity", back_populates="items")
 
 class GenderMaster(Base):
     __tablename__ = "gender_master"

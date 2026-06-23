@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-import CreateOpportunityModal from "./CreateOpportunityModal";
+
 
 // --- CSS ---
 const css = `
@@ -288,7 +288,7 @@ export default function OpportunityScreen() {
           </div>
           <div className="action-buttons">
             <button className="btn btn-danger" onClick={handleDelete}>Delete</button>
-            <button className="btn btn-secondary" onClick={() => setIsEditModalOpen(true)}>Edit</button>
+            <button className="btn btn-secondary" onClick={() => navigate('/opportunities/new', { state: { initialData: opportunity } })}>Edit</button>
             <button className="btn btn-primary">Create Quote</button>
 
           </div>
@@ -366,14 +366,7 @@ export default function OpportunityScreen() {
             </div>
           )}
         </div>
-        {isEditModalOpen && (
-          <CreateOpportunityModal
-            isOpen={isEditModalOpen}
-            onClose={() => setIsEditModalOpen(false)}
-            onSubmit={handleEditOpportunity}
-            initialData={opportunity}
-          />
-        )}
+
       </div>
     </>
   );

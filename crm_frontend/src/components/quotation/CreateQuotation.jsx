@@ -6,7 +6,7 @@ import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import AccountModal from '../accounts/AccountModal';
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
-import CreateLeadModal from '../lead/CreateLeadModal';
+
 import CustomizeFormModal from '../CustomizeFormModal';
 import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
 
@@ -1255,17 +1255,17 @@ const CreateQuotation = () => {
                                 + Create a new Customer
                               </div>
                             ) : (
-                              <div
-                                className="dropdown-item"
-                                style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  setShowLeadModal(true);
-                                  setShowPartyMenu(false);
-                                }}
-                              >
-                                + Create a new Lead
-                              </div>
+                                <div
+                                  className="dropdown-item"
+                                  style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    window.open('/lead/new', '_blank');
+                                    setShowPartyMenu(false);
+                                  }}
+                                >
+                                  + Create a new Lead
+                                </div>
                             )}
                           </div>
                         )}
@@ -2974,18 +2974,7 @@ const CreateQuotation = () => {
         </>
       )}
 
-      <CreateLeadModal
-        isOpen={showLeadModal}
-        onClose={() => setShowLeadModal(false)}
-        onSubmit={async (newLead) => {
-          await fetchPartyData('Lead');
-          if (newLead && newLead.id) {
-            setSelectedParty(newLead.id);
-            setHeader(prev => ({ ...prev, customer: newLead.id }));
-          }
-          setShowLeadModal(false);
-        }}
-      />
+
 
       {showItemModal && (
         <ItemModal
