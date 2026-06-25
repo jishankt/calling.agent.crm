@@ -478,7 +478,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
   // Helper Lookups
   const getParentCompanyName = (id) => {
     if (!id) return "";
-    const found = companiesRaw.find(c => c.id === parseInt(id, 10));
+    const found = companiesRaw.find(c => c.id === id);
     return found ? found.company_name : id;
   };
 
@@ -1084,11 +1084,37 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                         <span>Is Group Company</span>
                       </label>
                     </div>
+                    {formData.is_group && isEditing && (
+                      <div className="company-group company-group-full" style={{ marginBottom: '20px', background: '#f8fafc', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                        <label className="company-label" style={{ marginBottom: '12px', display: 'block' }}>Child Companies</label>
+                        {(() => {
+                          const childCompanies = companiesRaw.filter(c => c.parent_company_id === initialData?.id);
+                          if (childCompanies.length === 0) {
+                            return <div style={{ fontSize: '13.5px', color: '#64748b', fontStyle: 'italic' }}>No child companies found.</div>;
+                          }
+                          return (
+                            <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13.5px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {childCompanies.map(child => (
+                                <li key={child.id}>
+                                  <span style={{ fontWeight: 600, color: '#099268', cursor: 'pointer' }} onClick={() => {
+                                    saveModalState();
+                                    navigate(`/company/${child.id}`);
+                                  }}>
+                                    {child.company_name}
+                                  </span> 
+                                  <span style={{ color: '#94a3b8', marginLeft: '6px' }}>{child.abbr ? `(${child.abbr})` : ''}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          );
+                        })()}
+                      </div>
+                    )}
                     <div className="company-grid">
                       <div className="company-group-full">
                         <SearchableSelect
                           options={companiesRaw
-                            .filter(c => c.id !== initialData?.id && c.is_group)
+                            .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
                             .map(c => c.company_name)
                           }
                           value={getParentCompanyName(formData.parent_company_id)}
@@ -1107,14 +1133,14 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                             // setShowCreateCompanyModal(true);
                           }}
                           onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
-                            .filter(c => c.id !== initialData?.id && c.is_group)
+                            .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
                             .map(c => c.company_name)
                           )}
                           canNavigate={true}
                           onNavigateToDetail={() => {
                             if (formData.parent_company_id) {
                               saveModalState();
-                              navigate(`/companies/${formData.parent_company_id}`);
+                              navigate(`/company/${formData.parent_company_id}`);
                             }
                           }}
                         />
@@ -1137,6 +1163,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
                           type="date"
                           value={formData.date_of_establishment || ""}
                           onChange={e => handleChange("date_of_establishment", e.target.value)}
+                          onClick={e => e.target.showPicker && e.target.showPicker()}
                         />
                       </div>
                     </div>

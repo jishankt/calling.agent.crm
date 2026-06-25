@@ -2291,7 +2291,6 @@ if (itemsResponse.ok) {
                               ))}
                             </div>
                             <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                              <div onClick={() => { setIsDropdownOpen(false); navigate('/create-source'); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>+ Create a new Source</div>
                               <div onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}>Advanced Search</div>
                             </div>
                           </div>

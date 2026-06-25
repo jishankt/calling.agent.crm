@@ -76,8 +76,9 @@ class Lead(Base):
     full_name = Column(String(210), nullable=True)
     gender = Column(String(20), nullable=True)
     status = Column(String, default="Lead")
-    job_title = Column(String(100), nullable=True)
+    job_title = Column(String(200), nullable=True)
     lead_owner = Column(String(100), nullable=True)
+    assigned_to = Column(String(100), nullable=True)
     lead_type = Column(String(50), nullable=True)
     request_type = Column(String(100), nullable=True)
     source = Column(String, nullable=True)
@@ -196,6 +197,7 @@ class Opportunity(Base):
     source = Column(String, nullable=True)             # Lead Source
     opportunity_type = Column(String, nullable=True)
     opportunity_owner = Column(String, nullable=True)
+    assigned_to = Column(String(100), nullable=True)
 
     # 4. Organization Details
     no_of_employees = Column(String, nullable=True)
@@ -301,6 +303,8 @@ class Company(Base):
     users = relationship("User", back_populates="company", foreign_keys=[User.company_id])
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    cost_centers = relationship("CostCenter", back_populates="company")
 
 class CountryMaster(Base):
     __tablename__ = "country_master"  
@@ -1135,79 +1139,161 @@ class ItemGroup(Base):
 #     Core item entity. All UOM links FK → uom_master.id
 #     (reuses your existing UOMMaster model).
 # ══════════════════════════════════════════════════════════════
- 
 class ItemMaster(Base):
     __tablename__ = "item_master"
  
     # ── Identity ─────────────────────────────────────────────
-    # item_code is the natural PK (like ERPNext — "IT-0001", "APPLE-1KG", etc.)
     item_code   = Column(String(140), primary_key=True)
     item_name   = Column(String(255), nullable=False, index=True)
+    alternate_name = Column(String(255), nullable=True)
     description = Column(Text,        nullable=True)
     image       = Column(String,      nullable=True)
     brand       = Column(String(100), nullable=True, index=True)
+    model_number = Column(String(100), nullable=True)
+    barcode     = Column(String(100), nullable=True, unique=True, index=True)
+    hsn_sac_code = Column(String(50), nullable=True)
+    sku         = Column(String(100), nullable=True)
+    tags        = Column(String(500), nullable=True)
+    qr_code     = Column(String(255), nullable=True)
+    status      = Column(String(50), default="Active")
  
     # ── Classification ────────────────────────────────────────
     is_stock_item    = Column(Boolean, default=True)
+    is_service_item  = Column(Boolean, default=False)
     is_sales_item    = Column(Boolean, default=True)
     is_purchase_item = Column(Boolean, default=True)
     is_fixed_asset   = Column(Boolean, default=False)
+    is_asset_item    = Column(Boolean, default=False)
+    is_manufactured_item = Column(Boolean, default=False)
+    is_subcontracted_item = Column(Boolean, default=False)
     disabled         = Column(Boolean, default=False, index=True)
+    maintain_stock   = Column(Boolean, default=True)
  
     # ── Item Group (FK → item_groups) ─────────────────────────
     item_group_id = Column(
         String, ForeignKey("item_groups.id", ondelete="RESTRICT"), nullable=False, index=True
     )
  
-    # ── UOM links (FK → uom_master, reuse your existing table) ─
-    # stock_uom: the base/storage UOM — cannot be changed after transactions
-    stock_uom_id    = Column(
-        String, ForeignKey("uom_master.id", ondelete="RESTRICT"), nullable=False
-    )
-    # purchase_uom: default UOM shown in purchase docs
-    purchase_uom_id = Column(
-        String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
-    )
-    # sales_uom: default UOM shown in sales docs
-    sales_uom_id    = Column(
-        String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
-    )
+    # ── UOM links (FK → uom_master) ────────────────────────────
+    stock_uom_id    = Column(String, ForeignKey("uom_master.id", ondelete="RESTRICT"), nullable=False)
+    purchase_uom_id = Column(String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True)
+    sales_uom_id    = Column(String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True)
+    manufacturing_uom_id = Column(String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True)
+    production_uom_id = Column(String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True)
+    weight_uom_id   = Column(String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True)
+ 
+    allow_fractional_qty = Column(Boolean, default=False)
+    decimal_precision     = Column(Integer, default=2)
  
     # ── Stock / Batch / Serial ────────────────────────────────
     has_batch_no     = Column(Boolean, default=False)
     has_serial_no    = Column(Boolean, default=False)
     has_expiry_date  = Column(Boolean, default=False)
     shelf_life_in_days = Column(Integer, nullable=True)
-    # FIFO / Moving Average / LIFO — matches ERPNext options
+    warranty_tracking = Column(Boolean, default=False)
+    warranty_period   = Column(Integer, nullable=True)
+    warranty_days     = Column(Integer, nullable=True)
     valuation_method = Column(
         SAEnum("FIFO", "Moving Average", "LIFO", name="valuation_method_enum"),
         nullable=True,
     )
+    allow_negative_stock = Column(Boolean, default=False)
+ 
+    # ── Inventory ─────────────────────────────────────────────
+    reorder_level   = Column(Float, default=0.0)
+    reorder_qty     = Column(Float, default=0.0)
+    safety_stock    = Column(Float, default=0.0)
+    lead_time_days  = Column(Integer, default=0)
+    opening_stock   = Column(Float, default=0.0)
+    valuation_rate  = Column(Float, default=0.0)
+    default_warehouse          = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    default_purchase_warehouse = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    default_sales_warehouse    = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    transit_warehouse          = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
  
     # ── Purchasing ────────────────────────────────────────────
-    min_order_qty      = Column(Float, default=0.0)
-    safety_stock       = Column(Float, default=0.0)
-    lead_time_days     = Column(Integer, default=0)
-    last_purchase_rate = Column(Float,   default=0.0)
+    preferred_supplier  = Column(String(255), nullable=True)
+    min_order_qty       = Column(Float, default=0.0)
+    max_order_qty       = Column(Float, default=0.0)
+    purchase_lead_time  = Column(Integer, default=0)
+    last_purchase_rate  = Column(Float, default=0.0)
+    allow_purchase      = Column(Boolean, default=True)
+    is_customer_provided_item = Column(Boolean, default=False)
+    delivered_by_supplier     = Column(Boolean, default=False)
+    country_of_origin   = Column(String(100), nullable=True)
  
     # ── Sales ─────────────────────────────────────────────────
-    standard_rate = Column(Float, default=0.0)   # used to seed Item Price on create
-    max_discount  = Column(Float, default=0.0)   # max discount % allowed in sales
+    standard_rate      = Column(Float, default=0.0)   # "Standard Selling Rate" from frontend
+    selling_price      = Column(Float, default=0.0)
+    min_selling_price  = Column(Float, default=0.0)
+    max_discount       = Column(Float, default=0.0)
+    grant_commission   = Column(Boolean, default=False)
+    allow_sales        = Column(Boolean, default=True)
  
-    # ── Physical ──────────────────────────────────────────────
+    # ── Price Management ─────────────────────────────────────
+    purchase_price     = Column(Float, default=0.0)
+    wholesale_price     = Column(Float, default=0.0)
+    retail_price        = Column(Float, default=0.0)
+    distributor_price   = Column(Float, default=0.0)
+    currency             = Column(String(10), default="USD")
+ 
+    # ── Tax ───────────────────────────────────────────────────
+    tax_category_id = Column(Integer, ForeignKey("tax_categories.id", ondelete="SET NULL"), nullable=True)
+    tax_code       = Column(String(50), nullable=True)
+    gst_rate       = Column(Float, default=0.0)
+    cgst           = Column(Float, default=0.0)
+    sgst           = Column(Float, default=0.0)
+    igst           = Column(Float, default=0.0)
+    is_zero_rated  = Column(Boolean, default=False)
+    is_exempt      = Column(Boolean, default=False)
+    allow_alternative_item = Column(Boolean, default=False)
+    default_material_request_type = Column(String(50), default="Purchase")
+ 
+    # ── Manufacturing ─────────────────────────────────────────
+    default_bom    = Column(String(140), nullable=True)
+    routing        = Column(String(255), nullable=True)
+    scrap_percentage = Column(Float, default=0.0)
+    yield_percentage = Column(Float, default=0.0)
+    make_to_stock    = Column(Boolean, default=False)
+    make_to_order    = Column(Boolean, default=False)
+    include_item_in_manufacturing = Column(Boolean, default=True)
+    supply_raw_materials_for_purchase = Column(Boolean, default=False)
+ 
+    # ── Quality ───────────────────────────────────────────────
+    quality_inspection_required = Column(Boolean, default=False)
+    incoming_inspection          = Column(Boolean, default=False)
+    outgoing_inspection          = Column(Boolean, default=False)
+ 
+    # ── Physical / Packaging ─────────────────────────────────
     weight_per_unit = Column(Float, nullable=True)
-    weight_uom_id   = Column(
-        String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
-    )
+    length          = Column(Float, nullable=True)
+    width           = Column(Float, nullable=True)
+    height          = Column(Float, nullable=True)
+    volume          = Column(Float, nullable=True)
+    net_weight      = Column(Float, nullable=True)
+    gross_weight    = Column(Float, nullable=True)
+    pack_size        = Column(String(100), nullable=True)
+    units_per_box     = Column(Integer, default=0)
+    units_per_carton  = Column(Integer, default=0)
+    pallet_quantity   = Column(Integer, default=0)
+ 
+    # ── Accounting ────────────────────────────────────────────
+    income_account     = Column(String, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+    expense_account    = Column(String, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+    inventory_account  = Column(String, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+    cost_center        = Column(String(255), nullable=True)
+    standard_cost       = Column(Float, default=0.0)
+    enable_deferred_expense = Column(Boolean, default=False)
+    enable_deferred_revenue = Column(Boolean, default=False)
  
     # ── Variants ──────────────────────────────────────────────
-    # has_variants: template items — cannot be used directly in transactions
     has_variants = Column(Boolean, default=False)
-    # variant_of: if set, this item is a variant of that template
     variant_of   = Column(
         String, ForeignKey("item_master.item_code", ondelete="SET NULL"),
         nullable=True, index=True
     )
+    variant_based_on = Column(String(50), default="Item Attribute")
+    manufacturer      = Column(String(255), nullable=True)
  
     # ── End of Life ───────────────────────────────────────────
     end_of_life = Column(DateTime(timezone=True), nullable=True)
@@ -1217,46 +1303,43 @@ class ItemMaster(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     created_by = Column(String(100), nullable=True)
     updated_by = Column(String(100), nullable=True)
-    tax_code = Column(String(50), nullable=True)
-    is_zero_rated = Column(Boolean, default=False)
-    is_exempt = Column(Boolean, default=False)
-    allow_alternative_item = Column(Boolean, default=False)
-    is_customer_provided_item = Column(Boolean, default=False)
-    default_material_request_type = Column(String(50), default="Purchase")
-    warranty_period = Column(Integer, nullable=True)
-    allow_negative_stock = Column(Boolean, default=False)
-    reorder_level = Column(Float, default=0.0)
-    opening_stock = Column(Float, default=0.0)
-    valuation_rate = Column(Float, default=0.0)
-    default_warehouse = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
-    delivered_by_supplier = Column(Boolean, default=False)
-    
-
  
     # ══ Relationships ═════════════════════════════════════════
- 
     item_group = relationship("ItemGroup", back_populates="items")
  
-    # UOM relationships (read-only lookups, no cascade)
     stock_uom    = relationship("UOMMaster", foreign_keys=[stock_uom_id])
     purchase_uom = relationship("UOMMaster", foreign_keys=[purchase_uom_id])
     sales_uom    = relationship("UOMMaster", foreign_keys=[sales_uom_id])
+    manufacturing_uom = relationship("UOMMaster", foreign_keys=[manufacturing_uom_id])
+    production_uom    = relationship("UOMMaster", foreign_keys=[production_uom_id])
     weight_uom   = relationship("UOMMaster", foreign_keys=[weight_uom_id])
-    default_warehouse_rel = relationship("Warehouse", foreign_keys=[default_warehouse])
  
-    # Child tables
-    barcodes      = relationship(
-        "ItemBarcode",
-        back_populates="item",
-        cascade="all, delete-orphan",
-    )
-    # ItemUOMConversion already exists in your UOM module — just add back-ref
+    default_warehouse_rel          = relationship("Warehouse", foreign_keys=[default_warehouse])
+    default_purchase_warehouse_rel = relationship("Warehouse", foreign_keys=[default_purchase_warehouse])
+    default_sales_warehouse_rel    = relationship("Warehouse", foreign_keys=[default_sales_warehouse])
+    transit_warehouse_rel          = relationship("Warehouse", foreign_keys=[transit_warehouse])
+ 
+    income_account_rel    = relationship("Account", foreign_keys=[income_account])
+    expense_account_rel   = relationship("Account", foreign_keys=[expense_account])
+    inventory_account_rel = relationship("Account", foreign_keys=[inventory_account])
+    tax_category_rel      = relationship("TaxCategory", foreign_keys=[tax_category_id])
+ 
+    barcodes = relationship("ItemBarcode", back_populates="item", cascade="all, delete-orphan")
+ 
     uom_conversions = relationship(
         "ItemUOMConversion",
         foreign_keys="ItemUOMConversion.item_id",
         primaryjoin="ItemMaster.item_code == ItemUOMConversion.item_id",
     )
-    # Self-referential: variants of this template
+ 
+    auto_reorder_rules = relationship("ItemAutoReorder", back_populates="item", cascade="all, delete-orphan")
+    supplier_items      = relationship("ItemSupplierItem", back_populates="item", cascade="all, delete-orphan")
+    customer_items       = relationship("ItemCustomerItem", back_populates="item", cascade="all, delete-orphan")
+    price_list_items      = relationship("ItemPriceListItem", back_populates="item", cascade="all, delete-orphan")
+    tax_mappings            = relationship("ItemTaxMapping", back_populates="item", cascade="all, delete-orphan")
+    company_defaults         = relationship("ItemCompanyDefault", back_populates="item", cascade="all, delete-orphan")
+    variant_attribute_rows     = relationship("ItemVariantAttribute", back_populates="item", cascade="all, delete-orphan")
+ 
     variants = relationship(
         "ItemMaster",
         foreign_keys=[variant_of],
@@ -1268,6 +1351,11 @@ class ItemMaster(Base):
         back_populates="variants",
         remote_side="ItemMaster.item_code",
     )
+    item_attributes = relationship(
+        "ItemAttributeMapping",
+        back_populates="item",
+        cascade="all, delete-orphan"
+    )
  
     __table_args__ = (
         Index("idx_item_name",     "item_name"),
@@ -1275,8 +1363,9 @@ class ItemMaster(Base):
         Index("idx_item_brand",    "brand"),
         Index("idx_item_disabled", "disabled"),
         Index("idx_item_variant_of", "variant_of"),
+        Index("idx_item_sku", "sku"),
+        Index("idx_item_status", "status"),
     )
- 
 # ══════════════════════════════════════════════════════════════
 #  3. ITEM BARCODE  (child table)
 #     Mirrors ERPNext's Item Barcode child doctype.
@@ -1292,14 +1381,13 @@ class ItemBarcode(Base):
         String, ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True
     )
     barcode      = Column(String(100), nullable=False, unique=True, index=True)
-    barcode_type = Column(String(50),  nullable=True)   # EAN13, QR, CODE128, UPC-A …
+    barcode_type = Column(String(50),  nullable=True)
     uom_id       = Column(
         String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True
-    )  # which UOM this barcode represents (e.g. BOX barcode vs PIECE barcode)
+    )
     is_active    = Column(Boolean, default=True)
     created_at   = Column(DateTime(timezone=True), server_default=func.now())
  
-    # Relationships
     item = relationship("ItemMaster", back_populates="barcodes")
     uom  = relationship("UOMMaster",  foreign_keys=[uom_id])
  
@@ -1307,6 +1395,112 @@ class ItemBarcode(Base):
         Index("idx_item_barcode_item",    "item_code"),
         Index("idx_item_barcode_barcode", "barcode"),
     )
+
+
+class ItemAutoReorder(Base):
+    __tablename__ = "item_auto_reorder"
+ 
+    id        = Column(Integer, primary_key=True, index=True)
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    warehouse_id    = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    request_for_warehouse_id = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    reorder_level   = Column(Float, default=0.0)
+    reorder_qty     = Column(Float, default=0.0)
+    material_request_type = Column(String(50), default="Purchase")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    item = relationship("ItemMaster", back_populates="auto_reorder_rules")
+    warehouse = relationship("Warehouse", foreign_keys=[warehouse_id])
+    request_for_warehouse = relationship("Warehouse", foreign_keys=[request_for_warehouse_id])
+
+class ItemSupplierItem(Base):
+    __tablename__ = "item_supplier_items"
+ 
+    id        = Column(Integer, primary_key=True, index=True)
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    supplier_id   = Column(Integer, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True)
+    supplier_name = Column(String(255), nullable=True)  # denormalized for easy display/lookup-by-name
+    supplier_item_code = Column(String(100), nullable=True)
+    lead_time     = Column(Integer, default=0)
+    purchase_uom_id = Column(String, ForeignKey("uom_master.id", ondelete="SET NULL"), nullable=True)
+    rate          = Column(Float, default=0.0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    item = relationship("ItemMaster", back_populates="supplier_items")
+    purchase_uom = relationship("UOMMaster", foreign_keys=[purchase_uom_id])
+
+class ItemCustomerItem(Base):
+    __tablename__ = "item_customer_items"
+ 
+    id        = Column(Integer, primary_key=True, index=True)
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    customer_id    = Column(String, ForeignKey("customers.id", ondelete="SET NULL"), nullable=True)
+    customer_name  = Column(String(255), nullable=True)
+    customer_group_id   = Column(Integer, ForeignKey("customer_groups.id", ondelete="SET NULL"), nullable=True)
+    customer_group_name = Column(String(255), nullable=True)
+    ref_code       = Column(String(100), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    item = relationship("ItemMaster", back_populates="customer_items")
+
+class ItemPriceListItem(Base):
+    __tablename__ = "item_price_list_items"
+ 
+    id        = Column(Integer, primary_key=True, index=True)
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    price_list_id   = Column(Integer, ForeignKey("price_lists.id", ondelete="SET NULL"), nullable=True)
+    price_list_name = Column(String(255), nullable=True)
+    currency  = Column(String(10), default="USD")
+    rate      = Column(Float, default=0.0)
+    valid_from = Column(Date, nullable=True)
+    valid_to   = Column(Date, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    item = relationship("ItemMaster", back_populates="price_list_items")
+class ItemTaxMapping(Base):
+    __tablename__ = "item_tax_mappings"
+ 
+    id        = Column(Integer, primary_key=True, index=True)
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    item_tax_template_id = Column(String, ForeignKey("tax_templates.id", ondelete="SET NULL"), nullable=True)
+    tax_category_id = Column(Integer, ForeignKey("tax_categories.id", ondelete="SET NULL"), nullable=True)
+    tax_category_name = Column(String(255), nullable=True)
+    valid_from   = Column(Date, nullable=True)
+    valid_to     = Column(Date, nullable=True)
+    min_net_rate = Column(Float, default=0.0)
+    max_net_rate = Column(Float, default=0.0)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    item = relationship("ItemMaster", back_populates="tax_mappings")
+
+class ItemCompanyDefault(Base):
+    __tablename__ = "item_company_defaults"
+ 
+    id        = Column(Integer, primary_key=True, index=True)
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    company_id   = Column(String, ForeignKey("companies.id", ondelete="SET NULL"), nullable=True)
+    company_name = Column(String(255), nullable=True)
+    default_warehouse_id   = Column(String, ForeignKey("warehouses.id", ondelete="SET NULL"), nullable=True)
+    default_price_list_id  = Column(Integer, ForeignKey("price_lists.id", ondelete="SET NULL"), nullable=True)
+    income_account_id      = Column(String, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+    expense_account_id     = Column(String, ForeignKey("accounts.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    item = relationship("ItemMaster", back_populates="company_defaults")
+
+class ItemVariantAttribute(Base):
+    """Variant-defining attribute rows (Color=Red, Size=M, etc.) — separate from
+    ItemAttributeMapping which is used for free-form non-variant attributes."""
+    __tablename__ = "item_variant_attributes"
+ 
+    id        = Column(Integer, primary_key=True, index=True)
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    attribute_id   = Column(String(36), ForeignKey("item_attributes.id", ondelete="RESTRICT"), nullable=True)
+    attribute_name = Column(String(255), nullable=True)  # denormalized name as sent by frontend
+    attribute_value = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+ 
+    item = relationship("ItemMaster", back_populates="variant_attribute_rows")
 
 class ItemGroupDefault(Base):
     __tablename__ = "item_group_defaults"
@@ -1331,6 +1525,47 @@ class ItemGroupTax(Base):
     max_net_rate         = Column(Float,  nullable=True)
 
     item_group = relationship("ItemGroup", back_populates="taxes")
+
+class ItemAttribute(Base):
+    """Master list of attributes (e.g., Color, Size, Material)"""
+    __tablename__ = "item_attributes"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    attribute_name = Column(String(100), unique=True, index=True, nullable=False)
+    description = Column(Text, nullable=True)
+    is_numeric = Column(Boolean, default=False)
+    is_active = Column(Boolean, default=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    created_by = Column(String(100), nullable=True)
+
+    # Relationships
+    item_mappings = relationship("ItemAttributeMapping", back_populates="attribute", cascade="all, delete-orphan")
+
+
+class ItemAttributeMapping(Base):
+    """Child table linking an Item to an Attribute with its specific value"""
+    __tablename__ = "item_attribute_mappings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    
+    # FK -> item_master.item_code
+    item_code = Column(String(140), ForeignKey("item_master.item_code", ondelete="CASCADE"), nullable=False, index=True)
+    
+    # FK -> item_attributes.id
+    attribute_id = Column(String(36), ForeignKey("item_attributes.id", ondelete="RESTRICT"), nullable=False, index=True)
+    
+    # Value stored as string to support both text ("Red") and numeric ("15.5")
+    attribute_value = Column(String(255), nullable=False)
+
+    # Relationships
+    item = relationship("ItemMaster", back_populates="item_attributes")
+    attribute = relationship("ItemAttribute", back_populates="item_mappings")
+
+    __table_args__ = (
+        UniqueConstraint("item_code", "attribute_id", name="uix_item_attribute_mapping"),
+    )
 
 class Task(Base):
     __tablename__ = "tasks"
@@ -1537,7 +1772,8 @@ class UOMConversion(Base):
     conversion_factor = Column(Float, nullable=False)
  
     is_active = Column(Boolean, default=True)
- 
+    is_density_dependent = Column(Boolean, default=False)
+    
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
  
@@ -1875,3 +2111,29 @@ class TabSeries(Base):
     
     name = Column(String(255), primary_key=True, index=True) # e.g., "SUP-2026-" or "LEAD-"
     current = Column(Integer, default=0, nullable=False)    # Stores the last number used
+
+
+
+class CostCenter(Base):
+    __tablename__ = "cost_centers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    cost_center_name = Column(String, nullable=False, index=True)
+    cost_center_number = Column(String, unique=True, index=True, nullable=True)
+    
+    # Hierarchical Structure (Parent Cost Center)
+    parent_cost_center_id = Column(Integer, ForeignKey("cost_centers.id", ondelete="SET NULL"), nullable=True)
+    parent = relationship("CostCenter", remote_side=[id], back_populates="children")
+    children = relationship("CostCenter", back_populates="parent", cascade="all, delete-orphan")
+    
+    # 👇 FIXED: company_id must be String to match your Companies table PK
+    company_id = Column(String, ForeignKey("companies.id", ondelete="CASCADE"), nullable=False)
+    company = relationship("Company", back_populates="cost_centers")
+    
+    # Flags
+    is_group = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

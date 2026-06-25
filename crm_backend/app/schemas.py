@@ -84,6 +84,7 @@ class LeadBase(BaseModel):
     status: Optional[str] = "Lead"
     job_title: Optional[str] = None
     lead_owner: Optional[str] = None
+    assigned_to: Optional[str] = None
     lead_type: Optional[str] = None
     request_type: Optional[str] = None
     source: Optional[str] = None
@@ -244,6 +245,7 @@ class OpportunityBase(BaseModel):
     source: Optional[str] = None
     opportunity_type: Optional[str] = None
     opportunity_owner: Optional[str] = None
+    assigned_to: Optional[str] = None
 
     # 4. Organization Details
     no_of_employees: Optional[str] = None
@@ -1810,305 +1812,607 @@ ItemGroupTreeResponse.model_rebuild()
  
 class ItemBarcodeBase(BaseModel):
     barcode:      str
-    barcode_type: Optional[str]  = None
-    uom_id:       Optional[str]  = None
+    barcode_type: Optional[str] = None
+    uom:          Optional[str] = None
     is_active:    Optional[bool] = True
- 
- 
-class ItemBarcodeCreate(ItemBarcodeBase):
-    pass
- 
- 
+
+
 class ItemBarcodeResponse(ItemBarcodeBase):
     id:         int
     item_code:  str
-    created_at: datetime
- 
-    model_config = ConfigDict(from_attributes=True)
- 
- 
-# ══════════════════════════════════════════════════════════════
-#  ITEM MASTER
-# ══════════════════════════════════════════════════════════════
- 
-class ItemMasterBase(BaseModel):
-    item_code:   str
-    item_name:   str
-    description: Optional[str] = None
-    image:       Optional[str] = None
-    brand:       Optional[str] = None
- 
-    # Classification
-    is_stock_item:    Optional[bool] = True
-    is_sales_item:    Optional[bool] = True
-    is_purchase_item: Optional[bool] = True
-    is_fixed_asset:   Optional[bool] = False
-    disabled:         Optional[bool] = False
- 
-    # Group & UOM
-    item_group_id:   str
-    stock_uom_id:    str
-    purchase_uom_id: Optional[str] = None
-    sales_uom_id:    Optional[str] = None
- 
-    # Stock / Batch / Serial
-    has_batch_no:      Optional[bool] = False
-    has_serial_no:     Optional[bool] = False
-    has_expiry_date:   Optional[bool] = False
-    shelf_life_in_days: Optional[int] = None
-    valuation_method:  Optional[str]  = None
- 
-    # Purchasing
-    min_order_qty:      Optional[float] = 0.0
-    safety_stock:       Optional[float] = 0.0
-    lead_time_days:     Optional[int]   = 0
-    last_purchase_rate: Optional[float] = 0.0
- 
-    # Sales
-    standard_rate: Optional[float] = 0.0
-    max_discount:  Optional[float] = 0.0
- 
-    # Physical
-    weight_per_unit: Optional[float] = None
-    weight_uom_id:   Optional[str]   = None
- 
-    # Variants
-    has_variants: Optional[bool] = False
-    variant_of:   Optional[str]  = None
- 
-    # End of life
-    end_of_life: Optional[datetime] = None
- 
-    # NEW FIELDS
-    tax_code: Optional[str] = None
-    is_zero_rated: Optional[bool] = False
-    is_exempt: Optional[bool] = False
-    allow_alternative_item: Optional[bool] = False
-    is_customer_provided_item: Optional[bool] = False
-    default_material_request_type: Optional[str] = "Purchase"
-    warranty_period: Optional[int] = None
-    allow_negative_stock: Optional[bool] = False
-    reorder_level: Optional[float] = 0.0
-    
-    # ADD THESE TWO FIELDS
-    opening_stock: Optional[float] = 0.0   # ADD THIS
-    valuation_rate: Optional[float] = 0.0  # ADD THIS
-    default_warehouse: Optional[str] = None
-    
- 
-    @field_validator("valuation_method")
-    @classmethod
-    def validate_valuation_method(cls, v):
-        allowed = {None, "FIFO", "Moving Average", "LIFO"}
-        if v not in allowed:
-            raise ValueError(f"valuation_method must be one of: FIFO, Moving Average, LIFO")
-        return v
- 
-    @field_validator("item_code")
-    @classmethod
-    def strip_item_code(cls, v):
-        return v.strip()
- 
-    @model_validator(mode="after")
-    def validate_fixed_asset(self):
-        if self.is_fixed_asset and self.is_stock_item:
-            raise ValueError("Fixed Asset items must have is_stock_item = False")
-        return self
- 
-    @model_validator(mode="after")
-    def validate_has_serial_and_batch(self):
-        if self.has_serial_no and not self.is_stock_item:
-            raise ValueError("has_serial_no can only be True for stock items")
-        if self.has_expiry_date and not self.has_batch_no:
-            raise ValueError("has_expiry_date requires has_batch_no to be True")
-        return self
- 
-    @model_validator(mode="after")
-    def validate_shelf_life(self):
-        if self.shelf_life_in_days and self.shelf_life_in_days < 0:
-            raise ValueError("shelf_life_in_days cannot be negative")
-        return self
- 
- 
-class ItemMasterCreate(ItemMasterBase):
-    barcodes: Optional[List[ItemBarcodeCreate]] = []
- 
- 
-class ItemMasterUpdate(BaseModel):
-    """All fields optional for PATCH-style updates."""
-    item_name:   Optional[str] = None
-    description: Optional[str] = None
-    image:       Optional[str] = None
-    brand:       Optional[str] = None
- 
-    is_stock_item:    Optional[bool] = None
-    is_sales_item:    Optional[bool] = None
-    is_purchase_item: Optional[bool] = None
-    is_fixed_asset:   Optional[bool] = None
-    disabled:         Optional[bool] = None
- 
-    item_group_id:   Optional[str] = None
-    purchase_uom_id: Optional[str] = None
-    sales_uom_id:    Optional[str] = None
- 
-    # Note: stock_uom_id intentionally excluded —
-    # changing stock UOM requires special handling (see validate_stock_uom_change)
- 
-    has_batch_no:      Optional[bool] = None
-    has_serial_no:     Optional[bool] = None
-    has_expiry_date:   Optional[bool] = None
-    shelf_life_in_days: Optional[int] = None
-    valuation_method:  Optional[str]  = None
- 
-    min_order_qty:      Optional[float] = None
-    safety_stock:       Optional[float] = None
-    lead_time_days:     Optional[int]   = None
- 
-    standard_rate:   Optional[float] = None
-    max_discount:    Optional[float] = None
- 
-    weight_per_unit: Optional[float] = None
-    weight_uom_id:   Optional[str]   = None
- 
-    has_variants: Optional[bool] = None
-    end_of_life:  Optional[datetime] = None
- 
-    barcodes: Optional[List[ItemBarcodeCreate]] = None
-    
-    # ADD THESE FIELDS
-    opening_stock: Optional[float] = Field(default=None, ge=0)
-    valuation_rate: Optional[float] = Field(default=None, ge=0)
-    tax_code: Optional[str] = None
-    is_zero_rated: Optional[bool] = None
-    is_exempt: Optional[bool] = None
-    allow_alternative_item: Optional[bool] = None
-    is_customer_provided_item: Optional[bool] = None
-    default_material_request_type: Optional[str] = None
-    warranty_period: Optional[int] = None
-    allow_negative_stock: Optional[bool] = None
-    reorder_level: Optional[float] = None
-    tax_category: Optional[str] = None
-    customer_item_code: Optional[str] = None
-    enable_deferred_expense: Optional[bool] = None
-    enable_deferred_revenue: Optional[bool] = None
-    default_warehouse: Optional[str] = None
+    uom_id:     Optional[str] = None
+    uom_name:   Optional[str] = None
+    created_at: Optional[datetime] = None
 
- 
-    @field_validator("valuation_method")
-    @classmethod
-    def validate_valuation_method(cls, v):
-        allowed = {None, "FIFO", "Moving Average", "LIFO"}
-        if v not in allowed:
-            raise ValueError(f"valuation_method must be one of: FIFO, Moving Average, LIFO")
-        return v
- 
- 
-class ItemMasterResponse(ItemMasterBase):
-    created_at:  datetime
-    updated_at:  Optional[datetime] = None
-    created_by:  Optional[str]      = None
- 
-    # Resolved names (populated in endpoint, same pattern as your UOM module)
-    item_group_name:   Optional[str] = None
-    stock_uom_name:    Optional[str] = None
-    purchase_uom_name: Optional[str] = None
-    sales_uom_name:    Optional[str] = None
-    weight_uom_name:   Optional[str] = None
-    default_warehouse_name: Optional[str] = None  # ADD THIS
- 
-    barcodes: List[ItemBarcodeResponse] = []
-    
-    # Add these missing fields to response
-    tax_code: Optional[str] = None
-    is_zero_rated: Optional[bool] = False
-    is_exempt: Optional[bool] = False
-    allow_alternative_item: Optional[bool] = False
-    is_customer_provided_item: Optional[bool] = False
-    default_material_request_type: Optional[str] = "Purchase"
-    warranty_period: Optional[int] = None
-    allow_negative_stock: Optional[bool] = False
-    reorder_level: Optional[float] = 0.0
-    customer_item_code: Optional[str] = None
-    tax_category: Optional[str] = None
-    enable_deferred_expense: Optional[bool] = False
-    enable_deferred_revenue: Optional[bool] = False
-    end_of_life: Optional[datetime] = None
-    
-    # ADD THESE FIELDS
-    opening_stock: Optional[float] = 0.0
-    valuation_rate: Optional[float] = 0.0
-    default_warehouse: Optional[str] = None  # ADD THIS LINE
- 
     model_config = ConfigDict(from_attributes=True)
- 
- 
-class ItemMasterListResponse(BaseModel):
-    """Lightweight response for list views — no child tables."""
-    item_code:       str
-    item_name:       str
-    item_group_id:   str
-    item_group_name: Optional[str] = None
-    brand:           Optional[str] = None
-    stock_uom_id:    str
-    stock_uom_name:  Optional[str] = None
-    is_stock_item:   bool
-    is_sales_item:   bool
-    is_purchase_item: bool
-    disabled:        bool
-    has_variants:    bool
-    image:           Optional[str] = None
-    created_at:      datetime
-    
-    # Add these for better display
-    tax_code: Optional[str] = None
-    is_zero_rated: Optional[bool] = False
-    is_exempt: Optional[bool] = False
-    allow_alternative_item: Optional[bool] = False
-    standard_rate: Optional[float] = 0.0
- 
-    model_config = ConfigDict(from_attributes=True)
- 
- 
-# ══════════════════════════════════════════════════════════════
-#  BARCODE LOOKUP  (item-level)
-# ══════════════════════════════════════════════════════════════
- 
+
+
 class ItemBarcodeLookupResponse(BaseModel):
     barcode:      str
     item_code:    str
     item_name:    str
-    uom_id:       Optional[str]  = None
-    uom_name:     Optional[str]  = None
-    barcode_type: Optional[str]  = None
- 
- 
-# ══════════════════════════════════════════════════════════════
-#  ITEM VARIANT  (lightweight — full variant mgmt is phase 2)
-# ══════════════════════════════════════════════════════════════
- 
+    uom_id:       Optional[str] = None
+    uom_name:     Optional[str] = None
+    barcode_type: Optional[str] = None
+
+
+# ── Item child-table input schemas (used by Create / Update) ──
+
+class ItemUOMConversionInput(BaseModel):
+    uom_id:            str
+    conversion_factor: float = 1.0
+    is_default_purchase: Optional[bool] = False
+    is_default_sales:    Optional[bool] = False
+
+class ItemAutoReorderInput(BaseModel):
+    warehouse:              Optional[str] = None
+    request_for:            Optional[str] = None
+    reorder_level:          Optional[float] = 0.0
+    reorder_qty:            Optional[float] = 0.0
+    material_request_type:  Optional[str] = "Purchase"
+
+class ItemSupplierInput(BaseModel):
+    supplier:            Optional[str] = None
+    supplier_item_code:  Optional[str] = None
+    lead_time:           Optional[int] = 0
+    purchase_uom:        Optional[str] = None
+    rate:                Optional[float] = 0.0
+
+class ItemCustomerInput(BaseModel):
+    customer:        Optional[str] = None
+    customer_group:  Optional[str] = None
+    ref_code:        Optional[str] = None
+
+class ItemPriceListInput(BaseModel):
+    price_list:  Optional[str] = None
+    currency:    Optional[str] = "USD"
+    rate:        Optional[float] = 0.0
+    valid_from:  Optional[date] = None
+    valid_to:    Optional[date] = None
+
+class ItemTaxMappingInput(BaseModel):
+    item_tax_template: Optional[str] = None
+    tax_category:      Optional[str] = None
+    valid_from:        Optional[date] = None
+    valid_to:          Optional[date] = None
+    min_net_rate:      Optional[float] = 0.0
+    max_net_rate:      Optional[float] = 0.0
+
+class ItemCompanyDefaultInput(BaseModel):
+    company:            Optional[str] = None
+    default_warehouse:  Optional[str] = None
+    default_price_list: Optional[str] = None
+    income_account:     Optional[str] = None
+    expense_account:    Optional[str] = None
+
+class ItemVariantAttributeInput(BaseModel):
+    attribute: Optional[str] = None
+    value:     Optional[str] = None
+
+class ItemAttributeInput(BaseModel):
+    attribute: Optional[str] = None
+    value:     Optional[str] = None
+
+
+# ── Item Master Create / Update / Response ────────────────────
+
+class ItemMasterCreate(BaseModel):
+    # Identity
+    item_code:      str
+    item_name:      str
+    alternate_name: Optional[str] = None
+    description:    Optional[str] = None
+    image:          Optional[str] = None
+    brand:          Optional[str] = None
+    model_number:   Optional[str] = None
+    barcode:        Optional[str] = None
+    hsn_sac_code:   Optional[str] = None
+    sku:            Optional[str] = None
+    tags:           Optional[str] = None
+    qr_code:        Optional[str] = None
+    status:         Optional[str] = "Active"
+
+    # Classification
+    is_stock_item:         Optional[bool] = True
+    is_service_item:       Optional[bool] = False
+    is_sales_item:         Optional[bool] = True
+    is_purchase_item:      Optional[bool] = True
+    is_fixed_asset:        Optional[bool] = False
+    is_asset_item:         Optional[bool] = False
+    is_manufactured_item:  Optional[bool] = False
+    is_subcontracted_item: Optional[bool] = False
+    disabled:              Optional[bool] = False
+    maintain_stock:        Optional[bool] = True
+
+    # Item Group
+    item_group_id: str
+
+    # UOM links
+    stock_uom_id:         str
+    purchase_uom_id:      Optional[str] = None
+    sales_uom_id:         Optional[str] = None
+    manufacturing_uom_id: Optional[str] = None
+    production_uom_id:    Optional[str] = None
+    weight_uom_id:        Optional[str] = None
+
+    allow_fractional_qty:  Optional[bool] = False
+    decimal_precision:     Optional[int] = 2
+
+    # Stock / Batch / Serial
+    has_batch_no:         Optional[bool] = False
+    has_serial_no:        Optional[bool] = False
+    has_expiry_date:      Optional[bool] = False
+    shelf_life_in_days:   Optional[int] = None
+    warranty_tracking:    Optional[bool] = False
+    warranty_period:      Optional[int] = None
+    warranty_days:        Optional[int] = None
+    valuation_method:     Optional[str] = None
+    allow_negative_stock: Optional[bool] = False
+
+    # Inventory
+    reorder_level:  Optional[float] = 0.0
+    reorder_qty:    Optional[float] = 0.0
+    safety_stock:   Optional[float] = 0.0
+    lead_time_days: Optional[int] = 0
+    opening_stock:  Optional[float] = 0.0
+    valuation_rate: Optional[float] = 0.0
+    default_warehouse:          Optional[str] = None
+    default_purchase_warehouse: Optional[str] = None
+    default_sales_warehouse:    Optional[str] = None
+    transit_warehouse:          Optional[str] = None
+
+    # Purchasing
+    preferred_supplier:         Optional[str] = None
+    min_order_qty:              Optional[float] = 0.0
+    max_order_qty:              Optional[float] = 0.0
+    purchase_lead_time:         Optional[int] = 0
+    last_purchase_rate:         Optional[float] = 0.0
+    allow_purchase:             Optional[bool] = True
+    is_customer_provided_item:  Optional[bool] = False
+    delivered_by_supplier:      Optional[bool] = False
+    country_of_origin:          Optional[str] = None
+
+    # Sales
+    standard_rate:     Optional[float] = 0.0
+    selling_price:     Optional[float] = 0.0
+    min_selling_price: Optional[float] = 0.0
+    max_discount:      Optional[float] = 0.0
+    grant_commission:  Optional[bool] = False
+    allow_sales:       Optional[bool] = True
+
+    # Price Management
+    purchase_price:    Optional[float] = 0.0
+    wholesale_price:   Optional[float] = 0.0
+    retail_price:      Optional[float] = 0.0
+    distributor_price: Optional[float] = 0.0
+    currency:          Optional[str] = "USD"
+
+    # Tax
+    tax_category:    Optional[str] = None
+    tax_code:        Optional[str] = None
+    gst_rate:        Optional[float] = 0.0
+    cgst:            Optional[float] = 0.0
+    sgst:            Optional[float] = 0.0
+    igst:            Optional[float] = 0.0
+    is_zero_rated:   Optional[bool] = False
+    is_exempt:       Optional[bool] = False
+    allow_alternative_item:        Optional[bool] = False
+    default_material_request_type: Optional[str] = "Purchase"
+
+    # Manufacturing
+    default_bom:       Optional[str] = None
+    routing:           Optional[str] = None
+    scrap_percentage:  Optional[float] = 0.0
+    yield_percentage:  Optional[float] = 0.0
+    make_to_stock:     Optional[bool] = False
+    make_to_order:     Optional[bool] = False
+    include_item_in_manufacturing:       Optional[bool] = True
+    supply_raw_materials_for_purchase:   Optional[bool] = False
+
+    # Quality
+    quality_inspection_required: Optional[bool] = False
+    incoming_inspection:         Optional[bool] = False
+    outgoing_inspection:         Optional[bool] = False
+
+    # Physical / Packaging
+    weight_per_unit:  Optional[float] = None
+    length:           Optional[float] = None
+    width:            Optional[float] = None
+    height:           Optional[float] = None
+    volume:           Optional[float] = None
+    net_weight:       Optional[float] = None
+    gross_weight:     Optional[float] = None
+    pack_size:        Optional[str] = None
+    units_per_box:    Optional[int] = 0
+    units_per_carton: Optional[int] = 0
+    pallet_quantity:  Optional[int] = 0
+
+    # Accounting
+    income_account:    Optional[str] = None
+    expense_account:   Optional[str] = None
+    inventory_account: Optional[str] = None
+    cost_center:       Optional[str] = None
+    standard_cost:     Optional[float] = 0.0
+    enable_deferred_expense: Optional[bool] = False
+    enable_deferred_revenue: Optional[bool] = False
+
+    # Variants
+    has_variants:     Optional[bool] = False
+    variant_of:       Optional[str] = None
+    variant_based_on: Optional[str] = "Item Attribute"
+    manufacturer:     Optional[str] = None
+
+    # End of Life
+    end_of_life: Optional[datetime] = None
+
+    # Child tables
+    barcodes:            Optional[List[ItemBarcodeBase]] = []
+    uom_conversions:     Optional[List[ItemUOMConversionInput]] = []
+    auto_reorder:        Optional[List[ItemAutoReorderInput]] = []
+    supplier_items:      Optional[List[ItemSupplierInput]] = []
+    customer_items:      Optional[List[ItemCustomerInput]] = []
+    price_list_items:    Optional[List[ItemPriceListInput]] = []
+    tax_mappings:        Optional[List[ItemTaxMappingInput]] = []
+    company_defaults:    Optional[List[ItemCompanyDefaultInput]] = []
+    variant_attributes:  Optional[List[ItemVariantAttributeInput]] = []
+    item_attributes:     Optional[List[ItemAttributeInput]] = []
+
+
+class ItemMasterUpdate(BaseModel):
+    """All fields optional for partial update."""
+    item_name:      Optional[str] = None
+    alternate_name: Optional[str] = None
+    description:    Optional[str] = None
+    image:          Optional[str] = None
+    brand:          Optional[str] = None
+    model_number:   Optional[str] = None
+    barcode:        Optional[str] = None
+    hsn_sac_code:   Optional[str] = None
+    sku:            Optional[str] = None
+    tags:           Optional[str] = None
+    qr_code:        Optional[str] = None
+    status:         Optional[str] = None
+
+    is_stock_item:         Optional[bool] = None
+    is_service_item:       Optional[bool] = None
+    is_sales_item:         Optional[bool] = None
+    is_purchase_item:      Optional[bool] = None
+    is_fixed_asset:        Optional[bool] = None
+    is_asset_item:         Optional[bool] = None
+    is_manufactured_item:  Optional[bool] = None
+    is_subcontracted_item: Optional[bool] = None
+    disabled:              Optional[bool] = None
+    maintain_stock:        Optional[bool] = None
+
+    item_group_id: Optional[str] = None
+
+    stock_uom_id:         Optional[str] = None
+    purchase_uom_id:      Optional[str] = None
+    sales_uom_id:         Optional[str] = None
+    manufacturing_uom_id: Optional[str] = None
+    production_uom_id:    Optional[str] = None
+    weight_uom_id:        Optional[str] = None
+
+    allow_fractional_qty:  Optional[bool] = None
+    decimal_precision:     Optional[int] = None
+
+    has_batch_no:         Optional[bool] = None
+    has_serial_no:        Optional[bool] = None
+    has_expiry_date:      Optional[bool] = None
+    shelf_life_in_days:   Optional[int] = None
+    warranty_tracking:    Optional[bool] = None
+    warranty_period:      Optional[int] = None
+    warranty_days:        Optional[int] = None
+    valuation_method:     Optional[str] = None
+    allow_negative_stock: Optional[bool] = None
+
+    reorder_level:  Optional[float] = None
+    reorder_qty:    Optional[float] = None
+    safety_stock:   Optional[float] = None
+    lead_time_days: Optional[int] = None
+    opening_stock:  Optional[float] = None
+    valuation_rate: Optional[float] = None
+    default_warehouse:          Optional[str] = None
+    default_purchase_warehouse: Optional[str] = None
+    default_sales_warehouse:    Optional[str] = None
+    transit_warehouse:          Optional[str] = None
+
+    preferred_supplier:         Optional[str] = None
+    min_order_qty:              Optional[float] = None
+    max_order_qty:              Optional[float] = None
+    purchase_lead_time:         Optional[int] = None
+    last_purchase_rate:         Optional[float] = None
+    allow_purchase:             Optional[bool] = None
+    is_customer_provided_item:  Optional[bool] = None
+    delivered_by_supplier:      Optional[bool] = None
+    country_of_origin:          Optional[str] = None
+
+    standard_rate:     Optional[float] = None
+    selling_price:     Optional[float] = None
+    min_selling_price: Optional[float] = None
+    max_discount:      Optional[float] = None
+    grant_commission:  Optional[bool] = None
+    allow_sales:       Optional[bool] = None
+
+    purchase_price:    Optional[float] = None
+    wholesale_price:   Optional[float] = None
+    retail_price:      Optional[float] = None
+    distributor_price: Optional[float] = None
+    currency:          Optional[str] = None
+
+    tax_category:    Optional[str] = None
+    tax_code:        Optional[str] = None
+    gst_rate:        Optional[float] = None
+    cgst:            Optional[float] = None
+    sgst:            Optional[float] = None
+    igst:            Optional[float] = None
+    is_zero_rated:   Optional[bool] = None
+    is_exempt:       Optional[bool] = None
+    allow_alternative_item:        Optional[bool] = None
+    default_material_request_type: Optional[str] = None
+
+    default_bom:       Optional[str] = None
+    routing:           Optional[str] = None
+    scrap_percentage:  Optional[float] = None
+    yield_percentage:  Optional[float] = None
+    make_to_stock:     Optional[bool] = None
+    make_to_order:     Optional[bool] = None
+    include_item_in_manufacturing:       Optional[bool] = None
+    supply_raw_materials_for_purchase:   Optional[bool] = None
+
+    quality_inspection_required: Optional[bool] = None
+    incoming_inspection:         Optional[bool] = None
+    outgoing_inspection:         Optional[bool] = None
+
+    weight_per_unit:  Optional[float] = None
+    length:           Optional[float] = None
+    width:            Optional[float] = None
+    height:           Optional[float] = None
+    volume:           Optional[float] = None
+    net_weight:       Optional[float] = None
+    gross_weight:     Optional[float] = None
+    pack_size:        Optional[str] = None
+    units_per_box:    Optional[int] = None
+    units_per_carton: Optional[int] = None
+    pallet_quantity:  Optional[int] = None
+
+    income_account:    Optional[str] = None
+    expense_account:   Optional[str] = None
+    inventory_account: Optional[str] = None
+    cost_center:       Optional[str] = None
+    standard_cost:     Optional[float] = None
+    enable_deferred_expense: Optional[bool] = None
+    enable_deferred_revenue: Optional[bool] = None
+
+    has_variants:     Optional[bool] = None
+    variant_of:       Optional[str] = None
+    variant_based_on: Optional[str] = None
+    manufacturer:     Optional[str] = None
+
+    end_of_life: Optional[datetime] = None
+
+    # Child tables
+    barcodes:            Optional[List[ItemBarcodeBase]] = None
+    uom_conversions:     Optional[List[ItemUOMConversionInput]] = None
+    auto_reorder:        Optional[List[ItemAutoReorderInput]] = None
+    supplier_items:      Optional[List[ItemSupplierInput]] = None
+    customer_items:      Optional[List[ItemCustomerInput]] = None
+    price_list_items:    Optional[List[ItemPriceListInput]] = None
+    tax_mappings:        Optional[List[ItemTaxMappingInput]] = None
+    company_defaults:    Optional[List[ItemCompanyDefaultInput]] = None
+    variant_attributes:  Optional[List[ItemVariantAttributeInput]] = None
+    item_attributes:     Optional[List[ItemAttributeInput]] = None
+
+
+class ItemMasterResponse(BaseModel):
+    """Returned by GET/POST/PUT endpoints — mirrors _enrich_item() dict."""
+    model_config = ConfigDict(from_attributes=True)
+
+    item_code:      str
+    item_name:      str
+    alternate_name: Optional[str] = None
+    description:    Optional[str] = None
+    image:          Optional[str] = None
+    brand:          Optional[str] = None
+    model_number:   Optional[str] = None
+    barcode:        Optional[str] = None
+    hsn_sac_code:   Optional[str] = None
+    sku:            Optional[str] = None
+    tags:           Optional[str] = None
+    qr_code:        Optional[str] = None
+    status:         Optional[str] = None
+
+    is_stock_item:    Optional[bool] = None
+    is_service_item:  Optional[bool] = None
+    is_sales_item:    Optional[bool] = None
+    is_purchase_item: Optional[bool] = None
+    is_fixed_asset:   Optional[bool] = None
+    is_asset_item:    Optional[bool] = None
+    is_manufactured_item:  Optional[bool] = None
+    is_subcontracted_item: Optional[bool] = None
+    disabled:         Optional[bool] = None
+    maintain_stock:   Optional[bool] = None
+
+    item_group_id:   Optional[str] = None
+    item_group_name: Optional[str] = None
+
+    stock_uom_id:         Optional[str] = None
+    stock_uom_name:       Optional[str] = None
+    purchase_uom_id:      Optional[str] = None
+    purchase_uom_name:    Optional[str] = None
+    sales_uom_id:         Optional[str] = None
+    sales_uom_name:       Optional[str] = None
+    manufacturing_uom_id: Optional[str] = None
+    manufacturing_uom_name: Optional[str] = None
+    production_uom_id:    Optional[str] = None
+    production_uom_name:  Optional[str] = None
+    weight_uom_id:        Optional[str] = None
+    weight_uom_name:      Optional[str] = None
+
+    allow_fractional_qty:  Optional[bool] = None
+    decimal_precision:     Optional[int] = None
+
+    has_batch_no:         Optional[bool] = None
+    has_serial_no:        Optional[bool] = None
+    has_expiry_date:      Optional[bool] = None
+    shelf_life_in_days:   Optional[int] = None
+    warranty_tracking:    Optional[bool] = None
+    warranty_period:      Optional[int] = None
+    warranty_days:        Optional[int] = None
+    valuation_method:     Optional[str] = None
+    allow_negative_stock: Optional[bool] = None
+
+    reorder_level:  Optional[float] = None
+    reorder_qty:    Optional[float] = None
+    safety_stock:   Optional[float] = None
+    lead_time_days: Optional[int] = None
+    opening_stock:  Optional[float] = None
+    valuation_rate: Optional[float] = None
+    default_warehouse:          Optional[str] = None
+    default_warehouse_name:     Optional[str] = None
+    default_purchase_warehouse: Optional[str] = None
+    default_purchase_warehouse_name: Optional[str] = None
+    default_sales_warehouse:    Optional[str] = None
+    default_sales_warehouse_name: Optional[str] = None
+    transit_warehouse:          Optional[str] = None
+    transit_warehouse_name:     Optional[str] = None
+
+    preferred_supplier:         Optional[str] = None
+    min_order_qty:              Optional[float] = None
+    max_order_qty:              Optional[float] = None
+    purchase_lead_time:         Optional[int] = None
+    last_purchase_rate:         Optional[float] = None
+    allow_purchase:             Optional[bool] = None
+    is_customer_provided_item:  Optional[bool] = None
+    delivered_by_supplier:      Optional[bool] = None
+    country_of_origin:          Optional[str] = None
+
+    standard_rate:     Optional[float] = None
+    standard_selling_rate: Optional[float] = None
+    selling_price:     Optional[float] = None
+    min_selling_price: Optional[float] = None
+    max_discount:      Optional[float] = None
+    grant_commission:  Optional[bool] = None
+    allow_sales:       Optional[bool] = None
+
+    purchase_price:    Optional[float] = None
+    wholesale_price:   Optional[float] = None
+    retail_price:      Optional[float] = None
+    distributor_price: Optional[float] = None
+    currency:          Optional[str] = None
+
+    tax_category_id:   Optional[int] = None
+    tax_category:      Optional[str] = None
+    tax_code:          Optional[str] = None
+    gst_rate:          Optional[float] = None
+    cgst:              Optional[float] = None
+    sgst:              Optional[float] = None
+    igst:              Optional[float] = None
+    is_zero_rated:     Optional[bool] = None
+    is_exempt:         Optional[bool] = None
+    allow_alternative_item:        Optional[bool] = None
+    default_material_request_type: Optional[str] = None
+
+    default_bom:       Optional[str] = None
+    routing:           Optional[str] = None
+    scrap_percentage:  Optional[float] = None
+    yield_percentage:  Optional[float] = None
+    make_to_stock:     Optional[bool] = None
+    make_to_order:     Optional[bool] = None
+    include_item_in_manufacturing:       Optional[bool] = None
+    supply_raw_materials_for_purchase:   Optional[bool] = None
+
+    quality_inspection_required: Optional[bool] = None
+    incoming_inspection:         Optional[bool] = None
+    outgoing_inspection:         Optional[bool] = None
+
+    weight_per_unit:  Optional[float] = None
+    length:           Optional[float] = None
+    width:            Optional[float] = None
+    height:           Optional[float] = None
+    volume:           Optional[float] = None
+    net_weight:       Optional[float] = None
+    gross_weight:     Optional[float] = None
+    pack_size:        Optional[str] = None
+    units_per_box:    Optional[int] = None
+    units_per_carton: Optional[int] = None
+    pallet_quantity:  Optional[int] = None
+
+    income_account:      Optional[str] = None
+    income_account_name: Optional[str] = None
+    expense_account:     Optional[str] = None
+    expense_account_name: Optional[str] = None
+    inventory_account:   Optional[str] = None
+    inventory_account_name: Optional[str] = None
+    cost_center:         Optional[str] = None
+    standard_cost:       Optional[float] = None
+    enable_deferred_expense: Optional[bool] = None
+    enable_deferred_revenue: Optional[bool] = None
+
+    has_variants:     Optional[bool] = None
+    variant_of:       Optional[str] = None
+    variant_based_on: Optional[str] = None
+    manufacturer:     Optional[str] = None
+
+    end_of_life:  Optional[datetime] = None
+    shelf_life:   Optional[int] = None
+
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    updated_by: Optional[str] = None
+
+    # Child tables (enriched dicts from _enrich_item)
+    barcodes:            Optional[List[dict]] = []
+    uom_conversions:     Optional[List[dict]] = []
+    auto_reorder:        Optional[List[dict]] = []
+    supplier_items:      Optional[List[dict]] = []
+    customer_items:      Optional[List[dict]] = []
+    price_list_items:    Optional[List[dict]] = []
+    tax_mappings:        Optional[List[dict]] = []
+    company_defaults:    Optional[List[dict]] = []
+    variant_attributes:  Optional[List[dict]] = []
+    item_attributes:     Optional[List[dict]] = []
+
+
+class ItemMasterListResponse(BaseModel):
+    """Lightweight response for list endpoint."""
+    model_config = ConfigDict(from_attributes=True)
+
+    item_code:       str
+    item_name:       str
+    image:           Optional[str] = None
+    brand:           Optional[str] = None
+    status:          Optional[str] = None
+    disabled:        Optional[bool] = None
+    is_stock_item:   Optional[bool] = None
+    is_sales_item:   Optional[bool] = None
+    is_purchase_item: Optional[bool] = None
+    is_fixed_asset:  Optional[bool] = None
+    has_variants:    Optional[bool] = None
+    item_group_id:   Optional[str] = None
+    item_group_name: Optional[str] = None
+    stock_uom_id:    Optional[str] = None
+    stock_uom_name:  Optional[str] = None
+    standard_rate:   Optional[float] = None
+    valuation_rate:  Optional[float] = None
+    created_at:      Optional[datetime] = None
+
+
 class ItemVariantSummary(BaseModel):
+    """Lightweight variant info for template's variant list."""
+    model_config = ConfigDict(from_attributes=True)
+
     item_code:  str
     item_name:  str
-    disabled:   bool
-    created_at: datetime
- 
-    model_config = ConfigDict(from_attributes=True)
- 
- 
-# ══════════════════════════════════════════════════════════════
-#  STOCK UOM CHANGE  (special endpoint — guarded operation)
-# ══════════════════════════════════════════════════════════════
- 
+    status:     Optional[str] = None
+    disabled:   Optional[bool] = None
+    image:      Optional[str] = None
+
+
 class ChangeStockUOMRequest(BaseModel):
     new_stock_uom_id: str
-    reason:           str   # mandatory audit trail
- 
-    @field_validator("reason")
-    @classmethod
-    def reason_not_empty(cls, v):
-        if not v.strip():
-            raise ValueError("reason is required for stock UOM change")
-        return v
+
 
 class TaskBase(BaseModel):
     title: str
@@ -2347,6 +2651,7 @@ class UOMConversionBase(BaseModel):
     to_uom_id:         str
     conversion_factor: float
     is_active:         Optional[bool] = True
+    is_density_dependent: Optional[bool] = False
  
     @field_validator("conversion_factor")
     @classmethod
@@ -2369,6 +2674,7 @@ class UOMConversionCreate(UOMConversionBase):
 class UOMConversionUpdate(BaseModel):
     conversion_factor: Optional[float] = None
     is_active:         Optional[bool]  = None
+    is_density_dependent: Optional[bool] = None
  
     @field_validator("conversion_factor")
     @classmethod
@@ -2420,6 +2726,7 @@ class UOMConversionCreateNested(BaseModel):
     to_uom_id:         str
     conversion_factor: float
     is_active:         Optional[bool] = True
+    is_density_dependent: Optional[bool] = False
 
     @field_validator("conversion_factor")
     @classmethod
@@ -2725,3 +3032,37 @@ class SupplierGroupListResponseSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class CostCenterBase(BaseModel):
+    cost_center_name: str
+    cost_center_number: Optional[str] = None
+    parent_cost_center_id: Optional[int] = None
+    company_id: str
+    is_group: bool = False
+    disabled: bool = False
+
+# Schema for creating a new Cost Center
+class CostCenterCreate(CostCenterBase):
+    pass
+
+# Schema for updating a Cost Center
+class CostCenterUpdate(BaseModel):
+    cost_center_name: Optional[str] = None
+    cost_center_number: Optional[str] = None
+    parent_cost_center_id: Optional[int] = None
+    company_id: Optional[str] = None
+    is_group: Optional[bool] = None
+    disabled: Optional[bool] = None
+
+# Schema for returning a Cost Center (includes children for tree structure)
+class CostCenterResponse(CostCenterBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    children: List["CostCenterResponse"] = []  # For hierarchical display
+
+    model_config = ConfigDict(from_attributes=True)
+
+# Update the forward reference for the List response
+CostCenterResponse.model_rebuild()

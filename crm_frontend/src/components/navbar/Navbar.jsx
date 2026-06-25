@@ -571,6 +571,8 @@ const PAGES = [
   { title: "Supplier", path: "/Supplier-list", icon: "S", keywords: ["supplier","suppliers"] },
   { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
+  { title: "Item Attributes", path: "/item-attributes", icon: "IA", keywords: ["item attribute", "attributes", "variants", "properties"] },
+  { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center", "cost centers", "accounting", "finance", "budget", "department"] }
 
 ];
 
@@ -618,6 +620,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/naming-series") return "Naming Series";
    if (pathname === "/opportunity") return "Opportunities";
   if (pathname === "/opportunity/new") return "Create Opportunity";
+
+  if (pathname === "/item-attributes") return "Item Attributes";
+  if (pathname === "/cost-centers") return "Cost Centers";
   
 
 
@@ -643,6 +648,8 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details"; 
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
+   if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return "Item Attribute Details";
+  if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return "Cost Center Details";
   
   return "";
 };

@@ -1523,8 +1523,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           }
           setUsers(usersList);
           if (!formData.leadOwner && usersList.length > 0) {
-            const admin = usersList.find(u => u.role === "Administrator");
-            if (admin) setFormData(prev => ({ ...prev, leadOwner: admin.email }));
+            if (permissions?.email) {
+              setFormData(prev => ({ ...prev, leadOwner: permissions.email }));
+            } else {
+              const admin = usersList.find(u => u.role === "Administrator");
+              if (admin) setFormData(prev => ({ ...prev, leadOwner: admin.email }));
+            }
           }
         }
       }
@@ -2893,9 +2897,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     let leadOwner = formData.leadOwner;
     const currentUserRole = permissions.role;
 
-    if (currentUserRole === 'sales_user') {
-      leadOwner = permissions.email;
-    }
+
     if (currentUserRole === 'support_agent') {
       setError("Support agents cannot create leads");
       return;

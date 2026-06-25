@@ -107,6 +107,11 @@ import SalesStageModal from '../components/salesStage/SalesStageModal'
 
 import ItemModal from '../components/item/ItemModal'
 import CustomerModal from '../components/customer/CustomerModal'
+import ItemAttributeList from '../components/item/ItemAttributeList'
+import ItemAttributeDetail from '../components/item/ItemAttributeDetail'
+import CostCenterList from '../components/CostCenter/CostCenterList'
+import CostCenterDetail from '../components/CostCenter/CostCenterDetail'
+import CostCenterForm from '../components/CostCenter/CostCenterForm'
 
 
 function UserRouter() {
@@ -234,6 +239,13 @@ function UserRouter() {
         <Route path="/items/new" element={<ItemModal isOpen={true} onClose={() => window.history.back()}/>}/>
         <Route path="/customers/new" element={<CustomerModal isOpen={true} onClose={() => window.history.back()}/>}/>
         <Route path="/quotations/new" element={<CreateQuotation isOpen={true} onClose={() => window.history.back()}/>}/>
+
+
+        <Route path="/item-attributes" element={<ItemAttributeList />} />
+        <Route path="/item-attributes/:id" element={<ItemAttributeDetail />} />
+        <Route path="/cost-centers" element={<CostCenterList />} />
+        <Route path="/cost-centers/:id" element={<CostCenterDetail />} />
+        <Route path="/cost-centers/new" element={<CostCenterForm />} />
       </Routes>
     </>
   )

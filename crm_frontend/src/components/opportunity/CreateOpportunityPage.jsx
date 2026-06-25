@@ -438,6 +438,7 @@ const defaultFormState = {
   pipeline: 'Sales',
   opportunityType: '',
   leadSource: '',
+  opportunityOwner: '',
   assignedTo: '',
   priority: 'Medium',
   noOfEmployees: '', 
@@ -489,7 +490,8 @@ const [loading, setLoading] = useState(false);
         title: pageInitialData.title || "",
         party: pageInitialData.party || pageInitialData.leadName || pageInitialData.company || "",
         leadName: pageInitialData.leadName || pageInitialData.party || "",
-        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.assigned_to || "",
+        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || "",
+        assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || "",
         stage: pageInitialData.stage || "Qualification",
         opportunityType: pageInitialData.opportunityType || "Sales",
         opportunityDate: pageInitialData.opportunityDate || new Date().toISOString().split('T')[0],
@@ -508,6 +510,49 @@ const [loading, setLoading] = useState(false);
   });
 
   // ഫോമിൽ എന്ത് മാറ്റം വന്നാലും അത് അപ്പപ്പോൾ sessionStorage-ൽ സേവ് ചെയ്യാൻ
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (e.target.closest('.company-sub-modal-overlay') || e.target.closest('.modal-overlay')) {
+        return;
+      }
+      const dropdownContainer = e.target.closest('.dropdown-container-class');
+      if (!dropdownContainer) {
+        setIsOppTypeDropdownOpen(false);
+        setIsStageDropdownOpen(false);
+        setIsPartyDropdownOpen(false);
+        setIsOppFromDropdownOpen(false);
+        setIsOwnerDropdownOpen(false);
+        setIsIndustryDropdownOpen(false);
+        setIsMarketSegmentDropdownOpen(false);
+        setIsStateProvinceDropdownOpen(false);
+        setIsCountryDropdownOpen(false);
+        setIsTerritoryDropdownOpen(false);
+        setIsCurrencyDropdownOpen(false);
+        setIsAddressDropdownOpen(false);
+        setIsSeriesDropdownOpen(false);
+        setIsDropdownOpen(false);
+      } else {
+        const activeId = dropdownContainer.getAttribute('data-dropdown-id');
+        if (activeId !== 'oppType') setIsOppTypeDropdownOpen(false);
+        if (activeId !== 'stage') setIsStageDropdownOpen(false);
+        if (activeId !== 'party') setIsPartyDropdownOpen(false);
+        if (activeId !== 'oppFrom') setIsOppFromDropdownOpen(false);
+        if (activeId !== 'owner') setIsOwnerDropdownOpen(false);
+        if (activeId !== 'industry') setIsIndustryDropdownOpen(false);
+        if (activeId !== 'marketSegment') setIsMarketSegmentDropdownOpen(false);
+        if (activeId !== 'stateProvince') setIsStateProvinceDropdownOpen(false);
+        if (activeId !== 'country') setIsCountryDropdownOpen(false);
+        if (activeId !== 'territory') setIsTerritoryDropdownOpen(false);
+        if (activeId !== 'currency') setIsCurrencyDropdownOpen(false);
+        if (activeId !== 'address') setIsAddressDropdownOpen(false);
+        if (activeId !== 'series') setIsSeriesDropdownOpen(false);
+        if (activeId !== 'source') setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   useEffect(() => {
     sessionStorage.setItem('oppFormData', JSON.stringify(formData));
   }, [formData]);
@@ -1299,7 +1344,8 @@ const response = await fetch(url, {
       closing_date: formData.closingDate || null,
       source: formData.leadSource,
       opportunity_type: formData.opportunityType,
-      opportunity_owner: formData.assignedTo,
+      opportunity_owner: formData.opportunityOwner,
+      assigned_to: formData.assignedTo,
       no_of_employees: formData.noOfEmployees,
       industry: formData.industry,
       annual_revenue: formData.annualRevenue ? parseFloat(formData.annualRevenue) : 0,
@@ -1339,15 +1385,19 @@ const response = await fetch(url, {
           "Authorization": token ? `Bearer ${token}` : ""
         },
         body: JSON.stringify(payload)
-      }).then(res => {
-        if (!res.ok) throw new Error(isEdit ? "Failed to update opportunity" : "Failed to create opportunity");
+      }).then(async res => {
+        if (!res.ok) {
+           const errText = await res.text();
+           console.error("Backend Error:", errText);
+           throw new Error(errText || (isEdit ? "Failed to update opportunity" : "Failed to create opportunity"));
+        }
         return res.json();
       }).then(data => {
         alert(`Opportunity successfully ${isEdit ? "updated" : "created"}!`);
         navigate('/opportunity');
       }).catch(err => {
         console.error(err);
-        alert(`Failed to ${isEdit ? "update" : "create"} opportunity.`);
+        alert(`Failed to ${isEdit ? "update" : "create"} opportunity: ` + err.message);
       });
     }
 
@@ -1366,69 +1416,70 @@ const response = await fetch(url, {
   // TWO
 
   useEffect(() => {
-    // മോഡൽ തുറക്കുമ്പോഴും initialData ലഭ്യമാകുമ്പോഴും മാത്രം പ്രവർത്തിക്കുക
-    if (initialData) {
-      console.log("Modal Received initialData:", initialData);
+    // മോഡൽ തുറക്കുമ്പോഴും pageInitialData ലഭ്യമാകുമ്പോഴും മാത്രം പ്രവർത്തിക്കുക
+    if (pageInitialData) {
+      console.log("Modal Received pageInitialData:", pageInitialData);
       
       let formattedDate = '';
-      if (initialData.closingDate || initialData.closing_date) {
-        const dateVal = initialData.closingDate || initialData.closing_date;
+      if (pageInitialData.closingDate || pageInitialData.closing_date) {
+        const dateVal = pageInitialData.closingDate || pageInitialData.closing_date;
         const dateObj = new Date(dateVal);
         formattedDate = dateObj.toISOString().split('T')[0];
       }
 
       let formattedOppDate = new Date().toISOString().split('T')[0];
-      if (initialData.opportunityDate || initialData.opportunity_date) {
-        const dateVal = initialData.opportunityDate || initialData.opportunity_date;
+      if (pageInitialData.opportunityDate || pageInitialData.opportunity_date) {
+        const dateVal = pageInitialData.opportunityDate || pageInitialData.opportunity_date;
         const oppDateObj = new Date(dateVal);
         formattedOppDate = oppDateObj.toISOString().split('T')[0];
       }
 
       setFormData({
         // 1. Opportunity Details
-        series: initialData.series || 'CRM-OPP-.YYYY.-',
-        title: initialData.title || initialData.leadName || initialData.lead_name || initialData.party || '',
-        opportunityFrom: initialData.opportunityFrom || initialData.opportunity_from || '', 
-        leadName: initialData.leadName || initialData.lead_name || initialData.party || '', 
-        company: initialData.company || initialData.organization_name || initialData.organizationName || "",
-        custom_fields: initialData.custom_fields || {},
-        status: initialData.status || 'Open',
-        contactPerson: initialData.contactPerson || initialData.contact_person || '',
-        contactEmail: initialData.contactEmail || initialData.contact_email || initialData.email || '', 
-        contactPhone: initialData.contactPhone || initialData.contact_phone || initialData.phone || '', 
+        series: pageInitialData.series || 'CRM-OPP-.YYYY.-',
+        title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
+        opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '', 
+        leadName: pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '', 
+        company: pageInitialData.company || pageInitialData.organization_name || pageInitialData.organizationName || "",
+        custom_fields: pageInitialData.custom_fields || {},
+        status: pageInitialData.status || 'Open',
+        contactPerson: pageInitialData.contactPerson || pageInitialData.contact_person || '',
+        contactEmail: pageInitialData.contactEmail || pageInitialData.contact_email || pageInitialData.email || '', 
+        contactPhone: pageInitialData.contactPhone || pageInitialData.contact_phone || pageInitialData.phone || '', 
 
         // 2. Deal Information
-        territory: initialData.territory || '',
-        currency: initialData.currency || 'INR',
-        probability: initialData.probability || 50,
-        dealValue: (initialData.dealValue || initialData.deal_value) 
-  ? String(initialData.dealValue || initialData.deal_value).replace(/,/g, '') 
+        territory: pageInitialData.territory || '',
+        currency: pageInitialData.currency || 'INR',
+        probability: pageInitialData.probability || 50,
+        dealValue: (pageInitialData.dealValue || pageInitialData.deal_value) 
+  ? String(pageInitialData.dealValue || pageInitialData.deal_value).replace(/,/g, '') 
   : '',
         closingDate: formattedDate,
 
         // 3. Source & Assignment
-        leadSource: initialData.leadSource || initialData.source || '',
-        opportunityType: initialData.opportunityType || initialData.opportunity_type || '',
-        assignedTo: initialData.assignedTo || initialData.opportunityOwner || initialData.opportunity_owner || '', 
+        leadSource: pageInitialData.leadSource || pageInitialData.source || '',
+        opportunityType: pageInitialData.opportunityType || pageInitialData.opportunity_type || '',
+        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || '',
+        assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '', 
 
         // 4. Organization Details
-        noOfEmployees: initialData.noOfEmployees || initialData.no_of_employees || '', 
-        industry: initialData.industry || '',
-        annualRevenue: (initialData.annualRevenue || initialData.annual_revenue) 
-  ? String(initialData.annualRevenue || initialData.annual_revenue).replace(/,/g, '') 
+        noOfEmployees: pageInitialData.noOfEmployees || pageInitialData.no_of_employees || '', 
+        industry: pageInitialData.industry || '',
+        annualRevenue: (pageInitialData.annualRevenue || pageInitialData.annual_revenue) 
+  ? String(pageInitialData.annualRevenue || pageInitialData.annual_revenue).replace(/,/g, '') 
   : '',
-        marketSegment: initialData.marketSegment || initialData.market_segment || '', 
-        website: initialData.website || '',
-        city: initialData.city || '',
-        stateProvince: initialData.stateProvince || initialData.state_province || '', 
-        country: initialData.country || '',
+        marketSegment: pageInitialData.marketSegment || pageInitialData.market_segment || '', 
+        website: pageInitialData.website || '',
+        city: pageInitialData.city || '',
+        stateProvince: pageInitialData.stateProvince || pageInitialData.state_province || '', 
+        country: pageInitialData.country || '',
 
         // 5. Additional Information
-        stage: initialData.stage || 'Qualification',
-        printLanguage: initialData.printLanguage || initialData.print_language || 'English', 
+        stage: pageInitialData.stage || 'Qualification',
+        printLanguage: pageInitialData.printLanguage || pageInitialData.print_language || 'English', 
         opportunityDate: formattedOppDate,
-        jobTitle: initialData.jobTitle || initialData.job_title || '',
-        whatsapp: initialData.whatsapp || '',
+        jobTitle: pageInitialData.jobTitle || pageInitialData.job_title || '',
+        whatsapp: pageInitialData.whatsapp || '',
       });
     } else {
       // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
@@ -1440,7 +1491,7 @@ const response = await fetch(url, {
         });
       }
     }
-  }, [initialData]);
+  }, [pageInitialData]);
 
 
 
@@ -1671,7 +1722,7 @@ const response = await fetch(url, {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontSize: '12px', color: '#64748b' }}>
-                        {formData.assignedTo ? formData.assignedTo.split('@')[0].substring(0,8) + "..." : 'a'}
+                        {formData.assignedTo ? formData.assignedTo.split('@')[0].substring(0,8) + "..." : 'Unassigned'}
                       </span>
                       <button type="button" className="meta-add" onClick={(e) => {
                         e.stopPropagation();
@@ -1789,7 +1840,7 @@ const response = await fetch(url, {
                       </div>
                       <div className="four-col-grid">
                         
-                       <div className="form-group" style={{ position: "relative" }}>
+                       <div className="form-group dropdown-container-class" data-dropdown-id="series" style={{ position: "relative" }}>
   <label>Series <span className="required-star">*</span></label>
   <div 
     onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
@@ -1865,8 +1916,8 @@ const response = await fetch(url, {
 </div>
 
 
-                     <div className="form-group" style={{ position: "relative" }}>
-                          <label>Opportunity From <span className="required-star">*</span></label>
+                     <div className="form-group dropdown-container-class" data-dropdown-id="oppFrom" style={{ position: "relative" }}>
+                                <label>Opportunity From <span className="required-star">*</span></label>
                           <div 
                             onClick={() => setIsOppFromDropdownOpen(!isOppFromDropdownOpen)}
                             style={{
@@ -1946,7 +1997,7 @@ const response = await fetch(url, {
 
 
 
-                         <div className="form-group" style={{ position: "relative" }}>
+                         <div className="form-group dropdown-container-class" data-dropdown-id="party" style={{ position: "relative" }}>
                           <label>
                             {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Party / Lead Name'} 
                             <span className="required-star"> *</span>
@@ -2230,8 +2281,8 @@ const response = await fetch(url, {
                       </div>
                       <div className="four-col-grid">
 
-                          <div className="form-group" style={{ position: "relative" }}>
-                          <label>Territory</label>
+                          <div className="form-group dropdown-container-class" data-dropdown-id="territory" style={{ position: "relative" }}>
+                                <label>Territory</label>
                           <div 
                             onClick={() => setIsTerritoryDropdownOpen(!isTerritoryDropdownOpen)}
                             style={{
@@ -2308,8 +2359,8 @@ const response = await fetch(url, {
 
 
                       {/* Currency Field (Probability ഡിസൈനിൽ) */}
-                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>Currency</label>
+                        <div className="form-group dropdown-container-class" data-dropdown-id="currency" style={{ position: "relative" }}>
+                                <label>Currency</label>
                           <div 
                             onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
                             style={{
@@ -2383,7 +2434,7 @@ const response = await fetch(url, {
                           )}
                         </div>
 
-                        <div className="form-group" style={{ position: "relative" }}>
+                        <div className="form-group dropdown-container-class" data-dropdown-id="stage" style={{ position: "relative" }}>
                           <label>Sales Stage <span className="required-star">*</span></label>
                           <div 
                             onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)}
@@ -2514,7 +2565,7 @@ const response = await fetch(url, {
                       <div className="four-col-grid">
 
 
-                           <div className="form-group" style={{ position: "relative" }}>
+                           <div className="form-group dropdown-container-class" data-dropdown-id="source" style={{ position: "relative" }}>
                           <label>Lead Source</label>
                           <div 
                             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
@@ -2555,15 +2606,6 @@ const response = await fetch(url, {
 
 
                                 <div 
-                                  onClick={() => { setIsDropdownOpen(false); navigate('/create-source?returnTo=/opportunities/new'); }}
-                                  style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                  onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                >
-                                  + Create a new Source
-                                </div>
-
-                                
-                                <div 
                                   onClick={() => { setIsDropdownOpen(false); setIsAdvSearchOpen(true); }}
                                   style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
                                   onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
@@ -2581,8 +2623,8 @@ const response = await fetch(url, {
 
                         
 
-                            <div className="form-group" style={{ position: "relative" }}>
-                          <label>Opportunity Type</label>
+                            <div className="form-group dropdown-container-class" data-dropdown-id="oppType" style={{ position: "relative" }}>
+                                <label>Opportunity Type</label>
                           <div 
                             onClick={() => setIsOppTypeDropdownOpen(!isOppTypeDropdownOpen)}
                             style={{
@@ -2647,18 +2689,18 @@ const response = await fetch(url, {
 
                         
                     
-                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>Opportunity Owner</label>
+                        <div className="form-group dropdown-container-class" data-dropdown-id="owner" style={{ position: "relative" }}>
+                                <label>Opportunity Owner</label>
                           <div 
                             onClick={() => setIsOwnerDropdownOpen(!isOwnerDropdownOpen)}
                             style={{
                               height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                              borderRadius: "8px", fontSize: "14px", color: formData.assignedTo ? "#1e293b" : "#94a3b8",
+                              borderRadius: "8px", fontSize: "14px", color: formData.opportunityOwner ? "#1e293b" : "#94a3b8",
                               background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
                               boxShadow: isOwnerDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
                             }}
                           >
-                            {formData.assignedTo || "Select user..."}
+                            {formData.opportunityOwner || "Select user..."}
                           </div>
 
                           {isOwnerDropdownOpen && (
@@ -2680,7 +2722,7 @@ const response = await fetch(url, {
                                       key={index}
                                       onClick={() => {
                                         // ഡാറ്റാബേസിൽ സേവ് ചെയ്യാൻ വേണ്ട ഫീൽഡ് (email അല്ലെങ്കിൽ പേര്) ഇവിടെ സെറ്റ് ചെയ്യുക
-                                        setFormData(prev => ({ ...prev, assignedTo: opt.email })); 
+                                        setFormData(prev => ({ ...prev, opportunityOwner: opt.email })); 
                                         setIsOwnerDropdownOpen(false); 
                                         setOwnerSearchTerm("");
                                       }}
@@ -2690,7 +2732,7 @@ const response = await fetch(url, {
                                       onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"}
                                       onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                     >
-                                      <div style={{ fontSize: "14px", fontWeight: formData.assignedTo === opt.email ? "700" : "600", color: "#0f172a" }}>
+                                      <div style={{ fontSize: "14px", fontWeight: formData.opportunityOwner === opt.email ? "700" : "600", color: "#0f172a" }}>
                                         {opt.email}
                                       </div>
                                       <div style={{ fontSize: "13px", color: "#64748b", marginTop: "2px" }}>
@@ -2754,8 +2796,8 @@ const response = await fetch(url, {
     <option value="1000+">1000+</option>
   </select>
 </div>
-                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>Industry</label>
+                        <div className="form-group dropdown-container-class" data-dropdown-id="industry" style={{ position: "relative" }}>
+                                <label>Industry</label>
                           <div 
                             onClick={() => setIsIndustryDropdownOpen(!isIndustryDropdownOpen)}
                             style={{
@@ -2830,8 +2872,8 @@ const response = await fetch(url, {
                           <label>Annual Revenue</label>
                           <input type="number" name="annualRevenue" value={formData.annualRevenue} onChange={handleChange} placeholder="0.00" />
                         </div>
-                        <div className="form-group" style={{ position: "relative" }}>
-                          <label>Market Segment</label>
+                        <div className="form-group dropdown-container-class" data-dropdown-id="marketSegment" style={{ position: "relative" }}>
+                                <label>Market Segment</label>
                           <div 
                             onClick={() => setIsMarketSegmentDropdownOpen(!isMarketSegmentDropdownOpen)}
                             style={{
@@ -2911,19 +2953,26 @@ const response = await fetch(url, {
 
 
 
-                              <div className="form-group" style={{ position: "relative" }}>
+                              <div className="form-group dropdown-container-class" data-dropdown-id="country" style={{ position: "relative" }}>
                                 <label>Country</label>
-                                <div 
-                                  onClick={() => setIsCountryDropdownOpen(!isCountryDropdownOpen)}
+                                <input 
+                                  type="text"
+                                  onFocus={() => setIsCountryDropdownOpen(true)}
+                                  onBlur={() => setTimeout(() => setIsCountryDropdownOpen(false), 200)}
+                                  value={isCountryDropdownOpen ? countrySearchTerm : (formData.country || "")}
+                                  onChange={(e) => {
+                                    setIsCountryDropdownOpen(true);
+                                    setCountrySearchTerm(e.target.value);
+                                  }}
+                                  placeholder={isCountryDropdownOpen ? "Search Country..." : "e.g. United Arab Emirates"}
                                   style={{
                                     height: "44px", padding: "0 16px", border: `1px solid ${isCountryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                    borderRadius: "8px", fontSize: "14px", color: formData.country ? "#1e293b" : "#94a3b8",
-                                    background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                    boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
+                                    borderRadius: "8px", fontSize: "14px", color: formData.country || isCountryDropdownOpen ? "#1e293b" : "#94a3b8",
+                                    background: "#ffffff", display: "flex", alignItems: "center", cursor: "text",
+                                    boxShadow: isCountryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
+                                    width: "100%", outline: "none"
                                   }}
-                                >
-                                  {formData.country || "e.g. United Arab Emirates"}
-                                </div>
+                                />
       
                                 {isCountryDropdownOpen && (
                                   <div style={{
@@ -2992,7 +3041,7 @@ const response = await fetch(url, {
 
 
 
-                       <div className="form-group" style={{ position: "relative" }}>
+                       <div className="form-group dropdown-container-class" data-dropdown-id="stateProvince" style={{ position: "relative" }}>
                         <label>{formData.country === "United Arab Emirates" ? "Emirate" : "State/Province"}</label>
                           <div 
                             onClick={() => setIsStateProvinceDropdownOpen(!isStateProvinceDropdownOpen)}
@@ -3696,7 +3745,7 @@ const response = await fetch(url, {
                           <button 
                             type="button"
                             onClick={() => { 
-                              setFormData(prev => ({ ...prev, assignedTo: opt.email })); 
+                              setFormData(prev => ({ ...prev, opportunityOwner: opt.email })); 
                               setIsOwnerAdvSearchOpen(false); 
                               setOwnerAdvSearchTerm(""); 
                             }}

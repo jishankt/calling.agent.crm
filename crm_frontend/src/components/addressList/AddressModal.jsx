@@ -1313,6 +1313,35 @@ export default function AddressModal({
             justify-content: center;
           }
         }
+
+        .dropdown-list {
+          position: absolute;
+          top: 100%;
+          left: 0;
+          right: 0;
+          background: #fff;
+          border: 1.5px solid #dee2e6;
+          border-radius: 12px;
+          margin-top: 8px;
+          max-height: 320px;
+          overflow-y: auto;
+          z-index: 99999;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .dropdown-item {
+          padding: 12px 16px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 400;
+          transition: background 0.15s;
+          color: #212529;
+        }
+
+        .dropdown-item:hover {
+          background: #f8f9fa;
+          color: #099268;
+        }
       `}</style>
 
       <div className="am-overlay">

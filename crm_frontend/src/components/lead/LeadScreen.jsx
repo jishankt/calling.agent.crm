@@ -230,7 +230,7 @@ const css = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 24px;
+    padding: 8px 24px;
     cursor: pointer;
     transition: all 0.2s;
     color: var(--text-main);
@@ -890,7 +890,7 @@ const css = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  padding: 8px 24px;
   cursor: pointer;
   transition: all 0.2s;
   color: var(--text-main);
@@ -6206,8 +6206,8 @@ export default function LeadScreen() {
       source: form?.source,
       leadSource: form?.source,
       opportunityOwner: form?.leadOwner,
-      assignedTo: form?.leadOwner,
-      assigned_to: form?.leadOwner,
+      assignedTo: form?.assigned_to,
+      assigned_to: form?.assigned_to,
       lead_id: id,
       industry: form?.industry,
       marketSegment: form?.marketSegment,  // Make sure this is correctly mapped
@@ -8188,28 +8188,31 @@ export default function LeadScreen() {
             {/* Meta Items */}
             <div className="meta-items">
               {/* Assigned To */}
-              <div className="meta-row" onClick={() => setActiveAdvSearch("leadOwner")}>
+              <div className="meta-row" onClick={() => setActiveAdvSearch("assigned_to")}>
                 <div className="meta-row-left">
                   <User size={18} />
                   <span>Assigned To</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '12px', color: '#64748b' }}>
-                    {form?.leadOwner ? form.leadOwner.split('@')[0] : 'Unassigned'}
+                    {form?.assigned_to ? form.assigned_to.split('@')[0] : 'Unassigned'}
                   </span>
-                  <button className="meta-add" onClick={(e) => {
-                    e.stopPropagation();
-                    setShowAddToDoModal(true);
-                  }}>
-                    <Plus size={16} />
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <button className="meta-add" onClick={(e) => {
+                      e.stopPropagation();
+                      setShowAddToDoModal(true);
+                    }}>
+                      <Plus size={16} />
+                    </button>
+                    <div style={{ width: '16px' }} />
+                  </div>
                 </div>
               </div>
 
               {/* Attachments Section */}
               <div
                 className="meta-row"
-                style={{ flexDirection: 'column', alignItems: 'stretch', padding: '12px 24px', position: 'relative' }}
+                style={{ flexDirection: 'column', alignItems: 'stretch', padding: '8px 24px', position: 'relative' }}
                 ref={attachmentsDropdownRef}
               >
                 <div
@@ -8346,7 +8349,7 @@ export default function LeadScreen() {
               {/* Tags */}
               <div
                 className="meta-row"
-                style={{ flexDirection: 'column', alignItems: 'stretch', padding: '12px 24px', position: 'relative' }}
+                style={{ flexDirection: 'column', alignItems: 'stretch', padding: '8px 24px', position: 'relative' }}
                 ref={tagsDropdownRef}
               >
                 <div
@@ -8472,12 +8475,15 @@ export default function LeadScreen() {
                   <Share2 size={18} />
                   <span>Share</span>
                 </div>
-                <button className="meta-add" onClick={(e) => {
-                  e.stopPropagation();
-                  setShowShareModal(true);
-                }}>
-                  <Plus size={16} />
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <button className="meta-add" onClick={(e) => {
+                    e.stopPropagation();
+                    setShowShareModal(true);
+                  }}>
+                    <Plus size={16} />
+                  </button>
+                  <div style={{ width: '16px' }} />
+                </div>
               </div>
 
               <div className="meta-divider" />
@@ -9459,8 +9465,8 @@ export default function LeadScreen() {
             company: form?.organizationName || form?.company,
             source: form?.source,
             opportunityOwner: form?.leadOwner,
-            assignedTo: form?.leadOwner,
-            assigned_to: form?.leadOwner,
+            assignedTo: form?.assigned_to,
+            assigned_to: form?.assigned_to,
             lead_id: id,
             industry: form?.industry,
             marketSegment: form?.marketSegment,
@@ -9560,8 +9566,8 @@ export default function LeadScreen() {
             company: form?.organizationName || form?.company,
             source: form?.source,
             opportunityOwner: form?.leadOwner,
-            assignedTo: form?.leadOwner,
-            assigned_to: form?.leadOwner,
+            assignedTo: form?.assigned_to,
+            assigned_to: form?.assigned_to,
             lead_id: id,
             industry: form?.industry,
             marketSegment: form?.marketSegment,

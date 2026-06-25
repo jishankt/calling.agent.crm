@@ -263,9 +263,9 @@ async def create_lead(
     lead_dict["created_at"] = get_utc_now()  # Add UTC created_at
     lead_dict["updated_at"] = get_utc_now()  # Add UTC updated_at 
     
-    # Auto-populate lead_owner with the logged-in user's email
-    lead_dict["lead_owner"] = current_user.get("email")
-    
+    # Allow frontend to pass lead_owner, do not auto-populate with logged-in user unless empty
+    if not lead_dict.get("lead_owner"):
+        lead_dict["lead_owner"] = None    
     new_lead = models.Lead(**lead_dict)
 
     if lead_data.first_name:

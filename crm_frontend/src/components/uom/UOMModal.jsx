@@ -47,7 +47,8 @@ const INITIAL_BARCODE_ROW = {
 const INITIAL_CONVERSION_ROW = {
     to_uom_id: "",
     conversion_factor: 1,
-    is_active: true
+    is_active: true,
+    is_density_dependent: false
 };
 
 export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
@@ -1151,6 +1152,7 @@ export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
                                                             <th style={{ width: '30px' }}>#</th>
                                                             <th>Target UOM</th>
                                                             <th>Conversion Factor</th>
+                                                            <th>Depends on Density</th>
                                                             <th style={{ width: '40px' }}></th>
                                                         </tr>
                                                     </thead>
@@ -1182,6 +1184,14 @@ export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
                                                                         onChange={(e) => handleConversionChange(index, 'conversion_factor', parseFloat(e.target.value) || 1)}
                                                                         placeholder="1.0"
                                                                         step="0.01"
+                                                                    />
+                                                                </td>
+                                                                <td style={{ textAlign: 'center' }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={conv.is_density_dependent}
+                                                                        onChange={(e) => handleConversionChange(index, 'is_density_dependent', e.target.checked)}
+                                                                        style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#0e8a66' }}
                                                                     />
                                                                 </td>
                                                                 <td>

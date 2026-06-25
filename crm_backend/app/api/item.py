@@ -8,11 +8,19 @@ import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session, joinedload
 
+from sqlalchemy import text
+from fastapi import HTTPException
+import uuid
+
 from app.database import get_db
-from app.auth import get_current_user 
+from app.auth import get_current_user
 from app.models import (
     ItemBarcode, ItemGroup, ItemGroupDefault, ItemGroupTax,
-    ItemMaster, ItemUOMConversion, UOMMaster, User,Warehouse, ActivityLog, Task
+    ItemMaster, ItemUOMConversion, UOMMaster, User, Warehouse, ActivityLog, Task,
+    ItemAutoReorder, ItemSupplierItem, ItemCustomerItem, ItemPriceListItem,
+    ItemTaxMapping, ItemCompanyDefault, ItemVariantAttribute,
+    Supplier, Customer, CustomerGroup, Company, PriceList, TaxCategory, Account,
+    ItemAttribute,
 )
 from app.schemas import (
     ChangeStockUOMRequest,
@@ -30,6 +38,63 @@ router = APIRouter(prefix="/api/items", tags=["Items"])
 
 
 # ══════════════════════════════════════════════════════════════
+#  NAME ↔ ID RESOLUTION HELPERS
+# ══════════════════════════════════════════════════════════════
+
+def _uom_id_by_name(name: Optional[str], db: Session) -> Optional[str]:
+    if not name: return None
+    row = db.query(UOMMaster).filter(UOMMaster.uom_name == name).first()
+    return row.id if row else None
+
+
+def _warehouse_id_by_name(name: Optional[str], db: Session) -> Optional[str]:
+    if not name: return None
+    row = db.query(Warehouse).filter(Warehouse.warehouse_name == name).first()
+    return row.id if row else None
+
+
+def _supplier_by_name(name: Optional[str], db: Session):
+    if not name: return None
+    return db.query(Supplier).filter(Supplier.supplier_name == name).first()
+
+
+def _customer_by_name(name: Optional[str], db: Session):
+    if not name: return None
+    return db.query(Customer).filter(Customer.customer_name == name).first()
+
+
+def _customer_group_by_name(name: Optional[str], db: Session):
+    if not name: return None
+    return db.query(CustomerGroup).filter(CustomerGroup.group_name == name).first()
+
+
+def _company_by_name(name: Optional[str], db: Session):
+    if not name: return None
+    return db.query(Company).filter(Company.company_name == name).first()
+
+
+def _price_list_by_name(name: Optional[str], db: Session):
+    if not name: return None
+    return db.query(PriceList).filter(PriceList.price_list_name == name).first()
+
+
+def _tax_category_by_name(name: Optional[str], db: Session):
+    if not name: return None
+    return db.query(TaxCategory).filter(TaxCategory.title == name).first()
+
+
+def _account_id_by_name(name: Optional[str], db: Session) -> Optional[str]:
+    if not name: return None
+    row = db.query(Account).filter(Account.account_name == name).first()
+    return row.id if row else None
+
+
+def _item_attribute_by_name(name: Optional[str], db: Session):
+    if not name: return None
+    return db.query(ItemAttribute).filter(ItemAttribute.attribute_name == name).first()
+
+
+# ══════════════════════════════════════════════════════════════
 #  HELPERS
 # ══════════════════════════════════════════════════════════════
 
@@ -41,8 +106,26 @@ def get_item_or_404(item_code: str, db: Session) -> ItemMaster:
             joinedload(ItemMaster.stock_uom),
             joinedload(ItemMaster.purchase_uom),
             joinedload(ItemMaster.sales_uom),
+            joinedload(ItemMaster.manufacturing_uom),
+            joinedload(ItemMaster.production_uom),
             joinedload(ItemMaster.weight_uom),
             joinedload(ItemMaster.item_group),
+            joinedload(ItemMaster.default_warehouse_rel),
+            joinedload(ItemMaster.default_purchase_warehouse_rel),
+            joinedload(ItemMaster.default_sales_warehouse_rel),
+            joinedload(ItemMaster.transit_warehouse_rel),
+            joinedload(ItemMaster.income_account_rel),
+            joinedload(ItemMaster.expense_account_rel),
+            joinedload(ItemMaster.inventory_account_rel),
+            joinedload(ItemMaster.auto_reorder_rules),
+            joinedload(ItemMaster.supplier_items),
+            joinedload(ItemMaster.customer_items),
+            joinedload(ItemMaster.price_list_items),
+            joinedload(ItemMaster.tax_mappings),
+            joinedload(ItemMaster.company_defaults),
+            joinedload(ItemMaster.variant_attribute_rows),
+            joinedload(ItemMaster.item_attributes),
+            joinedload(ItemMaster.uom_conversions),
         )
         .filter(ItemMaster.item_code == item_code)
         .first()
@@ -60,47 +143,140 @@ def get_group_or_404(group_id: str, db: Session) -> ItemGroup:
 
 
 def _enrich_item(item: ItemMaster) -> dict:
-    """
-    Add resolved name fields to item dict.
-    """
+    """Add resolved name fields + all child tables to item dict."""
     d = {c.name: getattr(item, c.name) for c in item.__table__.columns}
+
     d["item_group_name"]   = item.item_group.name        if item.item_group   else None
     d["stock_uom_name"]    = item.stock_uom.uom_name     if item.stock_uom    else None
     d["purchase_uom_name"] = item.purchase_uom.uom_name  if item.purchase_uom else None
     d["sales_uom_name"]    = item.sales_uom.uom_name     if item.sales_uom    else None
+    d["manufacturing_uom_name"] = item.manufacturing_uom.uom_name if item.manufacturing_uom else None
+    d["production_uom_name"]    = item.production_uom.uom_name    if item.production_uom    else None
     d["weight_uom_name"]   = item.weight_uom.uom_name    if item.weight_uom   else None
-    d["barcodes"]          = item.barcodes
+
     d["default_warehouse_name"] = item.default_warehouse_rel.warehouse_name if item.default_warehouse_rel else None
-    
-    # ✅ Add creator and last editor info
+    d["default_purchase_warehouse_name"] = item.default_purchase_warehouse_rel.warehouse_name if item.default_purchase_warehouse_rel else None
+    d["default_sales_warehouse_name"] = item.default_sales_warehouse_rel.warehouse_name if item.default_sales_warehouse_rel else None
+    d["transit_warehouse_name"] = item.transit_warehouse_rel.warehouse_name if item.transit_warehouse_rel else None
+
+    d["income_account_name"] = item.income_account_rel.account_name if item.income_account_rel else None
+    d["expense_account_name"] = item.expense_account_rel.account_name if item.expense_account_rel else None
+    d["inventory_account_name"] = item.inventory_account_rel.account_name if item.inventory_account_rel else None
+
+    d["tax_category"] = item.tax_category_rel.title if item.tax_category_rel else None
+
     d["created_by"] = item.created_by or "System"
     d["updated_by"] = item.updated_by or "System"
-    
+
+    # Response-side aliases — frontend reads these specific key names
+    d["standard_selling_rate"] = item.standard_rate
+    d["shelf_life"] = item.shelf_life_in_days
+
+    d["barcodes"] = [
+        {
+            "id": b.id, "item_code": b.item_code, "barcode": b.barcode,
+            "barcode_type": b.barcode_type, "uom_id": b.uom_id,
+            "uom_name": b.uom.uom_name if b.uom else None,
+            "is_active": b.is_active, "created_at": b.created_at,
+        }
+        for b in (item.barcodes or [])
+    ]
+
+    d["uom_conversions"] = [
+        {
+            "id": c.id, "uom_id": c.uom_id,
+            "uom_name": c.uom.uom_name if c.uom else None,
+            "conversion_factor": c.conversion_factor,
+            "is_default_purchase": c.is_default_purchase_uom,
+            "is_default_sales": c.is_default_sales_uom,
+        }
+        for c in (item.uom_conversions or [])
+    ]
+
+    d["auto_reorder"] = [
+        {
+            "id": r.id,
+            "warehouse": r.warehouse.warehouse_name if r.warehouse else None,
+            "request_for": r.request_for_warehouse.warehouse_name if r.request_for_warehouse else None,
+            "reorder_level": r.reorder_level, "reorder_qty": r.reorder_qty,
+            "material_request_type": r.material_request_type,
+        }
+        for r in (item.auto_reorder_rules or [])
+    ]
+
+    d["supplier_items"] = [
+        {
+            "id": s.id, "supplier": s.supplier_name, "supplier_item_code": s.supplier_item_code,
+            "lead_time": s.lead_time,
+            "purchase_uom": s.purchase_uom.uom_name if s.purchase_uom else None,
+            "rate": s.rate,
+        }
+        for s in (item.supplier_items or [])
+    ]
+
+    d["customer_items"] = [
+        {
+            "id": c.id, "customer": c.customer_name, "customer_group": c.customer_group_name,
+            "ref_code": c.ref_code,
+        }
+        for c in (item.customer_items or [])
+    ]
+
+    d["price_list_items"] = [
+        {
+            "id": p.id, "price_list": p.price_list_name, "currency": p.currency,
+            "rate": p.rate, "valid_from": p.valid_from, "valid_to": p.valid_to,
+        }
+        for p in (item.price_list_items or [])
+    ]
+
+    d["tax_mappings"] = [
+        {
+            "id": t.id, "item_tax_template": None, "tax_category": t.tax_category_name,
+            "valid_from": t.valid_from, "valid_to": t.valid_to,
+            "min_net_rate": t.min_net_rate, "max_net_rate": t.max_net_rate,
+        }
+        for t in (item.tax_mappings or [])
+    ]
+
+    d["company_defaults"] = [
+        {
+            "id": cd.id, "company": cd.company_name,
+            "default_warehouse": None, "default_price_list": None,
+            "income_account": None, "expense_account": None,
+        }
+        for cd in (item.company_defaults or [])
+    ]
+
+    d["variant_attributes"] = [
+        {"id": v.id, "attribute": v.attribute_name, "value": v.attribute_value}
+        for v in (item.variant_attribute_rows or [])
+    ]
+
+    d["item_attributes"] = [
+        {
+            "id": a.id,
+            "attribute": a.attribute.attribute_name if a.attribute else None,
+            "value": a.attribute_value,
+        }
+        for a in (item.item_attributes or [])
+    ]
+
     return d
 
 
 def _validate_uom_exists(uom_id: Optional[str], label: str, db: Session):
-    """Raise 404 if a non-null UOM id doesn't exist in uom_master."""
     if uom_id and not db.query(UOMMaster).filter(UOMMaster.id == uom_id).first():
         raise HTTPException(status_code=404, detail=f"{label} UOM '{uom_id}' not found")
 
 
 def _has_stock_transactions(item_code: str, db: Session) -> bool:
-    """
-    Check whether any ItemUOMConversion rows exist for this item (proxy for
-    'transactions exist'). Replace with actual StockLedgerEntry query when
-    you build the stock module.
-    """
     return db.query(ItemUOMConversion).filter(
         ItemUOMConversion.item_id == item_code
     ).first() is not None
 
 
 def _ensure_stock_uom_in_conversions(item_code: str, stock_uom_id: str, db: Session):
-    """
-    ERPNext behaviour: stock UOM must always exist in the UOM conversion table
-    with conversion_factor = 1.0. Create it if missing.
-    """
     existing = db.query(ItemUOMConversion).filter(
         ItemUOMConversion.item_id == item_code,
         ItemUOMConversion.uom_id  == stock_uom_id,
@@ -116,10 +292,233 @@ def _ensure_stock_uom_in_conversions(item_code: str, stock_uom_id: str, db: Sess
 
 
 def _build_group_tree(group: ItemGroup) -> dict:
-    """Recursively build group tree dict for tree endpoint."""
     d = {c.name: getattr(group, c.name) for c in group.__table__.columns}
     d["children"] = [_build_group_tree(c) for c in (group.children or [])]
     return d
+
+
+# ══════════════════════════════════════════════════════════════
+#  CHILD-TABLE WRITE HELPERS (PRODUCTION READY - NEVER CRASH)
+# ══════════════════════════════════════════════════════════════
+
+def _sync_uom_conversions(item_code: str, stock_uom_id: str, rows, db: Session):
+    db.query(ItemUOMConversion).filter(ItemUOMConversion.item_id == item_code).delete()
+    seen = {}
+    for r in (rows or []):
+        if not r.uom_id: continue
+        seen[r.uom_id] = ItemUOMConversion(
+            item_id=item_code,
+            uom_id=r.uom_id,
+            conversion_factor=r.conversion_factor or 1.0,
+            is_default_purchase_uom=r.is_default_purchase or False,
+            is_default_sales_uom=r.is_default_sales or False,
+            is_default_stock_uom=(r.uom_id == stock_uom_id),
+        )
+    if stock_uom_id not in seen:
+        seen[stock_uom_id] = ItemUOMConversion(
+            item_id=item_code,
+            uom_id=stock_uom_id,
+            conversion_factor=1.0,
+            is_default_stock_uom=True,
+        )
+    for conv in seen.values(): db.add(conv)
+
+
+def _sync_barcodes(item_code: str, rows, db: Session):
+    db.query(ItemBarcode).filter(ItemBarcode.item_code == item_code).delete()
+    for b in (rows or []):
+        if not b.barcode: continue
+        existing = db.query(ItemBarcode).filter(
+            ItemBarcode.barcode == b.barcode,
+            ItemBarcode.item_code != item_code,
+        ).first()
+        if existing:
+            raise HTTPException(400, f"Barcode '{b.barcode}' is already used by another item")
+        db.add(ItemBarcode(
+            item_code=item_code,
+            barcode=b.barcode,
+            barcode_type=b.barcode_type,
+            uom_id=_uom_id_by_name(b.uom, db),
+            is_active=b.is_active if b.is_active is not None else True,
+        ))
+
+
+def _sync_auto_reorder(item_code: str, rows, db: Session):
+    db.query(ItemAutoReorder).filter(ItemAutoReorder.item_code == item_code).delete()
+    for r in (rows or []):
+        if not r.warehouse: continue
+        db.add(ItemAutoReorder(
+            item_code=item_code,
+            warehouse_id=_warehouse_id_by_name(r.warehouse, db),
+            request_for_warehouse_id=_warehouse_id_by_name(r.request_for, db),
+            reorder_level=r.reorder_level or 0.0,
+            reorder_qty=r.reorder_qty or 0.0,
+            material_request_type=r.material_request_type or "Purchase",
+        ))
+
+
+def _sync_supplier_items(item_code: str, rows, db: Session):
+    db.query(ItemSupplierItem).filter(ItemSupplierItem.item_code == item_code).delete()
+    for r in (rows or []):
+        if not r.supplier: continue
+        supplier = _supplier_by_name(r.supplier, db)
+        if supplier is None: continue  # 🛡️ Skip invalid suppliers
+        db.add(ItemSupplierItem(
+            item_code=item_code,
+            supplier_id=supplier.id,
+            supplier_name=r.supplier,
+            supplier_item_code=r.supplier_item_code,
+            lead_time=r.lead_time or 0,
+            purchase_uom_id=_uom_id_by_name(r.purchase_uom, db),
+            rate=r.rate or 0.0,
+        ))
+
+
+def _sync_customer_items(item_code: str, rows, db: Session):
+    # 1. (Optional Debug) Verify we are on the correct schema
+    try:
+        current_schema = db.execute(text("SELECT current_schema();")).scalar()
+        
+    except Exception:
+        pass
+
+    # 2. Delete existing customer links for this item
+    db.query(ItemCustomerItem).filter(ItemCustomerItem.item_code == item_code).delete()
+    
+    for r in (rows or []):
+        if not r.ref_code:
+            continue
+
+        # 🛡️ STRATEGY 1: Try to fetch the customer by UUID (if frontend sent a UUID)
+        customer = None
+        try:
+            uuid.UUID(r.customer)  # Check if it's a valid UUID
+            customer = db.query(Customer).filter(Customer.id == r.customer).first()
+        except (ValueError, TypeError):
+            pass  # It wasn't a UUID, so we ignore this path
+
+        # 🛡️ STRATEGY 2: If UUID failed, fetch the customer by Name
+        if customer is None:
+            customer = db.query(Customer).filter(Customer.customer_name == r.customer).first()
+
+        # ✅ If we found the customer, we ALWAYS use the REAL database ID!
+        if customer is not None:
+            group = db.query(CustomerGroup).filter(CustomerGroup.group_name == r.customer_group).first()
+            
+            # 3. 🔥 TRANSACTION SAFETY CHECK: Force the session to stay on the schema
+            db.execute(text("SET search_path TO current_schema")) # Keeps it tied to the active transaction
+            
+            db.add(ItemCustomerItem(
+                item_code=item_code,
+                customer_id=customer.id,  # 🔥 THIS IS THE REAL ID FROM THE DB
+                customer_name=customer.customer_name,
+                customer_group_id=group.id if group else None,
+                customer_group_name=r.customer_group,
+                ref_code=r.ref_code,
+            ))
+        
+        else:
+            # 🛡️ If the customer truly does NOT exist in this tenant schema, we throw a 
+            # clean, friendly 400 error. We NEVER bypass it.
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Customer '{r.customer}' does not exist in the current company schema. Please select a valid customer."
+            )
+
+
+def _sync_price_list_items(item_code: str, rows, db: Session):
+    db.query(ItemPriceListItem).filter(
+        ItemPriceListItem.item_code == item_code
+    ).delete(synchronize_session=False)  # ← add this
+    
+    for r in (rows or []):
+        if not r.price_list: continue
+        pl = _price_list_by_name(r.price_list, db)
+        if pl is None: continue
+        db.add(ItemPriceListItem(
+            item_code=item_code,
+            price_list_id=pl.id,
+            price_list_name=r.price_list,
+            currency=r.currency or "USD",
+            rate=r.rate or 0.0,
+            valid_from=r.valid_from,
+            valid_to=r.valid_to,
+        ))
+
+def _sync_tax_mappings(item_code: str, rows, db: Session):
+    db.query(ItemTaxMapping).filter(ItemTaxMapping.item_code == item_code).delete()
+    for r in (rows or []):
+        if not (r.item_tax_template or r.tax_category): continue
+        cat = _tax_category_by_name(r.tax_category, db)
+        if cat is None: continue  # 🛡️ Skip invalid tax categories
+        db.add(ItemTaxMapping(
+            item_code=item_code,
+            tax_category_id=cat.id,
+            tax_category_name=r.tax_category,
+            valid_from=r.valid_from,
+            valid_to=r.valid_to,
+            min_net_rate=r.min_net_rate or 0.0,
+            max_net_rate=r.max_net_rate or 0.0,
+        ))
+
+
+def _sync_company_defaults(item_code: str, rows, db: Session):
+    db.query(ItemCompanyDefault).filter(ItemCompanyDefault.item_code == item_code).delete()
+    for r in (rows or []):
+        if not r.company: continue
+        company = _company_by_name(r.company, db)
+        if company is None: continue  # 🛡️ Skip invalid companies
+        db.add(ItemCompanyDefault(
+            item_code=item_code,
+            company_id=company.id,
+            company_name=r.company,
+            default_warehouse_id=_warehouse_id_by_name(r.default_warehouse, db),
+            default_price_list_id=(_price_list_by_name(r.default_price_list, db).id
+                                    if _price_list_by_name(r.default_price_list, db) else None),
+            income_account_id=_account_id_by_name(r.income_account, db),
+            expense_account_id=_account_id_by_name(r.expense_account, db),
+        ))
+
+
+def _sync_variant_attributes(item_code: str, rows, db: Session):
+    db.query(ItemVariantAttribute).filter(ItemVariantAttribute.item_code == item_code).delete()
+    for r in (rows or []):
+        if not r.attribute: continue
+        attr = _item_attribute_by_name(r.attribute, db)
+        if attr is None: continue  # 🛡️ Skip invalid attributes
+        db.add(ItemVariantAttribute(
+            item_code=item_code,
+            attribute_id=attr.id,
+            attribute_name=r.attribute,
+            attribute_value=r.value,
+        ))
+
+
+def _sync_item_attributes(item_code: str, rows, db: Session):
+    from app.models import ItemAttributeMapping
+    db.query(ItemAttributeMapping).filter(ItemAttributeMapping.item_code == item_code).delete()
+    for r in (rows or []):
+        if not r.attribute: continue
+        attr = _item_attribute_by_name(r.attribute, db)
+        if not attr: continue
+        db.add(ItemAttributeMapping(
+            item_code=item_code,
+            attribute_id=attr.id,
+            attribute_value=r.value or "",
+        ))
+
+
+def _sync_all_children(item_code: str, stock_uom_id: str, payload, db: Session):
+    if payload.uom_conversions is not None: _sync_uom_conversions(item_code, stock_uom_id, payload.uom_conversions, db)
+    if payload.barcodes is not None: _sync_barcodes(item_code, payload.barcodes, db)
+    if payload.auto_reorder is not None: _sync_auto_reorder(item_code, payload.auto_reorder, db)
+    if payload.supplier_items is not None: _sync_supplier_items(item_code, payload.supplier_items, db)
+    if payload.customer_items is not None: _sync_customer_items(item_code, payload.customer_items, db)
+    if payload.price_list_items is not None: _sync_price_list_items(item_code, payload.price_list_items, db)
+    if payload.tax_mappings is not None: _sync_tax_mappings(item_code, payload.tax_mappings, db)
+    if payload.company_defaults is not None: _sync_company_defaults(item_code, payload.company_defaults, db)
+    if payload.variant_attributes is not None: _sync_variant_attributes(item_code, payload.variant_attributes, db)
+    if payload.item_attributes is not None: _sync_item_attributes(item_code, payload.item_attributes, db)
 
 
 # ══════════════════════════════════════════════════════════════
@@ -128,103 +527,76 @@ def _build_group_tree(group: ItemGroup) -> dict:
 
 @router.post("/groups/", response_model=ItemGroupResponse, status_code=201)
 def create_item_group(payload: ItemGroupCreate, db: Session = Depends(get_db)):
+    # Check if group already exists
     if db.query(ItemGroup).filter(ItemGroup.name == payload.name).first():
         raise HTTPException(400, f"Item Group '{payload.name}' already exists")
-
+    
+    # Validate parent group if provided
     if payload.parent_group_id:
         get_group_or_404(payload.parent_group_id, db)
-
+    
+    # Create the group
     group = ItemGroup(**payload.model_dump(exclude={"defaults", "taxes"}))
     db.add(group)
-    db.flush()
-
+    db.flush()  # Get the ID
+    
+    # Add defaults
     for d in (payload.defaults or []):
         db.add(ItemGroupDefault(item_group_id=group.id, **d.model_dump()))
+    
+    # Add taxes
     for t in (payload.taxes or []):
         db.add(ItemGroupTax(item_group_id=group.id, **t.model_dump()))
-
+    
     db.commit()
-    db.refresh(group)
+    
+    # Return the group (it already has the ID from flush)
+    # The group object is still valid and attached to the session
     return group
 
 
 @router.get("/groups/", response_model=List[ItemGroupResponse])
 def list_item_groups(
-    is_active:  Optional[bool] = Query(None),
-    is_group:   Optional[bool] = Query(None),
-    parent_id:  Optional[str]  = Query(None),
-    search:     Optional[str]  = Query(None),
-    skip:  int = Query(0,   ge=0),
-    limit: int = Query(100, ge=1, le=500),
-    db: Session = Depends(get_db),
+    is_active:  Optional[bool] = Query(None), is_group:   Optional[bool] = Query(None),
+    parent_id:  Optional[str]  = Query(None), search:     Optional[str]  = Query(None),
+    skip:  int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_db),
 ):
-    q = db.query(ItemGroup).options(
-        joinedload(ItemGroup.defaults),
-        joinedload(ItemGroup.taxes),
-    )
-    if is_active  is not None: q = q.filter(ItemGroup.is_active  == is_active)
-    if is_group   is not None: q = q.filter(ItemGroup.is_group   == is_group)
-    if parent_id:              q = q.filter(ItemGroup.parent_group_id == parent_id)
-    if search:
-        q = q.filter(ItemGroup.name.ilike(f"%{search}%"))
+    q = db.query(ItemGroup).options(joinedload(ItemGroup.defaults), joinedload(ItemGroup.taxes))
+    if is_active is not None: q = q.filter(ItemGroup.is_active == is_active)
+    if is_group is not None: q = q.filter(ItemGroup.is_group == is_group)
+    if parent_id: q = q.filter(ItemGroup.parent_group_id == parent_id)
+    if search: q = q.filter(ItemGroup.name.ilike(f"%{search}%"))
     return q.order_by(ItemGroup.name).offset(skip).limit(limit).all()
 
 
 @router.get("/groups/tree", response_model=List[ItemGroupTreeResponse])
 def get_item_group_tree(db: Session = Depends(get_db)):
-    """Return full item group tree from root nodes."""
-    roots = (
-        db.query(ItemGroup)
-        .options(joinedload(ItemGroup.children))
-        .filter(ItemGroup.parent_group_id == None)  # noqa: E711
-        .order_by(ItemGroup.name)
-        .all()
-    )
+    roots = db.query(ItemGroup).options(joinedload(ItemGroup.children)).filter(ItemGroup.parent_group_id == None).order_by(ItemGroup.name).all()
     return [_build_group_tree(r) for r in roots]
 
 
 @router.get("/groups/{group_id}", response_model=ItemGroupResponse)
 def get_item_group(group_id: str, db: Session = Depends(get_db)):
-    group = (
-        db.query(ItemGroup)
-        .options(
-            joinedload(ItemGroup.defaults),
-            joinedload(ItemGroup.taxes),
-        )
-        .filter(ItemGroup.id == group_id)
-        .first()
-    )
-    if not group:
-        raise HTTPException(status_code=404, detail=f"Item Group '{group_id}' not found")
+    group = db.query(ItemGroup).options(joinedload(ItemGroup.defaults), joinedload(ItemGroup.taxes)).filter(ItemGroup.id == group_id).first()
+    if not group: raise HTTPException(status_code=404, detail=f"Item Group '{group_id}' not found")
     return group
 
 
 @router.put("/groups/{group_id}", response_model=ItemGroupResponse)
 def update_item_group(group_id: str, payload: ItemGroupUpdate, db: Session = Depends(get_db)):
     group = get_group_or_404(group_id, db)
-
     if payload.name and payload.name != group.name:
-        if db.query(ItemGroup).filter(ItemGroup.name == payload.name).first():
-            raise HTTPException(400, f"Item Group '{payload.name}' already exists")
-
+        if db.query(ItemGroup).filter(ItemGroup.name == payload.name).first(): raise HTTPException(400, f"Item Group '{payload.name}' already exists")
     if payload.parent_group_id:
-        if payload.parent_group_id == group_id:
-            raise HTTPException(400, "A group cannot be its own parent")
+        if payload.parent_group_id == group_id: raise HTTPException(400, "A group cannot be its own parent")
         get_group_or_404(payload.parent_group_id, db)
-
-    for field, value in payload.model_dump(exclude_unset=True, exclude={"defaults", "taxes"}).items():
-        setattr(group, field, value)
-
+    for field, value in payload.model_dump(exclude_unset=True, exclude={"defaults", "taxes"}).items(): setattr(group, field, value)
     if payload.defaults is not None:
         db.query(ItemGroupDefault).filter(ItemGroupDefault.item_group_id == group_id).delete()
-        for d in payload.defaults:
-            db.add(ItemGroupDefault(item_group_id=group_id, **d.model_dump()))
-
+        for d in payload.defaults: db.add(ItemGroupDefault(item_group_id=group_id, **d.model_dump()))
     if payload.taxes is not None:
         db.query(ItemGroupTax).filter(ItemGroupTax.item_group_id == group_id).delete()
-        for t in payload.taxes:
-            db.add(ItemGroupTax(item_group_id=group_id, **t.model_dump()))
-
+        for t in payload.taxes: db.add(ItemGroupTax(item_group_id=group_id, **t.model_dump()))
     db.commit()
     db.refresh(group)
     return group
@@ -233,12 +605,8 @@ def update_item_group(group_id: str, payload: ItemGroupUpdate, db: Session = Dep
 @router.delete("/groups/{group_id}", status_code=204)
 def delete_item_group(group_id: str, db: Session = Depends(get_db)):
     group = get_group_or_404(group_id, db)
-
-    if db.query(ItemMaster).filter(ItemMaster.item_group_id == group_id).first():
-        raise HTTPException(400, "Cannot delete — items exist in this group. Reassign them first.")
-    if db.query(ItemGroup).filter(ItemGroup.parent_group_id == group_id).first():
-        raise HTTPException(400, "Cannot delete — child groups exist. Delete or reassign them first.")
-
+    if db.query(ItemMaster).filter(ItemMaster.item_group_id == group_id).first(): raise HTTPException(400, "Cannot delete — items exist in this group. Reassign them first.")
+    if db.query(ItemGroup).filter(ItemGroup.parent_group_id == group_id).first(): raise HTTPException(400, "Cannot delete — child groups exist. Delete or reassign them first.")
     db.delete(group)
     db.commit()
 
@@ -247,146 +615,142 @@ def delete_item_group(group_id: str, db: Session = Depends(get_db)):
 #  B.  ITEM MASTER  — collection  /
 # ══════════════════════════════════════════════════════════════
 
+_CHILD_ARRAY_FIELDS = {
+    "barcodes", "uom_conversions", "auto_reorder", "supplier_items",
+    "customer_items", "price_list_items", "tax_mappings",
+    "company_defaults", "variant_attributes", "item_attributes",
+}
+
+
+def _resolve_flat_fk_fields(payload_dict: dict, db: Session) -> dict:
+    resolved = dict(payload_dict)
+    if "tax_category" in resolved:
+        cat = _tax_category_by_name(resolved.pop("tax_category"), db)
+        resolved["tax_category_id"] = cat.id if cat else None
+    for fk_field in ("income_account", "expense_account", "inventory_account"):
+        if fk_field in resolved:
+            resolved[fk_field] = _account_id_by_name(resolved[fk_field], db) or resolved[fk_field] \
+                if not resolved[fk_field] else _account_id_by_name(resolved[fk_field], db)
+    return resolved
+
+
 @router.post("/", response_model=ItemMasterResponse, status_code=201)
 def create_item(
-    payload: ItemMasterCreate, 
-    db: Session = Depends(get_db), 
+    payload: ItemMasterCreate,
+    db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    # Duplicate check
-    if db.query(ItemMaster).filter(ItemMaster.item_code == payload.item_code).first():
-        raise HTTPException(400, f"Item '{payload.item_code}' already exists")
+    try:
+        if db.query(ItemMaster).filter(ItemMaster.item_code == payload.item_code).first():
+            raise HTTPException(400, f"Item '{payload.item_code}' already exists")
 
-    # Validate FK references
-    get_group_or_404(payload.item_group_id, db)
-    _validate_uom_exists(payload.stock_uom_id,    "Stock",    db)
-    _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
-    _validate_uom_exists(payload.sales_uom_id,    "Sales",    db)
-    _validate_uom_exists(payload.weight_uom_id,   "Weight",   db)
+        get_group_or_404(payload.item_group_id, db)
+        _validate_uom_exists(payload.stock_uom_id, "Stock", db)
+        _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
+        _validate_uom_exists(payload.sales_uom_id, "Sales", db)
+        _validate_uom_exists(payload.weight_uom_id, "Weight", db)
+        _validate_uom_exists(payload.manufacturing_uom_id, "Manufacturing", db)
+        _validate_uom_exists(payload.production_uom_id, "Production", db)
 
-    # Variant template check
-    if payload.variant_of:
-        template = db.query(ItemMaster).filter(
-            ItemMaster.item_code == payload.variant_of
-        ).first()
-        if not template:
-            raise HTTPException(404, f"Template item '{payload.variant_of}' not found")
-        if not template.has_variants:
-            raise HTTPException(400, f"Item '{payload.variant_of}' is not a template (has_variants=False)")
+        if payload.variant_of:
+            template = db.query(ItemMaster).filter(ItemMaster.item_code == payload.variant_of).first()
+            if not template: raise HTTPException(404, f"Template item '{payload.variant_of}' not found")
+            if not template.has_variants: raise HTTPException(400, f"Item '{payload.variant_of}' is not a template (has_variants=False)")
 
-    item = ItemMaster(
-        **payload.model_dump(exclude={"barcodes"})
-    )
-    item.created_by = current_user.get("email") or "System"
+        flat_data = payload.model_dump(exclude=_CHILD_ARRAY_FIELDS)
+        flat_data = _resolve_flat_fk_fields(flat_data, db)
+        item = ItemMaster(**flat_data)
+        item.created_by = current_user.get("email") or "System"
+        db.add(item)
+        db.flush()
+        _sync_all_children(item.item_code, item.stock_uom_id, payload, db)
 
-    db.add(item)
-    db.flush()
+        # 🛡️ Production: If log_activity fails, it will NOT crash the item creation
+        try:
+            log_activity(
+                db=db,
+                entity_type="Item",
+                entity_id=item.item_code,
+                action="CREATE",
+                description="created this item",
+                user_email=current_user.get("email") or current_user.get("sub") or "system"
+            )
+        except Exception as e:
+            print(f"⚠️ Logging failed for item creation, but item saved: {e}")
 
-    # Add barcodes
-    for b in (payload.barcodes or []):
-        existing_barcode = db.query(ItemBarcode).filter(
-            ItemBarcode.barcode == b.barcode
-        ).first()
-        if existing_barcode:
-            raise HTTPException(400, f"Barcode '{b.barcode}' is already used by another item")
-        db.add(ItemBarcode(item_code=item.item_code, **b.model_dump()))
+        db.commit()
+        db.refresh(item)
+        return _enrich_item(item)
 
-    # ERPNext behaviour: auto-add stock UOM to conversion table with factor 1.0
-    _ensure_stock_uom_in_conversions(item.item_code, item.stock_uom_id, db)
+    except Exception as e:
+        db.rollback()
+        print(f"🔴 FULL ERROR: {repr(e)}")   # add this temporarily
+        if "ForeignKeyViolation" in str(e):
+            raise HTTPException(status_code=400, detail="One or more linked records (Customer, Supplier, etc.) are missing. Please select valid records and try again.")
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
-    # ✅ Use log_activity instead of direct ActivityLog creation
-    log_activity(
-        db=db,
-        entity_type="Item",
-        entity_id=item.item_code,
-        action="CREATE",
-        description="created this item",
-        user_email=current_user.get("email") or current_user.get("sub") or "system"
-    )
-
-    db.commit()
-    db.refresh(item)
-    return _enrich_item(item)
 
 @router.get("/", response_model=List[ItemMasterListResponse])
 def list_items(
-    is_active:        Optional[bool] = Query(None),
-    is_stock_item:    Optional[bool] = Query(None),
-    is_sales_item:    Optional[bool] = Query(None),
-    is_purchase_item: Optional[bool] = Query(None),
-    is_fixed_asset:   Optional[bool] = Query(None),
-    has_variants:     Optional[bool] = Query(None),
-    item_group_id:    Optional[str]  = Query(None),
-    brand:            Optional[str]  = Query(None),
-    search:           Optional[str]  = Query(None),
-    skip:  int = Query(0,   ge=0),
-    limit: int = Query(100, ge=1, le=1000),
+    is_active: Optional[bool] = Query(None), is_stock_item: Optional[bool] = Query(None),
+    is_sales_item: Optional[bool] = Query(None), is_purchase_item: Optional[bool] = Query(None),
+    is_fixed_asset: Optional[bool] = Query(None), has_variants: Optional[bool] = Query(None),
+    item_group_id: Optional[str] = Query(None), brand: Optional[str] = Query(None),
+    search: Optional[str] = Query(None), skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
-    q = db.query(ItemMaster).options(
-        joinedload(ItemMaster.item_group),
-        joinedload(ItemMaster.stock_uom),
-    )
-
-    if is_active        is not None: q = q.filter(ItemMaster.disabled       == (not is_active))
-    if is_stock_item    is not None: q = q.filter(ItemMaster.is_stock_item   == is_stock_item)
-    if is_sales_item    is not None: q = q.filter(ItemMaster.is_sales_item   == is_sales_item)
+    q = db.query(ItemMaster).options(joinedload(ItemMaster.item_group), joinedload(ItemMaster.stock_uom))
+    if is_active is not None: q = q.filter(ItemMaster.disabled == (not is_active))
+    if is_stock_item is not None: q = q.filter(ItemMaster.is_stock_item == is_stock_item)
+    if is_sales_item is not None: q = q.filter(ItemMaster.is_sales_item == is_sales_item)
     if is_purchase_item is not None: q = q.filter(ItemMaster.is_purchase_item == is_purchase_item)
-    if is_fixed_asset   is not None: q = q.filter(ItemMaster.is_fixed_asset  == is_fixed_asset)
-    if has_variants     is not None: q = q.filter(ItemMaster.has_variants    == has_variants)
-    if item_group_id:                q = q.filter(ItemMaster.item_group_id   == item_group_id)
-    if brand:                        q = q.filter(ItemMaster.brand.ilike(f"%{brand}%"))
-    if search:
-        like = f"%{search}%"
-        q = q.filter(
-            ItemMaster.item_code.ilike(like)  |
-            ItemMaster.item_name.ilike(like)  |
-            ItemMaster.brand.ilike(like)
-        )
-
+    if is_fixed_asset is not None: q = q.filter(ItemMaster.is_fixed_asset == is_fixed_asset)
+    if has_variants is not None: q = q.filter(ItemMaster.has_variants == has_variants)
+    if item_group_id: q = q.filter(ItemMaster.item_group_id == item_group_id)
+    if brand: q = q.filter(ItemMaster.brand.ilike(f"%{brand}%"))
+    if search: q = q.filter(ItemMaster.item_code.ilike(f"%{search}%") | ItemMaster.item_name.ilike(f"%{search}%") | ItemMaster.brand.ilike(f"%{search}%"))
     items = q.order_by(ItemMaster.item_name).offset(skip).limit(limit).all()
-
     result = []
     for item in items:
         d = {c.name: getattr(item, c.name) for c in item.__table__.columns}
-        d["item_group_name"] = item.item_group.name    if item.item_group else None
-        d["stock_uom_name"]  = item.stock_uom.uom_name if item.stock_uom  else None
+        d["item_group_name"] = item.item_group.name if item.item_group else None
+        d["stock_uom_name"] = item.stock_uom.uom_name if item.stock_uom else None
         result.append(d)
     return result
 
+@router.get("/zz-debug-schema-zz")
+def debug_schema(db: Session = Depends(get_db)):
+    schema = db.execute(text("SELECT current_schema()")).scalar()
+    search_path = db.execute(text("SHOW search_path")).scalar()
+    tables = db.execute(text(
+        "SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename"
+    )).fetchall()
+    schemas = db.execute(text(
+        "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%'"
+    )).scalars().all()
+    return {
+        "current_schema": schema,
+        "search_path": search_path,
+        "tables_in_current_schema": [t[0] for t in tables],
+        "all_comp_schemas": schemas
+    }
 
 # ══════════════════════════════════════════════════════════════
 #  C.  BARCODE LOOKUP  — /barcode/{barcode}
-#  Fixed path — MUST come before /{item_code}
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/barcode/{barcode}", response_model=ItemBarcodeLookupResponse)
 def lookup_item_barcode(barcode: str, db: Session = Depends(get_db)):
-    row = (
-        db.query(ItemBarcode)
-        .options(
-            joinedload(ItemBarcode.item),
-            joinedload(ItemBarcode.uom),
-        )
-        .filter(ItemBarcode.barcode == barcode, ItemBarcode.is_active == True)
-        .first()
-    )
-    if not row:
-        raise HTTPException(404, f"Barcode '{barcode}' not found")
-
+    row = db.query(ItemBarcode).options(joinedload(ItemBarcode.item), joinedload(ItemBarcode.uom)).filter(ItemBarcode.barcode == barcode, ItemBarcode.is_active == True).first()
+    if not row: raise HTTPException(404, f"Barcode '{barcode}' not found")
     return ItemBarcodeLookupResponse(
-        barcode=barcode,
-        item_code=row.item_code,
-        item_name=row.item.item_name if row.item else "Unknown",
-        uom_id=row.uom_id,
-        uom_name=row.uom.uom_name if row.uom else None,
-        barcode_type=row.barcode_type,
+        barcode=barcode, item_code=row.item_code, item_name=row.item.item_name if row.item else "Unknown",
+        uom_id=row.uom_id, uom_name=row.uom.uom_name if row.uom else None, barcode_type=row.barcode_type,
     )
 
 
 # ══════════════════════════════════════════════════════════════
-#  D.  ITEM MASTER  — item endpoints  /{item_code}  (WILDCARD)
-#  MUST come AFTER all fixed paths
+#  D.  ITEM MASTER  — item endpoints  /{item_code}
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/{item_code}", response_model=ItemMasterResponse)
@@ -396,145 +760,85 @@ def get_item(item_code: str, db: Session = Depends(get_db)):
 
 @router.put("/{item_code}", response_model=ItemMasterResponse)
 def update_item(
-    item_code: str, 
-    payload: ItemMasterUpdate, 
-    db: Session = Depends(get_db), 
+    item_code: str, payload: ItemMasterUpdate, db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    item = get_item_or_404(item_code, db)
+    try:
+        item = get_item_or_404(item_code, db)
+        if payload.item_group_id: get_group_or_404(payload.item_group_id, db)
+        if payload.purchase_uom_id: _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
+        if payload.sales_uom_id: _validate_uom_exists(payload.sales_uom_id, "Sales", db)
+        if payload.weight_uom_id: _validate_uom_exists(payload.weight_uom_id, "Weight", db)
+        if payload.manufacturing_uom_id: _validate_uom_exists(payload.manufacturing_uom_id, "Manufacturing", db)
+        if payload.production_uom_id: _validate_uom_exists(payload.production_uom_id, "Production", db)
 
-    # Validate FK references for any UOM/group changes
-    if payload.item_group_id:   get_group_or_404(payload.item_group_id, db)
-    if payload.purchase_uom_id: _validate_uom_exists(payload.purchase_uom_id, "Purchase", db)
-    if payload.sales_uom_id:    _validate_uom_exists(payload.sales_uom_id,    "Sales",    db)
-    if payload.weight_uom_id:   _validate_uom_exists(payload.weight_uom_id,   "Weight",   db)
+        restricted = {"has_serial_no": item.has_serial_no, "has_batch_no": item.has_batch_no, "valuation_method": item.valuation_method}
+        has_txns = _has_stock_transactions(item_code, db)
+        if has_txns:
+            for field, original in restricted.items():
+                new_val = payload.model_dump(exclude_unset=True).get(field)
+                if new_val is not None and str(new_val) != str(original):
+                    raise HTTPException(400, f"Cannot change '{field}' after stock transactions exist for this item.")
 
-    # ERPNext cant_change() — block restricted field changes after transactions
-    restricted = {
-        "has_serial_no":    item.has_serial_no,
-        "has_batch_no":     item.has_batch_no,
-        "valuation_method": item.valuation_method,
-    }
-    has_txns = _has_stock_transactions(item_code, db)
-    if has_txns:
-        for field, original in restricted.items():
-            new_val = payload.model_dump(exclude_unset=True).get(field)
-            if new_val is not None and str(new_val) != str(original):
-                raise HTTPException(
-                    400,
-                    f"Cannot change '{field}' after stock transactions exist for this item."
+        if payload.has_variants is False and item.has_variants:
+            if db.query(ItemMaster).filter(ItemMaster.variant_of == item_code).first():
+                raise HTTPException(400, "Cannot disable 'has_variants' — variants exist for this item.")
+
+        flat_updates = payload.model_dump(exclude_unset=True, exclude=_CHILD_ARRAY_FIELDS)
+        flat_updates = _resolve_flat_fk_fields(flat_updates, db)
+
+        for field, value in flat_updates.items():
+            old_value = getattr(item, field, None)
+            if old_value == value: continue
+            if field == "image":
+                description = "changed item image"
+            else:
+                description = f"changed {field.replace('_', ' ').title()}"
+            try:
+                log_activity(
+                    db=db, entity_type="Item", entity_id=item_code, action="UPDATE",
+                    description=description, user_email=current_user.get("email") or current_user.get("sub") or "system"
                 )
+            except:
+                pass # Never crash on Activity Log failure
 
-    # Block disabling has_variants if variants exist
-    if payload.has_variants is False and item.has_variants:
-        variants_exist = db.query(ItemMaster).filter(
-            ItemMaster.variant_of == item_code
-        ).first()
-        if variants_exist:
-            raise HTTPException(400, "Cannot disable 'has_variants' — variants exist for this item.")
+        item.updated_by = current_user.get("email") or "System"
+        for field, value in flat_updates.items(): setattr(item, field, value)
+        _sync_all_children(item_code, item.stock_uom_id, payload, db)
+        db.commit()
+        db.refresh(item)
+        return _enrich_item(item)
 
-    # Track and log only genuine changes — with cleaner messages
-    for field, value in payload.model_dump(exclude_unset=True, exclude={"barcodes"}).items():
-        old_value = getattr(item, field, None)
-        
-        # Skip if no real change
-        if old_value == value:
-            continue
-        
-        # Generate a clean, user-friendly description
-        if field == "image":
-            description = "changed item image"
-        else:
-            # For other fields, just say what changed without the values
-            field_name = field.replace("_", " ").title()
-            description = f"changed {field_name}"
-
-        log_activity(
-            db=db,
-            entity_type="Item",
-            entity_id=item_code,
-            action="UPDATE",
-            description=description,
-            user_email=current_user.get("email") or current_user.get("sub") or "system"
-        )
-
-    item.updated_by = current_user.get("email") or "System"
-
-    # Apply field updates (excluding barcodes)
-    for field, value in payload.model_dump(exclude_unset=True, exclude={"barcodes"}).items():
-        setattr(item, field, value)
-
-    # Replace barcodes if supplied
-    if payload.barcodes is not None:
-        db.query(ItemBarcode).filter(ItemBarcode.item_code == item_code).delete()
-        for b in payload.barcodes:
-            existing = db.query(ItemBarcode).filter(
-                ItemBarcode.barcode == b.barcode,
-                ItemBarcode.item_code != item_code,
-            ).first()
-            if existing:
-                raise HTTPException(400, f"Barcode '{b.barcode}' is already used by another item")
-            db.add(ItemBarcode(item_code=item_code, **b.model_dump()))
-
-    db.commit()
-    db.refresh(item)
-    return _enrich_item(item)
+    except Exception as e:
+            db.rollback()
+            print(f"🔴 FULL ERROR: {repr(e)}")   # ← add this line
+            if "ForeignKeyViolation" in str(e):
+                raise HTTPException(status_code=400, detail="One or more linked records (Customer, Supplier, etc.) are missing. Please select valid records and try again.")
+            raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
 
 @router.delete("/{item_code}", status_code=204)
 def delete_item(item_code: str, db: Session = Depends(get_db)):
     item = get_item_or_404(item_code, db)
-
-    # Block delete if this item is a template with active variants
-    variants = db.query(ItemMaster).filter(ItemMaster.variant_of == item_code).first()
-    if variants:
-        raise HTTPException(400, "Cannot delete template item — variants exist. Delete variants first.")
-
-    # Block delete if stock transactions exist
-    if _has_stock_transactions(item_code, db):
-        raise HTTPException(400, "Cannot delete item — stock transactions exist. Disable it instead.")
-
+    if db.query(ItemMaster).filter(ItemMaster.variant_of == item_code).first(): raise HTTPException(400, "Cannot delete template item — variants exist. Delete variants first.")
+    if _has_stock_transactions(item_code, db): raise HTTPException(400, "Cannot delete item — stock transactions exist. Disable it instead.")
     db.delete(item)
     db.commit()
 
 
 # ══════════════════════════════════════════════════════════════
 #  E.  STOCK UOM CHANGE  — /{item_code}/change-stock-uom
-#  Guarded operation with explicit reason field (audit trail)
 # ══════════════════════════════════════════════════════════════
 
 @router.post("/{item_code}/change-stock-uom", response_model=ItemMasterResponse)
-def change_stock_uom(
-    item_code: str,
-    payload: ChangeStockUOMRequest,
-    db: Session = Depends(get_db),
-):
-    """
-    ERPNext check_stock_uom_with_bin() equivalent.
-    Blocks change if transactions exist. Requires an explicit reason for audit.
-    """
+def change_stock_uom(item_code: str, payload: ChangeStockUOMRequest, db: Session = Depends(get_db)):
     item = get_item_or_404(item_code, db)
-
-    if item.stock_uom_id == payload.new_stock_uom_id:
-        raise HTTPException(400, "New stock UOM is the same as the current stock UOM.")
-
+    if item.stock_uom_id == payload.new_stock_uom_id: raise HTTPException(400, "New stock UOM is the same as the current stock UOM.")
     _validate_uom_exists(payload.new_stock_uom_id, "New stock", db)
-
-    if _has_stock_transactions(item_code, db):
-        raise HTTPException(
-            400,
-            "Cannot change stock UOM after transactions exist. "
-            "Create a new item and transfer stock instead."
-        )
-
-    # Clear existing UOM conversions — they're now invalid (mirrors ERPNext)
+    if _has_stock_transactions(item_code, db): raise HTTPException(400, "Cannot change stock UOM after transactions exist. Create a new item and transfer stock instead.")
     db.query(ItemUOMConversion).filter(ItemUOMConversion.item_id == item_code).delete()
-
     item.stock_uom_id = payload.new_stock_uom_id
-
-    # Re-seed with new stock UOM at factor 1.0
     _ensure_stock_uom_in_conversions(item_code, payload.new_stock_uom_id, db)
-
     db.commit()
     db.refresh(item)
     return _enrich_item(item)
@@ -547,38 +851,18 @@ def change_stock_uom(
 @router.get("/{item_code}/variants", response_model=List[ItemVariantSummary])
 def list_item_variants(item_code: str, db: Session = Depends(get_db)):
     item = get_item_or_404(item_code, db)
-    if not item.has_variants:
-        raise HTTPException(400, f"Item '{item_code}' is not a template item.")
-
-    variants = db.query(ItemMaster).filter(
-        ItemMaster.variant_of == item_code
-    ).order_by(ItemMaster.item_code).all()
-
-    return variants
+    if not item.has_variants: raise HTTPException(400, f"Item '{item_code}' is not a template item.")
+    return db.query(ItemMaster).filter(ItemMaster.variant_of == item_code).order_by(ItemMaster.item_code).all()
 
 
 # ══════════════════════════════════════════════════════════════
 #  G.  ITEM UOM CONVERSIONS  — /{item_code}/uoms
-#  Proxy to your existing UOM module endpoints
-#  These live at /api/uom/items/{item_id}/uoms
-#  This endpoint gives a shortcut from the item side.
 # ══════════════════════════════════════════════════════════════
 
 @router.get("/{item_code}/uoms")
 def get_item_uoms(item_code: str, db: Session = Depends(get_db)):
-    """
-    Return UOM conversions for this item.
-    Mirrors GET /api/uom/items/{item_id}/uoms from your UOM router.
-    """
-    get_item_or_404(item_code, db)  # 404 if item doesn't exist
-
-    rows = (
-        db.query(ItemUOMConversion)
-        .options(joinedload(ItemUOMConversion.uom))
-        .filter(ItemUOMConversion.item_id == item_code)
-        .order_by(ItemUOMConversion.packaging_level)
-        .all()
-    )
+    get_item_or_404(item_code, db)
+    rows = db.query(ItemUOMConversion).options(joinedload(ItemUOMConversion.uom)).filter(ItemUOMConversion.item_id == item_code).order_by(ItemUOMConversion.packaging_level).all()
     result = []
     for r in rows:
         d = {c.name: getattr(r, c.name) for c in r.__table__.columns}
@@ -586,103 +870,48 @@ def get_item_uoms(item_code: str, db: Session = Depends(get_db)):
         result.append(d)
     return result
 
-@router.get("/{item_code}/activities")
-def get_item_activities(
-    item_code: str,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=500),
-    db: Session = Depends(get_db),
-):
-    from sqlalchemy import text
-    db.execute(text("SET search_path TO public"))  # ← ensure reading from public
 
-    activities = (
-        db.query(ActivityLog)
-        .filter(
-            ActivityLog.entity_type == "Item",
-            ActivityLog.entity_id == item_code
-        )
-        .order_by(ActivityLog.created_at.desc())
-        .offset(skip)
-        .limit(limit)
-        .all()
-    )
+@router.get("/{item_code}/activities")
+def get_item_activities(item_code: str, skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_db)):
+    activities = db.query(ActivityLog).filter(ActivityLog.entity_type == "Item", ActivityLog.entity_id == item_code).order_by(ActivityLog.created_at.desc()).offset(skip).limit(limit).all()
     return activities
 
+
 @router.post("/{item_code}/image")
-async def upload_item_image(
-    item_code: str,
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    """Upload an image for an item"""
+async def upload_item_image(item_code: str, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     item = get_item_or_404(item_code, db)
-    
-    # Create upload directory if it doesn't exist
     upload_dir = os.path.join(UPLOAD_DIR, "items")
     os.makedirs(upload_dir, exist_ok=True)
-    
-    # Generate unique filename
     file_extension = os.path.splitext(file.filename)[1]
     safe_filename = f"{item_code}_{uuid.uuid4().hex}{file_extension}"
     file_path = os.path.join(upload_dir, safe_filename)
-    
-    # Save file
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    
-    # Update item with image URL
+    with open(file_path, "wb") as buffer: shutil.copyfileobj(file.file, buffer)
     image_url = f"/uploads/items/{safe_filename}"
     item.image = image_url
     db.commit()
     db.refresh(item)
-    
     return {"url": image_url}
 
+
 @router.post("/{item_code}/todos")
-async def create_item_todo(
-    item_code: str,
-    todo: TodoCreate,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    # Verify item exists
+async def create_item_todo(item_code: str, todo: TodoCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     item = get_item_or_404(item_code, db)
-    
-    # Check permission
     user_email = current_user.get("email")
-    
-    # Create as a Task
     title = f"Todo: {todo.priority}"
-    if todo.comment:
-        title = f"Todo: {todo.comment[:50]}{'...' if len(todo.comment) > 50 else ''}"
-    
+    if todo.comment: title = f"Todo: {todo.comment[:50]}{'...' if len(todo.comment) > 50 else ''}"
     db_todo = Task(
-        lead_id=item_code,
-        title=title,
-        description=todo.comment or "",
-        due_date=todo.due_date if todo.due_date else None,
-        assigned_to=todo.assigned_to,
-        assigned_group=todo.assign_to_group,
-        priority=todo.priority,
-        status="Open",
-        created_by=user_email,
-        created_at=get_utc_now()
+        lead_id=item_code, title=title, description=todo.comment or "", due_date=todo.due_date if todo.due_date else None,
+        assigned_to=todo.assigned_to, assigned_group=todo.assign_to_group, priority=todo.priority,
+        status="Open", created_by=user_email, created_at=get_utc_now()
     )
-    
     db.add(db_todo)
     db.commit()
     db.refresh(db_todo)
-    
-    # Log activity
-    log_activity(
-        db=db,
-        entity_type="Item",
-        entity_id=item_code,
-        action="TASK",
-        description=f"added a todo '{todo.priority}' task",
-        user_email=user_email
-    )
-    
+    try:
+        log_activity(
+            db=db, entity_type="Item", entity_id=item_code, action="TASK",
+            description=f"added a todo '{todo.priority}' task", user_email=user_email
+        )
+    except:
+        pass
     return db_todo

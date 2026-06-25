@@ -12,7 +12,8 @@ import {
   ShieldCheck,
   FileText,
   Printer,
-  MoreVertical
+  MoreVertical,
+  Plus
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "./CompanyCreateModal";
@@ -23,6 +24,7 @@ export default function CompanyCreationDetails() {
   const [company, setCompany] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isAddChildModalOpen, setIsAddChildModalOpen] = useState(false);
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -250,6 +252,16 @@ export default function CompanyCreationDetails() {
             <button className="icon-btn"><MoreVertical size={18} /></button>
 
             {permissionsLoaded && canWrite && (
+              <button 
+                className="edit-btn" 
+                style={{ background: "#099268", marginLeft: "8px" }} 
+                onClick={() => setIsAddChildModalOpen(true)}
+              >
+                <Plus size={18} /> Add Child
+              </button>
+            )}
+
+            {permissionsLoaded && canWrite && (
               <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
                 <Edit3 size={18} /> Edit Details
               </button>
@@ -349,6 +361,23 @@ export default function CompanyCreationDetails() {
           }}
           initialData={company}
           isEditing={true}
+        />
+      )}
+
+      {isAddChildModalOpen && permissionsLoaded && canWrite && (
+        <CompanyCreateModal
+          isOpen={isAddChildModalOpen}
+          onClose={() => setIsAddChildModalOpen(false)}
+          onSubmit={(newData) => {
+            setIsAddChildModalOpen(false);
+          }}
+          initialData={{
+            company_name: "", abbr: "", default_currency: company.default_currency || "", country: company.country || "",
+            is_group: false, default_holiday_list: "", default_letter_head: "",
+            tax_id: "", domain: "", date_of_establishment: "", parent_company_id: company.id,
+            registration_details: "", allow_lead_distribution: false, lead_distribution_type: ""
+          }}
+          isEditing={false}
         />
       )}
     </div>
