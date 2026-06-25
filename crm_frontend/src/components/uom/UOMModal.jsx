@@ -51,7 +51,7 @@ const INITIAL_CONVERSION_ROW = {
     is_density_dependent: false
 };
 
-export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
+export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEditing }) {
     const [formData, setFormData] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
     const [allUOMs, setAllUOMs] = useState([]);
@@ -172,7 +172,6 @@ export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
             return;
         }
 
-        // Only validate conversions if there are existing UOMs and the user has added conversion rows
         if (allUOMs.length > 0 && formData.conversions.length > 0) {
             const hasNonEmptyConversion = formData.conversions.some(c => c.to_uom_id);
             if (hasNonEmptyConversion) {
@@ -186,10 +185,7 @@ export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
             }
         }
 
-        // Filter out empty barcode rows
         const filteredBarcodes = formData.barcodes.filter(b => b.barcode.trim());
-
-        // Filter out empty conversion rows (only send valid conversions)
         const filteredConversions = formData.conversions.filter(c => c.to_uom_id);
 
         try {
@@ -219,8 +215,6 @@ export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
                 conversions: filteredConversions
             };
 
-            console.log("Submitting payload:", payload); // Debug log
-
             const response = await fetch(url, {
                 method,
                 headers: {
@@ -231,10 +225,16 @@ export default function UOMModal({ isOpen, onClose, initialData, isEditing }) {
             });
 
             if (response.ok) {
+                // ✅ FIX: declare responseData BEFORE using it in setTimeout
+                const responseData = await response.json();
                 setSuccess(isEditing ? "UOM updated successfully!" : "UOM created successfully!");
+
                 setTimeout(() => {
+                    if (onSuccess) {
+                        onSuccess(responseData);
+                    }
                     onClose();
-                }, 1500);
+                }, 500);
             } else {
                 const errorData = await response.json();
                 setError(errorData.detail || "Failed to save UOM");

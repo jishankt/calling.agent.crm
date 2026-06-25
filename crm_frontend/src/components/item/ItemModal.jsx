@@ -50,7 +50,6 @@ import WarehouseModal from "../warehouse/WarehouseModal";
 import AccountModal from "../accounts/AccountModal";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import PriceListModal from "../priceList/PriceListModal";
-import SupplierModal from "../supplier/SupplierModal";
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CustomerModal from "../customer/CustomerModal";
 import CustomerGroupModal from "../customer/CustomerGroupModal";
@@ -1894,6 +1893,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [editingVariantAttributeIndex, setEditingVariantAttributeIndex] = useState(null);
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+    
 
     const [showCreateDropdown, setShowCreateDropdown] = useState(false);
     const createDropdownRef = useRef(null);
@@ -1965,14 +1965,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
     const getTaxCategoryId = (name) => {
         if (!name) return "";
-        const found = taxCategoriesData.find(t => t.name === name);
+        const found = taxCategoriesData.find(t => t.title === name);
         return found?.id || name;
     };
 
     const getTaxCategoryName = (id) => {
         if (!id) return "";
         const found = taxCategoriesData.find(t => t.id === id);
-        return found?.name || id;
+        return found?.title || id;
     };
 
     // Barcodes handlers
@@ -2381,7 +2381,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 const data = await res.json();
                 const dataArray = extractDataArray(data);
                 setTaxCategoriesData(dataArray);
-                setTaxCategories(dataArray.map(t => t.name));
+                setTaxCategories(dataArray.map(t => t.title));
             }
         } catch (e) { console.error("Tax categories fetch error:", e); }
 
@@ -2505,11 +2505,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             if (res.ok) {
                 const data = await res.json();
                 const dataArray = extractDataArray(data);
+
+                // Update both state values together
                 setUomsData(dataArray);
                 setUoms(dataArray.map(u => u.uom_name));
-                return dataArray;
+
+                return dataArray; // Always return the fresh array
             }
-        } catch (e) { console.error("Error refreshing UOMs:", e); }
+        } catch (e) {
+            console.error("Error refreshing UOMs:", e);
+        }
         return [];
     };
 
@@ -2627,7 +2632,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 const data = await res.json();
                 const dataArray = extractDataArray(data);
                 setTaxCategoriesData(dataArray);
-                setTaxCategories(dataArray.map(t => t.name));
+                setTaxCategories(dataArray.map(t => t.title));
             }
         } catch (e) { console.error("Error refreshing tax categories:", e); }
     };
@@ -2855,6 +2860,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
         // 3. Navigate to the standalone Cost Center Page
         navigate('/cost-centers/new');
+    };
+
+    const handleNavigateToCreateSupplier = () => {
+        saveModalState();
+        handleMainClose();
+        navigate('/create-supplier');
     };
 
     const handleNavigateToCompany = (id) => {
@@ -4119,7 +4130,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("preferred_supplier", val)}
                                                         placeholder="Select preferred supplier..."
                                                         entityName="Supplier"
-                                                        onCreateNew={() => openSubModal('new-supplier')}
+                                                        onCreateNew={handleNavigateToCreateSupplier}
                                                         onAdvancedSearch={() => openAdvSearch('supplier')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={() => {
@@ -4197,7 +4208,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Supplier", field: "supplier", type: "select", width: "25%", required: true,
                                                         options: suppliers, entityName: "Supplier",
-                                                        onCreateNew: () => openSubModal('new-supplier'),
+                                                        onCreateNew: handleNavigateToCreateSupplier,
                                                         onAdvancedSearch: () => openAdvSearch('supplier'),
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => {
@@ -4821,44 +4832,58 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         <div
                             className="sub-modal-overlay"
                             onMouseDown={(e) => {
-                                // Only close if clicking the overlay itself, not its children
-                                if (e.target === e.currentTarget) {
-                                    closeSubModal();
-                                }
+                                if (e.target === e.currentTarget) closeSubModal();
                             }}
                         >
                             <div
                                 data-no-close="true"
                                 onClick={e => e.stopPropagation()}
-                                onMouseDown={e => e.stopPropagation()} // ← ADD THIS LINE
+                                onMouseDown={e => e.stopPropagation()}
                             >
                                 <UOMModal
                                     isOpen={true}
                                     onClose={closeSubModal}
                                     onSuccess={async (newUom) => {
-                                        const freshData = await refreshUOMs();
-                                        const targetName = typeof newUom === "string" ? newUom : newUom?.uom_name;
-                                        let foundUom = freshData?.find(u => u.uom_name === targetName);
-                                        if (!foundUom && targetName) {
-                                            foundUom = freshData?.find(u => u.uom_name.toLowerCase() === targetName.toLowerCase());
-                                        }
-                                        const newUomId = foundUom?.id || newUom?.id || null;
+                                        // newUom is the full response object from the server
+                                        const newUomId = newUom?.id || null;
+                                        const newUomName = newUom?.uom_name || "";
 
+                                        // Fetch fresh list so dropdown has the new UOM
+                                        const freshData = await refreshUOMs();
+
+                                        // Double-check: find by name if ID lookup fails
+                                        const foundUom = freshData?.find(u => u.id === newUomId)
+                                            || freshData?.find(u => u.uom_name === newUomName);
+                                        const resolvedId = foundUom?.id || newUomId;
+
+                                        // Set the correct field
                                         if (pendingUomField === 'stock_uom') {
-                                            handleChange("stock_uom_id", newUomId);
+                                            handleChange("stock_uom_id", resolvedId);
                                         } else if (pendingUomField === 'purchase_uom') {
-                                            handleChange("purchase_uom_id", newUomId);
+                                            handleChange("purchase_uom_id", resolvedId);
                                         } else if (pendingUomField === 'sales_uom') {
-                                            handleChange("sales_uom_id", newUomId);
+                                            handleChange("sales_uom_id", resolvedId);
                                         } else if (pendingUomField === 'manufacturing_uom') {
-                                            handleChange("manufacturing_uom_id", newUomId);
+                                            handleChange("manufacturing_uom_id", resolvedId);
                                         } else if (pendingUomField === 'weight_uom') {
-                                            handleChange("weight_uom_id", newUomId);
+                                            handleChange("weight_uom_id", resolvedId);
+                                        } else if (pendingUomField === 'production_uom') {
+                                            handleChange("production_uom_id", resolvedId);
                                         } else if (pendingUomField === 'uom_conv') {
-                                            const newConversions = [...(formData.uom_conversions || [])];
-                                            newConversions.push({ uom_id: newUomId, conversion_factor: 1, is_default_purchase: false, is_default_sales: false });
-                                            setFormData(prev => ({ ...prev, uom_conversions: newConversions }));
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                uom_conversions: [
+                                                    ...(prev.uom_conversions || []),
+                                                    {
+                                                        uom_id: resolvedId,
+                                                        conversion_factor: 1,
+                                                        is_default_purchase: false,
+                                                        is_default_sales: false
+                                                    }
+                                                ]
+                                            }));
                                         }
+
                                         setPendingUomField(null);
                                         closeSubModal();
                                     }}
@@ -4893,75 +4918,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         </div>
                     )}
 
-                    {activeSubModal === 'new-supplier' && createPortal(
-                        <div
-                            className="sub-modal-overlay"
-                            onClick={(e) => {
-                                if (e.target === e.currentTarget) {
-                                    closeSubModal();
-                                }
-                            }}
-                            style={{ zIndex: 1100 }} /* Ensure it sits on top */
-                        >
-                            {/* The wrapper now has NO fixed widths/heights. It fills the overlay. */}
-                            <div
-                                data-no-close="true"
-                                onClick={e => e.stopPropagation()}
-                                style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    background: 'white'
-                                }}
-                            >
-                                {/* Add a custom header with the close button since we are in full screen mode */}
-                                <div style={{
-                                    padding: '16px 24px',
-                                    borderBottom: '1px solid #e2e8f0',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    flexShrink: 0,
-                                    background: '#f8fafc'
-                                }}>
-                                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#0f172a' }}>
-                                        New Supplier
-                                    </h2>
-                                    <button
-                                        onClick={closeSubModal}
-                                        style={{
-                                            background: 'none',
-                                            border: 'none',
-                                            fontSize: '24px',
-                                            cursor: 'pointer',
-                                            padding: '8px',
-                                            color: '#64748b'
-                                        }}
-                                        title="Close"
-                                    >
-                                        ✕
-                                    </button>
-                                </div>
-
-                                {/* Render SupplierModal, passing fullScreen={true} so it uses 100vw/100vh correctly */}
-                                <div style={{ flex: 1, overflow: 'hidden' }}>
-                                    <SupplierModal
-                                        isOpen={true}
-                                        onClose={closeSubModal}
-                                        onSuccess={async (newSupplier) => {
-                                            await refreshSuppliers();
-                                            closeSubModal();
-                                        }}
-                                        navigate={navigate}
-                                        location={location}
-                                        fullScreen={true}
-                                    />
-                                </div>
-                            </div>
-                        </div>,
-                        document.body
-                    )}
 
 
                     {activeSubModal === 'new-company' && (
@@ -5018,9 +4974,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                 <TaxCategoryModal
                                     isOpen={true}
                                     onClose={closeSubModal}
-                                    onSubmit={async (newTaxCategory) => {  // ← CHANGED to onSubmit
+                                    onSubmit={async (newTaxCategory) => {
                                         await refreshTaxCategories();
-                                        if (newTaxCategory?.name && pendingTaxCategoryField === 'tax_category') {
+                                        if (newTaxCategory?.title && pendingTaxCategoryField === 'tax_category') {
                                             handleChange("tax_category", newTaxCategory.id);
                                             setPendingTaxCategoryField(null);
                                         }

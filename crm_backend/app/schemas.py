@@ -2477,6 +2477,39 @@ class ItemSchema(BaseModel):
     rate: float
     amount: float
 
+
+class ItemAttributeValueBase(BaseModel):
+    value: str
+    abbreviation: Optional[str] = None
+    is_active: Optional[bool] = True
+
+class ItemAttributeCreate(BaseModel):
+    attribute_name: str
+    description: Optional[str] = None
+    is_numeric: Optional[bool] = False
+    is_active: Optional[bool] = True
+    values: Optional[List[str]] = []  # list of value strings
+
+class ItemAttributeUpdate(BaseModel):
+    attribute_name: Optional[str] = None
+    description: Optional[str] = None
+    is_numeric: Optional[bool] = None
+    is_active: Optional[bool] = None
+    values: Optional[List[str]] = None
+
+class ItemAttributeResponse(BaseModel):
+    id: str
+    attribute_name: str
+    description: Optional[str] = None
+    is_numeric: Optional[bool] = False
+    is_active: Optional[bool] = True
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    values: Optional[List[str]] = []  # flattened for frontend dropdown
+
+    model_config = ConfigDict(from_attributes=True)
+
 class TaxSchema(BaseModel):
     type: str
     account_head: str
