@@ -779,3 +779,42 @@ async def send_lead_email(
     )
 
     return {"status": "success", "message": "Email sent successfully"}
+
+@router.put("/api/leads/{lead_id}/status", response_model=schemas.LeadResponse)
+async def update_lead_status(
+    lead_id: str,
+    status_data: schemas.LeadStatusUpdate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    db_lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not db_lead:
+        raise HTTPException(404, "Lead not found")
+
+    if not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
+        raise HTTPException(403, "Not authorized to edit this lead")
+
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if user_role not in ["super_admin", "admin", "sales_manager"]:
+        if db_lead.lead_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
+
+    db_lead.status = status_data.status
+    db_lead.updated_at = get_utc_now()
+    db.commit()
+
+    current_schema = db.execute(text("SELECT current_schema()")).scalar()
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="UPDATE",
+        description=f"updated status to {status_data.status}",
+        user_email=current_user.get("email")
+    )
+    db.execute(text(f"SET search_path TO {current_schema}, public"))
+
+    db.refresh(db_lead)
+    return db_lead

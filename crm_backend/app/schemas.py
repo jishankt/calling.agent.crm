@@ -147,6 +147,9 @@ class LeadResponse(LeadBase):
     class Config:
         from_attributes = True
 
+class LeadStatusUpdate(BaseModel):  
+    status: str
+
 class LeadTagCreate(BaseModel):
     tag_name: str
     color: Optional[str] = "#099268"

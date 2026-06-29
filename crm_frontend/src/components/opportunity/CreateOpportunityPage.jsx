@@ -423,6 +423,7 @@ const defaultFormState = {
   title: '',
   opportunityFrom: '', 
   leadName: '',
+  lead_id: '',
   status: 'Open', 
   visitId: '', 
   company: '',
@@ -1360,7 +1361,8 @@ const response = await fetch(url, {
       
       addresses: addresses.length > 0 ? addresses : [],
       items: items.length > 0 ? items : [],
-      attachments: pendingAttachments
+      attachments: pendingAttachments,
+      lead_id: formData.lead_id || null
     };
 
     // data
@@ -1392,7 +1394,21 @@ const response = await fetch(url, {
            throw new Error(errText || (isEdit ? "Failed to update opportunity" : "Failed to create opportunity"));
         }
         return res.json();
-      }).then(data => {
+      }).then(async data => {
+        if (payload.lead_id && !isEdit) {
+          try {
+            await fetch(`${API_BASE_URL}/leads/${payload.lead_id}/status`, {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": token ? `Bearer ${token}` : ""
+              },
+              body: JSON.stringify({ status: "Opportunity" })
+            });
+          } catch (e) {
+            console.error("Failed to update lead status:", e);
+          }
+        }
         alert(`Opportunity successfully ${isEdit ? "updated" : "created"}!`);
         navigate('/opportunity');
       }).catch(err => {
@@ -1440,6 +1456,7 @@ const response = await fetch(url, {
         title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
         opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '', 
         leadName: pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '', 
+        lead_id: pageInitialData.lead_id || pageInitialData.leadId || '',
         company: pageInitialData.company || pageInitialData.organization_name || pageInitialData.organizationName || "",
         custom_fields: pageInitialData.custom_fields || {},
         status: pageInitialData.status || 'Open',
@@ -2039,6 +2056,7 @@ const response = await fetch(url, {
             mappedCompany = custObj?.company || custObj?.customer_name || "";
             if (custObj) {
               additionalData = {
+                lead_id: "",
                 contactEmail: custObj.email_id || custObj.email || "",
                 contactPhone: custObj.mobile_no || custObj.phone || "",
                 // All required fields
@@ -2059,6 +2077,7 @@ const response = await fetch(url, {
             mappedCompany = leadObj?.organization_name || leadObj?.organizationName || leadObj?.company || "";
             if (leadObj) {
               additionalData = {
+                lead_id: leadObj.id || leadObj.name || "",
                 contactPerson: `${leadObj.first_name || ""} ${leadObj.last_name || ""}`.trim(),
                 contactEmail: leadObj.email_id || leadObj.email || "",
                 contactPhone: leadObj.mobile_no || leadObj.phone || "",

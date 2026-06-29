@@ -13,6 +13,8 @@ import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
 const CreateQuotation = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const leadId = searchParams.get('lead_id');
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
@@ -438,7 +440,33 @@ const CreateQuotation = () => {
 
   // Autofill from location state (e.g. creating from Opportunity)
   useEffect(() => {
-    if (location.state && !sessionStorage.getItem('quotationCreateFormState')) {
+    const prefillDataStr = sessionStorage.getItem('quotationPrefillData');
+    if (prefillDataStr && !sessionStorage.getItem('quotationCreateFormState')) {
+      try {
+        const prefillData = JSON.parse(prefillDataStr);
+        sessionStorage.removeItem('quotationPrefillData');
+        
+        if (prefillData.lead_id) {
+          setQuotationTo('Lead');
+        } else if (prefillData.opportunity_id) {
+          setQuotationTo('Customer');
+        }
+        
+        if (prefillData.territory) setMoreInfoData(prev => ({ ...prev, territory: prefillData.territory }));
+        if (prefillData.opportunity_id) setMoreInfoData(prev => ({ ...prev, opportunity: prefillData.opportunity_id }));
+        if (prefillData.source) setMoreInfoData(prev => ({ ...prev, source: prefillData.source }));
+        
+        setHeader(prev => ({
+          ...prev,
+          currency: prefillData.currency || prev.currency,
+          customer: prefillData.lead_id || prefillData.party || prev.customer,
+        }));
+        setSelectedParty(prefillData.lead_id || prefillData.party || '');
+        setPartySearch(prefillData.party || '');
+      } catch (e) {
+        console.error("Failed to parse quotationPrefillData", e);
+      }
+    } else if (location.state && !sessionStorage.getItem('quotationCreateFormState')) {
       const { customer, quotation_to, party_name, territory, currency, opportunity } = location.state;
       if (quotation_to) setQuotationTo(quotation_to);
       if (territory) setMoreInfoData(prev => ({ ...prev, territory }));
@@ -633,6 +661,15 @@ const CreateQuotation = () => {
       const response = await axios.post(`${API_BASE_URL}/quotations/`, finalData, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (leadId) {
+        try {
+          await axios.put(`${API_BASE_URL}/leads/${leadId}/status`, { status: "Quotation" }, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+        } catch (e) {
+          console.error("Failed to update lead status to Quotation:", e);
+        }
+      }
       alert(`Success! Quotation saved with ID: ${response.data.quotation_id}`);
       navigate(`/quotations/${response.data.quotation_id}`);
     } catch (error) {

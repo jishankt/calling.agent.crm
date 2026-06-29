@@ -10,7 +10,8 @@ import {
   Image as ImageIcon,
   FileText,
   Pencil,
-  Camera
+  Camera,
+  ArrowLeft
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -73,6 +74,73 @@ const css = `
     height: 100vh;
     overflow: hidden;
   }
+
+  /* Stepper */
+.stepper-wrapper { display: flex; width: 100%; padding: 8px 0 4px;; }
+.step-btn {
+  flex: 1; 
+  min-width: 0; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center;
+  padding: 12px 0;  /* Increased from 5px to 12px */
+  font-size: 15px;  /* Increased from 12px to 15px */
+  font-weight: 700; /* Bolder */
+  color: #fff;
+  margin-right: -16px; 
+  cursor: pointer; 
+  text-decoration: none;
+  clip-path: polygon(0% 0%, 90% 0%, 100% 50%, 90% 100%, 0% 100%, 10% 50%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.2s ease;
+}
+.step-btn:first-child { 
+  clip-path: polygon(0% 0%, 90% 0%, 100% 50%, 90% 100%, 0% 100%); 
+  border-radius: 10px 0 0 10px; /* Slightly larger radius */
+}
+.step-btn:last-child { 
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 10% 50%); 
+  border-radius: 0 10px 10px 0; 
+  margin-right: 0; 
+}
+.step-btn.completed { 
+  background: #d1fae5; 
+  color: #065f46; 
+}
+.step-btn.active { 
+  background: #099268; 
+  color: #fff; 
+  box-shadow: inset 0 -3px 0 rgba(255,255,255,0.3); /* Optional: adds a slight bottom highlight */
+}
+.step-btn.inactive { 
+  background: #e5e7eb; 
+  color: #4b5563; 
+}
+.step-btn i, .step-btn svg { 
+  margin-right: 8px; 
+  font-size: 14px; 
+}
+
+/* Section toggle switch */
+.switch-wrapper { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 500; color: #6b7280; cursor: pointer; }
+.switch { position: relative; display: inline-block; width: 30px; height: 16px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; background: #ccc; transition: .4s; border-radius: 34px; cursor: pointer; }
+.slider:before { content: ""; position: absolute; height: 12px; width: 12px; left: 2px; bottom: 2px; background: #fff; transition: .4s; border-radius: 50%; }
+input:checked + .slider { background: #099268; }
+input:checked + .slider:before { transform: translateX(14px); }
+
+/* Collapsible sidebars */
+.left-panel.collapsed { width: 0; overflow: hidden; border-right: none; padding: 0; }
+.right-sidebar.collapsed { width: 0; min-width: 0; padding: 0; overflow: hidden; border-left: none; }
+.sidebar-toggle-btn {
+  position: absolute; z-index: 100; background: #fff; border: 1px solid #e5e7eb;
+  color: #6b7280; width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08);
+}
 
   /* DatePicker Full Width */
   .react-datepicker-wrapper { width: 100%; }
@@ -181,11 +249,12 @@ const css = `
   .save-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
 
   /* ── Body layout ── */
-  .body-wrap {
+.body-wrap {
     display: flex;
     flex: 1;
     overflow: hidden;
-  }
+    position: relative;
+}
 
   .left-panel {
     width: 280px;
@@ -288,12 +357,15 @@ const css = `
   .follow-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
   /* ── Right content area ── */
-  .right-area {
+.right-area {
     flex: 1;
-    overflow-y: auto;
+    min-width: 0;
+    overflow: hidden;
     padding: 0;
     background: var(--bg-main);
-  }
+    display: flex;
+    flex-direction: column;
+}
     .right-sidebar {
   width: 320px;
   background: white;
@@ -1075,46 +1147,47 @@ const css = `
   opacity: 1;
 }
 
-/* ===== DETAILS VIEW LAYOUT ===== */
+
 /* ===== DETAILS VIEW LAYOUT ===== */
 .details-section {
   background: white;
-  border-radius: 16px;
+  border-radius: 12px;
   border: 1px solid #e9ecf2;
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: 10px 14px;      
+  margin-bottom: 6px;      
 }
 
 .details-section-title {
-  font-size: 18px;
+  font-size: 13px;          
   font-weight: 600;
-  margin-bottom: 20px;
+  margin-bottom: 6px;       
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   color: #0f172a;
 }
 
 .details-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 16px;
 }
 
 .details-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 1px;                 
   min-width: 0;
 }
 
 .details-field-label {
-  font-size: 12px;
+  font-size: 11px;           
   color: #64748b;
   font-weight: 500;
-  margin-bottom: 2px;
+  margin-bottom: 0px;        
   padding-left: 2px;
 }
+  
 
 /* ===== CHECKBOX FIELDS ===== */
 .checkbox-field-row {
@@ -1142,21 +1215,27 @@ const css = `
 }
 
 /* ===== RESPONSIVE ===== */
+@media (max-width: 1400px) {
+  .details-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1200px) {
   .details-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 992px) {
   .details-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 600px) {
   .details-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 `;
@@ -2902,6 +2981,23 @@ const INITIAL_LAYOUT = [
   }
 ];
 
+function LeadStageStepper({ status, onChange }) {
+  const stages = STATUS_OPTIONS; // same vocabulary as the Status field
+  const currentIdx = stages.findIndex(s => s.toLowerCase() === (status || "").toLowerCase());
+  return (
+    <div className="stepper-wrapper">
+      {stages.map((s, i) => {
+        const cls = i < currentIdx ? "completed" : i === currentIdx ? "active" : "inactive";
+        return (
+          <div key={s} className={`step-btn ${cls}`}>
+            {cls !== "inactive" && <CheckCircle size={12} />} {s}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const INITIAL_SIDEBAR_LAYOUT = [
   {
     key: "sidebarOverview",
@@ -3788,8 +3884,8 @@ function InlineEditableField({
       onClick={() => setIsEditing(true)}
       style={{
         cursor: 'text',
-        padding: '6px 10px',
-        minHeight: '36px',
+        padding: '2px 6px',
+        minHeight: '24px',
         borderRadius: '6px',
         display: 'flex',
         alignItems: 'center',
@@ -4443,6 +4539,11 @@ export default function LeadScreen() {
   const [newTagInput, setNewTagInput] = useState("");
   const tagsDropdownRef = useRef(null);
   const [showSendEmailModal, setShowSendEmailModal] = useState(false);
+
+  const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
+  const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(false);
+  const [showQualificationInsteadOfContact, setShowQualificationInsteadOfContact] = useState(false);
+  const [showAdditionalInsteadOfOrg, setShowAdditionalInsteadOfOrg] = useState(false);
 
   const [showFormBuilder, setShowFormBuilder] = useState(false);
   const [formBuilderMode, setFormBuilderMode] = useState('view'); // 'view', 'edit', 'add'
@@ -7193,15 +7294,39 @@ export default function LeadScreen() {
 
     return (
       // AFTER
-      <div style={{ padding: '32px 40px' }} onFocus={() => setIsDirty(true)}>
+      <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0' }} onFocus={() => setIsDirty(true)}>
+        <div className="details-section">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '15px', fontWeight: 600, color: '#0f172a' }}>Lead Details</span>
+            <span style={{ fontSize: '13px', color: '#64748b' }}>
+              Lifecycle stage: <strong style={{ color: '#1e293b' }}>{form.status || "—"}</strong>
+            </span>
+          </div>
+          <LeadStageStepper status={form.status} onChange={(val) => handleChange('status', val)} />
+        </div>
         {/* Overview & Personal Information Section */}
         <div className="details-section">
-          <div className="details-section-title">
+          <div className="details-section-title" style={{ marginBottom: '12px' }}>
             <User size={18} /> Overview
           </div>
           <div className="details-grid">
             {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
-            {renderField('status', 'Status', form.status, 'select', STATUS_OPTIONS, true)}
+            <div className="details-field" key="status">
+              <div className="details-field-label">
+                Status<span style={{ color: '#ef4444', marginLeft: '2px' }}>*</span>
+              </div>
+              <div style={{
+                padding: '2px 6px',
+                minHeight: '24px',
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: '14px',
+                color: '#1e293b',
+                cursor: 'default'
+              }}>
+                {form.status || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>—</span>}
+              </div>
+            </div>
             {renderField('leadCategory', 'Lead Category', form.leadCategory, 'select', LEAD_CATEGORY_OPTIONS)}
             {renderField('source', 'Source', form.source, 'select', sourceOptions)}
             {renderField('salutation', 'Salutation', form.salutation, 'select', salutationOptions)}
@@ -7213,85 +7338,95 @@ export default function LeadScreen() {
           </div>
         </div>
 
-        {/* Contact & Address Section */}
-        <div className="details-section">
-          <div className="details-section-title">
-            <Phone size={18} /> Contact & Address
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'stretch' }}>
+
+          <div className="details-section" style={{ flex: 1, minWidth: 0 }}>
+            <div className="details-section-title" style={{ justifyContent: 'space-between', display: 'flex', marginBottom: '12px' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {showQualificationInsteadOfContact ? <CheckCircle size={18} /> : <Phone size={18} />}
+                {showQualificationInsteadOfContact ? "Qualification" : "Contact & Address"}
+              </span>
+              <label className="switch-wrapper">
+                Show Qualification
+                <div className="switch">
+                  <input type="checkbox" checked={showQualificationInsteadOfContact}
+                    onChange={e => setShowQualificationInsteadOfContact(e.target.checked)} />
+                  <span className="slider" />
+                </div>
+              </label>
+            </div>
+            <div className="details-grid">
+              {showQualificationInsteadOfContact ? (
+                <>
+                  {renderField('qualificationStatus', 'Qualification Status', form.qualificationStatus, 'select', QUALIFICATION_OPTIONS)}
+                  {renderField('qualifiedBy', 'Qualified By', form.qualifiedBy)}
+                  {renderField('qualifiedOn', 'Qualified On', form.qualifiedOn, 'date')}
+                </>
+              ) : (
+                <>
+                  {renderField('mobileNo', 'Mobile No', form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '')}
+                  {renderField('email', 'Email', form.email, 'email')}
+                  {renderField('phone', 'Phone', form.phone)}
+                  {renderField('whatsapp', 'WhatsApp', form.whatsapp)}
+                  {renderField('phoneExt', 'Phone Ext.', form.phoneExt)}
+                  {renderField('website', 'Website', form.website)}
+                  {renderField('addressLine1', 'Address Line 1', form.addressLine1)}
+                  {renderField('addressLine2', 'Address Line 2', form.addressLine2)}
+                  {renderField('landmark', 'Landmark', form.landmark)}
+                  {renderField('city', 'City', form.city)}
+                  {renderField('stateProvince', getStateFieldLabel(form.country), form.stateProvince, 'select', stateOptions)}
+                  {renderField('postalCode', 'Postal Code', form.postalCode)}
+                  {renderField('country', 'Country', form.country, 'select', countryOptions)}
+                  {renderField('addressType', 'Address Type', form.addressType, 'select', ["Office", "Home", "Business", "Other"])}
+                </>
+              )}
+            </div>
           </div>
-          <div className="details-grid">
-            {renderField('mobileNo', 'Mobile No', form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '')}
-            {renderField('email', 'Email', form.email, 'email')}
-            {renderField('phone', 'Phone', form.phone)}
-            {renderField('whatsapp', 'WhatsApp', form.whatsapp)}
-            {renderField('phoneExt', 'Phone Ext.', form.phoneExt)}
-            {renderField('website', 'Website', form.website)}
-            {renderField('addressLine1', 'Address Line 1', form.addressLine1)}
-            {renderField('addressLine2', 'Address Line 2', form.addressLine2)}
-            {renderField('landmark', 'Landmark', form.landmark)}
-            {renderField('city', 'City', form.city)}
-            {renderField('stateProvince', getStateFieldLabel(form.country), form.stateProvince, 'select', stateOptions)}
-            {renderField('postalCode', 'Postal Code', form.postalCode)}
-            {renderField('country', 'Country', form.country, 'select', countryOptions)}
-            {renderField('addressType', 'Address Type', form.addressType, 'select', ["Office", "Home", "Business", "Other"])}
+          <div className="details-section" style={{ flex: 1, minWidth: 0 }}>
+            <div className="details-section-title" style={{ justifyContent: 'space-between', display: 'flex', marginBottom: '12px' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {showAdditionalInsteadOfOrg ? <FileText size={18} /> : <Briefcase size={18} />}
+                {showAdditionalInsteadOfOrg ? "Additional Information" : "Organization Information"}
+              </span>
+              <label className="switch-wrapper">
+                Show Additional Info
+                <div className="switch">
+                  <input type="checkbox" checked={showAdditionalInsteadOfOrg}
+                    onChange={e => setShowAdditionalInsteadOfOrg(e.target.checked)} />
+                  <span className="slider" />
+                </div>
+              </label>
+            </div>
+            <div className="details-grid">
+              {showAdditionalInsteadOfOrg ? (
+                <>
+                  {renderField('requestType', 'Request Type', form.requestType, 'select', REQUEST_TYPE_OPTIONS)}
+                  {renderField('campaignName', 'Campaign Name', form.campaignName, 'select', campaignOptions)}
+                  {renderField('printLanguage', 'Print Language', form.printLanguage)}
+                  {renderField('company', 'Company', form.company)}
+                </>
+              ) : (
+                <>
+                  {renderField('organizationName', 'Organization Name', form.organizationName || form.company, 'text', null, true)}
+                  {renderField('annualRevenue', 'Annual Revenue', form.annualRevenue)}
+                  {renderField('territory', 'Territory', form.territory, 'select', territoryOptions)}
+                  {renderField('noOfEmployees', 'No of Employees', form.noOfEmployees, 'select', EMPLOYEE_COUNT_OPTIONS)}
+                  {renderField('industry', 'Industry', form.industry, 'select', industryOptions)}
+                  {renderField('marketSegment', 'Market Segment', form.marketSegment, 'select', marketSegmentOptions || ["Lower Income", "Middle Income", "Upper Income"])}
+                  {renderField('currency', 'Currency', form.currency, 'select', TOP_CURRENCIES)}
+                </>
+              )}
+            </div>
+            {showAdditionalInsteadOfOrg && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 8, paddingTop: 8, borderTop: '1px solid #e2e8f0' }}>
+                {renderCheckboxField('disabled', 'Disabled', form.disabled)}
+                {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
+                {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Organization Information Section */}
-        <div className="details-section">
-          <div className="details-section-title">
-            <Briefcase size={18} /> Organization Information
-          </div>
-          <div className="details-grid">
-            {renderField('organizationName', 'Organization Name', form.organizationName || form.company, 'text', null, true)}
-            {renderField('annualRevenue', 'Annual Revenue', form.annualRevenue)}
-            {renderField('territory', 'Territory', form.territory, 'select', territoryOptions)}
-            {renderField('noOfEmployees', 'No of Employees', form.noOfEmployees, 'select', EMPLOYEE_COUNT_OPTIONS)}
-            {renderField('industry', 'Industry', form.industry, 'select', industryOptions)}
-            {renderField('marketSegment', 'Market Segment', form.marketSegment, 'select', marketSegmentOptions || ["Lower Income", "Middle Income", "Upper Income"])}
-            {renderField('currency', 'Currency', form.currency, 'select', TOP_CURRENCIES)}
-          </div>
-        </div>
-
-
-
-        {/* Qualification Section */}
-        <div className="details-section">
-          <div className="details-section-title">
-            <CheckCircle size={18} /> Qualification
-          </div>
-          <div className="details-grid">
-            {renderField('qualificationStatus', 'Qualification Status', form.qualificationStatus, 'select', QUALIFICATION_OPTIONS)}
-            {renderField('qualifiedBy', 'Qualified By', form.qualifiedBy)}
-            {renderField('qualifiedOn', 'Qualified On', form.qualifiedOn, 'date')}
-          </div>
-        </div>
-
-        {/* Additional Information Section */}
-        <div className="details-section">
-          <div className="details-section-title">
-            <FileText size={18} /> Additional Information
-          </div>
-          <div className="details-grid">
-            {renderField('requestType', 'Request Type', form.requestType, 'select', REQUEST_TYPE_OPTIONS)}
-            {renderField('campaignName', 'Campaign Name', form.campaignName, 'select', campaignOptions)}
-            {renderField('printLanguage', 'Print Language', form.printLanguage)}
-            {renderField('company', 'Company', form.company)}
-          </div>
-
-          {/* Checkbox Fields - LABEL FIRST, then Yes/No */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '12px',
-            marginTop: '20px',
-            paddingTop: '20px',
-            borderTop: '1px solid #e2e8f0'
-          }}>
-            {renderCheckboxField('disabled', 'Disabled', form.disabled)}
-            {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
-            {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
-          </div>
-        </div>
         {/* ── ADD THIS BLOCK RIGHT HERE ── */}
         {(() => {
           const layout = getActiveLayout();
@@ -7362,6 +7497,7 @@ export default function LeadScreen() {
             </div>
           ));
         })()}
+        <div style={{ flex: 1 }} />
       </div>
     );
   };
@@ -7717,7 +7853,7 @@ export default function LeadScreen() {
         {/* ── Topbar ── */}
         <div className="topbar">
           <div className="topbar-left">
-            <button className="menu-icon" onClick={() => navigate('/leadlist')}><Menu /></button>
+            <button className="menu-icon" onClick={() => navigate('/leadlist')}><ArrowLeft /></button>
             <span className="lead-title">{fullName || "Lead"}</span>
             {isDirty && <span className="not-saved-badge">Not Saved</span>}
           </div>
@@ -7741,7 +7877,8 @@ export default function LeadScreen() {
                     <div style={{
                       position: 'absolute', top: '100%', right: 0, background: 'white',
                       border: '1px solid #e2e8f0', borderRadius: '10px',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                      zIndex: 999,
                       minWidth: '200px', padding: '8px 0', marginTop: '6px'
                     }}>
                       {/* Opportunity */}
@@ -8000,7 +8137,7 @@ export default function LeadScreen() {
         {/* ── Body ── */}
         <div className="body-wrap">
 
-          <div className="left-panel">
+          <div className={`left-panel ${leftSidebarCollapsed ? 'collapsed' : ''}`}>
             {/* Avatar Section */}
             <div className="avatar-box">
               <div
@@ -8497,6 +8634,13 @@ export default function LeadScreen() {
               </div>
             </div>
           </div>
+          <button
+            className="sidebar-toggle-btn"
+            style={{ top: '60px', left: leftSidebarCollapsed ? '-12px' : '268px' }}
+            onClick={() => setLeftSidebarCollapsed(p => !p)}
+          >
+            <ChevronLeft size={14} style={{ transform: leftSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
+          </button>
 
           <div className="right-area">
             {/* Customize Form Button (moved inside right area for Details tab) */}
@@ -9227,15 +9371,22 @@ export default function LeadScreen() {
             )}
 
           </div>
+          <button
+            className="sidebar-toggle-btn"
+            style={{ top: '60px', right: rightSidebarCollapsed ? '-12px' : '308px', zIndex: 50 }}
+            onClick={() => setRightSidebarCollapsed(p => !p)}
+          >
+            <ChevronRight size={14} style={{ transform: rightSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
+          </button>
 
-          <div className="right-sidebar">
+          <div className={`right-sidebar ${rightSidebarCollapsed ? 'collapsed' : ''}`}>
             <div className="crm-panel-breadcrumb">{lead?.series || form.series}</div>
 
             <div className="crm-panel-header">
-              <div 
-                className="crm-panel-avatar" 
-                style={{ 
-                  cursor: 'pointer', 
+              <div
+                className="crm-panel-avatar"
+                style={{
+                  cursor: 'pointer',
                   backgroundColor: '#f1f5f9', // light grayish blue
                   backgroundImage: form.image ? `url(${form.image})` : 'none',
                   backgroundSize: 'cover',
@@ -9251,7 +9402,7 @@ export default function LeadScreen() {
                 title="Click to upload image"
               >
                 {!form.image && <span style={{ fontSize: '24px', fontWeight: 'bold' }}>{initials}</span>}
-                
+
                 <div style={{
                   position: 'absolute',
                   bottom: '-4px',
@@ -9267,10 +9418,10 @@ export default function LeadScreen() {
                 }}>
                   <Camera size={14} color="#64748b" />
                 </div>
-                <input 
+                <input
                   id="avatar-upload"
-                  type="file" 
-                  accept="image/*" 
+                  type="file"
+                  accept="image/*"
                   style={{ display: 'none' }}
                   onChange={(e) => {
                     const file = e.target.files[0];
@@ -9442,6 +9593,23 @@ export default function LeadScreen() {
               const savedOpportunity = await response.json();
               console.log("Opportunity successfully saved:", savedOpportunity);
 
+              // Update lead status to Opportunity
+              try {
+                const statusRes = await fetch(`${API_BASE_URL}/leads/${id}/status`, {
+                  method: "PUT",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": token ? `Bearer ${token}` : ""
+                  },
+                  body: JSON.stringify({ status: "Opportunity" }),
+                });
+                if (statusRes.ok) {
+                  await fetchLead();
+                }
+              } catch (e) {
+                console.error("Failed to update lead status during conversion:", e);
+              }
+
               // two
               // Immediately update count & recent opportunities
               setOpportunityCount(prev => prev + 1);
@@ -9537,6 +9705,23 @@ export default function LeadScreen() {
               if (!response.ok) throw new Error("Failed to create opportunity");
               const savedOpportunity = await response.json();
               console.log("Opportunity successfully saved from conversion:", savedOpportunity);
+
+              // Update lead status to Opportunity
+              try {
+                const statusRes = await fetch(`${API_BASE_URL}/leads/${id}/status`, {
+                  method: "PUT",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": token ? `Bearer ${token}` : ""
+                  },
+                  body: JSON.stringify({ status: "Opportunity" }),
+                });
+                if (statusRes.ok) {
+                  await fetchLead();
+                }
+              } catch (e) {
+                console.error("Failed to update lead status during conversion:", e);
+              }
               // one
               // Immediately update count & recent opportunities
               setOpportunityCount(prev => prev + 1);
