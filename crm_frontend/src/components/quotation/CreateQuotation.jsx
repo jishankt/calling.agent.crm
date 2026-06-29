@@ -15,6 +15,7 @@ const CreateQuotation = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const leadId = searchParams.get('lead_id');
+  const opportunityId = searchParams.get('opportunity_id');
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
@@ -121,6 +122,7 @@ const CreateQuotation = () => {
   const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
   const [itemMasterList, setItemMasterList] = useState([]);
   const [activeItemDropdownIndex, setActiveItemDropdownIndex] = useState(null);
+  const [pendingItemRowIndex, setPendingItemRowIndex] = useState(null);
   const [itemSearchText, setItemSearchText] = useState('');
   const [uomList, setUomList] = useState([]);
   const [warehouseList, setWarehouseList] = useState([]);
@@ -321,7 +323,7 @@ const CreateQuotation = () => {
 
   const getSelectedPartyName = () => {
     const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
-    if (!partyObj) return '';
+    if (!partyObj) return partySearch; // Fallback to raw text if no ID matches yet
     return partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || '';
   };
 
@@ -441,7 +443,69 @@ const CreateQuotation = () => {
   // Autofill from location state (e.g. creating from Opportunity)
   useEffect(() => {
     const prefillDataStr = sessionStorage.getItem('quotationPrefillData');
-    if (prefillDataStr && !sessionStorage.getItem('quotationCreateFormState')) {
+    
+    // Check opportunityId first, it has the most complete data fetch
+    if (opportunityId && sessionStorage.getItem('fetchedOpportunityId') !== opportunityId) {
+      sessionStorage.setItem('fetchedOpportunityId', opportunityId);
+      const fetchOpportunityData = async () => {
+        try {
+          const token = localStorage.getItem('access_token');
+          const res = await fetch(`${API_BASE_URL}/opportunities/${opportunityId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const oppData = await res.json();
+            const companyName = oppData.company || oppData.lead_name || '';
+            const partyId = oppData.lead_id || '';
+            
+            if (partyId) {
+              setQuotationTo('Lead');
+              setSelectedParty(partyId);
+              setHeader(prev => ({ ...prev, customer: partyId, currency: oppData.currency || prev.currency }));
+            } else {
+              setQuotationTo('Customer');
+              setPartySearch(companyName);
+              setHeader(prev => ({ ...prev, currency: oppData.currency || prev.currency }));
+            }
+            
+            setMoreInfoData(prev => ({
+              ...prev,
+              opportunity: opportunityId,
+              territory: oppData.territory || prev.territory,
+              source: oppData.source || prev.source,
+            }));
+            
+            let prefillData = null;
+            if (prefillDataStr) {
+              try { prefillData = JSON.parse(prefillDataStr); } catch (e) {}
+            }
+            
+            const itemsToUse = (prefillData && prefillData.items && prefillData.items.length > 0) 
+              ? prefillData.items 
+              : oppData.items;
+            
+            if (itemsToUse && itemsToUse.length > 0) {
+              setItems(itemsToUse.map(item => ({
+                item_code: item.item_code || '',
+                item_name: item.description || item.item_name || '',
+                description: item.description || '',
+                qty: item.qty || 0,
+                rate: item.rate || 0,
+                amount: (item.qty || 0) * (item.rate || 0),
+                uom: item.uom || '', stock_uom: item.stock_uom || '', 
+                conversion_factor: item.conversion_factor || 1.0, 
+                warehouse: item.warehouse || '', 
+                valuation_rate: item.valuation_rate || 0
+              })));
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch opportunity data:", error);
+        }
+      };
+      fetchOpportunityData();
+      sessionStorage.removeItem('quotationPrefillData'); // Clear it so it doesn't run again
+    } else if (prefillDataStr && !sessionStorage.getItem('quotationCreateFormState')) {
       try {
         const prefillData = JSON.parse(prefillDataStr);
         sessionStorage.removeItem('quotationPrefillData');
@@ -463,6 +527,21 @@ const CreateQuotation = () => {
         }));
         setSelectedParty(prefillData.lead_id || prefillData.party || '');
         setPartySearch(prefillData.party || '');
+        
+        if (prefillData.items && prefillData.items.length > 0) {
+          setItems(prefillData.items.map(item => ({
+            item_code: item.item_code || '',
+            item_name: item.description || item.item_name || '',
+            description: item.description || '',
+            qty: item.qty || 0,
+            rate: item.rate || 0,
+            amount: (item.qty || 0) * (item.rate || 0),
+            uom: item.uom || '', stock_uom: item.stock_uom || '', 
+            conversion_factor: item.conversion_factor || 1.0, 
+            warehouse: item.warehouse || '', 
+            valuation_rate: item.valuation_rate || 0
+          })));
+        }
       } catch (e) {
         console.error("Failed to parse quotationPrefillData", e);
       }
@@ -480,7 +559,20 @@ const CreateQuotation = () => {
       setPartySearch(party_name || customer || '');
       // We rely on partyList to fetch and set selectedParty if possible
     }
-  }, [location.state]);
+  }, [location.state, opportunityId]);
+
+  // Auto-match party if we have a text search but no selected ID
+  useEffect(() => {
+    if (!selectedParty && partySearch && partyList.length > 0) {
+      const match = partyList.find(p => 
+        (p.customer_name || p.full_name || p.lead_name || p.name || '').toLowerCase().trim() === partySearch.toLowerCase().trim()
+      );
+      if (match) {
+        setSelectedParty(match.id);
+        setHeader(prev => ({ ...prev, customer: match.id }));
+      }
+    }
+  }, [partySearch, partyList, selectedParty]);
 
   // Autofill data when selectedParty changes
   useEffect(() => {
@@ -1599,6 +1691,7 @@ const CreateQuotation = () => {
                                           className="dropdown-item"
                                           onMouseDown={(e) => e.preventDefault()}
                                           onClick={() => {
+                                            setPendingItemRowIndex(idx);
                                             setShowItemModal(true);
                                             setActiveItemDropdownIndex(null);
                                           }}
@@ -1611,7 +1704,7 @@ const CreateQuotation = () => {
                                   </div>
                                   <button
                                     type="button"
-                                    onClick={() => setShowItemModal(true)}
+                                    onClick={() => { setPendingItemRowIndex(idx); setShowItemModal(true); }}
                                     style={{ border: 'none', background: 'transparent', color: '#099268', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold', padding: '0 4px', display: 'flex', alignItems: 'center' }}
                                     title="Create New Item"
                                   >
@@ -3023,14 +3116,25 @@ const CreateQuotation = () => {
           onSubmit={(newItem) => {
             setShowItemModal(false);
             fetchItemMaster();
-            // Automatically select the newly created item if we had a dropdown open
-            if (activeItemDropdownIndex !== null) {
-              handleItemChange(activeItemDropdownIndex, 'item_code', newItem.item_code);
-              if (newItem.item_name) handleItemChange(activeItemDropdownIndex, 'item_name', newItem.item_name);
-              if (newItem.stock_uom_id) handleItemChange(activeItemDropdownIndex, 'uom', newItem.stock_uom_id);
-              if (newItem.valuation_rate) handleItemChange(activeItemDropdownIndex, 'valuation_rate', newItem.valuation_rate);
-              if (newItem.standard_rate) handleItemChange(activeItemDropdownIndex, 'rate', newItem.standard_rate);
+            // Automatically populate the row that triggered item creation
+            const rowIdx = pendingItemRowIndex;
+            if (rowIdx !== null && newItem) {
+              const updatedItems = [...items];
+              updatedItems[rowIdx] = {
+                ...updatedItems[rowIdx],
+                item_code: newItem.item_code || '',
+                item_name: newItem.item_name || '',
+                uom: newItem.stock_uom_name || newItem.sales_uom_name || '',
+                stock_uom: newItem.stock_uom_name || '',
+                valuation_rate: newItem.valuation_rate || 0,
+                rate: newItem.standard_rate || 0,
+                warehouse: newItem.default_warehouse_name || '',
+                conversion_factor: 1.0,
+                amount: (parseFloat(updatedItems[rowIdx].qty) || 0) * (newItem.standard_rate || 0),
+              };
+              setItems(updatedItems);
             }
+            setPendingItemRowIndex(null);
           }}
           isEditing={false}
         />

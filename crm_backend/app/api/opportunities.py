@@ -145,7 +145,7 @@ async def update_opportunity(
     if not db_opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
 
-    update_data = opp_update.model_dump(exclude_unset=True, exclude={"addresses"})
+    update_data = opp_update.model_dump(exclude_unset=True, exclude={"addresses", "items"})
     for key, value in update_data.items():
         setattr(db_opp, key, value)
 
@@ -182,6 +182,23 @@ async def update_opportunity(
                 link_title=opp_update.title
             )
             db.add(db_link)
+
+    # Handle Opportunity Items
+    if opp_update.items is not None:
+        db.query(models.OpportunityItem).filter(
+            models.OpportunityItem.opportunity_id == opp_id
+        ).delete()
+        
+        for item in opp_update.items:
+            db_item = models.OpportunityItem(
+                opportunity_id=opp_id,
+                item_code=item.get('item_code') or item.get('itemCode', ''),
+                description=item.get('description', ''),
+                qty=item.get('qty', 0),
+                rate=item.get('rate', 0),
+                amount=item.get('amount', 0)
+            )
+            db.add(db_item)
 
     db.flush()
     db.refresh(db_opp)

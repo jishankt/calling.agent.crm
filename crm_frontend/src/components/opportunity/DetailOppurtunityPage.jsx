@@ -1380,7 +1380,9 @@ if (itemsResponse.ok) {
                     <div 
                       onClick={() => {
                         setIsTopCreateMenuOpen(false);
-                        navigate('/quotations/new')
+                        sessionStorage.removeItem('quotationCreateFormState');
+                        sessionStorage.removeItem('fetchedOpportunityId');
+                        navigate(`/quotations/new?opportunity_id=${id}`);
                       }}
                       style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer" }}
                       onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
@@ -1571,7 +1573,7 @@ if (itemsResponse.ok) {
                     <span onClick={() => { sessionStorage.setItem('returnToOppScreen', 'true'); navigate(`/quotations?opportunity_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Quotation</span>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{quotationCount}</span>
-                      <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/quotations/new?opportunity_id=${id}`); }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); sessionStorage.removeItem('quotationCreateFormState'); sessionStorage.removeItem('fetchedOpportunityId'); navigate(`/quotations/new?opportunity_id=${id}`); }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
                     </div>
                   </div>
 
@@ -2761,6 +2763,8 @@ if (itemsResponse.ok) {
                     sales_person: formData.assignedTo || ''
                   };
                   sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+                  sessionStorage.removeItem('quotationCreateFormState');
+                  sessionStorage.removeItem('fetchedOpportunityId');
                   navigate(`/quotations/new?opportunity_id=${id}`);
                 }}
                 style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748b', transition: 'all 0.2s', flexShrink: 0 }}

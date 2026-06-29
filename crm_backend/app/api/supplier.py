@@ -145,8 +145,9 @@ def create_supplier(
             )
             db_supplier.accounts.append(db_account)
 
-        db.commit()
+        db.flush()
         db.refresh(db_supplier)
+        db.commit()
         return db_supplier
 
     except IntegrityError:
@@ -236,8 +237,9 @@ def update_supplier(
     for key, value in update_dict.items():
         setattr(db_supplier, key, value)
 
-    db.commit()
+    db.flush()
     db.refresh(db_supplier)
+    db.commit()
     return db_supplier
 
 

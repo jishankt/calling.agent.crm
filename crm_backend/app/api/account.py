@@ -78,8 +78,9 @@ def create_account(payload: AccountCreate, db: Session = Depends(get_db)):
 
     account = Account(**payload.model_dump())
     db.add(account)
-    db.commit()
+    db.flush()
     db.refresh(account)
+    db.commit()
     return account
 
 
@@ -149,8 +150,9 @@ def update_account(account_id: str, payload: AccountUpdate, db: Session = Depend
     if payload.root_type or payload.report_type:
         _propagate_root_type(account, db)
 
-    db.commit()
+    db.flush()
     db.refresh(account)
+    db.commit()
     return account
 
 

@@ -102,8 +102,9 @@ def create_cost_center(
 
     new_cost_center = models.CostCenter(**cost_center_data.model_dump())
     db.add(new_cost_center)
-    db.commit()
+    db.flush()
     db.refresh(new_cost_center)
+    db.commit()
 
     log_activity(db, "CostCenter", str(new_cost_center.id), "CREATE",
                  f"Created cost center: {new_cost_center.cost_center_name}",
@@ -174,8 +175,9 @@ def update_cost_center(
     for key, value in update_data.items():
         setattr(db_cost_center, key, value)
 
-    db.commit()
+    db.flush()
     db.refresh(db_cost_center)
+    db.commit()
 
     log_activity(db, "CostCenter", str(cost_center_id), "UPDATE",
                  f"Updated cost center: {db_cost_center.cost_center_name}",

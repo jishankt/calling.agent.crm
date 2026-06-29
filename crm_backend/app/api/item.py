@@ -405,9 +405,6 @@ def _sync_customer_items(item_code: str, rows, db: Session):
         if customer is not None:
             group = db.query(CustomerGroup).filter(CustomerGroup.group_name == r.customer_group).first()
             
-            # 3. 🔥 TRANSACTION SAFETY CHECK: Force the session to stay on the schema
-            db.execute(text("SET search_path TO current_schema")) # Keeps it tied to the active transaction
-            
             db.add(ItemCustomerItem(
                 item_code=item_code,
                 customer_id=customer.id,  # 🔥 THIS IS THE REAL ID FROM THE DB

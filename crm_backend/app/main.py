@@ -235,6 +235,8 @@ app.include_router(account.router)
 app.include_router(supplier.router)
 app.include_router(tax_template.router)
 app.include_router(sales_taxes_template.router)
+app.include_router(cost_center.router)
+app.include_router(Item_attributes.router)
            
 from pydantic import BaseModel
 from typing import Optional, Dict, Any

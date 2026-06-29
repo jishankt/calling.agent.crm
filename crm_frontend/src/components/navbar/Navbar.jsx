@@ -10,14 +10,12 @@ const navbarCss = `
     position: sticky;
     top: 0;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(20px) saturate(190%);
-    -webkit-backdrop-filter: blur(20px) saturate(190%);
-    border-bottom: 1px solid rgba(226, 232, 240, 0.6);
-    padding: 0 40px;
-    height: 72px;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    padding: 0 24px;
+    height: 64px;
     font-family: 'Plus Jakarta Sans', sans-serif;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.015);
     transition: background 0.3s, border-color 0.3s;
   }
 
@@ -27,8 +25,7 @@ const navbarCss = `
     justify-content: space-between;
     height: 100%;
     gap: 40px;
-    max-width: 1600px;
-    margin: 0 auto;
+    width: 100%;
   }
 
   /* Left: Logo + Path */
@@ -54,18 +51,18 @@ const navbarCss = `
   }
 
   .logo-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: 'Sora', sans-serif;
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 700;
     color: white;
-    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.25);
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -76,28 +73,21 @@ const navbarCss = `
 
   .logo-text {
     font-family: 'Sora', sans-serif;
-    font-size: 19px;
-    font-weight: 700;
-    color: #0f172a;
-    letter-spacing: -0.5px;
-    background: linear-gradient(135deg, #0f172a 30%, #334155 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
   }
 
-  /* Page Path / Breadcrumb */
   .page-path {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding-left: 20px;
-    border-left: 1.5px solid #e2e8f0;
-    margin-left: 4px;
+    gap: 8px;
+    padding-left: 16px;
     height: 32px;
   }
 
   .path-arrow {
-    color: #cbd5e1;
+    color: #9ca3af;
     display: flex;
     align-items: center;
   }
@@ -108,12 +98,15 @@ const navbarCss = `
 
   .path-item {
     font-size: 13.5px;
-    font-weight: 600;
+    font-weight: 500;
     color: #64748b;
     cursor: pointer;
     padding: 6px 14px;
     border-radius: 10px;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .path-item:hover {
@@ -131,6 +124,13 @@ const navbarCss = `
   .path-item.active:hover {
     color: #0f172a;
     background: transparent;
+  }
+
+  .nav-divider {
+    width: 1px;
+    height: 24px;
+    background-color: #cbd5e1;
+    margin: 0 12px;
   }
 
   /* Right Section */
@@ -152,21 +152,20 @@ const navbarCss = `
   .nav-search-wrapper {
     display: flex;
     align-items: center;
-    background: rgba(241, 245, 249, 0.55);
-    border: 1.5px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 0 16px;
-    height: 44px;
-    gap: 12px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 0 12px;
+    height: 36px;
+    gap: 8px;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-sizing: border-box;
   }
 
   .nav-search-wrapper:focus-within {
     background: #ffffff;
-    border-color: #4f46e5;
-    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
-    transform: translateY(-1px);
+    border-color: #cbd5e1;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
   }
 
   .nav-search-icon {
@@ -207,22 +206,18 @@ const navbarCss = `
   }
 
   .nav-search-shortcut {
-    font-size: 10px;
-    color: #64748b;
-    background: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 4px 8px;
-    white-space: nowrap;
-    font-weight: 700;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-    letter-spacing: 0.5px;
-    font-family: inherit;
     display: flex;
     align-items: center;
-    justify-content: center;
-    height: 22px;
-    box-sizing: border-box;
+    gap: 2px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+  .nav-search-shortcut kbd {
+    font-size: 10px;
+    color: #9ca3af;
+    font-family: inherit;
+    font-weight: 500;
   }
 
   .nav-clear-search {
@@ -355,10 +350,10 @@ const navbarCss = `
   }
 
   .user-avatar {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-    border-radius: 12px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -381,23 +376,20 @@ const navbarCss = `
   }
 
   .user-name {
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 700;
     color: #0f172a;
     letter-spacing: -0.1px;
   }
 
   .user-role {
-    font-size: 10px;
-    color: #10b981;
+    font-size: 9px;
+    color: #64748b;
     margin-top: 1px;
     text-transform: uppercase;
-    letter-spacing: 0.6px;
-    font-weight: 800;
-    background: rgba(16, 185, 129, 0.08);
-    padding: 1px 6px;
-    border-radius: 6px;
-    display: inline-block;
+    font-weight: 700;
+    display: block;
+    letter-spacing: 0.5px;
   }
 
   .dropdown-arrow {
@@ -442,7 +434,7 @@ const navbarCss = `
     width: 60px;
     height: 60px;
     background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-    border-radius: 18px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -818,25 +810,27 @@ export default function Navbar() {
 
           {/* Left: Logo + Path */}
           <div className="navbar-left">
-            <div className="navbar-logo" onClick={() => navigate("/dashboard")}>
+            <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
               <div className="logo-icon">K</div>
               <span className="logo-text">KyleCRM</span>
             </div>
 
-            {showPath && currentPageTitle !== "Dashboard" && (
+            {showPath && (
               <div className="page-path">
-                <span className="path-arrow">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="9 18 15 12 9 6"></polyline>
+                <span className="path-item" onClick={() => navigate("/dashboard")} style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
                   </svg>
+                  Dashboard
                 </span>
-                <span className="path-item" onClick={() => navigate("/dashboard")}>Dashboard</span>
-                <span className="path-arrow">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </span>
-                <span className="path-item active">{currentPageTitle}</span>
+                
+                {currentPageTitle !== "Dashboard" && (
+                  <>
+                    <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
+                    <span className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600' }}>{currentPageTitle}</span>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -849,37 +843,27 @@ export default function Navbar() {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    padding: '4px 10px',
-    borderRadius: '6px',
-    fontSize: '12px',
+    padding: '4px 12px',
+    borderRadius: '16px',
+    fontSize: '11px',
     fontWeight: '600',
-    whiteSpace: 'nowrap',      /* ← this was the root cause */
+    whiteSpace: 'nowrap',
     letterSpacing: '0.01em',
     lineHeight: '1',
     cursor: 'default',
-    ...(daysLeft > 7
-      ? { background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0' }
-      : daysLeft > 0
-      ? { background: '#fffbeb', color: '#b45309', border: '1px solid #fde68a' }
-      : { background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }
-    ),
+    background: '#dcfce7',
+    color: '#166534',
+    border: '1px solid #bbf7d0',
   }}>
     <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
       <span style={{
-        width: '7px',
-        height: '7px',
+        width: '6px',
+        height: '6px',
         borderRadius: '50%',
-        backgroundColor: daysLeft > 7 ? '#16a34a' : daysLeft > 0 ? '#d97706' : '#dc2626',
+        backgroundColor: '#16a34a',
         display: 'block',
         position: 'relative',
         zIndex: 1,
-      }} />
-      <span style={{
-        position: 'absolute',
-        inset: '-2px',
-        borderRadius: '50%',
-        backgroundColor: daysLeft > 7 ? '#16a34a' : daysLeft > 0 ? '#d97706' : '#dc2626',
-        animation: `trialPulse ${daysLeft > 7 ? '2s' : daysLeft > 0 ? '1.8s' : '1.2s'} ease-out infinite`,
       }} />
     </span>
     {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
@@ -909,7 +893,10 @@ export default function Navbar() {
                 {searchTerm ? (
                   <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
                 ) : (
-                  <kbd className="nav-search-shortcut">⌘G</kbd>
+                  <div className="nav-search-shortcut">
+                    <kbd>⌘</kbd>
+                    <kbd>G</kbd>
+                  </div>
                 )}
               </div>
 
@@ -954,6 +941,8 @@ export default function Navbar() {
               )}
             </div>
 
+            <div className="nav-divider"></div>
+
             {/* User Profile */}
             {user && (
               <div className="user-profile" ref={userRef} onClick={() => setShowUserMenu(!showUserMenu)}>
@@ -961,12 +950,10 @@ export default function Navbar() {
                 <div className="user-info-text">
                   <div className="user-name">{user.first_name}</div>
                   <div className="user-role">
-                    {user.role === "super_admin" ? "Super User" :
-                      user.role === "admin" ? "Admin" :
-                        (user.role || "User")}
+                    {user.role === "super_admin" ? "ADMINISTRATOR" :
+                      user.role === "admin" ? "ADMINISTRATOR" :
+                        (user.role ? user.role.toUpperCase() : "USER")}
                   </div>
-
-
                 </div>
                 <span className={`dropdown-arrow ${showUserMenu ? "open" : ""}`}>
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

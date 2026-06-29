@@ -128,6 +128,7 @@ const QuotationDetail = () => {
   const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
   const [itemMasterList, setItemMasterList] = useState([]);
   const [activeItemDropdownIndex, setActiveItemDropdownIndex] = useState(null);
+  const [pendingItemRowIndex, setPendingItemRowIndex] = useState(null);
   const [itemSearchText, setItemSearchText] = useState('');
   const [uomList, setUomList] = useState([]);
   const [warehouseList, setWarehouseList] = useState([]);
@@ -1355,6 +1356,7 @@ const QuotationDetail = () => {
                                           className="dropdown-item"
                                           onMouseDown={(e) => e.preventDefault()}
                                           onClick={() => {
+                                            setPendingItemRowIndex(idx);
                                             setShowItemModal(true);
                                             setActiveItemDropdownIndex(null);
                                           }}
@@ -1367,7 +1369,7 @@ const QuotationDetail = () => {
                                   </div>
                                   <button
                                     type="button"
-                                    onClick={() => setShowItemModal(true)}
+                                    onClick={() => { setPendingItemRowIndex(idx); setShowItemModal(true); }}
                                     style={{ border: 'none', background: 'transparent', color: '#099268', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold', padding: '0 4px', display: 'flex', alignItems: 'center' }}
                                     title="Create New Item"
                                   >
@@ -2161,6 +2163,29 @@ const QuotationDetail = () => {
           onClose={() => {
             setShowItemModal(false);
             fetchItemMaster();
+            setPendingItemRowIndex(null);
+          }}
+          onSubmit={(newItem) => {
+            setShowItemModal(false);
+            fetchItemMaster();
+            const rowIdx = pendingItemRowIndex;
+            if (rowIdx !== null && newItem) {
+              const updatedItems = [...items];
+              updatedItems[rowIdx] = {
+                ...updatedItems[rowIdx],
+                item_code: newItem.item_code || '',
+                item_name: newItem.item_name || '',
+                uom: newItem.stock_uom_name || newItem.sales_uom_name || '',
+                stock_uom: newItem.stock_uom_name || '',
+                valuation_rate: newItem.valuation_rate || 0,
+                rate: newItem.standard_rate || 0,
+                warehouse: newItem.default_warehouse_name || '',
+                conversion_factor: 1.0,
+                amount: (parseFloat(updatedItems[rowIdx].qty) || 0) * (newItem.standard_rate || 0),
+              };
+              setItems(updatedItems);
+            }
+            setPendingItemRowIndex(null);
           }}
           isEditing={false}
         />

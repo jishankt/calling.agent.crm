@@ -973,18 +973,7 @@ function SearchableSelect({
                                 pointerEvents: 'auto'
                             }}
                         >
-                            <input
-                                type="text"
-                                className="searchable-input"
-                                style={{ margin: "8px", width: "calc(100% - 16px)", height: "38px", fontSize: "14px" }}
-                                placeholder="Search..."
-                                value={searchTerm}
-                                onChange={(e) => {
-                                    e.stopPropagation();
-                                    setSearchTerm(e.target.value);
-                                }}
-                                autoFocus
-                            />
+                            {/* ── SEARCH BAR REMOVED ── */}
                             <div style={{ flex: 1, overflowY: 'auto', maxHeight: '200px' }}>
                                 {filteredOptions.length > 0 ? (
                                     filteredOptions.slice(0, 20).map(opt => (
@@ -1038,33 +1027,7 @@ function SearchableSelect({
                         document.body
                     )}
                 </div>
-                {canNavigate && onNavigateToDetail && value && (
-                    <button
-                        type="button"
-                        onClick={onNavigateToDetail}
-                        style={{
-                            height: "42px",
-                            width: "42px",
-                            padding: "0",
-                            border: "1.5px solid #e2e8f0",
-                            borderRadius: "8px",
-                            background: "#fff",
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            transition: "all 0.2s",
-                            flexShrink: 0,
-                        }}
-                        title={`View ${value} details`}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                            <circle cx="12" cy="12" r="10" />
-                            <line x1="12" y1="16" x2="12" y2="12" />
-                            <line x1="12" y1="8" x2="12.01" y2="8" />
-                        </svg>
-                    </button>
-                )}
+                {/* ── INFO BUTTON REMOVED ── */}
             </div>
         </div>
     );
@@ -1189,8 +1152,11 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                             {col.type === 'select' ? (
                                                 <SearchableSelect
                                                     options={col.options || []}
-                                                    value={row[col.field] || ""}
-                                                    onChange={(val) => onRowChange(index, col.field, val)}
+                                                    value={col.getDisplayName ? col.getDisplayName(row[col.field]) : row[col.field] || ""}
+                                                    onChange={(val) => {
+                                                        const resolvedVal = col.getValueFromDisplay ? col.getValueFromDisplay(val) : val;
+                                                        onRowChange(index, col.field, resolvedVal);
+                                                    }}
                                                     placeholder={col.placeholder || "Select..."}
                                                     entityName={col.entityName || ""}
                                                     onCreateNew={col.onCreateNew}
@@ -1404,6 +1370,27 @@ const INITIAL_FORM = {
     manufacturer: "", variant_attributes: [], generated_variants: [], item_attributes: [],
     attachments: [],
 };
+const timeAgo = (dateString) => {
+    if (!dateString) return '';
+    try {
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffMs = now - date;
+        const diffMinutes = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMinutes / 60);
+        const diffDays = Math.floor(diffHours / 24);
+
+        if (diffMinutes < 1) return 'just now';
+        if (diffMinutes === 1) return '1 minute ago';
+        if (diffMinutes < 60) return `${diffMinutes} minutes ago`;
+        if (diffHours === 1) return '1 hour ago';
+        if (diffHours < 24) return `${diffHours} hours ago`;
+        if (diffDays === 1) return 'yesterday';
+        if (diffDays < 30) return `${diffDays} days ago`;
+        if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
+        return `${Math.floor(diffDays / 365)} years ago`;
+    } catch (e) { return ''; }
+};
 
 export default function ItemDetail() {
     const { item_code } = useParams();
@@ -1458,7 +1445,6 @@ export default function ItemDetail() {
     const [showCreateWarehouseModal, setShowCreateWarehouseModal] = useState(false);
     const [showCreateAccountModal, setShowCreateAccountModal] = useState(false);
     const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
-    const [showCreatePriceListModal, setShowCreatePriceListModal] = useState(false);
     const [showCreateTaxCategoryModal, setShowCreateTaxCategoryModal] = useState(false);
     const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
     const [showCreateCustomerGroupModal, setShowCreateCustomerGroupModal] = useState(false);
@@ -1472,6 +1458,7 @@ export default function ItemDetail() {
     const [pendingPriceListField, setPendingPriceListField] = useState(null);
     const [pendingTaxCategoryField, setPendingTaxCategoryField] = useState(null);
     const [pendingSupplierField, setPendingSupplierField] = useState(null);
+    const [pendingAccountField, setPendingAccountField] = useState(null);
     const [editingCompanyIndex, setEditingCompanyIndex] = useState(null);
     const [editingPriceListIndex, setEditingPriceListIndex] = useState(null);
     const [editingVariantAttributeIndex, setEditingVariantAttributeIndex] = useState(null);
@@ -2364,6 +2351,19 @@ export default function ItemDetail() {
             if (res.ok) { const data = await res.json(); const dataArray = extractDataArray(data); setCompaniesData(dataArray); setCompanies(dataArray.map(c => c.company_name)); }
         } catch (e) { console.error("Error refreshing companies:", e); }
     };
+    const refreshAccounts = async () => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/accounts?limit=500&is_group=false`, { headers: { Authorization: `Bearer ${token}` } });
+            if (res.ok) {
+                const data = await res.json();
+                const dataArray = typeof extractDataArray === "function" ? extractDataArray(data) : (Array.isArray(data) ? data : (data.data || []));
+                setAccountsData(dataArray);
+                setAccounts(dataArray.map(a => a.account_name));
+                return dataArray;
+            }
+        } catch (e) { console.error("Error refreshing accounts:", e); }
+        return [];
+    };
     const refreshPriceLists = async () => {
         try {
             const res = await fetch(`${API_BASE_URL}/price-lists?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
@@ -2541,29 +2541,32 @@ export default function ItemDetail() {
                         padding: '16px 0 0 0',
                         borderTop: '1px solid #f1f5f9'
                     }}>
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            padding: '4px 0',
-                            fontSize: '13px',
-                            color: '#64748b'
-                        }}>
-                            <Clock size={14} />
-                            <span>Last edited: {originalItem?.updated_at ? new Date(originalItem.updated_at).toLocaleDateString() : 'N/A'}</span>
-                        </div>
-                        <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            padding: '4px 0',
-                            fontSize: '13px',
-                            color: '#64748b'
-                        }}>
-                            <User size={14} />
-                            <span>Created by: {originalItem?.created_by || 'System'}</span>
-                        </div>
-
+                        {(form.updated_at || form.created_at) && (
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '4px 0',
+                                fontSize: '13px',
+                                color: '#64748b'
+                            }}>
+                                <Clock size={14} />
+                                <span>last edited {timeAgo(form.updated_at || form.created_at)}</span>
+                            </div>
+                        )}
+                        {form.created_by && (
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '4px 0',
+                                fontSize: '13px',
+                                color: '#64748b'
+                            }}>
+                                <User size={14} />
+                                <span>created by {form.created_by === currentUserEmail ? 'you' : form.created_by}</span>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -3014,7 +3017,20 @@ export default function ItemDetail() {
                                     </div>
                                     <DataTable
                                         columns={[
-                                            { label: "UOM", field: "uom_id", type: "select", width: "30%", required: true, options: uoms, entityName: "UOM", onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.uom_id) { saveModalState(); navigate(`/uom/${row.uom_id}`); } } },
+                                            { 
+                                                label: "UOM", 
+                                                field: "uom_id", 
+                                                type: "select", 
+                                                width: "30%", 
+                                                required: true, 
+                                                options: uoms, 
+                                                entityName: "UOM", 
+                                                getDisplayName: getUomName,
+                                                getValueFromDisplay: getUomId,
+                                                onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); }, 
+                                                canNavigate: true, 
+                                                onNavigateToDetail: (row) => { if (row.uom_id) { saveModalState(); navigate(`/uom/${row.uom_id}`); } } 
+                                            },
                                             { label: "Conversion Factor", field: "conversion_factor", type: "number", width: "25%", required: true, placeholder: "1", step: "any" },
                                             { label: "Default Purchase", field: "is_default_purchase", type: "checkbox", width: "15%" },
                                             { label: "Default Sales", field: "is_default_sales", type: "checkbox", width: "15%" },
@@ -3387,9 +3403,9 @@ export default function ItemDetail() {
                                         <h3>Default Accounts</h3>
                                     </div>
                                     <div className="two-col-grid">
-                                        <SearchableSelect options={accounts} value={form.income_account || ""} onChange={(val) => handleChange("income_account", val)} placeholder="Select income account..." entityName="Account" onCreateNew={() => openSubModal('new-account')} label="Income Account" />
-                                        <SearchableSelect options={accounts} value={form.expense_account || ""} onChange={(val) => handleChange("expense_account", val)} placeholder="Select expense account..." entityName="Account" onCreateNew={() => openSubModal('new-account')} label="Expense Account" />
-                                        <SearchableSelect options={accounts} value={form.inventory_account || ""} onChange={(val) => handleChange("inventory_account", val)} placeholder="Select inventory account..." entityName="Account" onCreateNew={() => openSubModal('new-account')} label="Inventory Account" />
+                                        <SearchableSelect options={accounts} value={form.income_account || ""} onChange={(val) => handleChange("income_account", val)} placeholder="Select income account..." entityName="Account" onCreateNew={() => { setPendingAccountField('income_account'); openSubModal('new-account'); }} label="Income Account" />
+                                        <SearchableSelect options={accounts} value={form.expense_account || ""} onChange={(val) => handleChange("expense_account", val)} placeholder="Select expense account..." entityName="Account" onCreateNew={() => { setPendingAccountField('expense_account'); openSubModal('new-account'); }} label="Expense Account" />
+                                        <SearchableSelect options={accounts} value={form.inventory_account || ""} onChange={(val) => handleChange("inventory_account", val)} placeholder="Select inventory account..." entityName="Account" onCreateNew={() => { setPendingAccountField('inventory_account'); openSubModal('new-account'); }} label="Inventory Account" />
                                         <SearchableSelect options={costCenters} value={form.cost_center || ''} onChange={(val) => handleChange("cost_center", val)} placeholder="Select cost center..." entityName="Cost Center" onCreateNew={() => { saveModalState(); navigate('/cost-centers/new'); }} label="Cost Center" />
                                         <div className="form-group"><label>Standard Cost</label><input type="number" className="searchable-input" value={form.standard_cost === 0 ? "" : form.standard_cost} onChange={e => handleChange("standard_cost", e.target.value)} onBlur={() => handleNumberBlur("standard_cost")} placeholder="0.00" step="any" /><div className="helper-text">Standard cost for inventory valuation</div></div>
                                     </div>
@@ -3431,8 +3447,8 @@ export default function ItemDetail() {
 
                 {/* Modals */}
                 {activeSubModal === 'new-item-group' && createPortal(
-                    <div className="sub-modal-overlay" onClick={closeSubModal}>
-                        <div data-no-close="true" onClick={e => e.stopPropagation()}>
+                    <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
+                        <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                             <ItemGroupCreate isOpen={true} onClose={closeSubModal} onSuccess={async (newGroup) => { await refreshItemGroups(); if (newGroup?.name) handleChange("item_group_id", newGroup.id); closeSubModal(); }} navigate={navigate} />
                         </div>
                     </div>,
@@ -3440,46 +3456,53 @@ export default function ItemDetail() {
                 )}
 
                 {activeSubModal === 'new-uom' && (
-                    <div className="sub-modal-overlay" onMouseDown={closeSubModal}>
-                        <div data-no-close="true" onClick={e => e.stopPropagation()}>
+                    <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
+                        <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                             <UOMModal isOpen={true} onClose={closeSubModal} onSuccess={async (newUom) => { const freshData = await refreshUOMs(); const targetName = typeof newUom === "string" ? newUom : newUom?.uom_name; let foundUom = freshData?.find(u => u.uom_name === targetName); if (!foundUom && targetName) foundUom = freshData?.find(u => u.uom_name.toLowerCase() === targetName.toLowerCase()); const newUomId = foundUom?.id || newUom?.id || null; if (pendingUomField === 'stock_uom') handleChange("stock_uom_id", newUomId); else if (pendingUomField === 'purchase_uom') handleChange("purchase_uom_id", newUomId); else if (pendingUomField === 'sales_uom') handleChange("sales_uom_id", newUomId); else if (pendingUomField === 'manufacturing_uom') handleChange("manufacturing_uom_id", newUomId); else if (pendingUomField === 'weight_uom') handleChange("weight_uom_id", newUomId); else if (pendingUomField === 'uom_conv') { const newConversions = [...(form.uom_conversions || [])]; newConversions.push({ uom_id: newUomId, conversion_factor: 1, is_default_purchase: false, is_default_sales: false }); setForm(prev => ({ ...prev, uom_conversions: newConversions })); } setPendingUomField(null); closeSubModal(); }} />
                         </div>
                     </div>
                 )}
 
                 {activeSubModal === 'new-account' && (
-                    <div className="sub-modal-overlay" onMouseDown={closeSubModal}>
-                        <div data-no-close="true" onClick={e => e.stopPropagation()}>
-                            <AccountModal isOpen={true} onClose={closeSubModal} onSuccess={async () => { await fetchReferenceData(); closeSubModal(); }} />
+                    <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
+                        <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
+                            <AccountModal isOpen={true} onClose={closeSubModal} onSuccess={async (newAccount) => { 
+                                const freshData = await refreshAccounts(); 
+                                if (newAccount?.account_name && pendingAccountField) {
+                                    handleChange(pendingAccountField, newAccount.account_name);
+                                }
+                                setPendingAccountField(null);
+                                closeSubModal(); 
+                            }} />
                         </div>
                     </div>
                 )}
 
 
                 {activeSubModal === 'new-company' && (
-                    <div className="sub-modal-overlay" onMouseDown={closeSubModal}>
-                        <div data-no-close="true" onClick={e => e.stopPropagation()}>
+                    <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
+                        <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                             <CompanyCreateModal isOpen={true} onClose={closeSubModal} onSuccess={async (newCompany) => { await refreshCompanies(); if (newCompany?.company_name && editingCompanyIndex !== null) { const found = companiesData.find(c => c.company_name === newCompany.company_name); if (found) { handleCompanyDefaultChange(editingCompanyIndex, "company", found.company_name); setEditingCompanyIndex(null); } } closeSubModal(); }} isEditing={false} />
                         </div>
                     </div>
                 )}
 
-                {showCreatePriceListModal && createPortal(
+                {showPriceListModal && createPortal(
                     <PriceListModal isOpen={true} onClose={() => setShowPriceListModal(false)} onSubmit={async () => { await refreshPriceLists(); setShowPriceListModal(false); }} initialData={null} isEditing={false} />,
                     document.body
                 )}
 
                 {activeSubModal === 'new-tax-category' && (
-                    <div className="sub-modal-overlay" onMouseDown={closeSubModal}>
-                        <div data-no-close="true" onClick={e => e.stopPropagation()}>
+                    <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
+                        <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                             <TaxCategoryModal isOpen={true} onClose={closeSubModal} onSuccess={async (newTaxCategory) => { await refreshTaxCategories(); if (newTaxCategory?.name && pendingTaxCategoryField === 'tax_category') { handleChange("tax_category", newTaxCategory.id); setPendingTaxCategoryField(null); } closeSubModal(); }} />
                         </div>
                     </div>
                 )}
 
                 {activeSubModal === 'new-item-attribute' && (
-                    <div className="sub-modal-overlay" onMouseDown={closeSubModal}>
-                        <div data-no-close="true" onClick={e => e.stopPropagation()}>
+                    <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
+                        <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                             <ItemAttributeModal isOpen={true} onClose={closeSubModal} onSuccess={async (newAttribute) => { const freshData = await refreshItemAttributes(); if (newAttribute?.attribute_name && editingVariantAttributeIndex !== null) { const foundAttr = freshData?.find(a => (a.attribute_name || a.name) === newAttribute.attribute_name); if (foundAttr) { handleVariantAttributeChange(editingVariantAttributeIndex, "attribute", foundAttr.attribute_name || foundAttr.name); setEditingVariantAttributeIndex(null); } } closeSubModal(); }} initialData={null} isEditing={false} />
                         </div>
                     </div>
@@ -3490,8 +3513,8 @@ export default function ItemDetail() {
                 )}
 
                 {showCreateCustomerModal && createPortal(
-                    <div className="sub-modal-overlay" onClick={() => setShowCreateCustomerModal(false)}>
-                        <div data-no-close="true" onClick={e => e.stopPropagation()}>
+                    <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setShowCreateCustomerModal(false); }}>
+                        <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                             <CustomerModal isOpen={true} onClose={() => setShowCreateCustomerModal(false)} onSuccess={async (newCustomer) => { await refreshCustomers(); if (newCustomer?.customer_name && editingCustomerItemIndex !== null) { const found = customerNamesData.find(c => c.customer_name === newCustomer.customer_name); if (found) { handleCustomerItemChange(editingCustomerItemIndex, "customer", found.customer_name); setEditingCustomerItemIndex(null); } } setShowCreateCustomerModal(false); }} navigate={navigate} />
                         </div>
                     </div>,

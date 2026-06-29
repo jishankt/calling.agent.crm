@@ -1731,8 +1731,11 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                             {col.type === 'select' ? (
                                                 <SearchableSelect
                                                     options={col.options || []}
-                                                    value={row[col.field] || ""}
-                                                    onChange={(val) => onRowChange(index, col.field, val)}
+                                                    value={col.getDisplayName ? col.getDisplayName(row[col.field]) : row[col.field] || ""}
+                                                    onChange={(val) => {
+                                                        const resolvedVal = col.getValueFromDisplay ? col.getValueFromDisplay(val) : val;
+                                                        onRowChange(index, col.field, resolvedVal);
+                                                    }}
                                                     placeholder={col.placeholder || "Select..."}
                                                     entityName={col.entityName || ""}
                                                     onCreateNew={col.onCreateNew}
@@ -1862,6 +1865,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [pendingCompanyField, setPendingCompanyField] = useState(null);
     const [pendingPriceListField, setPendingPriceListField] = useState(null);
     const [pendingTaxCategoryField, setPendingTaxCategoryField] = useState(null);
+    const [pendingAccountField, setPendingAccountField] = useState(null);
     const [editingCompanyIndex, setEditingCompanyIndex] = useState(null);
     const [editingPriceListIndex, setEditingPriceListIndex] = useState(null);
     const [showWarehouseModal, setShowWarehouseModal] = useState(false);
@@ -1893,7 +1897,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [editingVariantAttributeIndex, setEditingVariantAttributeIndex] = useState(null);
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-    
+
 
     const [showCreateDropdown, setShowCreateDropdown] = useState(false);
     const createDropdownRef = useRef(null);
@@ -2607,6 +2611,22 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 setCompanies(dataArray.map(c => c.company_name));
             }
         } catch (e) { console.error("Error refreshing companies:", e); }
+    };
+
+    const refreshAccounts = async () => {
+        try {
+            const res = await fetch(`${API_BASE_URL}/accounts?limit=500&is_group=false`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const dataArray = extractDataArray(data);
+                setAccountsData(dataArray);
+                setAccounts(dataArray.map(a => a.account_name));
+                return dataArray;
+            }
+        } catch (e) { console.error("Error refreshing accounts:", e); }
+        return [];
     };
 
     const refreshPriceLists = async () => {
@@ -3834,6 +3854,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "UOM", field: "uom_id", type: "select", width: "30%", required: true,
                                                         options: uoms, entityName: "UOM",
+                                                        getDisplayName: getUomName,
+                                                        getValueFromDisplay: getUomId,
                                                         onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); },
                                                         onAdvancedSearch: () => { setPendingUomField('uom_conv'); openAdvSearch('uom'); },
                                                         canNavigate: true,
@@ -4691,7 +4713,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("income_account", val)}
                                                     placeholder="Select income account..."
                                                     entityName="Account"
-                                                    onCreateNew={() => openSubModal('new-account')}
+                                                    onCreateNew={() => { setPendingAccountField('income_account'); openSubModal('new-account'); }}
                                                     onAdvancedSearch={() => openAdvSearch('account')}
                                                     label="Income Account"
                                                 />
@@ -4701,7 +4723,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("expense_account", val)}
                                                     placeholder="Select expense account..."
                                                     entityName="Account"
-                                                    onCreateNew={() => openSubModal('new-account')}
+                                                    onCreateNew={() => { setPendingAccountField('expense_account'); openSubModal('new-account'); }}
                                                     onAdvancedSearch={() => openAdvSearch('account')}
                                                     label="Expense Account"
                                                 />
@@ -4711,7 +4733,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     onChange={(val) => handleChange("inventory_account", val)}
                                                     placeholder="Select inventory account..."
                                                     entityName="Account"
-                                                    onCreateNew={() => openSubModal('new-account')}
+                                                    onCreateNew={() => { setPendingAccountField('inventory_account'); openSubModal('new-account'); }}
                                                     onAdvancedSearch={() => openAdvSearch('account')}
                                                     label="Inventory Account"
                                                 />
@@ -4910,7 +4932,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                     isOpen={true}
                                     onClose={closeSubModal}
                                     onSuccess={async (newAccount) => {
-                                        await fetchReferenceData();
+                                        const freshData = await refreshAccounts();
+                                        if (newAccount?.account_name && pendingAccountField) {
+                                            handleChange(pendingAccountField, newAccount.account_name);
+                                        }
+                                        setPendingAccountField(null);
                                         closeSubModal();
                                     }}
                                 />
@@ -4921,8 +4947,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
 
                     {activeSubModal === 'new-company' && (
-                        <div className="sub-modal-overlay" onMouseDown={closeSubModal}>
-                            <div data-no-close="true" onClick={e => e.stopPropagation()}>
+                        <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
+                            <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                                 <CompanyCreateModal
                                     isOpen={true}
                                     onClose={closeSubModal}

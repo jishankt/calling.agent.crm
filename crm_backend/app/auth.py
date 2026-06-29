@@ -1,4 +1,5 @@
 from sqlalchemy import text
+from app.models import Base
 from fastapi import HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
@@ -58,6 +59,12 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
 def setup_tenant_database(db: Session, schema_name: str):
     try:
         db.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema_name}"))
+        db.commit()
+
+        # Provision all SQLAlchemy metadata tables in the new tenant schema
+        conn = db.connection()
+        conn.execute(text(f"SET search_path TO {schema_name}"))
+        Base.metadata.create_all(bind=conn)
         db.commit()
 
         # ==========================================

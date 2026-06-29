@@ -45,8 +45,9 @@ def create_item_attribute(
     )
 
     db.add(new_attr)
-    db.commit()
+    db.flush()
     db.refresh(new_attr)
+    db.commit()
 
     return _serialize(new_attr)
 
@@ -110,8 +111,9 @@ def update_item_attribute(
     for key, value in update_data.items():
         setattr(attr, key, value)
 
-    db.commit()
+    db.flush()
     db.refresh(attr)
+    db.commit()
     return _serialize(attr)
 
 
