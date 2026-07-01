@@ -31,6 +31,7 @@ from app.api import project
 from app.api import cost_center
 from app.api import project_template
 from app.api import terms
+from app.api import print_format_router
 
 
 def get_utc_now():
@@ -247,6 +248,7 @@ app.include_router(project.router)
 app.include_router(cost_center.router)
 app.include_router(project_template.router)
 app.include_router(terms.router)
+app.include_router(print_format_router.router)
            
 from pydantic import BaseModel
 from typing import Optional, Dict, Any

@@ -447,6 +447,7 @@ import DetailTerms from '../components/TermsAndTemplates/DetailTerms'
 import ListSalesTaxesTemplate from '../components/TaxTemplate/ListSalesTaxesTemplate'
 import CreateSalesTaxesTemplate from '../components/TaxTemplate/CreateSalesTaxesTemplate'
 import DetailSalesTaxesTemplate from '../components/TaxTemplate/DetailSalesTaxesTemplate'
+import UniversalPrintView from '../components/PrintFormat/UniversalPrintView'
 
 
 // ... Keep all your existing imports exactly as they are ...
@@ -604,6 +605,9 @@ function UserRouter() {
         <Route path="/sales-taxes-templates" element={<ListSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/new" element={<CreateSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/:id" element={<DetailSalesTaxesTemplate />} />
+
+
+        <Route path="/print/:lead/:id" element={<UniversalPrintView />} />
       </Route>
     </Routes>
   )

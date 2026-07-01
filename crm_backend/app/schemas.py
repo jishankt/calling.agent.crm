@@ -3350,3 +3350,51 @@ class SalesTaxesTemplateCreate(BaseModel):
     is_inter_state: bool = False
     tax_category: Optional[str] = None
     taxes: List[TaxTemplateDetailSchema]
+
+
+
+
+# app/schemas.py
+from pydantic import BaseModel
+from typing import List, Dict, Any, Optional
+
+# --- INDIVIDUAL CHILD GRID ROW SCHEMAS ---
+class PrintPhoneRow(BaseModel):
+    phone_type: str
+    phone_number: str
+
+    class Config:
+        from_attributes = True
+
+class PrintSocialRow(BaseModel):
+    platform: str
+    profile_url: str
+
+    class Config:
+        from_attributes = True
+
+class PrintAddressRow(BaseModel):
+    address_title: str
+    address_type: str
+    address_line1: str
+    city: str
+    country: str
+
+    class Config:
+        from_attributes = True
+
+# --- GLOBAL UNIVERSAL PRINT RESPONSE SCHEMA ---
+class UniversalPrintResponseSchema(BaseModel):
+    id: int
+    
+    # Captures all baseline scalar columns dynamically (strings, integers, dates)
+    # e.g., {"supplier_name": "Kyle Solutions", "currency": "INR"}
+    fields: Dict[str, Any] 
+    
+    # Explicitly maps child array structural data tables if attached to the record
+    phone_numbers: Optional[List[PrintPhoneRow]] = []
+    social_links: Optional[List[PrintSocialRow]] = []
+    addresses: Optional[List[PrintAddressRow]] = []
+
+    class Config:
+        from_attributes = True
