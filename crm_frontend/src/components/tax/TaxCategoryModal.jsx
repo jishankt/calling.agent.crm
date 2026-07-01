@@ -13,7 +13,7 @@ const INITIAL_FORM = {
     is_active: true
 };
 
-export default function TaxCategoryModal({ isOpen, onClose, onSubmit, initialData, isEditing }) {
+export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initialData, isEditing }) {
     const [formData, setFormData] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
 

@@ -26,6 +26,11 @@ from fastapi import Depends, HTTPException
 from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer, contact, naming_series_setup, supplier_group
 from app.api import address
 from app.api import cost_center, Item_attributes
+from app.api import sales_order
+from app.api import project
+from app.api import cost_center
+from app.api import project_template
+from app.api import terms
 
 
 def get_utc_now():
@@ -237,6 +242,11 @@ app.include_router(tax_template.router)
 app.include_router(sales_taxes_template.router)
 app.include_router(cost_center.router)
 app.include_router(Item_attributes.router)
+app.include_router(sales_order.router)
+app.include_router(project.router)
+app.include_router(cost_center.router)
+app.include_router(project_template.router)
+app.include_router(terms.router)
            
 from pydantic import BaseModel
 from typing import Optional, Dict, Any

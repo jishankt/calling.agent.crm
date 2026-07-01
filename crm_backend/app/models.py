@@ -304,7 +304,7 @@ class Company(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
-    cost_centers = relationship("CostCenter", back_populates="company")
+    # cost_centers = relationship("CostCenter", back_populates="company")
 
 class CountryMaster(Base):
     __tablename__ = "country_master"  
@@ -2114,7 +2114,7 @@ class TabSeries(Base):
 
 
 
-class CostCenter(Base):
+class OldCostCenter(Base):
     __tablename__ = "cost_centers"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -2123,12 +2123,12 @@ class CostCenter(Base):
     
     # Hierarchical Structure (Parent Cost Center)
     parent_cost_center_id = Column(Integer, ForeignKey("cost_centers.id", ondelete="SET NULL"), nullable=True)
-    parent = relationship("CostCenter", remote_side=[id], back_populates="children")
-    children = relationship("CostCenter", back_populates="parent", cascade="all, delete-orphan")
+    parent = relationship("OldCostCenter", remote_side=[id], back_populates="children")
+    children = relationship("OldCostCenter", back_populates="parent", cascade="all, delete-orphan")
     
     # 👇 FIXED: company_id must be String to match your Companies table PK
     company_id = Column(String, ForeignKey("companies.id", ondelete="CASCADE"), nullable=False)
-    company = relationship("Company", back_populates="cost_centers")
+    company = relationship("Company")
     
     # Flags
     is_group = Column(Boolean, default=False)
@@ -2137,3 +2137,238 @@ class CostCenter(Base):
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+
+
+
+# Sales order Module
+
+# SALES ORDER
+
+
+
+from sqlalchemy import Column, Integer, String, Float, Date, ForeignKey
+from sqlalchemy.orm import relationship
+from app.database import Base
+
+
+
+class SalesOrder(Base):
+    __tablename__ = "sales_orders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    customer = Column(String, index=True, nullable=False)
+    delivery_date = Column(Date)
+    order_type = Column(String)
+    current_date = Column(Date, nullable=False)
+    series = Column(String)
+    cost_center = Column(String)
+    project = Column(String)
+    currency = Column(String, default="AED")
+    price_list = Column(String)
+    mode_of_payment = Column(String)
+    tax_category = Column(String)
+    sales_taxes_template = Column(String)
+
+    total_quantity = Column(Float, default=0.0)
+    subtotal = Column(Float, default=0.0)
+    total_taxes = Column(Float, default=0.0)
+    net_total = Column(Float, default=0.0)
+    grand_total = Column(Float, default=0.0)
+    advance_paid = Column(Float, default=0.0)
+    additional_discount_amount = Column(Float, default=0.0)
+    additional_discount_percent = Column(Float, default=0.0)
+    additional_discount_on = Column(String)
+    coupon_code = Column(String)
+
+    items = relationship(
+        "SalesOrderItem",
+        back_populates="sales_order",
+        cascade="all, delete-orphan"
+    )
+
+    sales_taxes = relationship(
+        "SalesOrderTax",
+        back_populates="sales_order",
+        cascade="all, delete-orphan"
+    )
+
+
+class SalesOrderItem(Base):
+    __tablename__ = "sales_order_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sales_order_id = Column(
+        Integer,
+        ForeignKey("sales_orders.id", ondelete="CASCADE")
+    )
+
+    item_code = Column(String)
+    item_name = Column(String)
+    qty = Column(Float)
+    rate = Column(Float)
+    amount = Column(Float)
+    tax = Column(Float)
+    discount = Column(Float)
+    total = Column(Float)
+
+    sales_order = relationship(
+        "SalesOrder",
+        back_populates="items"
+    )
+
+
+class SalesOrderTax(Base):
+    __tablename__ = "sales_order_taxes"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    sales_order_id = Column(
+        Integer,
+        ForeignKey("sales_orders.id", ondelete="CASCADE")
+    )
+
+    tax_type = Column(String)
+    account_head = Column(String)
+    tax_rate = Column(Float)
+    amount = Column(Float)
+    total = Column(Float)
+
+    sales_order = relationship(
+        "SalesOrder",
+        back_populates="sales_taxes"
+    )
+
+    @property
+    def type(self):
+        return self.tax_type
+
+
+
+
+# PROJECT MODEL
+
+
+# models.py
+from sqlalchemy import Column, Integer, String, Date, Time, Float, Boolean, ForeignKey
+from sqlalchemy.orm import relationship
+
+class DBProject(Base):
+    __tablename__ = "projects"
+
+    id = Column(Integer, primary_key=True, index=True)
+    series = Column(String, nullable=False)
+    from_template = Column(String, nullable=True)
+    project_name = Column(String, nullable=False)
+    expected_start_date = Column(Date, nullable=True)
+    status = Column(String, default="Open")
+    expected_end_date = Column(Date, nullable=True)
+    project_type = Column(String, nullable=True)
+    priority = Column(String, default="Medium")
+    is_active = Column(String, default="Yes")
+    department = Column(String, nullable=True)
+    percent_complete_method = Column(String, default="Task Completion")
+    
+    # Customer Details
+    customer = Column(String, nullable=True)
+    sales_order = Column(String, nullable=True)
+    
+    # Notes HTML Content
+    notes = Column(String, nullable=True)
+    
+    # Costing and Billing
+    estimated_cost = Column(Float, nullable=True)
+    default_cost_center = Column(String, nullable=True)
+    company = Column(String, nullable=False)
+    
+    # Monitor Progress Fields
+    collect_progress = Column(Boolean, default=False)
+    holiday_list = Column(String, nullable=True)
+    frequency_to_collect_progress = Column(String, default="Hourly")
+    from_time = Column(Time, nullable=True)
+    to_time = Column(Time, nullable=True)
+    subject = Column(String, nullable=True)
+    message = Column(String, nullable=True)
+
+    # Relationships
+    users = relationship("DBProjectUser", back_populates="project", cascade="all, delete-orphan")
+
+
+class DBProjectUser(Base):
+    __tablename__ = "project_users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"))
+    user = Column(String, nullable=False)
+    full_name = Column(String, nullable=True)
+    view_attachments = Column(Boolean, default=False)
+
+    project = relationship("DBProject", back_populates="users")
+
+
+
+
+
+# COST CENTER 
+
+
+from sqlalchemy import Column, Integer, String, Boolean
+
+class CostCenter(Base):
+    __tablename__ = "cost_centers_new"
+
+    id = Column(Integer, primary_key=True, index=True)
+    costCenterName = Column(String, index=True, nullable=False)
+    costCenterNumber = Column(String, unique=True, index=True, nullable=True)
+    parentCostCenter = Column(String, nullable=True)
+    company = Column(String, nullable=False, default="KEPLER TECH LLC")
+    isGroup = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+
+
+# PROJECT TEMPLATE
+
+from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy.orm import relationship
+from app.database import Base
+
+class ProjectTemplate(Base):
+    __tablename__ = "project_templates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True, nullable=False)
+    project_type = Column(String, nullable=True)
+
+    # One-to-Many relationship mapping to the nested tasks array
+    tasks = relationship("ProjectTemplateTask", back_populates="template", cascade="all, delete-orphan")
+
+class ProjectTemplateTask(Base):
+    __tablename__ = "project_template_tasks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_template_id = Column(Integer, ForeignKey("project_templates.id", ondelete="CASCADE"), nullable=False)
+    
+    # Exact field names as requested
+    task = Column(String, nullable=False)
+    subject = Column(String, nullable=True)
+
+    template = relationship("ProjectTemplate", back_populates="tasks")
+
+
+
+# TERMS AND CONDITIONS
+
+from sqlalchemy import Column, Integer, String, Text, DateTime
+from sqlalchemy.sql import func
+
+
+class TermsAndConditions(Base):
+    __tablename__ = "terms_and_conditions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(255), nullable=False)
+    terms_and_conditions = Column(Text, nullable=False) 
+    company = Column(String, nullable=False, default="KEPLER TECH LLC")
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

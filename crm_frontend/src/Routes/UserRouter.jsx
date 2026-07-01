@@ -112,6 +112,20 @@ import ItemAttributeDetail from '../components/item/ItemAttributeDetail'
 import CostCenterList from '../components/CostCenter/CostCenterList'
 import CostCenterDetail from '../components/CostCenter/CostCenterDetail'
 import CostCenterForm from '../components/CostCenter/CostCenterForm'
+import CreateSalesOrder from '../components/SalesOrder/CreateSalesOrder'
+import ListSalesOrder from '../components/SalesOrder/ListSalesOrder'
+import DetailsSalesOrder from '../components/SalesOrder/DetailsSalesOrder'
+import TaxCategoryModal from '../components/tax/TaxCategoryModal'
+import CreateProject from '../components/Project/CreateProject'
+import ListProject from '../components/Project/ListProject'
+import DetailProject from '../components/Project/DetailsProject'
+import PaymentTermsTemplateModal from '../components/modeOfPayment/PaymentTermsTemplateModal'
+import CreateProjectTemplate from '../components/ProjectTemplate/CreateProjectTemplate'
+import ListProjectTemplate from '../components/ProjectTemplate/ListProjectTemplate'
+import DetailProjectTemplate from '../components/ProjectTemplate/DetailProjectTemplate'
+import CreateTerms from '../components/TermsAndTemplates/CreateTerms'
+import ListTerms from '../components/TermsAndTemplates/ListTerms'
+import DetailTerms from '../components/TermsAndTemplates/DetailTerms'
 
 
 function UserRouter() {
@@ -246,6 +260,35 @@ function UserRouter() {
         <Route path="/cost-centers" element={<CostCenterList />} />
         <Route path="/cost-centers/:id" element={<CostCenterDetail />} />
         <Route path="/cost-centers/new" element={<CostCenterForm />} />
+
+
+        <Route path="/sales-orders/new" element={<CreateSalesOrder />} />
+        <Route path="/sales-orders" element={<ListSalesOrder />} />
+        <Route path="/sales-orders/:id" element={<DetailsSalesOrder />} />
+        {/* <Route path="/create-customer" element={<CustomerModal  />} /> */}
+        {/* <Route path="/create-mop" element={<ModeOfPaymentModal />} /> */}
+        <Route path="/create-tax-category" element={<TaxCategoryModal />} />
+        <Route path="/create-item" element={<ItemModal />} />
+
+        <Route path="/create-project" element={<CreateProject />} />
+        <Route path="/projects" element={<ListProject />} />
+        <Route path="/projects/:id" element={<DetailProject  />} />
+        
+        {/* <Route path="/create-cost-center" element={<CreateCostCenter />} />
+        <Route path="/cost-centers" element={<ListCostCenter />} />
+        <Route path="/cost-centers/:id" element={<DetailsCostCenter />} /> */}
+        <Route path='/create-payment-terms-template' element={<PaymentTermsTemplateModal  isOpen={true} onClose={() => window.history.back()}/>}/>
+
+
+        {/* Project Templates Routes */}
+        <Route path="/project-templates/new" element={<CreateProjectTemplate />} />
+        <Route path="/project-templates" element={<ListProjectTemplate />} />
+        <Route path="/project-templates/:id" element={<DetailProjectTemplate />} />
+
+        {/* Terms and Conditions Routes */}
+        <Route path="/terms/new" element={<CreateTerms />} />
+        <Route path="/terms" element={<ListTerms />} />
+        <Route path="/terms/:id" element={<DetailTerms />} />
       </Routes>
     </>
   )

@@ -836,3 +836,218 @@ def setup_tenant_database(db: Session, schema_name: str):
         db.rollback()
         print(f"Error Initializing Tenant: {e}")
         return False
+
+
+# SALES ORDER DB
+
+        # 1. Main Sales Orders Table
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_orders (
+                id SERIAL PRIMARY KEY,
+                customer VARCHAR NOT NULL,
+                delivery_date DATE,
+                order_type VARCHAR,
+                "current_date" DATE NOT NULL,
+                series VARCHAR,
+                cost_center VARCHAR,
+                project VARCHAR,
+                currency VARCHAR(10) DEFAULT 'AED',
+                price_list VARCHAR,
+                mode_of_payment VARCHAR,
+                tax_category VARCHAR,
+                sales_taxes_template VARCHAR,
+                
+                total_quantity NUMERIC(15, 2) DEFAULT 0.0,
+                subtotal NUMERIC(15, 2) DEFAULT 0.0,
+                total_taxes NUMERIC(15, 2) DEFAULT 0.0,
+                net_total NUMERIC(15, 2) DEFAULT 0.0,
+                grand_total NUMERIC(15, 2) DEFAULT 0.0,
+                advance_paid NUMERIC(15, 2) DEFAULT 0.0,
+                
+                additional_discount_amount NUMERIC(15, 2) DEFAULT 0.0,
+                additional_discount_percent NUMERIC(5, 2) DEFAULT 0.0,
+                additional_discount_on VARCHAR,
+                coupon_code VARCHAR,
+                
+                payment_terms_template VARCHAR,
+                tc_name VARCHAR,
+                terms_and_conditions TEXT,
+                
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 2. Sales Order Items Table
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_order_items (
+                id SERIAL PRIMARY KEY,
+                sales_order_id INTEGER NOT NULL,
+                item_code VARCHAR,
+                item_name VARCHAR,
+                qty NUMERIC(15, 2) DEFAULT 0.0,
+                rate NUMERIC(15, 2) DEFAULT 0.0,
+                amount NUMERIC(15, 2) DEFAULT 0.0,
+                tax NUMERIC(5, 2) DEFAULT 0.0,
+                discount NUMERIC(15, 2) DEFAULT 0.0,
+                total NUMERIC(15, 2) DEFAULT 0.0,
+                CONSTRAINT fk_so_item
+                    FOREIGN KEY(sales_order_id) 
+                    REFERENCES {schema_name}.sales_orders(id)
+                    ON DELETE CASCADE
+            );
+        """))
+
+        # 3. Sales Order Taxes Table
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_order_taxes (
+                id SERIAL PRIMARY KEY,
+                sales_order_id INTEGER NOT NULL,
+                tax_type VARCHAR,
+                account_head VARCHAR,
+                tax_rate NUMERIC(5, 2) DEFAULT 0.0,
+                amount NUMERIC(15, 2) DEFAULT 0.0,
+                total NUMERIC(15, 2) DEFAULT 0.0,
+                CONSTRAINT fk_so_tax
+                    FOREIGN KEY(sales_order_id) 
+                    REFERENCES {schema_name}.sales_orders(id)
+                    ON DELETE CASCADE
+            );
+        """))
+
+
+
+        # PROJECTS 
+
+
+                # 1. MAIN PROJECTS TABLE
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.projects (
+                id SERIAL PRIMARY KEY,
+                series VARCHAR NOT NULL DEFAULT 'PROJ-.####',
+                from_template VARCHAR,
+                project_name VARCHAR NOT NULL,
+                expected_start_date DATE,
+                status VARCHAR DEFAULT 'Open',
+                expected_end_date DATE,
+                project_type VARCHAR,
+                priority VARCHAR DEFAULT 'Medium',
+                is_active VARCHAR DEFAULT 'Yes',
+                department VARCHAR,
+                percent_complete_method VARCHAR DEFAULT 'Task Completion',
+                
+                -- Customer Details
+                customer VARCHAR,
+                sales_order VARCHAR,
+                
+                -- Notes (WYSIWYG HTML Content)
+                notes TEXT,
+                
+                -- Costing and Billing
+                estimated_cost NUMERIC(15, 2) DEFAULT 0.0,
+                default_cost_center VARCHAR,
+                company VARCHAR NOT NULL,
+                
+                -- Monitor Progress Section
+                collect_progress BOOLEAN DEFAULT FALSE,
+                holiday_list VARCHAR,
+                frequency_to_collect_progress VARCHAR DEFAULT 'Hourly',
+                from_time TIME,
+                to_time TIME,
+                subject VARCHAR,
+                message TEXT,
+                
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 2. CHILD TABLE FOR PROJECT USERS (Multi-row grid-ന് വേണ്ടി)
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.project_users (
+                id SERIAL PRIMARY KEY,
+                project_id INTEGER NOT NULL REFERENCES {schema_name}.projects(id) ON DELETE CASCADE,
+                "user" VARCHAR NOT NULL,
+                full_name VARCHAR,
+                view_attachments BOOLEAN DEFAULT FALSE,
+                
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+
+        # 3. COST CENTERS TABLE
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.cost_centers (
+                id SERIAL PRIMARY KEY,
+                cost_center_name VARCHAR NOT NULL,
+                cost_center_number VARCHAR,
+                parent_cost_center VARCHAR NOT NULL,
+                company_id VARCHAR REFERENCES {schema_name}.companies(id),
+                company VARCHAR NOT NULL DEFAULT 'KEPLER TECH LLC',
+                is_group BOOLEAN DEFAULT FALSE,
+                disabled BOOLEAN DEFAULT FALSE,
+                
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+
+
+        # ---------------------------------------------------------
+        # PROJECT TEMPLATES TABLE (Parent)
+        # ---------------------------------------------------------
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.project_templates (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR NOT NULL,
+                project_type VARCHAR,
+                
+                -- Standard Tenant Tracking Fields (from your pattern)
+                company_id VARCHAR REFERENCES {schema_name}.companies(id),
+                company VARCHAR NOT NULL DEFAULT 'KEPLER TECH LLC',
+                
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # ---------------------------------------------------------
+        # PROJECT TEMPLATE TASKS TABLE (Child)
+        # ---------------------------------------------------------
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.project_template_tasks (
+                id SERIAL PRIMARY KEY,
+                
+                -- Foreign key strictly linked to the parent template in the same schema
+                project_template_id INTEGER NOT NULL REFERENCES {schema_name}.project_templates(id) ON DELETE CASCADE,
+                
+                -- Exact fields as required
+                task VARCHAR NOT NULL,
+                subject VARCHAR,
+                
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+
+
+
+                # TERMS AND CONDITIONS TABLE
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.terms_and_conditions (
+                id SERIAL PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                terms_and_conditions TEXT NOT NULL,
+                
+                -- Standard Tenant Tracking Fields
+                company_id VARCHAR REFERENCES {schema_name}.companies(id),
+                company VARCHAR NOT NULL DEFAULT 'KEPLER TECH LLC',
+                
+                -- Audit Fields
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))

@@ -843,7 +843,7 @@ function CollapsibleSection({ number, title, badge, children, defaultExpanded = 
   );
 }
 
-export default function CustomerModal({ isOpen, onClose, onSuccess, editingCustomer }) {
+export default function CustomerModal({ isOpen=true, onClose, onSuccess, editingCustomer }) {
   const navigate = useNavigate();
   const location = useLocation();
   const initState = location.state || {};

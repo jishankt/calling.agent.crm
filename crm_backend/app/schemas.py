@@ -3102,3 +3102,225 @@ class CostCenterResponse(CostCenterBase):
 
 # Update the forward reference for the List response
 CostCenterResponse.model_rebuild()
+
+
+
+
+
+# SALES ORDER 
+
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import date
+
+# --- Child Schemas ---
+class ItemSchema(BaseModel):
+    item_code: str
+    item_name: str
+    qty: float
+    rate: float
+    amount: float
+    tax: float
+    discount: float
+    total: float
+
+class TaxSchema(BaseModel):
+    type: str
+    account_head: str
+    tax_rate: float
+    amount: float
+    total: float
+
+# --- Main Form Schema ---
+class SalesOrderCreate(BaseModel):
+    customer: str
+    delivery_date: Optional[date] = None
+    order_type: Optional[str] = None
+    current_date: date
+    series: Optional[str] = None
+    cost_center: Optional[str] = None
+    project: Optional[str] = None
+    currency: str = "AED"
+    price_list: Optional[str] = None
+    mode_of_payment: Optional[str] = None
+    tax_category: Optional[str] = None
+    sales_taxes_template: Optional[str] = None
+    
+    # Totals
+    total_quantity: float
+    subtotal: float
+    total_taxes: float
+    net_total: float
+    grand_total: float
+    advance_paid: float
+    additional_discount_amount: float
+    additional_discount_percent: float
+    additional_discount_on: str
+    coupon_code: Optional[str] = None
+    
+    # Nested Arrays
+    items: List[ItemSchema]
+    sales_taxes: List[TaxSchema]
+
+
+class SalesOrder(SalesOrderCreate):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+
+
+# PROJECT
+
+
+
+from pydantic import BaseModel, Field
+from typing import List, Optional
+from datetime import date, time
+
+class ProjectUserBase(BaseModel):
+    user: str = Field(..., example="user@company.com")
+    fullName: Optional[str] = Field(None, alias="fullName")
+    viewAttachments: bool = Field(False, alias="viewAttachments")
+
+    class Config:
+        populate_by_name = True
+        from_attributes = True
+
+class ProjectCreate(BaseModel):
+    series: str
+    fromTemplate: Optional[str] = None
+    projectName: str
+    expectedStartDate: Optional[date] = None
+    status: str = "Open"
+    expectedEndDate: Optional[date] = None
+    projectType: Optional[str] = None
+    priority: str = "Medium"
+    isActive: str = "Yes"
+    department: Optional[str] = None
+    percentCompleteMethod: str = "Task Completion"
+    
+    # Customer Details
+    customer: Optional[str] = None
+    salesOrder: Optional[str] = None
+    
+    # Users Table array
+    users: List[ProjectUserBase] = []
+    
+    # Text Editor
+    notes: Optional[str] = None
+    
+    # Costing
+    estimatedCost: Optional[float] = None
+    defaultCostCenter: Optional[str] = None
+    company: str
+    
+    # Monitor Progress Conditional Fields
+    collectProgress: bool = False
+    holidayList: Optional[str] = None
+    frequencyToCollectProgress: Optional[str] = "Hourly"
+    fromTime: Optional[time] = None
+    toTime: Optional[time] = None
+    subject: Optional[str] = None
+    message: Optional[str] = None
+
+    class Config:
+        populate_by_name = True
+
+
+
+
+# COST CENTER
+
+from pydantic import BaseModel
+from typing import Optional
+
+class CostCenterBase(BaseModel):
+    costCenterName: str
+    costCenterNumber: Optional[str] = None
+    parentCostCenter: Optional[str] = None
+    company: str = "KEPLER TECH LLC"
+    isGroup: bool = False
+    disabled: bool = False
+
+class CostCenterCreate(CostCenterBase):
+    pass
+
+class CostCenterResponse(CostCenterBase):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+
+# PROJECT TEMPLATE
+
+
+
+# --- Child DOCTYPE Schemas ---
+class ProjectTemplateTaskBase(BaseModel):
+    task: str
+    subject: Optional[str] = None
+
+class ProjectTemplateTaskCreate(ProjectTemplateTaskBase):
+    pass
+
+class ProjectTemplateTaskResponse(ProjectTemplateTaskBase):
+    id: int
+    project_template_id: int
+
+    class Config:
+        from_attributes = True
+
+# --- Parent DOCTYPE Schemas ---
+class ProjectTemplateBase(BaseModel):
+    name: str
+    project_type: Optional[str] = None
+
+class ProjectTemplateCreate(ProjectTemplateBase):
+    # This enforces that the incoming JSON has a key named exactly 'tasks'
+    tasks: List[ProjectTemplateTaskCreate] = []
+
+class ProjectTemplateResponse(ProjectTemplateBase):
+    id: int
+    tasks: List[ProjectTemplateTaskResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+# TERMS AND CONDITIONS
+
+
+from pydantic import BaseModel, Field, ConfigDict, field_validator
+from datetime import datetime
+from typing import Optional
+
+class TermsBase(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    terms_and_conditions: str = Field(..., min_length=1)
+    company: str = Field(default="KEPLER TECH LLC", max_length=255)
+
+class TermsCreate(TermsBase):
+    pass
+
+class TermsUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    terms_and_conditions: Optional[str] = Field(None, min_length=1)
+    company: Optional[str] = Field(None, max_length=255)
+
+class TermsResponse(BaseModel):
+    id: int
+    title: str
+    terms_and_conditions: str
+    company: str
+    created_at: datetime
+    updated_at: datetime
+
+    @field_validator('terms_and_conditions', mode='before')
+    @classmethod
+    def map_terms_text(cls, v):
+        return v
+
+    model_config = ConfigDict(from_attributes=True)

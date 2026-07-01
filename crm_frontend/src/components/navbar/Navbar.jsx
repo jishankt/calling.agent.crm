@@ -564,7 +564,12 @@ const PAGES = [
   { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Item Attributes", path: "/item-attributes", icon: "IA", keywords: ["item attribute", "attributes", "variants", "properties"] },
-  { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center", "cost centers", "accounting", "finance", "budget", "department"] }
+  { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center", "cost centers", "accounting", "finance", "budget", "department"] },
+  { title: "Sales Orders", path: "/sales-orders", icon: "SO", keywords: ["sales order", "sales orders", "order list", "so"]},
+  { title: "Project List",path: "/projects",icon: "PR",keywords: ["project", "projects", "project list", "pr", "proj"]},
+  { title: "Cost Center List",path: "/cost-centers",icon: "CC",keywords: ["cost", "center", "cost list", "cc", "costcenter"]},
+  { title: "Project Template",path: "/project-templates",icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"]},
+  { title: "Terms",path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"]},
 
 ];
 
@@ -610,13 +615,13 @@ const getPageTitle = (pathname) => {
   if (pathname === "/uom/conversions") return "UOM Conversion List";
   if (pathname === "/supplier-list") return "Supplier";
   if (pathname === "/naming-series") return "Naming Series";
-   if (pathname === "/opportunity") return "Opportunities";
+  if (pathname === "/opportunity") return "Opportunities";
   if (pathname === "/opportunity/new") return "Create Opportunity";
 
   if (pathname === "/item-attributes") return "Item Attributes";
   if (pathname === "/cost-centers") return "Cost Centers";
-  
-
+  if (pathname === "/sales-orders") return "Sales Orders";
+  if (pathname === "/sales-orders/new") return "Create Sales Order";
 
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
@@ -642,6 +647,8 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
    if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return "Item Attribute Details";
   if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return "Cost Center Details";
+  if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return "Sales Order Details";
+
   
   return "";
 };

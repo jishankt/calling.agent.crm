@@ -1,0 +1,225 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
+const ListSalesOrder = () => {
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const fetchOrders = async () => {
+    try {
+      const response = await fetch("http://127.0.0.1:8000/api/sales-orders/");
+      if (response.ok) {
+        const data = await response.json();
+        setOrders(data);
+      } else {
+        setError("Failed to fetch orders from server.");
+      }
+    } catch (err) {
+      setError("Network error. Please check if backend is running.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const deleteOrder = async (e, id) => {
+  e.stopPropagation(); 
+  if (!window.confirm(" Are you sure you want to delete this order ")) return;
+
+  try {
+    const response = await fetch(`http://127.0.0.1:8000/api/sales-orders/${id}/`, {
+      method: 'DELETE',
+    });
+
+    if (response.ok) {
+      setOrders(orders.filter(order => order.id !== id));
+    } else {
+      alert("Failed to delete the order");
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Network error.");
+  }
+};
+
+  // ---------- Styles ----------
+  const listCss = `
+    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    .list-container {
+      background: #f4f5fa;
+      min-height: 100vh;
+      font-family: 'DM Sans', sans-serif;
+      padding: 32px 40px;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .page-title {
+      font-family: 'Sora', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .btn-primary {
+      background: #099268;
+      color: #ffffff;
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-primary:hover { background: #087f5b; transform: translateY(-1px); }
+
+    .table-card {
+      background: #ffffff;
+      border: 1px solid #e9ecf2;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(15, 14, 30, 0.02);
+      overflow: hidden;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .data-table th {
+      background: #f8fafc;
+      padding: 16px 24px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .data-table td {
+      padding: 16px 24px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+      font-size: 14px;
+      vertical-align: middle;
+    }
+
+    .data-table tr:hover { background: #f8fafc; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: #0284c7;
+    }
+
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: #64748b;
+    }
+  `;
+
+  return (
+    <>
+      <style>{listCss}</style>
+      <div className="list-container">
+        {/* Header Section */}
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Sales Orders</h1>
+            <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
+              Manage and view all your sales orders.
+            </p>
+          </div>
+          <button
+            className="btn-primary"
+            onClick={() => navigate("/sales-orders/new")}
+          >
+            + Create New Order
+          </button>
+        </div>
+
+        {/* Table Section */}
+        <div className="table-card">
+          {loading ? (
+            <div className="empty-state">Loading orders...</div>
+          ) : error ? (
+            <div className="empty-state" style={{ color: "#ef4444" }}>
+              {error}
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="empty-state">
+              No sales orders found. Create one to get started!
+            </div>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table className="data-table">
+                <thead>
+  <tr>
+    <th>Order ID</th>
+    <th>Customer</th>
+    <th>Date</th>
+    <th>Order Type</th>
+    <th>Status</th>
+    <th style={{ textAlign: "right" }}>Grand Total</th>
+    <th style={{ textAlign: "center" }}>Actions</th> 
+  </tr>
+</thead>
+                <tbody>
+  {orders.map((order) => (
+    <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: "pointer" }}>
+      <td>{order.series || `SO-${order.id}`}</td>
+      <td>{order.customer}</td>
+      <td>{order.current_date}</td>
+      <td>{order.order_type || "N/A"}</td>
+      <td><span className="status-badge">Completed</span></td>
+      <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
+        {order.currency} {Number(order.grand_total).toFixed(2)}
+      </td>
+      <td style={{ textAlign: "center" }}>
+        <button 
+          onClick={(e) => deleteOrder(e, order.id)}
+          style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
+        >
+          Delete
+        </button>
+      </td>
+    </tr>
+  ))}
+</tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default ListSalesOrder;
