@@ -19,6 +19,8 @@ import uuid
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship, Mapped, mapped_column, backref
 from app.database import Base
+from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey
+from sqlalchemy.orm import relationship
 
 class User(Base):
     __tablename__ = "users"
@@ -2372,3 +2374,36 @@ class TermsAndConditions(Base):
     company = Column(String, nullable=False, default="KEPLER TECH LLC")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+
+# --- SALES TAXES TEMPLATE & RELATED MODELS ---
+
+    
+
+
+class SalesTaxesTemplate(Base):
+    __tablename__ = "sales_taxes_templates"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, index=True, nullable=False)
+    company = Column(String, nullable=False)
+    is_default = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+    is_inter_state = Column(Boolean, default=False)
+    tax_category = Column(String, nullable=True)
+    
+    # Relationship to child table
+    taxes = relationship("SalesTaxesTemplateDetail", back_populates="template", cascade="all, delete-orphan")
+
+class SalesTaxesTemplateDetail(Base):
+    __tablename__ = "sales_taxes_template_details"
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey("sales_taxes_templates.id"))
+    
+    type = Column(String, nullable=False)
+    account_head = Column(String, nullable=False)
+    tax_rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    
+    template = relationship("SalesTaxesTemplate", back_populates="taxes")

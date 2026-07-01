@@ -9,6 +9,9 @@ from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from datetime import date
 
+from pydantic import BaseModel
+from typing import List, Optional
+
 
 # USER MNAGEMENT
 
@@ -3324,3 +3327,26 @@ class TermsResponse(BaseModel):
         return v
 
     model_config = ConfigDict(from_attributes=True)
+
+
+
+
+
+# SALES TAXES TEMPLATE SCHEMAS
+
+
+class TaxTemplateDetailSchema(BaseModel):
+    type: str
+    account_head: str
+    tax_rate: float = 0.0
+    amount: float = 0.0
+    total: float = 0.0
+
+class SalesTaxesTemplateCreate(BaseModel):
+    title: str
+    company: str
+    is_default: bool = False
+    disabled: bool = False
+    is_inter_state: bool = False
+    tax_category: Optional[str] = None
+    taxes: List[TaxTemplateDetailSchema]

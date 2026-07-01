@@ -570,6 +570,8 @@ const PAGES = [
   { title: "Cost Center List",path: "/cost-centers",icon: "CC",keywords: ["cost", "center", "cost list", "cc", "costcenter"]},
   { title: "Project Template",path: "/project-templates",icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"]},
   { title: "Terms",path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"]},
+    { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax", "charges template", "accounting taxes"] }
+
 
 ];
 
@@ -622,6 +624,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/cost-centers") return "Cost Centers";
   if (pathname === "/sales-orders") return "Sales Orders";
   if (pathname === "/sales-orders/new") return "Create Sales Order";
+  if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
 
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";

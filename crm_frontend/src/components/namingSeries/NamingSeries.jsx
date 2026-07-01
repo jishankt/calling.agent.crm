@@ -21,7 +21,8 @@ function NamingSeries() {
   const docTypesList = [
     "Supplier",  // Supplier Master Module
     "Lead",      // Lead Intake Module
-    "Quotation"
+    "Quotation",
+    "Sales Order"
   ];
 
   // Side-effect hook to pull data from backend whenever the selected DocType changes

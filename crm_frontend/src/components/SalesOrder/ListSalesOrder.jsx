@@ -173,46 +173,50 @@ const ListSalesOrder = () => {
             <div className="empty-state" style={{ color: "#ef4444" }}>
               {error}
             </div>
-          ) : orders.length === 0 ? (
-            <div className="empty-state">
-              No sales orders found. Create one to get started!
-            </div>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table className="data-table">
                 <thead>
-  <tr>
-    <th>Order ID</th>
-    <th>Customer</th>
-    <th>Date</th>
-    <th>Order Type</th>
-    <th>Status</th>
-    <th style={{ textAlign: "right" }}>Grand Total</th>
-    <th style={{ textAlign: "center" }}>Actions</th> 
-  </tr>
-</thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Order Type</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: "right" }}>Grand Total</th>
+                    <th style={{ textAlign: "center" }}>Actions</th> 
+                  </tr>
+                </thead>
                 <tbody>
-  {orders.map((order) => (
-    <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: "pointer" }}>
-      <td>{order.series || `SO-${order.id}`}</td>
-      <td>{order.customer}</td>
-      <td>{order.current_date}</td>
-      <td>{order.order_type || "N/A"}</td>
-      <td><span className="status-badge">Completed</span></td>
-      <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
-        {order.currency} {Number(order.grand_total).toFixed(2)}
-      </td>
-      <td style={{ textAlign: "center" }}>
-        <button 
-          onClick={(e) => deleteOrder(e, order.id)}
-          style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
-        >
-          Delete
-        </button>
-      </td>
-    </tr>
-  ))}
-</tbody>
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                        No sales orders found. Create one to get started!
+                      </td>
+                    </tr>
+                  ) : (
+                    orders.map((order) => (
+                      <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: "pointer" }}>
+                        <td>{order.series || `SO-${order.id}`}</td>
+                        <td>{order.customer}</td>
+                        <td>{order.current_date}</td>
+                        <td>{order.order_type || "N/A"}</td>
+                        <td><span className="status-badge">Completed</span></td>
+                        <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
+                          {order.currency} {Number(order.grand_total).toFixed(2)}
+                        </td>
+                        <td style={{ textAlign: "center" }}>
+                          <button 
+                            onClick={(e) => deleteOrder(e, order.id)}
+                            style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
               </table>
             </div>
           )}

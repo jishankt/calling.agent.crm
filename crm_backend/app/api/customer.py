@@ -621,8 +621,9 @@ def create_customer_group(
         )
         db.add(new_limit)
 
-    db.commit()
+    db.flush()
     db.refresh(new_group)
+    db.commit()
 
     log_activity(
         db=db,
@@ -680,8 +681,9 @@ def update_customer_group(
             )
             db.add(new_limit)
 
-    db.commit()
+    db.flush()
     db.refresh(group)
+    db.commit()
 
     log_activity(
         db=db,
@@ -861,8 +863,9 @@ def advance_workflow(
         customer.verification_date = datetime.utcnow()
         customer.kyc_status = "Verified"
 
-    db.commit()
+    db.flush()
     db.refresh(customer)
+    db.commit()
 
     log_activity(
         db=db,

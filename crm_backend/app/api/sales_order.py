@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from app import models, schemas
 from app.database import get_db
 
@@ -11,7 +12,7 @@ router = APIRouter()
 # POST SO
 
 @router.post("/api/sales-orders/", response_model=dict, status_code=201)
-def create_sales_order(order: schemas.SalesOrderCreate, db: Session = Depends(get_db)):
+def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Session = Depends(get_db)):
     try:
         
         db_order = models.SalesOrder(
@@ -67,6 +68,11 @@ def create_sales_order(order: schemas.SalesOrderCreate, db: Session = Depends(ge
         
 
         db.commit()
+
+        tenant_schema = getattr(request.state, "schema_name", None)
+        if tenant_schema:
+            db.execute(text(f"SET search_path TO {tenant_schema}, public"))
+
         db.refresh(db_order)
         
         return {"message": "Sales order created successfully", "order_id": db_order.id}
@@ -76,6 +82,19 @@ def create_sales_order(order: schemas.SalesOrderCreate, db: Session = Depends(ge
         raise HTTPException(status_code=400, detail=f"Error creating sales order: {str(e)}")
 
 
+# POST OR UPLOAD
+
+from typing import List
+from fastapi import APIRouter, UploadFile, File
+
+@router.post("/api/sales-orders/{order_id}/upload")
+async def upload_attachments(order_id: int, files: List[UploadFile] = File(...)):
+    for file in files:
+        file_location = f"storage/uploads/{order_id}_{file.filename}"
+        with open(file_location, "wb+") as file_object:
+            file_object.write(file.file.read())
+        # Add logic here to save file metadata to the database (e.g., an Attachments table)
+    return {"info": f"files uploaded for order {order_id}"}
 
 
 # GET SO

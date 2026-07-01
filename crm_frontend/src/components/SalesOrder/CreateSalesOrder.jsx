@@ -4,9 +4,6 @@ import { useNavigate } from "react-router-dom";
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState("details");
-  const [expandedSidebarItems, setExpandedSidebarItems] = useState({ assignedTo: false, attachments: false, tags: false, share: false });
-
-  const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
   const [formData, setFormData] = useState({
     customer: "", delivery_date: "", order_type: "", current_date: new Date().toISOString().split("T")[0],
@@ -45,8 +42,65 @@ const CreateSalesOrder = () => {
 
   const [isSaved, setIsSaved] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
-  const [orderId, setOrderId] = useState(null); // Backend return cheyyunna ID store cheyyan
-  const justSaved = useRef(false); // Save cheytha udane dirty true aavaathirikkan
+  const [orderId, setOrderId] = useState(null);
+  const justSaved = useRef(false);
+
+  // Sidebar Feature States
+  const [assignedTo, setAssignedTo] = useState("");       // assigned user email
+  const [assignedToName, setAssignedToName] = useState(""); // display name
+  const [ownerOptions, setOwnerOptions] = useState([]);    // [{email, name}] list from /api/users
+  const [isOwnerAdvSearchOpen, setIsOwnerAdvSearchOpen] = useState(false);
+  const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
+  const [pendingAttachments, setPendingAttachments] = useState([]);
+
+  // Tags state
+  const [tags, setTags] = useState([]);
+  const [tagInput, setTagInput] = useState("");
+  const [isTagInputOpen, setIsTagInputOpen] = useState(false);
+
+  // Share state
+  const [shareEmails, setShareEmails] = useState([]);
+  const [shareInput, setShareInput] = useState("");
+  const [isShareInputOpen, setIsShareInputOpen] = useState(false);
+
+  const handleAddTag = () => {
+    const trimmed = tagInput.trim();
+    if (trimmed && !tags.includes(trimmed)) {
+      setTags(prev => [...prev, trimmed]);
+    }
+    setTagInput("");
+    setIsTagInputOpen(false);
+  };
+
+  const handleRemoveTag = (tagToRemove) => {
+    setTags(prev => prev.filter(t => t !== tagToRemove));
+  };
+
+  const handleAddShare = () => {
+    const trimmed = shareInput.trim();
+    if (trimmed && !shareEmails.includes(trimmed)) {
+      setShareEmails(prev => [...prev, trimmed]);
+    }
+    setShareInput("");
+    setIsShareInputOpen(false);
+  };
+
+  const handleRemoveShare = (emailToRemove) => {
+    setShareEmails(prev => prev.filter(e => e !== emailToRemove));
+  };
+
+  const handlePendingFileUpload = (event) => {
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      setPendingAttachments(prev => [...prev, ...Array.from(files)]);
+    }
+  };
+
+  const removePendingAttachment = (indexToRemove) => {
+    setPendingAttachments(prev => prev.filter((_, index) => index !== indexToRemove));
+  };
+
+
 
 
 
@@ -77,13 +131,26 @@ const CreateSalesOrder = () => {
 
   useEffect(() => {
     const fetchAllData = async () => {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const headers = {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`
       };
 
       try {
+
+        // Fetch Users for Assigned To owner search (matching CreateOpportunityPage pattern)
+        fetch(`${API_BASE_URL}/users`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : {})
+          .then(data => {
+            const rawUsers = data.users || data.data || (Array.isArray(data) ? data : []);
+            const usersList = rawUsers.map(user => ({
+              email: user.email || user.name || user.id || "No Email",
+              name: user.full_name || [user.first_name, user.last_name].filter(Boolean).join(" ") || user.first_name || user.username || ""
+            }));
+            setOwnerOptions(usersList);
+          })
+          .catch(err => console.error("Error fetching users:", err));
 
         // Fetch Payment Terms List
         fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
@@ -101,7 +168,7 @@ const CreateSalesOrder = () => {
         fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
-            console.log("🔥 Payment Term Templates Data:", data); 
+            console.log("🔥 Payment Term Templates Data:", data);
             if (Array.isArray(data)) setPaymentTermTemplates(data);
             else if (data && Array.isArray(data.data)) setPaymentTermTemplates(data.data);
             else setPaymentTermTemplates([]);
@@ -134,7 +201,7 @@ const CreateSalesOrder = () => {
         fetch(`${API_BASE_URL}/listcc`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
-            console.log("🔥 Cost Centers Data:", data); 
+            console.log("🔥 Cost Centers Data:", data);
             if (Array.isArray(data)) setCostCenters(data);
             else if (data && Array.isArray(data.data)) setCostCenters(data.data);
             else setCostCenters([]);
@@ -150,7 +217,7 @@ const CreateSalesOrder = () => {
             return res.json();
           })
           .then(data => {
-            console.log("🔥 Projects API Response:", data); 
+            console.log("🔥 Projects API Response:", data);
 
             if (Array.isArray(data)) setProjects(data);
             else if (data && Array.isArray(data.data)) setProjects(data.data);
@@ -183,9 +250,17 @@ const CreateSalesOrder = () => {
           .catch(err => console.error("Error fetching customers:", err));
 
         // 2. Fetch Naming Series
-        fetch(`${API_BASE_URL}/naming-series-setup/Opportunity`, { method: "GET", headers })
-          .then(res => res.ok ? res.json() : [])
-          .then(data => setSeriesOptions(data))
+        fetch(`${API_BASE_URL}/naming-series-setup/Sales Order`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : {})
+          .then(data => {
+            if (data && data.series_list) {
+              const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+              setSeriesOptions(seriesArray);
+              setFormData(prev => ({ ...prev, series: prev.series || seriesArray[0] || "" }));
+            } else {
+              setSeriesOptions([]);
+            }
+          })
           .catch(err => console.error("Error fetching series:", err));
 
         // 3. Fetch Currencies
@@ -314,19 +389,24 @@ const CreateSalesOrder = () => {
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
+
+    // 1. Add the new fields to the payload
     const payload = {
       ...formData,
       items,
       sales_taxes,
       payment_schedule,
       tc_details: tcDetails,
-      sales_team: salesTeam 
+      sales_team: salesTeam,
+      assigned_to: assignedTo, // New
+      tags: tags               // New
     };
 
     try {
+      let currentOrderId = orderId;
+
       if (!isSaved) {
-        // 1. Puthuthayi Create cheyyumbo (POST)
-        const response = await fetch("http://127.0.0.1:8000/api/sales-orders/", {
+        const response = await fetch(`${API_BASE_URL}/sales-orders/`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
@@ -334,35 +414,55 @@ const CreateSalesOrder = () => {
 
         if (response.ok) {
           const data = await response.json();
-          console.log("🔥 FULL BACKEND RESPONSE:", data);
-          alert("Sales Order Created Successfully!");
-
-          setOrderId(data.order_id);
+          currentOrderId = data.order_id;
+          setOrderId(currentOrderId);
           justSaved.current = true;
           setIsSaved(true);
-          setIsDirty(false); // Save aayappol clean aayi
+          setIsDirty(false);
         } else {
           const err = await response.json();
-          alert(`Error: ${err.detail || "Failed to save order"}`);
+          return alert(`Error: ${err.detail || "Failed to save order"}`);
         }
       } else if (isDirty) {
-        // 2. Edit cheythu Update cheyyumbo (PUT or PATCH)
-        // Note: Ninte backend-ile correct endpoint route url kodukkuka
-        const response = await fetch(`http://127.0.0.1:8000/api/sales-orders/${orderId}/`, {
+        const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
 
         if (response.ok) {
-          alert("Sales Order Updated Successfully!");
           justSaved.current = true;
-          setIsDirty(false); // Update cheythathinu shesham veendum clean aakkunnu
+          setIsDirty(false);
         } else {
           const err = await response.json();
-          alert(`Error: ${err.detail || "Failed to update order"}`);
+          return alert(`Error: ${err.detail || "Failed to update order"}`);
         }
       }
+
+      // 2. Handle File Uploads after order is successfully saved/updated
+      if (pendingAttachments.length > 0 && currentOrderId) {
+        const formDataUpload = new FormData();
+        pendingAttachments.forEach(file => {
+          formDataUpload.append("files", file);
+        });
+
+        // NOTE: Ensure your FastAPI backend has an endpoint for this
+        const uploadRes = await fetch(`${API_BASE_URL}/sales-orders/${currentOrderId}/upload`, {
+          method: "POST",
+          // Do NOT set Content-Type header manually here; let the browser set the boundary for multipart/form-data
+          body: formDataUpload
+        });
+
+        if (!uploadRes.ok) {
+          console.error("Failed to upload attachments");
+        } else {
+          // Clear attachments from state if they are fully uploaded and handled by backend
+          setPendingAttachments([]);
+        }
+      }
+
+      alert("Sales Order Saved Successfully!");
+
     } catch {
       alert("Network error. Make sure the backend server is running.");
     }
@@ -380,22 +480,41 @@ const CreateSalesOrder = () => {
   ];
 
   const metaItems = [
-    { key: "assignedTo", label: "Assigned To" },
-    { key: "attachments", label: "Attachments" },
-    { key: "tags", label: "Tags" },
-    { key: "share", label: "Share" },
+    {
+      key: "assignedTo",
+      label: "Assigned To",
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+    },
+    {
+      key: "attachments",
+      label: "Attachments",
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+    },
+    {
+      key: "tags",
+      label: "Tags",
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+    },
+    {
+      key: "share",
+      label: "Share",
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+    },
   ];
 
+
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
+    
     .so-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
     .so-topbar-left { display: flex; align-items: center; gap: 12px; }
     .so-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
     .so-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
     .so-topbar-right { display: flex; align-items: center; gap: 10px; }
+    
     .so-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
     .so-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
     .so-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
@@ -403,27 +522,37 @@ const CreateSalesOrder = () => {
     .so-btn-primary:hover { background: #087f5b; }
     .so-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
     .so-btn-icon:hover { background: #f8fafc; color: #1e293b; }
+    
     .so-body { flex: 1; display: flex; overflow: hidden; }
-    .so-sidebar { width: 220px; flex-shrink: 0; background: #ffffff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
+
+    /* SIDEBAR MODIFIED START */
+    .so-sidebar { width: 260px; flex-shrink: 0; background: #fcfdfe; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
     .so-sidebar::-webkit-scrollbar { width: 4px; }
     .so-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
-    .so-avatar-block { padding: 28px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; }
-    .so-avatar { width: 80px; height: 80px; border-radius: 16px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: #64748b; letter-spacing: 1px; flex-shrink: 0; }
-    .so-avatar-name { font-size: 12.5px; font-weight: 600; color: #475569; text-align: center; word-break: break-all; }
-    .so-nav { padding: 14px 10px 0; }
-    .so-nav-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.15s; border: none; background: transparent; width: 100%; text-align: left; position: relative; }
-    .so-nav-link:hover { background: #f8fafc; color: #1e293b; }
-    .so-nav-link.active { background: #f0fdf9; color: #099268; font-weight: 600; }
-    .so-nav-link.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: #099268; border-radius: 0 3px 3px 0; }
-    .so-nav-link-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; opacity: 0.5; }
-    .so-nav-link.active .so-nav-link-dot { opacity: 1; }
-    .so-meta-divider { height: 1px; background: #f1f5f9; margin: 14px 10px; }
-    .so-meta-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; cursor: pointer; transition: background 0.15s; border-radius: 8px; margin: 1px 6px; }
-    .so-meta-item:hover { background: #f8fafc; }
-    .so-meta-item-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #475569; }
-    .so-meta-add { width: 22px; height: 22px; border-radius: 6px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; font-weight: 700; transition: all 0.15s; flex-shrink: 0; border: none; cursor: pointer; }
+    
+    .so-avatar-block { padding: 40px 20px 20px; display: flex; justify-content: center; align-items: center; }
+    .so-avatar-box { width: 140px; height: 140px; background: #dce4ed; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+    .so-avatar-initials { font-family: 'Sora', sans-serif; font-size: 38px; font-weight: 800; color: #576880; line-height: 1; margin-bottom: 8px; letter-spacing: -1px; }
+    .so-avatar-name { font-size: 14px; font-weight: 500; color: #576880; text-transform: lowercase; }
+    
+    .so-nav { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 10px; }
+    .so-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
+    .so-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
+    .so-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
+    
+    .so-meta-divider { height: 1px; background: #eef2f6; margin: 0 20px 20px; }
+    
+    .so-meta-list { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+    .so-meta-item { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .so-meta-item-left { display: flex; align-items: center; gap: 14px; font-size: 14.5px; font-weight: 600; color: #2e3b4e; }
+    .so-meta-icon { display: flex; align-items: center; color: #2e3b4e; }
+    .so-meta-icon svg { width: 18px; height: 18px; }
+    
+    .so-meta-add { width: 28px; height: 28px; border-radius: 8px; background: #f0f4f8; display: flex; align-items: center; justify-content: center; color: #5c6e86; font-size: 18px; font-weight: 400; transition: all 0.15s; border: none; cursor: pointer; }
     .so-meta-add:hover { background: #e2e8f0; color: #1e293b; }
-    .so-meta-expand { padding: 6px 20px 10px; font-size: 12px; color: #94a3b8; font-style: italic; }
+    .so-meta-expand { font-size: 13px; color: #475569; }
+    /* SIDEBAR MODIFIED END */
+    
     .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
     .so-main::-webkit-scrollbar { width: 6px; }
     .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
@@ -439,6 +568,8 @@ const CreateSalesOrder = () => {
     .so-input, .so-select { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
     .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
     .so-input.ro { background: #f8fafc; cursor: not-allowed; color: #64748b; }
+    .so-input[type="date"] { position: relative; cursor: pointer; }
+    .so-input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
     .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
     .so-table { min-width: 820px; width: 100%; border-collapse: collapse; }
     .so-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
@@ -470,6 +601,8 @@ const CreateSalesOrder = () => {
     .so-footer-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
     @media (max-width: 900px) { .so-sidebar { display: none; } .so-two-col { grid-template-columns: 1fr; } .so-span2 { grid-column: span 1; } .so-itemfooter { grid-template-columns: 1fr; } }
   `;
+
+
 
   return (
     <>
@@ -530,10 +663,15 @@ const CreateSalesOrder = () => {
 
           {/* SIDEBAR */}
           <aside className="so-sidebar">
+            {/* AVATAR BLOCK */}
             <div className="so-avatar-block">
-              <div className="so-avatar">{getInitials(formData.customer)}</div>
-              <div className="so-avatar-name">{formData.customer || "New Order"}</div>
+              <div className="so-avatar-box">
+                <div className="so-avatar-initials">{getInitials(formData.customer)}</div>
+                <div className="so-avatar-name">{formData.customer || "kyle"}</div>
+              </div>
             </div>
+
+            {/* NAV LINKS */}
             <div className="so-nav">
               {navLinks.map(link => (
                 <button
@@ -541,26 +679,157 @@ const CreateSalesOrder = () => {
                   className={`so-nav-link${activeSection === link.key ? " active" : ""}`}
                   onClick={() => setActiveSection(link.key)}
                 >
-                  <span className="so-nav-link-dot" />
                   {link.label}
                 </button>
               ))}
             </div>
+
             <div className="so-meta-divider" />
-            {metaItems.map(item => (
-              <div key={item.key}>
-                <div className="so-meta-item" onClick={() => toggleSidebarItem(item.key)}>
-                  <div className="so-meta-item-left">{item.label}</div>
-                  <button className="so-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "−" : "+"}
+
+            <div className="so-meta-list">
+              {/* ASSIGNED TO */}
+              {/* Assigned To */}
+              <div className="so-meta-item" onClick={() => setIsOwnerAdvSearchOpen(true)}>
+                <div className="so-meta-item-left">
+                  <span className="so-meta-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                  </span>
+                  Assigned To
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>
+                    {assignedTo ? assignedTo.split('@')[0].substring(0, 8) + "..." : ''}
+                  </span>
+                  <button type="button" className="so-meta-add" onClick={(e) => {
+                    e.stopPropagation();
+                    setIsOwnerAdvSearchOpen(true);
+                  }}>
+                    +
                   </button>
                 </div>
-                {expandedSidebarItems[item.key] && (
-                  <div className="so-meta-expand">No {item.label.toLowerCase()} yet.</div>
+              </div>
+
+
+              {/* ATTACHMENTS */}
+              <div key="attachments-container" className="so-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="so-meta-item-left">
+                    <span className="so-meta-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                    </span>
+                    Attachments
+                  </div>
+                  <button
+                    type="button"
+                    className="so-meta-add"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      document.getElementById('so-attachment-upload').click();
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+
+                {/* Selected files list */}
+                {pendingAttachments.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px' }}>
+                    {pendingAttachments.map((file, index) => (
+                      <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #e2e8f0' }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{file.name}</span>
+                        <button type="button" onClick={() => removePendingAttachment(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
-            ))}
+
+              {/* TAGS */}
+              <div key="tags-container" className="so-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="so-meta-item-left">
+                    <span className="so-meta-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                    </span>
+                    Tags
+                  </div>
+                  <button type="button" className="so-meta-add" onClick={() => setIsTagInputOpen(v => !v)}>
+                    +
+                  </button>
+                </div>
+                {isTagInputOpen && (
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                    <input
+                      type="text"
+                      value={tagInput}
+                      onChange={e => setTagInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
+                      placeholder="Add a tag..."
+                      autoFocus
+                      style={{ flex: 1, fontSize: '12px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
+                    />
+                    <button type="button" onClick={handleAddTag} style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '6px', background: '#099268', color: '#fff', border: 'none', cursor: 'pointer' }}>Add</button>
+                  </div>
+                )}
+                {tags.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
+                    {tags.map(tag => (
+                      <span key={tag} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#e0f2f1', color: '#065f46', fontSize: '11px', padding: '2px 8px', borderRadius: '12px', fontWeight: 500 }}>
+                        {tag}
+                        <button type="button" onClick={() => handleRemoveTag(tag)} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', padding: 0, lineHeight: 1, fontWeight: 'bold', fontSize: '13px' }}>×</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* SHARE */}
+              <div key="share-container" className="so-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="so-meta-item-left">
+                    <span className="so-meta-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                    </span>
+                    Share
+                  </div>
+                  <button type="button" className="so-meta-add" onClick={() => setIsShareInputOpen(v => !v)}>
+                    +
+                  </button>
+                </div>
+                {isShareInputOpen && (
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                    <input
+                      type="email"
+                      value={shareInput}
+                      onChange={e => setShareInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddShare(); } }}
+                      placeholder="Enter email to share..."
+                      autoFocus
+                      style={{ flex: 1, fontSize: '12px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
+                    />
+                    <button type="button" onClick={handleAddShare} style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '6px', background: '#099268', color: '#fff', border: 'none', cursor: 'pointer' }}>Share</button>
+                  </div>
+                )}
+                {shareEmails.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
+                    {shareEmails.map(email => (
+                      <span key={email} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', background: '#eff6ff', color: '#1e40af', fontSize: '11px', padding: '3px 8px', borderRadius: '6px' }}>
+                        {email}
+                        <button type="button" onClick={() => handleRemoveShare(email)} style={{ background: 'none', border: 'none', color: '#1e40af', cursor: 'pointer', padding: 0, lineHeight: 1, fontWeight: 'bold', fontSize: '13px', marginLeft: '6px' }}>×</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+            </div>
           </aside>
+
+
+
 
           {/* MAIN */}
           <main className="so-main">
@@ -629,28 +898,18 @@ const CreateSalesOrder = () => {
                           className="so-select"
                           name="series"
                           value={formData.series}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              navigate("/naming-series"); 
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
+                          onChange={handleChange}
                         >
                           <option value="" disabled>Select Series...</option>
 
-                         
+
                           {(Array.isArray(seriesOptions) ? seriesOptions : []).map((item, index) => (
-                            <option key={item.id || index} value={item.name || item.id}>
-                              {item.name}
+                            <option key={index} value={item}>
+                              {item}
                             </option>
                           ))}
 
 
-                       
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
-                            + Create a new Series
-                          </option>
                         </select>
                       </div>
 
@@ -672,7 +931,7 @@ const CreateSalesOrder = () => {
                           value={formData.project}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-project");   
+                              navigate("/create-project");
                             } else {
                               handleChange(e);
                             }
@@ -696,7 +955,7 @@ const CreateSalesOrder = () => {
                           value={formData.cost_center}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-cost-center"); 
+                              navigate("/cost-centers/new", { state: { returnUrl: "/sales-orders/new" } });
                             } else {
                               handleChange(e);
                             }
@@ -704,8 +963,8 @@ const CreateSalesOrder = () => {
                         >
                           <option value="" disabled>Select Cost Center...</option>
                           {costCenters.map((item, index) => (
-                            <option key={item.id || index} value={item.costCenterName || item.id}>
-                              {item.costCenterName}
+                            <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
+                              {item.cost_center_name || item.costCenterName || item.id}
                             </option>
                           ))}
 
@@ -748,7 +1007,7 @@ const CreateSalesOrder = () => {
                           value={formData.price_list}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/price-lists/new");
+                              navigate("/price-lists/new", { state: { returnUrl: "/sales-orders/new" } });
                             } else {
                               handleChange(e);
                             }
@@ -782,8 +1041,8 @@ const CreateSalesOrder = () => {
                         >
                           <option value="" disabled>Select Mode...</option>
                           {paymentModes.map((item, index) => (
-                            <option key={item.id || index} value={item.name || item.mode_of_payment || item.id}>
-                              {item.name || item.mode_of_payment}
+                            <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
+                              {item.mode_name || item.name || item.mode_of_payment}
                             </option>
                           ))}
 
@@ -811,7 +1070,7 @@ const CreateSalesOrder = () => {
                           value={formData.tax_category}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-tax-category");
+                              navigate("/create-tax-category", { state: { returnUrl: "/sales-orders/new" } });
                             } else {
                               handleChange(e);
                             }
@@ -819,8 +1078,8 @@ const CreateSalesOrder = () => {
                         >
                           <option value="" disabled>Select Tax Category...</option>
                           {taxCategories.map((item, index) => (
-                            <option key={item.id || index} value={item.name || item.id}>
-                              {item.name}
+                            <option key={item.id || index} value={item.title || item.name || item.tax_category_name || item.id}>
+                              {item.title || item.name || item.tax_category_name}
                             </option>
                           ))}
 
@@ -893,7 +1152,7 @@ const CreateSalesOrder = () => {
                                   onChange={e => {
                                     const val = e.target.value;
                                     if (val === "CREATE_NEW") {
-                                      navigate("/create-item"); 
+                                      navigate("/create-item");
                                     } else {
                                       handleItemChange(item.id, "item_code", val);
 
@@ -901,7 +1160,7 @@ const CreateSalesOrder = () => {
                                       if (selectedItem) {
                                         handleItemChange(item.id, "item_name", selectedItem.item_name || selectedItem.name || "");
 
-                                      
+
                                       }
                                     }
                                   }}
@@ -912,7 +1171,7 @@ const CreateSalesOrder = () => {
                                       {opt.item_code || opt.name}
                                     </option>
                                   ))}
-                                  <option disabled>──────────</option>
+
                                   <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Item</option>
                                 </select>
                               </td>
@@ -1131,7 +1390,7 @@ const CreateSalesOrder = () => {
                         value={formData.payment_terms}
                         onChange={(e) => {
                           if (e.target.value === "CREATE_NEW") {
-                            navigate("/create-payment-terms-template"); 
+                            navigate("/create-payment-terms-template");
                           } else {
                             handleChange(e);
                           }
@@ -1413,47 +1672,98 @@ const CreateSalesOrder = () => {
                 </div>
               )}
 
-              {/* --- Print Settings Card --- */}
-              <div className="so-card" style={{ marginTop: '20px' }}>
-                <div className="so-card-header">
-                  <div className="so-section-badge">10</div>
-                  <span className="so-card-title">Print Settings</span>
-                </div>
-
-                <div className="so-two-col">
-                  <div className="so-fg">
-                    <label className="so-label" style={{ textTransform: "none" }}>Letter Head</label>
-                    <input
-                      type="text"
-                      className="so-input"
-                      name="letter_head"
-                      value={formData.letter_head || ""}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-
-                <div className="so-fg" style={{ flexDirection: "row", alignItems: "center", gap: "8px", marginTop: "16px" }}>
-                  <input
-                    type="checkbox"
-                    id="group_same_items"
-                    name="group_same_items"
-                    checked={formData.group_same_items || false}
-                    onChange={(e) => setFormData(prev => ({ ...prev, group_same_items: e.target.checked }))}
-                    style={{ width: "16px", height: "16px", cursor: "pointer" }}
-                  />
-                  <label htmlFor="group_same_items" style={{ fontSize: "13.5px", color: "#1e293b", cursor: "pointer" }}>
-                    Group same items
-                  </label>
-                </div>
-              </div>
-
+              {/* Hidden file input for Attachments */}
+              <input
+                type="file"
+                id="so-attachment-upload"
+                style={{ display: 'none' }}
+                multiple
+                onChange={handlePendingFileUpload}
+              />
             </form>
           </main>
         </div>
 
 
       </div>
+
+      {/* ── Owner / Assigned To Advanced Search Modal ── */}
+      {isOwnerAdvSearchOpen && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100 }}>
+          <div style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
+                Advanced Search: Assigned To
+              </h3>
+              <button type="button" onClick={() => { setIsOwnerAdvSearchOpen(false); setOwnerAdvSearchTerm(""); }}
+                style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
+                ×
+              </button>
+            </div>
+            <div style={{ marginBottom: "16px" }}>
+              <input
+                type="text"
+                placeholder="Type to filter users by name or email..."
+                value={ownerAdvSearchTerm}
+                onChange={(e) => setOwnerAdvSearchTerm(e.target.value)}
+                autoFocus
+                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px", fontFamily: "'DM Sans', sans-serif" }}
+              />
+            </div>
+            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "320px" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
+                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
+                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ownerOptions
+                    .filter(opt =>
+                      (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
+                      (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
+                    )
+                    .map((opt, idx) => (
+                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
+                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name}</td>
+                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAssignedTo(opt.email);
+                              setAssignedToName(opt.name || opt.email.split('@')[0]);
+                              setIsOwnerAdvSearchOpen(false);
+                              setOwnerAdvSearchTerm("");
+                            }}
+                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
+                            onMouseEnter={(e) => e.target.style.background = "#087f5b"}
+                            onMouseLeave={(e) => e.target.style.background = "#099268"}
+                          >
+                            Select
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  {ownerOptions.filter(opt =>
+                    (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
+                    (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
+                  ).length === 0 && (
+                      <tr>
+                        <td colSpan="3" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
+                          No users match your search.
+                        </td>
+                      </tr>
+                    )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
     </>
   );
 };

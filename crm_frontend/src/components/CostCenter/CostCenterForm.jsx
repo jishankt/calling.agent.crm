@@ -498,7 +498,7 @@ export default function CostCenterForm() {
 
   const fetchCostCenters = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/cost-centers?limit=500`, {
+      const res = await fetch(`${API_BASE_URL}/listcc`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -578,16 +578,16 @@ export default function CostCenterForm() {
     setLoading(true);
     try {
       const url = isEditing
-        ? `${API_BASE_URL}/cost-centers/${id}`
-        : `${API_BASE_URL}/cost-centers`;
+        ? `${API_BASE_URL}/updatecc/${id}`
+        : `${API_BASE_URL}/createcc`;
       const method = isEditing ? "PUT" : "POST";
 
       const payload = {
-        cost_center_name: formData.cost_center_name.trim(),
-        cost_center_number: formData.cost_center_number?.trim() || null,
-        parent_cost_center_id: formData.parent_cost_center_id || null,
-        company_id: String(formData.company_id).trim(),
-        is_group: Boolean(formData.is_group),
+        costCenterName: formData.cost_center_name.trim(),
+        costCenterNumber: formData.cost_center_number?.trim() || null,
+        parentCostCenter: formData.parent_cost_center_id || null,
+        company: String(formData.company_id).trim() || "KEPLER TECH LLC",
+        isGroup: Boolean(formData.is_group),
         disabled: Boolean(formData.disabled),
       };
 

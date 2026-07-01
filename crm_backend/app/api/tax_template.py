@@ -1,73 +1,65 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app.database import get_db
-from app.models import TaxTemplate
-from app.schemas import TaxTemplateCreate, TaxTemplateUpdate, TaxTemplateResponse
+from app import models, schemas
+from app.database import engine, get_db
 
-router = APIRouter(prefix="/api/tax-templates", tags=["Tax Templates"])
+models.Base.metadata.create_all(bind=engine)
+
+router = APIRouter()
+
+@router.post("/api/sales-taxes-templates")
+def create_tax_template(data: schemas.SalesTaxesTemplateCreate, db: Session = Depends(get_db)):
+    try:
+        # 1. Save Header
+        db_template = models.SalesTaxesTemplate(
+            title=data.title,
+            company=data.company,
+            is_default=data.is_default,
+            disabled=data.disabled,
+            is_inter_state=data.is_inter_state,
+            tax_category=data.tax_category
+        )
+        db.add(db_template)
+        db.commit()
+        db.refresh(db_template)
+
+        # 2. Save Child Taxes
+        for tax in data.taxes:
+            db_tax = models.SalesTaxesTemplateDetail(
+                template_id=db_template.id,
+                type=tax.type,
+                account_head=tax.account_head,
+                tax_rate=tax.tax_rate,
+                amount=tax.amount,
+                total=tax.total
+            )
+            db.add(db_tax)
+        
+        db.commit()
+        return {"message": "Template saved successfully", "template_id": db_template.id}
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 
-def get_tax_template_or_404(tax_template_id: str, db: Session) -> TaxTemplate:
-    template = db.query(TaxTemplate).filter(TaxTemplate.id == tax_template_id).first()
+
+
+
+@router.get("/api/sales-taxes-templates")
+def get_all_tax_templates(db: Session = Depends(get_db)):
+    try:
+        templates = db.query(models.SalesTaxesTemplate).order_by(models.SalesTaxesTemplate.id.desc()).all()
+        return templates
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/sales-taxes-templates/{id}")
+def get_tax_template_details(id: int, db: Session = Depends(get_db)):
+    template = db.query(models.SalesTaxesTemplate).filter(models.SalesTaxesTemplate.id == id).first()
+    
     if not template:
-        raise HTTPException(status_code=404, detail=f"Tax Template '{tax_template_id}' not found")
+        raise HTTPException(status_code=404, detail="Template not found")
+        
     return template
-
-
-@router.post("/", response_model=TaxTemplateResponse, status_code=201)
-def create_tax_template(payload: TaxTemplateCreate, db: Session = Depends(get_db)):
-    existing = db.query(TaxTemplate).filter(TaxTemplate.name == payload.name).first()
-    if existing:
-        raise HTTPException(status_code=400, detail=f"Tax Template '{payload.name}' already exists")
-
-    template = TaxTemplate(**payload.model_dump())
-    db.add(template)
-    db.commit()
-    db.refresh(template)
-    return template
-
-
-@router.get("/", response_model=List[TaxTemplateResponse])
-def list_tax_templates(
-    search: Optional[str] = Query(None),
-    is_active: Optional[bool] = Query(None),
-    skip: int = Query(0, ge=0),
-    limit: int = Query(200, ge=1, le=1000),
-    db: Session = Depends(get_db),
-):
-    q = db.query(TaxTemplate)
-    if is_active is not None:
-        q = q.filter(TaxTemplate.is_active == is_active)
-    if search:
-        q = q.filter(TaxTemplate.name.ilike(f"%{search}%"))
-    return q.order_by(TaxTemplate.name).offset(skip).limit(limit).all()
-
-
-@router.get("/{tax_template_id}", response_model=TaxTemplateResponse)
-def get_tax_template(tax_template_id: str, db: Session = Depends(get_db)):
-    return get_tax_template_or_404(tax_template_id, db)
-
-
-@router.put("/{tax_template_id}", response_model=TaxTemplateResponse)
-def update_tax_template(tax_template_id: str, payload: TaxTemplateUpdate, db: Session = Depends(get_db)):
-    template = get_tax_template_or_404(tax_template_id, db)
-
-    if payload.name and payload.name != template.name:
-        existing = db.query(TaxTemplate).filter(TaxTemplate.name == payload.name).first()
-        if existing:
-            raise HTTPException(status_code=400, detail=f"Tax Template '{payload.name}' already exists")
-
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(template, field, value)
-
-    db.commit()
-    db.refresh(template)
-    return template
-
-
-@router.delete("/{tax_template_id}", status_code=204)
-def delete_tax_template(tax_template_id: str, db: Session = Depends(get_db)):
-    template = get_tax_template_or_404(tax_template_id, db)
-    db.delete(template)
-    db.commit()

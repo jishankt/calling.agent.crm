@@ -1,0 +1,42 @@
+
+/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_frontend/src/components/SalesOrder/CreateSalesOrder.jsx
+   18:45  error    Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+  16 |   });
+  17 |
+> 18 |   const [items, setItems] = useState([{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }]);
+     |                                             ^^^^^^^^^^ Cannot call impure function
+  19 |   const [sales_taxes, setSalesTaxes] = useState([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
+  20 |   const [payment_schedule, setPaymentSchedule] = useState([]);
+  21 |   const [tcDetails, setTcDetails] = useState("");                                                                                                                   react-hooks/purity
+   19:56  error    Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+  17 |
+  18 |   const [items, setItems] = useState([{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }]);
+> 19 |   const [sales_taxes, setSalesTaxes] = useState([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
+     |                                                        ^^^^^^^^^^ Cannot call impure function
+  20 |   const [payment_schedule, setPaymentSchedule] = useState([]);
+  21 |   const [tcDetails, setTcDetails] = useState("");
+  22 |   const [tcActiveFormats, setTcActiveFormats] = useState({ bold: false, italic: false, underline: false });  react-hooks/purity
+   50:10  error    'assignedToName' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        no-unused-vars
+  109:11  error    Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+  107 |   // --- Sales Team State & Handlers ---
+  108 |   const [salesTeam, setSalesTeam] = useState([
+> 109 |     { id: Date.now(), sales_person: "", contribution: 100, contribution_net_total: 0, commission_rate: 0, incentives: 0 }
+      |           ^^^^^^^^^^ Cannot call impure function
+  110 |   ]);
+  111 |
+  112 |   const handleAddSalesTeamRow = () => {                                                                                                                                                                                                                                                                                               react-hooks/purity
+  363:6   warning  React Hook useEffect has missing dependencies: 'formData.additional_discount_amount' and 'formData.grand_total'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   react-hooks/exhaustive-deps
+  379:6   warning  React Hook useEffect has a missing dependency: 'isSaved'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react-hooks/exhaustive-deps
+  474:9   error    'metaItems' is assigned a value but never used. Allowed unused vars must match /^[A-Z_]/u                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             no-unused-vars
+
+✖ 7 problems (5 errors, 2 warnings)
+

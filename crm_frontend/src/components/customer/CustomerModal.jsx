@@ -843,7 +843,7 @@ function CollapsibleSection({ number, title, badge, children, defaultExpanded = 
   );
 }
 
-export default function CustomerModal({ isOpen=true, onClose, onSuccess, editingCustomer }) {
+export default function CustomerModal({ isOpen=true, onClose, onSuccess, editingCustomer, isPage=false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const initState = location.state || {};
@@ -910,7 +910,11 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, editing
     sessionStorage.removeItem('navigatingFromCustomerModal');
 
     closeSubModal();
-    onClose();
+    if (typeof onClose === 'function') {
+      onClose();
+    } else {
+      window.history.back();
+    }
   };
 
   // Store full data objects for navigation
@@ -2038,12 +2042,40 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, editing
   }
 `;
 
+  const pageContainerStyle = isPage ? {
+    padding: "20px",
+    background: "#f8fafc",
+    minHeight: "100vh",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "flex-start"
+  } : {};
+
+  const pageContentStyle = isPage ? {
+    background: "#fff",
+    width: "100%",
+    maxWidth: "1200px",
+    borderRadius: "8px",
+    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+    display: "flex",
+    flexDirection: "column",
+    overflow: "visible"
+  } : {};
+
   return (
     <>
       <style>{modalCss}</style>
       <style>{addFormStyles}</style>
-      <div className="customer-modal-overlay" onClick={handleMainClose}>
-        <div className="customer-modal" onClick={e => e.stopPropagation()}>
+      <div 
+        className={isPage ? "" : "customer-modal-overlay"} 
+        style={pageContainerStyle}
+        onClick={isPage ? undefined : handleMainClose}
+      >
+        <div 
+          className={isPage ? "" : "customer-modal"} 
+          style={pageContentStyle}
+          onClick={isPage ? undefined : e => e.stopPropagation()}
+        >
           <div className="customer-header">
             <div className="customer-header-left">
               <div className="customer-header-icon">
