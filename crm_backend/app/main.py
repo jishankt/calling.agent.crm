@@ -1,3 +1,32 @@
+# Monkeypatch bcrypt to fix passlib compatibility with bcrypt >= 4.0.0 / 5.0.0
+import bcrypt
+# Truncate password to 72 bytes to avoid ValueError: password cannot be longer than 72 bytes
+_original_hashpw = bcrypt.hashpw
+def _patched_hashpw(password, salt):
+    if isinstance(password, str):
+        password_bytes = password.encode('utf-8')
+    else:
+        password_bytes = password
+    if len(password_bytes) > 72:
+        password_bytes = password_bytes[:72]
+    return _original_hashpw(password_bytes, salt)
+bcrypt.hashpw = _patched_hashpw
+
+_original_checkpw = bcrypt.checkpw
+def _patched_checkpw(password, hashed_password):
+    if isinstance(password, str):
+        password_bytes = password.encode('utf-8')
+    else:
+        password_bytes = password
+    if len(password_bytes) > 72:
+        password_bytes = password_bytes[:72]
+    return _original_checkpw(password_bytes, hashed_password)
+bcrypt.checkpw = _patched_checkpw
+
+# Add __about__ module to avoid warning: (trapped) error reading bcrypt version
+if not hasattr(bcrypt, "__about__"):
+    bcrypt.__about__ = type('About', (object,), {'__version__': bcrypt.__version__})
+
 from app.api import quotations
 from app.api import item
 from typing import Optional
@@ -23,7 +52,7 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Depends, HTTPException
-from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer, contact, naming_series_setup, supplier_group
+from app.api import auth, dashboard, leads, opportunities, users, companies, activities, masters, customer, contact, naming_series_setup, supplier_group, sales_person
 from app.api import address
 from app.api import cost_center, Item_attributes
 from app.api import sales_order
@@ -280,6 +309,11 @@ app.include_router(supplier_group.router)
 from app.api import document_permissions, document_attachments
 app.include_router(document_permissions.router)
 app.include_router(document_attachments.router)
+app.include_router(sales_person.router)
+from app.api import fiscal_year
+app.include_router(fiscal_year.router)
+
+
 
 
 

@@ -560,16 +560,18 @@ const PAGES = [
   { title: "Quotations", path: "/quotations", icon: "Q", keywords: ["quotation list", "quotes", "sales offers", "all quotations"] },
   { title: "UOM List", path: "/uom", icon: "U", keywords: ["unit", "units", "measure", "uom"] },
   { title: "UOM Conversion List", path: "/uom/conversions", icon: "UC", keywords: ["conversion", "uom conversion", "unit conversion"] },
-  { title: "Supplier", path: "/Supplier-list", icon: "S", keywords: ["supplier","suppliers"] },
+  { title: "Supplier", path: "/Supplier-list", icon: "S", keywords: ["supplier", "suppliers"] },
   { title: "Naming Series", path: "/naming-series", icon: "N", keywords: ["naming series"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Item Attributes", path: "/item-attributes", icon: "IA", keywords: ["item attribute", "attributes", "variants", "properties"] },
   { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center", "cost centers", "accounting", "finance", "budget", "department"] },
-  { title: "Sales Orders", path: "/sales-orders", icon: "SO", keywords: ["sales order", "sales orders", "order list", "so"]},
-  { title: "Project List",path: "/projects",icon: "PR",keywords: ["project", "projects", "project list", "pr", "proj"]},
-  { title: "Cost Center List",path: "/cost-centers",icon: "CC",keywords: ["cost", "center", "cost list", "cc", "costcenter"]},
-  { title: "Project Template",path: "/project-templates",icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"]},
-  { title: "Terms",path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"]},
+  { title: "Sales Orders", path: "/sales-orders", icon: "SO", keywords: ["sales order", "sales orders", "order list", "so"] },
+  { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
+  { title: "Cost Center List", path: "/cost-centers", icon: "CC", keywords: ["cost", "center", "cost list", "cc", "costcenter"] },
+  { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"] },
+  { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"] },
+  { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson", "salesperson list"] }
+
 
 ];
 
@@ -623,6 +625,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/sales-orders") return "Sales Orders";
   if (pathname === "/sales-orders/new") return "Create Sales Order";
 
+  if (pathname === "/salesperson") return "Sales Person";
+  if (pathname === "/salesperson/new") return "Create Sales Person";
+
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
   if (pathname.includes("/users/") && pathname !== "/users") return "User Details";
@@ -643,13 +648,13 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/items/") && pathname !== "/items") return "Item Details";
   if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return "Quotation Details";
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
-  if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details"; 
+  if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
-   if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return "Item Attribute Details";
+  if (pathname.includes("/item-attributes/") && pathname !== "/item-attributes") return "Item Attribute Details";
   if (pathname.includes("/cost-centers/") && pathname !== "/cost-centers") return "Cost Center Details";
   if (pathname.includes("/sales-orders/") && pathname !== "/sales-orders" && pathname !== "/sales-orders/new") return "Sales Order Details";
+  if (pathname.includes("/salesperson/") && pathname !== "/salesperson" && pathname !== "/salesperson/new") return "Sales Person Details";
 
-  
   return "";
 };
 
@@ -671,25 +676,25 @@ export default function Navbar() {
   useEffect(() => {
     const token = localStorage.getItem("token") || localStorage.getItem("access_token");
     if (token) {
-        try {
-            const decoded = JSON.parse(atob(token.split('.')[1]));
-            
-            console.log("Decoded Token Data:", decoded); 
-            
-            if (decoded.trial_ends_at) {
-                const trialEndsAt = new Date(decoded.trial_ends_at);
-                const today = new Date();
-                const diffTime = trialEndsAt - today;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                setDaysLeft(diffDays > 0 ? diffDays : 0);
-            } else {
-                console.log("Trial date is missing in token!"); 
-            }
-        } catch (err) {
-            console.error("Error decoding token:", err);
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+
+        console.log("Decoded Token Data:", decoded);
+
+        if (decoded.trial_ends_at) {
+          const trialEndsAt = new Date(decoded.trial_ends_at);
+          const today = new Date();
+          const diffTime = trialEndsAt - today;
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          setDaysLeft(diffDays > 0 ? diffDays : 0);
+        } else {
+          console.log("Trial date is missing in token!");
         }
+      } catch (err) {
+        console.error("Error decoding token:", err);
+      }
     }
-}, []);
+  }, []);
 
 
   useEffect(() => {
@@ -831,7 +836,7 @@ export default function Navbar() {
                   </svg>
                   Dashboard
                 </span>
-                
+
                 {currentPageTitle !== "Dashboard" && (
                   <>
                     <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
@@ -845,37 +850,37 @@ export default function Navbar() {
           {/* Right Section */}
           <div className="navbar-right">
 
-         {daysLeft !== null && (
-  <div style={{
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '4px 12px',
-    borderRadius: '16px',
-    fontSize: '11px',
-    fontWeight: '600',
-    whiteSpace: 'nowrap',
-    letterSpacing: '0.01em',
-    lineHeight: '1',
-    cursor: 'default',
-    background: '#dcfce7',
-    color: '#166534',
-    border: '1px solid #bbf7d0',
-  }}>
-    <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-      <span style={{
-        width: '6px',
-        height: '6px',
-        borderRadius: '50%',
-        backgroundColor: '#16a34a',
-        display: 'block',
-        position: 'relative',
-        zIndex: 1,
-      }} />
-    </span>
-    {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
-  </div>
-)}
+            {daysLeft !== null && (
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 12px',
+                borderRadius: '16px',
+                fontSize: '11px',
+                fontWeight: '600',
+                whiteSpace: 'nowrap',
+                letterSpacing: '0.01em',
+                lineHeight: '1',
+                cursor: 'default',
+                background: '#dcfce7',
+                color: '#166534',
+                border: '1px solid #bbf7d0',
+              }}>
+                <span style={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                  <span style={{
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    backgroundColor: '#16a34a',
+                    display: 'block',
+                    position: 'relative',
+                    zIndex: 1,
+                  }} />
+                </span>
+                {daysLeft > 0 ? `${daysLeft} days trial left` : 'Trial expired'}
+              </div>
+            )}
 
 
 
@@ -998,7 +1003,7 @@ export default function Navbar() {
           </div>
 
         </div>
-     </nav>
+      </nav>
 
       {/* 🌟 3 ദിവസമോ അതിൽ താഴെയോ ആണെങ്കിൽ ഈ Warning Banner വരും 🌟 */}
       {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
@@ -1021,8 +1026,8 @@ export default function Navbar() {
           <span>
             Your trial expires in <strong>{daysLeft} days</strong>. To avoid interruption in your sales workflow, please upgrade your plan.
           </span>
-          <button 
-            onClick={() => {/* ഇവിടെ അപ്‌ഗ്രേഡ് പേജിലേക്കുള്ള ലിങ്ക് കൊടുക്കാം */}}
+          <button
+            onClick={() => {/* ഇവിടെ അപ്‌ഗ്രേഡ് പേജിലേക്കുള്ള ലിങ്ക് കൊടുക്കാം */ }}
             style={{
               backgroundColor: '#d97706',
               color: 'white',
@@ -1038,9 +1043,9 @@ export default function Navbar() {
           >
             Upgrade Now
           </button>
-          
+
           {/* Close Button */}
-          <button 
+          <button
             onClick={() => setShowWarning(false)}
             style={{
               position: 'absolute',
@@ -1058,7 +1063,7 @@ export default function Navbar() {
         </div>
       )}
 
-      
+
     </>
   );
 }

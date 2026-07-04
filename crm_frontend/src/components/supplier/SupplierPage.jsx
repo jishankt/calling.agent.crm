@@ -436,8 +436,16 @@ export default function SupplierPage() {
       });
 
       if (response.ok) {
-        alert(id ? "Success: Supplier profile updated." : "Success: Supplier master profile generated cleanly.");
-        navigate('/supplier-list');
+        const result = await response.json();
+        const itemReturnUrl = sessionStorage.getItem('itemReturnUrl');
+        
+        if (itemReturnUrl && !id) {
+          sessionStorage.setItem('itemCreatedSupplier', JSON.stringify(result));
+          navigate(itemReturnUrl, { replace: true });
+        } else {
+          alert(id ? "Success: Supplier profile updated." : "Success: Supplier master profile generated cleanly.");
+          navigate('/supplier-list');
+        }
       } else {
         const data = await response.json();
         let errorText = "Database onboarding error validation checkpoint fault.";

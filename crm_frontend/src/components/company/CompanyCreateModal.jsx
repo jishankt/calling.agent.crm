@@ -534,9 +534,10 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
       if (response.ok) {
         const savedData = await response.json();
-        onSubmit(savedData);
+        if (onSubmit) onSubmit(savedData);
         if (!isEditing) setFormData(INITIAL_FORM);
-        onClose();
+        if (onClose) onClose();
+        else window.history.back();
       } else {
         const err = await response.json();
         alert(err.detail || "Error saving company");

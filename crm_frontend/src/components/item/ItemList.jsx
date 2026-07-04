@@ -24,7 +24,7 @@ const css = `
 
   /* ── Top bar (matches Quotations header row) ── */
   .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-shrink: 0; }
-  .page-title { font-size: 22px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 10px; letter-spacing: -0.01em; }
+  .page-title { font-size: 24px; font-weight: 700; color: #1f2937; display: flex; align-items: center; gap: 10px; letter-spacing: -0.01em; }
   .top-bar-actions { display: flex; gap: 10px; align-items: center; }
 
   .view-select {
@@ -35,7 +35,7 @@ const css = `
   .icon-btn { width: 34px; height: 34px; border-radius: 6px; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gray-600); transition: background 0.15s; }
   .icon-btn:hover { background: var(--gray-100); color: #1f2937; }
 
-  .btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; border: none; transition: all 0.15s; }
+  .btn { padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; border: none; transition: all 0.15s; }
   .btn-primary { background: var(--primary); color: white; }
   .btn-primary:hover { background: var(--primary-dark); }
   .btn-danger { background: transparent; color: #dc2626; }
@@ -109,11 +109,11 @@ const css = `
   .table-container { flex: 1; overflow: auto; background: #fff; border: 1px solid var(--gray-200); border-radius: 8px; }
   .data-table { width: 100%; border-collapse: collapse; }
   .data-table th {
-    padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--gray-500);
+    padding: 12px 16px; text-align: left; font-size: 14px; font-weight: 600; color: var(--gray-500);
     background: #fff; border-bottom: 1px solid var(--gray-200); position: sticky; top: 0;
-    text-transform: uppercase; letter-spacing: 0.04em;
+    text-transform: none; letter-spacing: normal;
   }
-  .data-table td { padding: 14px 16px; font-size: 13.5px; border-bottom: 1px solid var(--gray-100); color: #1f2937; }
+  .data-table td { padding: 14px 16px; font-size: 13px; font-weight: 400; border-bottom: 1px solid var(--gray-100); color: #1f2937; }
   .data-table tr:hover td { background: var(--gray-50); }
   .data-table tr { cursor: pointer; }
   .checkbox-cell { width: 40px; text-align: center; }
@@ -139,7 +139,7 @@ const css = `
   .item-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--primary); }
   .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   .card-icon { width: 48px; height: 48px; background: var(--primary-light); color: var(--primary); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-  .card-title h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .card-title h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
   .card-title p { font-size: 11px; color: var(--gray-500); }
   .card-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .card-detail { font-size: 11px; }
@@ -251,9 +251,17 @@ export default function ItemList({ currentModule, onModuleChange }) {
         e.stopPropagation();
         if (!window.confirm(`Delete "${itemCode}"?`)) return;
         try {
-            await fetch(`${API_BASE_URL}/items/${itemCode}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+            const response = await fetch(`${API_BASE_URL}/items/${itemCode}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+            if (!response.ok) {
+                const errData = await response.json();
+                alert(errData.detail || `Failed to delete item "${itemCode}".`);
+                return;
+            }
             fetchItems();
-        } catch (err) { console.error(err); }
+        } catch (err) {
+            console.error(err);
+            alert(`An error occurred while deleting the item "${itemCode}".`);
+        }
     };
 
     // Helper: does this item have variants/attributes attached to it?
@@ -296,12 +304,26 @@ export default function ItemList({ currentModule, onModuleChange }) {
 
     const handleBulkDelete = async () => {
         if (!window.confirm(`Delete ${selectedItems.length} item(s)?`)) return;
+        const failedItems = [];
         for (const code of selectedItems) {
-            await fetch(`${API_BASE_URL}/items/${code}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+            try {
+                const response = await fetch(`${API_BASE_URL}/items/${code}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+                if (!response.ok) {
+                    const errData = await response.json();
+                    failedItems.push({ code, reason: errData.detail || "Failed to delete" });
+                }
+            } catch (err) {
+                failedItems.push({ code, reason: "Network error" });
+            }
         }
         fetchItems();
         setSelectedItems([]);
         setShowBulkActions(false);
+
+        if (failedItems.length > 0) {
+            const reasons = failedItems.map(item => `• ${item.code}: ${item.reason}`).join("\n");
+            alert(`Some items could not be deleted:\n${reasons}`);
+        }
     };
 
     const getGroupName = (groupId) => {

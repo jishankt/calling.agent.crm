@@ -640,10 +640,11 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
             });
 
             if (res.ok) {
+                const newAccount = await res.json();
                 sessionStorage.removeItem("accountModalFormData");
                 sessionStorage.removeItem("navigatingFromAccountModal");
                 setSuccess(isEditing ? "Account updated successfully!" : "Account created successfully!");
-                setTimeout(() => { onSuccess?.(); onClose(); }, 1500);
+                setTimeout(() => { onSuccess?.(newAccount); onClose(); }, 1500);
             } else {
                 let errorMessage = "Failed to save account";
                 try {

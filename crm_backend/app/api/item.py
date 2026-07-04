@@ -271,9 +271,11 @@ def _validate_uom_exists(uom_id: Optional[str], label: str, db: Session):
 
 
 def _has_stock_transactions(item_code: str, db: Session) -> bool:
-    return db.query(ItemUOMConversion).filter(
-        ItemUOMConversion.item_id == item_code
-    ).first() is not None
+    from app.models import OpportunityItem, QuotationItem, SalesOrderItem
+    has_opp = db.query(OpportunityItem).filter(OpportunityItem.item_code == item_code).first() is not None
+    has_quot = db.query(QuotationItem).filter(QuotationItem.item_code == item_code).first() is not None
+    has_so = db.query(SalesOrderItem).filter(SalesOrderItem.item_code == item_code).first() is not None
+    return has_opp or has_quot or has_so
 
 
 def _ensure_stock_uom_in_conversions(item_code: str, stock_uom_id: str, db: Session):
@@ -681,10 +683,12 @@ def create_item(
 
     except Exception as e:
         db.rollback()
-        print(f"🔴 FULL ERROR: {repr(e)}")   # add this temporarily
+        import traceback
+        tb = traceback.format_exc()
+        print(f"🔴 FULL ERROR:\n{tb}")
         if "ForeignKeyViolation" in str(e):
             raise HTTPException(status_code=400, detail="One or more linked records (Customer, Supplier, etc.) are missing. Please select valid records and try again.")
-        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}\nTraceback:\n{tb}")
 
 
 @router.get("/", response_model=List[ItemMasterListResponse])
@@ -818,7 +822,7 @@ def update_item(
 def delete_item(item_code: str, db: Session = Depends(get_db)):
     item = get_item_or_404(item_code, db)
     if db.query(ItemMaster).filter(ItemMaster.variant_of == item_code).first(): raise HTTPException(400, "Cannot delete template item — variants exist. Delete variants first.")
-    if _has_stock_transactions(item_code, db): raise HTTPException(400, "Cannot delete item — stock transactions exist. Disable it instead.")
+    if _has_stock_transactions(item_code, db): raise HTTPException(400, "Cannot delete item — linked transactions (Opportunities, Quotations, or Sales Orders) exist. Disable it instead.")
     db.delete(item)
     db.commit()
 

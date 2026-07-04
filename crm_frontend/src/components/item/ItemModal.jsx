@@ -1421,19 +1421,7 @@ function SearchableSelect({
                                     + Create New {entityName}
                                 </div>
                             )}
-                            {onAdvancedSearch && (
-                                <div
-                                    className="dropdown-item"
-                                    style={{ color: "#099268", fontWeight: 600 }}
-                                    onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        onAdvancedSearch();
-                                        setIsOpen(false);
-                                    }}
-                                >
-                                    🔍 Advanced Search
-                                </div>
-                            )}
+
                         </div>,
                         document.body
                     )}
@@ -1738,7 +1726,7 @@ function DataTable({ columns, rows, onAdd, onDelete, onRowChange, emptyMessage =
                                                     }}
                                                     placeholder={col.placeholder || "Select..."}
                                                     entityName={col.entityName || ""}
-                                                    onCreateNew={col.onCreateNew}
+                                                    onCreateNew={col.onCreateNew ? () => col.onCreateNew(index) : undefined}
                                                     onAdvancedSearch={col.onAdvancedSearch}
                                                     canNavigate={col.canNavigate}
                                                     onNavigateToDetail={col.onNavigateToDetail ? () => col.onNavigateToDetail(row) : undefined}
@@ -1812,13 +1800,21 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [searchParams, setSearchParams] = useSearchParams();
     const activeSubModal = searchParams.get('modal');
     const activeAdvSearch = searchParams.get('adv_search');
+    const initializedRef = useRef(false);
 
     const [formData, setFormData] = useState(() => {
         const saved = sessionStorage.getItem('itemModalFormData');
         if (saved && sessionStorage.getItem('navigatingFromItemModal') === 'true') {
             try {
-                sessionStorage.removeItem('navigatingFromItemModal');
-                return JSON.parse(saved);
+                const parsed = JSON.parse(saved);
+                
+                // Restore newly created cost center if we just came back from it
+                const lastCC = sessionStorage.getItem('lastCreatedCostCenter');
+                if (lastCC) {
+                    parsed.cost_center = lastCC;
+                }
+                
+                return parsed;
             } catch (e) { }
         }
         return initialData || INITIAL_FORM;
@@ -1866,6 +1862,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [pendingPriceListField, setPendingPriceListField] = useState(null);
     const [pendingTaxCategoryField, setPendingTaxCategoryField] = useState(null);
     const [pendingAccountField, setPendingAccountField] = useState(null);
+    const [pendingPriceListRowIndex, setPendingPriceListRowIndex] = useState(null);
     const [editingCompanyIndex, setEditingCompanyIndex] = useState(null);
     const [editingPriceListIndex, setEditingPriceListIndex] = useState(null);
     const [showWarehouseModal, setShowWarehouseModal] = useState(false);
@@ -2184,6 +2181,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         sessionStorage.setItem('itemModalOpen', 'true');
         sessionStorage.setItem('navigatingFromItemModal', 'true');
         sessionStorage.setItem('itemModalActiveTab', activeTab);
+        sessionStorage.setItem('itemModalReturnPath', window.location.pathname + window.location.search);
+        sessionStorage.setItem('itemReturnUrl', window.location.pathname + window.location.search); // Used by SupplierPage
     };
 
     const handleMainClose = () => {
@@ -2200,9 +2199,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
     const navigateAway = (path) => {
         saveModalState();
-        if (window.location.hash === '#itemModal') {
-            window.location.hash = '';
-        }
         navigate(path, { replace: false });
     };
 
@@ -2330,7 +2326,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         } catch (e) { console.error("Warehouses fetch error:", e); }
 
         try {
-            const res = await fetch(`${API_BASE_URL}/accounts?limit=500&is_group=false`, {
+            const res = await fetch(`${API_BASE_URL}/accounts?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -2615,7 +2611,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
 
     const refreshAccounts = async () => {
         try {
-            const res = await fetch(`${API_BASE_URL}/accounts?limit=500&is_group=false`, {
+            const res = await fetch(`${API_BASE_URL}/accounts?limit=500`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
@@ -2639,8 +2635,10 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 const dataArray = extractDataArray(data);
                 setPriceListsData(dataArray);
                 setPriceLists(dataArray.map(pl => pl.price_list_name));
+                return dataArray;
             }
         } catch (e) { console.error("Error refreshing price lists:", e); }
+        return [];
     };
 
     const refreshTaxCategories = async () => {
@@ -2731,8 +2729,50 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         } catch (e) { console.error("Error refreshing warehouses:", e); }
     };
 
+    // Auto-fill newly created supplier from navigation flow
+    useEffect(() => {
+        const createdSupplierStr = sessionStorage.getItem('itemCreatedSupplier');
+        const supplierRowIndexStr = sessionStorage.getItem('itemCreatingSupplierRowIndex');
+        if (createdSupplierStr && supplierRowIndexStr) {
+            const newlyCreated = JSON.parse(createdSupplierStr);
+            const index = Number(supplierRowIndexStr) || 0;
+            
+            setTimeout(() => {
+                // Ensure it is in the dropdown options immediately
+                setSuppliers(prev => {
+                    if (!prev.includes(newlyCreated.supplier_name)) {
+                        return [...prev, newlyCreated.supplier_name];
+                    }
+                    return prev;
+                });
+                setSuppliersData(prev => {
+                    if (!prev.find(s => s.id === newlyCreated.id)) {
+                        return [...prev, newlyCreated];
+                    }
+                    return prev;
+                });
+
+                setFormData(prev => {
+                    const updated = [...(prev.supplier_items || [])];
+                    if (!updated[index]) {
+                        updated[index] = { supplier: "", supplier_item_code: "", lead_time: 0, purchase_uom: "", rate: 0 };
+                    }
+                    updated[index] = { ...updated[index], supplier: newlyCreated.supplier_name };
+                    return { ...prev, supplier_items: updated };
+                });
+            }, 300); // 300ms to guarantee execution after form restoration
+            
+            sessionStorage.removeItem('itemCreatedSupplier');
+            sessionStorage.removeItem('itemCreatingSupplierRowIndex');
+            sessionStorage.removeItem('itemReturnUrl');
+        }
+    }, []);
+
     useEffect(() => {
         if (isOpen) {
+            if (initializedRef.current) return;
+            initializedRef.current = true;
+
             const saved = sessionStorage.getItem('itemModalFormData');
             const navigatingBack = sessionStorage.getItem('navigatingFromItemModal') === 'true';
             const savedTab = sessionStorage.getItem('itemModalActiveTab');
@@ -2740,6 +2780,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             if (navigatingBack && saved) {
                 try {
                     const parsedData = JSON.parse(saved);
+                    const lastCC = sessionStorage.getItem('lastCreatedCostCenter');
+                    if (lastCC) {
+                        parsedData.cost_center = lastCC;
+                        sessionStorage.removeItem('lastCreatedCostCenter');
+                    }
                     setFormData(parsedData);
                     if (savedTab) setActiveTab(savedTab);
                     sessionStorage.removeItem('navigatingFromItemModal');
@@ -2872,20 +2917,12 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     };
 
     const handleNavigateToCreateCostCenter = () => {
-        // 1. Save the current Item Modal state so we don't lose data when we leave
-        saveModalState();
-
-        // 2. Close the Item Modal so the user can use the full screen
-        handleMainClose();
-
-        // 3. Navigate to the standalone Cost Center Page
-        navigate('/cost-centers/new');
+        navigateAway('/cost-centers/new');
     };
 
-    const handleNavigateToCreateSupplier = () => {
-        saveModalState();
-        handleMainClose();
-        navigate('/create-supplier');
+    const handleNavigateToCreateSupplier = (index) => {
+        sessionStorage.setItem('itemCreatingSupplierRowIndex', index);
+        navigateAway('/create-supplier');
     };
 
     const handleNavigateToCompany = (id) => {
@@ -3208,7 +3245,16 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 sessionStorage.removeItem('navigatingFromItemModal');
                 sessionStorage.removeItem('itemModalOpen');
                 sessionStorage.removeItem('itemModalActiveTab');
-                onSubmit(responseData);
+
+                const oppReturnUrl = sessionStorage.getItem('oppReturnUrl');
+                if (oppReturnUrl) {
+                    sessionStorage.setItem('oppCreatedItem', JSON.stringify(responseData));
+                    sessionStorage.removeItem('oppReturnUrl');
+                    navigate(oppReturnUrl, { replace: true });
+                    return;
+                }
+
+                if (onSubmit) onSubmit(responseData);
                 if (!isEditing) setFormData(INITIAL_FORM);
                 handleMainClose();
             } else {
@@ -3434,7 +3480,6 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         placeholder="Select item group..."
                                                         entityName="Item Group"
                                                         onCreateNew={() => openSubModal('new-item-group')}
-                                                        onAdvancedSearch={() => openAdvSearch('item_group')}
                                                         canNavigate={true}
                                                         onNavigateToDetail={handleNavigateToItemGroup}
                                                         required={true}
@@ -4468,7 +4513,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                     {
                                                         label: "Price List", field: "price_list", type: "select", width: "25%", required: true,
                                                         options: priceLists, entityName: "Price List",
-                                                        onCreateNew: () => setShowPriceListModal(true),
+                                                        onCreateNew: (index) => { setPendingPriceListRowIndex(index); setShowPriceListModal(true); },
                                                         onAdvancedSearch: () => openAdvSearch('price_list')
                                                     },
                                                     {
@@ -4746,10 +4791,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         onChange={(val) => handleChange("cost_center", val)}
                                                         placeholder="Select cost center..."
                                                         entityName="Cost Center"
-
-                                                        // ✅ USE NAVIGATION INSTEAD OF MODAL
                                                         onCreateNew={handleNavigateToCreateCostCenter}
-
                                                         onAdvancedSearch={() => openAdvSearch('cost_center')}
                                                     />
                                                     <div className="helper-text">Default cost center for accounting</div>
@@ -4974,7 +5016,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             isOpen={true}
                             onClose={() => setShowPriceListModal(false)}
                             onSubmit={async (newPriceList) => {
-                                await refreshPriceLists();
+                                const lists = await refreshPriceLists();
+                                if (newPriceList?.price_list_name && pendingPriceListRowIndex !== null) {
+                                    const found = lists?.find(pl => pl.price_list_name === newPriceList.price_list_name);
+                                    if (found) {
+                                        handlePriceListItemChange(pendingPriceListRowIndex, 'price_list', found.price_list_name);
+                                        setPendingPriceListRowIndex(null);
+                                    }
+                                }
                                 setShowPriceListModal(false);
                             }}
                             initialData={null}

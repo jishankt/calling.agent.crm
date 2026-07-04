@@ -1330,6 +1330,7 @@ class ItemMaster(Base):
         "ItemUOMConversion",
         foreign_keys="ItemUOMConversion.item_id",
         primaryjoin="ItemMaster.item_code == ItemUOMConversion.item_id",
+        cascade="all, delete-orphan",
     )
  
     auto_reorder_rules = relationship("ItemAutoReorder", back_populates="item", cascade="all, delete-orphan")
@@ -2372,3 +2373,88 @@ class TermsAndConditions(Base):
     company = Column(String, nullable=False, default="KEPLER TECH LLC")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+# --- SalesPerson Database Models ---
+class SalesPersonDB(Base):
+    __tablename__ = "sales_persons"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    sales_person_name = Column(String, unique=True, index=True, nullable=False)
+    employee_id = Column(String, nullable=True)
+    parent_sales_person_id = Column(Integer, ForeignKey("sales_persons.id"), nullable=True)
+    cost_centre = Column(String, nullable=True)
+    commission_rate = Column(Float, default=0.0)
+    is_group = Column(Boolean, default=False)
+    enabled = Column(Boolean, default=True)
+    user_id = Column(String, nullable=True)
+
+    # Relationships to child tables
+    targets = relationship("SalesPersonTargetDB", back_populates="sales_person", cascade="all, delete-orphan")
+    monthly_targets = relationship("SalesPersonMonthlyTargetDB", back_populates="sales_person", cascade="all, delete-orphan")
+    quarterly_targets = relationship("SalesPersonQuarterlyTargetDB", back_populates="sales_person", cascade="all, delete-orphan")
+
+
+class SalesPersonTargetDB(Base):
+    __tablename__ = "sales_person_targets"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    sales_person_id = Column(Integer, ForeignKey("sales_persons.id"))
+    item_group = Column(String, nullable=False)
+    fiscal_year = Column(String, nullable=False)
+    target_qty = Column(Float, default=0)
+    target_amount = Column(Float, default=0)
+    target_distribution = Column(String, nullable=False) # e.g., "Monthly", "Quarterly"
+
+    sales_person = relationship("SalesPersonDB", back_populates="targets")
+
+
+class SalesPersonMonthlyTargetDB(Base):
+    __tablename__ = "sales_person_monthly_targets"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    sales_person_id = Column(Integer, ForeignKey("sales_persons.id"))
+    item_group = Column(String)
+    fiscal_year = Column(String)
+    target_qty = Column(Float, default=0)
+    target_amount = Column(Float, default=0)
+    from_date = Column(Date, nullable=True)
+
+    sales_person = relationship("SalesPersonDB", back_populates="monthly_targets")
+
+
+class SalesPersonQuarterlyTargetDB(Base):
+    __tablename__ = "sales_person_quarterly_targets"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    sales_person_id = Column(Integer, ForeignKey("sales_persons.id"))
+    item_group = Column(String)
+    fiscal_year = Column(String)
+    target_qty = Column(Float, default=0)
+    target_amount = Column(Float, default=0)
+    quarter = Column(String) # e.g., "Q1", "Q2"
+
+    sales_person = relationship("SalesPersonDB", back_populates="quarterly_targets")
+
+
+# ─────────────────────────── FISCAL YEAR ─────────────────────────────────────
+class FiscalYearDB(Base):
+    __tablename__ = "fiscal_years"
+
+    id = Column(Integer, primary_key=True, index=True)
+    year_name = Column(String, unique=True, index=True, nullable=False)
+    disabled = Column(Boolean, default=False)
+    is_short_long_year = Column(Boolean, default=False)
+    year_start_date = Column(Date, nullable=False)
+    year_end_date = Column(Date, nullable=False)
+
+    companies = relationship("FiscalYearCompanyDB", back_populates="fiscal_year", cascade="all, delete-orphan")
+
+
+class FiscalYearCompanyDB(Base):
+    __tablename__ = "fiscal_year_companies"
+
+    id = Column(Integer, primary_key=True, index=True)
+    fiscal_year_id = Column(Integer, ForeignKey("fiscal_years.id"))
+    company = Column(String, nullable=False)
+
+    fiscal_year = relationship("FiscalYearDB", back_populates="companies")

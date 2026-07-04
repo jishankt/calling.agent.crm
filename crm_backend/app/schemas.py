@@ -3094,7 +3094,7 @@ class CostCenterUpdate(BaseModel):
 # Schema for returning a Cost Center (includes children for tree structure)
 class CostCenterResponse(CostCenterBase):
     id: int
-    created_at: datetime
+    created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     children: List["CostCenterResponse"] = []  # For hierarchical display
 
@@ -3109,11 +3109,7 @@ CostCenterResponse.model_rebuild()
 
 # SALES ORDER 
 
-from pydantic import BaseModel
-from typing import List, Optional
-from datetime import date
-
-# --- Child Schemas ---
+# --- SalesPerson Schemas ---
 class ItemSchema(BaseModel):
     item_code: str
     item_name: str
@@ -3231,27 +3227,7 @@ class ProjectCreate(BaseModel):
 
 
 
-# COST CENTER
-
-from pydantic import BaseModel
-from typing import Optional
-
-class CostCenterBase(BaseModel):
-    costCenterName: str
-    costCenterNumber: Optional[str] = None
-    parentCostCenter: Optional[str] = None
-    company: str = "KEPLER TECH LLC"
-    isGroup: bool = False
-    disabled: bool = False
-
-class CostCenterCreate(CostCenterBase):
-    pass
-
-class CostCenterResponse(CostCenterBase):
-    id: int
-
-    class Config:
-        from_attributes = True
+# COST CENTER DEFINED ABOVE
 
 
 # PROJECT TEMPLATE
@@ -3324,3 +3300,118 @@ class TermsResponse(BaseModel):
         return v
 
     model_config = ConfigDict(from_attributes=True)
+
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import date
+
+# --- Child Schemas ---
+class SalesPersonTargetBase(BaseModel):
+    item_group: str
+    fiscal_year: str
+    target_qty: float = 0
+    target_amount: float = 0
+    target_distribution: str
+
+class SalesPersonTargetCreate(SalesPersonTargetBase):
+    pass
+
+class SalesPersonTarget(SalesPersonTargetBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+
+class SalesPersonMonthlyTargetBase(BaseModel):
+    item_group: Optional[str] = None
+    fiscal_year: Optional[str] = None
+    target_qty: float = 0
+    target_amount: float = 0
+    from_date: Optional[date] = None
+
+class SalesPersonMonthlyTargetCreate(SalesPersonMonthlyTargetBase):
+    pass
+
+class SalesPersonMonthlyTarget(SalesPersonMonthlyTargetBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+
+class SalesPersonQuarterlyTargetBase(BaseModel):
+    item_group: Optional[str] = None
+    fiscal_year: Optional[str] = None
+    target_qty: float = 0
+    target_amount: float = 0
+    quarter: Optional[str] = None
+
+class SalesPersonQuarterlyTargetCreate(SalesPersonQuarterlyTargetBase):
+    pass
+
+class SalesPersonQuarterlyTarget(SalesPersonQuarterlyTargetBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+
+# --- Main Sales Person Schema ---
+class SalesPersonBase(BaseModel):
+    sales_person_name: str
+    employee_id: Optional[str] = None
+    parent_sales_person_id: Optional[int] = None
+    cost_centre: Optional[str] = None
+    commission_rate: float = 0.0
+    is_group: bool = False
+    enabled: bool = True
+    user_id: Optional[str] = None
+
+class SalesPersonCreate(SalesPersonBase):
+    parent_sales_person_name: Optional[str] = None
+    targets: List[SalesPersonTargetCreate] = []
+    monthly_targets: List[SalesPersonMonthlyTargetCreate] = []
+    quarterly_targets: List[SalesPersonQuarterlyTargetCreate] = []
+
+class SalesPerson(SalesPersonBase):
+    id: int
+    targets: List[SalesPersonTarget] = []
+    monthly_targets: List[SalesPersonMonthlyTarget] = []
+    quarterly_targets: List[SalesPersonQuarterlyTarget] = []
+    
+    class Config:
+        from_attributes = True
+
+        from pydantic import BaseModel
+from typing import List, Optional
+from datetime import date
+
+# --- Child Schema ---
+class FiscalYearCompanyBase(BaseModel):
+    company: str
+
+class FiscalYearCompanyCreate(FiscalYearCompanyBase):
+    pass
+
+class FiscalYearCompany(FiscalYearCompanyBase):
+    id: int
+    
+    class Config:
+        from_attributes = True
+
+
+# --- Main Schema ---
+class FiscalYearBase(BaseModel):
+    year_name: str
+    disabled: bool = False
+    is_short_long_year: bool = False
+    year_start_date: date
+    year_end_date: date
+
+class FiscalYearCreate(FiscalYearBase):
+    companies: List[FiscalYearCompanyCreate] = []
+
+class FiscalYear(FiscalYearBase):
+    id: int
+    companies: List[FiscalYearCompany] = []
+
+    class Config:
+        from_attributes = True
