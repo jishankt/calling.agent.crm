@@ -114,6 +114,14 @@ async def create_user(
         all_data = user_data.model_dump()
         custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
 
+        # Verify company_id exists
+        company_id = current_user.get("company_id")
+        if company_id:
+            from app.models import Company
+            company_exists = db.query(Company).filter(Company.id == company_id).first()
+            if not company_exists:
+                company_id = None
+
         # 5. Create User Instance
         new_user = User(
             email=user_data.email,
@@ -132,8 +140,7 @@ async def create_user(
             role=user_data.role,
             designation=user_data.designation or "Employee",
             employee_type=user_data.employee_type,
-         company_id=current_user.get("company_id"),
-            
+            company_id=company_id,
             custom_fields=custom_fields_data
         )
         

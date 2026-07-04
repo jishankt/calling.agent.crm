@@ -1,52 +1,59 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app import models, schemas
-# Database connection session import cheyyuka
 from app.database import get_db 
 from typing import List
-from app.auth import get_current_user
-from app.models import User
 from sqlalchemy import text
 
+router = APIRouter(prefix="/api/cost-centers", tags=["Cost Centers"])
 
-router = APIRouter()
+def to_response_dict(cc: models.CostCenter) -> dict:
+    return {
+        "id": cc.id,
+        "cost_center_name": cc.costCenterName,
+        "cost_center_number": cc.costCenterNumber,
+        "parent_cost_center_id": int(cc.parentCostCenter) if cc.parentCostCenter and cc.parentCostCenter.isdigit() else None,
+        "company_id": cc.company,
+        "is_group": cc.isGroup,
+        "disabled": cc.disabled
+    }
 
 # POST API - Matches your CreateCostCenter handleSave function
-@router.post("/api/createcc", response_model=schemas.CostCenterResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.CostCenterResponse, status_code=status.HTTP_201_CREATED)
 def create_cost_center(cc: schemas.CostCenterCreate, db: Session = Depends(get_db)):
     """
     Creates a new cost center from the React form payload.
     """
     # Validation: Prevent duplicate Cost Center Numbers
-    if cc.costCenterNumber:
-        existing_cc = db.query(models.CostCenter).filter(models.CostCenter.costCenterNumber == cc.costCenterNumber).first()
+    if cc.cost_center_number:
+        existing_cc = db.query(models.CostCenter).filter(models.CostCenter.costCenterNumber == cc.cost_center_number).first()
         if existing_cc:
             raise HTTPException(status_code=400, detail="Cost Center number already exists")
 
-    # Create and save the new record
-    new_cc = models.CostCenter(**cc.model_dump())
+    # Create and save the new record mapping snake_case from schema to camelCase in model
+    new_cc = models.CostCenter(
+        costCenterName=cc.cost_center_name,
+        costCenterNumber=cc.cost_center_number,
+        parentCostCenter=str(cc.parent_cost_center_id) if cc.parent_cost_center_id is not None else None,
+        company=cc.company_id,
+        isGroup=cc.is_group,
+        disabled=cc.disabled
+    )
     db.add(new_cc)
     db.commit()
     db.refresh(new_cc)
     
-    return new_cc
+    return to_response_dict(new_cc)
 
-@router.get("/api/listcc", response_model=List[schemas.CostCenterResponse])
+
+@router.get("", response_model=List[schemas.CostCenterResponse])
 def list_cost_centers(db: Session = Depends(get_db)):
     """
     Fetches all cost centers to populate the list table.
-    First checks 'public' schema, if empty, falls back to 'comp_1'.
     """
     try:
-        db.execute(text("SET search_path TO public"))
-        cost_centers = db.query(models.CostCenter).all()
-        
-        if not cost_centers:
-            db.execute(text("SET search_path TO comp_1"))
-            cost_centers = db.query(models.CostCenter).all()
-            
-        return cost_centers
-
+        ccs = db.query(models.CostCenter).all()
+        return [to_response_dict(cc) for cc in ccs]
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -54,31 +61,33 @@ def list_cost_centers(db: Session = Depends(get_db)):
         )
 
 
-
-
-@router.get("/api/cost-centers/{cc_id}", response_model=schemas.CostCenterResponse)
+@router.get("/{cc_id}", response_model=schemas.CostCenterResponse)
 def get_cost_center(cc_id: int, db: Session = Depends(get_db)):
     cc = db.query(models.CostCenter).filter(models.CostCenter.id == cc_id).first()
     if not cc:
         raise HTTPException(status_code=404, detail="Cost Center not found")
-    return cc
+    return to_response_dict(cc)
 
-@router.put("/api/updatecc/{cc_id}", response_model=schemas.CostCenterResponse)
+
+@router.put("/{cc_id}", response_model=schemas.CostCenterResponse)
 def update_cost_center(cc_id: int, cc_data: schemas.CostCenterCreate, db: Session = Depends(get_db)):
     cc = db.query(models.CostCenter).filter(models.CostCenter.id == cc_id).first()
     if not cc:
         raise HTTPException(status_code=404, detail="Cost Center not found")
     
-    for key, value in cc_data.model_dump().items():
-        setattr(cc, key, value)
+    cc.costCenterName = cc_data.cost_center_name
+    cc.costCenterNumber = cc_data.cost_center_number
+    cc.parentCostCenter = str(cc_data.parent_cost_center_id) if cc_data.parent_cost_center_id is not None else None
+    cc.company = cc_data.company_id
+    cc.isGroup = cc_data.is_group
+    cc.disabled = cc_data.disabled
     
     db.commit()
     db.refresh(cc)
-    return cc
+    return to_response_dict(cc)
 
 
-
-@router.delete("/api/deletecc/{cc_id}")
+@router.delete("/{cc_id}")
 def delete_cost_center(cc_id: int, db: Session = Depends(get_db)):
     cc = db.query(models.CostCenter).filter(models.CostCenter.id == cc_id).first()
     

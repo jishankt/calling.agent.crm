@@ -601,7 +601,15 @@ export default function CostCenterForm() {
       });
 
       if (res.ok) {
-        navigate("/cost-centers");
+        const result = await res.json();
+        const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
+        if (navigatingFromItem) {
+          sessionStorage.setItem("lastCreatedCostCenter", result.cost_center_name);
+          const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
+          navigate(returnPath, { replace: true });
+        } else {
+          navigate("/cost-centers");
+        }
       } else {
         const err = await res.json();
         alert(err.detail || "Failed to save cost center.");
@@ -626,7 +634,14 @@ export default function CostCenterForm() {
         {/* Sticky Header */}
         <div className="cc-header">
           <div className="cc-header-left">
-            <button className="cc-back-btn" onClick={() => navigate('/cost-centers')}>
+            <button className="cc-back-btn" onClick={() => {
+              const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
+              if (navigatingFromItem) {
+                const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
+                navigate(returnPath, { replace: true });
+              }
+              else navigate('/cost-centers');
+            }}>
               <ArrowLeft size={18} />
             </button>
             <div style={{ width: '1px', height: '24px', background: '#e2e8f0', margin: '0 12px' }} />

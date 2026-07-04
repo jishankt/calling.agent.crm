@@ -712,7 +712,15 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         price_list_id: d.price_list_id === "" ? null : d.price_list_id,
         warehouse_id: d.warehouse_id === "" ? null : d.warehouse_id,
       }));
-    const filteredTaxes = resolvedTaxes.filter(t => t.item_tax_template_id && t.item_tax_template_id !== "");
+    const filteredTaxes = resolvedTaxes
+      .filter(t => t.item_tax_template_id && t.item_tax_template_id !== "")
+      .map(t => ({
+        ...t,
+        tax_category: t.tax_category === "" ? null : t.tax_category,
+        valid_from: t.valid_from === "" ? null : t.valid_from,
+        min_net_rate: t.min_net_rate === "" ? null : (t.min_net_rate ? parseFloat(t.min_net_rate) : null),
+        max_net_rate: t.max_net_rate === "" ? null : (t.max_net_rate ? parseFloat(t.max_net_rate) : null),
+      }));
 
     try {
       const url = isEditing
@@ -753,7 +761,13 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         }, 1500);
       } else {
         const err = await response.json();
-        setError(err.detail || "Failed to save item group");
+        let errMsg = "Failed to save item group";
+        if (err.detail) {
+          if (typeof err.detail === 'string') errMsg = err.detail;
+          else if (Array.isArray(err.detail)) errMsg = err.detail.map(e => e.msg || JSON.stringify(e)).join(", ");
+          else errMsg = JSON.stringify(err.detail);
+        }
+        setError(errMsg);
       }
     } catch (err) {
       console.error("Error:", err);
@@ -1699,7 +1713,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
             <CompanyCreateModal
               isOpen={showCreateCompanyModal}
               onClose={() => setShowCreateCompanyModal(false)}
-              onSuccess={async (newCompany) => {
+              onSubmit={async (newCompany) => {
                 const updatedCompanies = await refreshCompanies();
                 if (newCompany?.company_name && editingDefaultRowIndex !== null) {
                   const found = updatedCompanies?.find(c => c.company_name === newCompany.company_name);
@@ -1722,7 +1736,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
             <WarehouseModal
               isOpen={showCreateWarehouseModal}
               onClose={() => setShowCreateWarehouseModal(false)}
-              onSuccess={async (newWarehouse) => {
+              onSubmit={async (newWarehouse) => {
                 const updatedWarehouses = await refreshWarehouses();
                 if (newWarehouse?.warehouse_name && pendingWarehouseRowIndex !== null) {
                   const found = updatedWarehouses?.find(w => w.warehouse_name === newWarehouse.warehouse_name);

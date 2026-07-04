@@ -1,8 +1,4 @@
-
-
-
-import { Route, Routes } from 'react-router-dom'
-import { Outlet } from 'react-router-dom' // <-- Import Outlet
+import { Route, Routes, useLocation, useNavigate, Outlet } from 'react-router-dom'
 import LoginPage from '../Pages/LoginPage'
 import DashboardPage from '../Pages/DashboardPage'
 import LeadListPage from '../Pages/LeadListPage'
@@ -150,6 +146,13 @@ import ListLeaveBlockList from '../components/LeaveBlock/ListLeaveBlockList'
 import DetailLeaveBlockList from '../components/LeaveBlock/DetailLeaveBlockList'
 import ItemTable from '../components/item/ItemTable'
 import ItemTableModal from '../components/item/ItemTableModal'
+import SalesPersonForm from '../components/salesperson/SalesPersonForm'
+import SalesPersonList from '../components/salesperson/SalesPersonList'
+import FiscalYearForm from '../components/fiscalyear/FiscalYearForm'
+
+function UserRouter() {
+  const location = useLocation();
+  const navigate = useNavigate();
 
 
 // ... Keep all your existing imports exactly as they are ...
@@ -191,7 +194,7 @@ function UserRouter() {
         <Route path="/opportunities/new" element={<CreateOpportunityPage />} />
         <Route path="/opportunity" element={<OpportunitiesListScreen />} />
         <Route path="/opportunity/:id" element={<DetailOpportunityPage />} />
-        <Route path="/companies/new" element={<CompanyCreateModal isOpen={true} />} />
+        <Route path="/companies/new" element={<CompanyCreateModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/users" element={<UserListScreen currentModule="users" />} />
         <Route path="/users/:userId" element={<UserDetailPage />} />
         <Route path="/salutations/:id" element={<SalutationDetailPage />} />
@@ -244,6 +247,7 @@ function UserRouter() {
         <Route path="/address/:id" element={<AddressDetail />} />
         <Route path="/accounts" element={<AccountList />} />
         <Route path="/accounts/:id" element={<AccountDetail />} />
+        <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/warehouses" element={<WarehouseList />} />
         <Route path="/warehouses/:id" element={<WarehouseDetail />} />
         <Route path='/contact-list' element={<ContactList />} />
@@ -260,8 +264,8 @@ function UserRouter() {
         <Route path="/uom/:id" element={<UOMDetail />} />
         <Route path="/uom/conversions" element={<UOMConversion />} />
         <Route path="/uom/items/:itemId" element={<ItemUOMConversion />} />
-        <Route path='/create-supplier' element={<SupplierPage/>}/>
-        <Route path='/suppliers/edit/:id' element={<SupplierPage/>}/>
+        <Route path='/create-supplier' element={<SupplierPage />} />
+        <Route path='/suppliers/edit/:id' element={<SupplierPage />} />
         <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/supplier-list" element={<SupplierList />} />
         <Route path="/create-supplier-group" element={<SupplierGroup />} />
@@ -272,17 +276,20 @@ function UserRouter() {
         <Route path="/addresses" element={<AddressList />} />
         <Route path="/addresses/:id" element={<AddressDetail />} />
         <Route path="/contact-list/:id" element={<ContactDetailsPage />} />
-        <Route path="/users/create" element={<CreateUserModal isOpen={true} close={() => window.history.back()} />}/>
+        <Route path="/users/create" element={<CreateUserModal isOpen={true} close={() => window.history.back()} />} />
         <Route path="/create-source" element={<NewSourcePage isOpen={true} close={() => window.history.back()} />} />
-        <Route path="/currencies/new" element={<CurrencyCreateForm  isOpen={true} close={() => window.history.back()} />} />
-        <Route path="/territories/new" element={<NewTerritoryPage   isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/currencies/new" element={<CurrencyCreateForm isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/territories/new" element={<NewTerritoryPage isOpen={true} close={() => window.history.back()} />} />
         <Route path="/market-segments/new" element={<NewMarketSegmentPage isOpen={true} close={() => window.history.back()} />} />
         <Route path="/industries/new" element={<IndustryModal isOpen={true} close={() => window.history.back()} />} />
-        <Route path="/states/new" element={<StateCreatePage   isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/states/new" element={<StateCreatePage isOpen={true} close={() => window.history.back()} />} />
         <Route path="/opportunity-types/new" element={<OpportunityTypeModal isOpen={true} onClose={() => window.history.back()} />} />
-        <Route path="/sales-stages/create" element={<SalesStageModal   isOpen={true} close={() => window.history.back()} />} />
-        <Route path="/items/new" element={<ItemModal isOpen={true} onClose={() => window.history.back()}/>}/>
-        <Route path="/customers/new" element={<CustomerModal isOpen={true} onClose={() => window.history.back()}/>}/>
+        <Route path="/sales-stages/create" element={<SalesStageModal isOpen={true} close={() => window.history.back()} />} />
+        <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/items/new" element={<ItemModal isOpen={true} onClose={() => navigate('/items')} onSubmit={() => navigate('/items')} />} />
+        <Route path="/customers/new" element={<CustomerModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/quotations/new" element={<CreateQuotation isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/item-attributes" element={<ItemAttributeList />} />
         <Route path="/item-attributes/:id" element={<ItemAttributeDetail />} />
         <Route path="/cost-centers" element={<CostCenterList />} />
@@ -300,8 +307,8 @@ function UserRouter() {
         <Route path="/create-item" element={<ItemModal />} />
         <Route path="/create-project" element={<CreateProject />} />
         <Route path="/projects" element={<ListProject />} />
-        <Route path="/projects/:id" element={<DetailProject   />} />
-        <Route path='/create-payment-terms-template' element={<PaymentTermsTemplateModal  isOpen={true} onClose={() => window.history.back()}/>}/>
+        <Route path="/projects/:id" element={<DetailProject />} />
+        <Route path='/create-payment-terms-template' element={<PaymentTermsTemplateModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/project-templates/new" element={<CreateProjectTemplate />} />
         <Route path="/project-templates" element={<ListProjectTemplate />} />
         <Route path="/project-templates/:id" element={<DetailProjectTemplate />} />
@@ -336,8 +343,11 @@ function UserRouter() {
 
         <Route path="/item-details" element={<ItemTable />} />
         <Route path="/item-table-details" element={<ItemTableModal/>} />
+
+        <Route path="/salesperson/new" element={<SalesPersonForm />} />
+        <Route path="/salesperson" element={<SalesPersonList />} />
+        <Route path="/fiscal-year/new" element={<FiscalYearForm />} />
       </Route>
-    </Routes>
   )
 }
 

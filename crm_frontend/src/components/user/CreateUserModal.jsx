@@ -1179,8 +1179,9 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
       }
 
       const result = await res.json();
-      onSubmit(result); 
-      onClose();
+      if (onSubmit) onSubmit(result); 
+      if (onClose) onClose();
+      else window.history.back(); // Fallback if no onClose provided
     } catch (err) {
       console.error("Error:", err);
       setError(err.message);

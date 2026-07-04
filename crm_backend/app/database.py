@@ -1,12 +1,13 @@
-import re
-from sqlalchemy import create_engine, text
+from contextvars import ContextVar
+from sqlalchemy import create_engine, text, event
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from databases import Database
 from fastapi import Request
 from jose import jwt
+import re
 
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:admin@localhost:5432/KyleCrm"
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -20,10 +21,16 @@ engine = create_engine(
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, expire_on_commit=False, bind=engine)
 
+@event.listens_for(SessionLocal, "after_begin")
+def set_search_path(session, transaction, connection):
+    schema = getattr(session, "active_schema", "public")
+    connection.execute(text(f"SET search_path TO {schema}, public"))
+
 Base = declarative_base()
 
 def get_db(request: Request = None):
     db = SessionLocal()
+    db.active_schema = "public"
     try:
         db.execute(text("SET search_path TO public"))
         if request:
@@ -101,12 +108,15 @@ def get_db(request: Request = None):
                             schema_name = first_schema
                             
                     if schema_name:
+                        db.active_schema = schema_name
                         db.execute(text(f"SET search_path TO {schema_name}, public"))
                     else:
+                        db.active_schema = "public"
                         db.execute(text("SET search_path TO public"))
                         
                 except Exception as e:
                     try:
+                        db.active_schema = "public"
                         db.execute(text("SET search_path TO public"))
                     except:
                         pass
