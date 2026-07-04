@@ -955,7 +955,7 @@ const CreateSalesOrder = () => {
                           value={formData.cost_center}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/cost-centers/new", { state: { returnUrl: "/sales-orders/new" } });
+                              navigate("/create-cost-center", { state: { returnUrl: "/sales-orders/new" } });
                             } else {
                               handleChange(e);
                             }
@@ -963,8 +963,8 @@ const CreateSalesOrder = () => {
                         >
                           <option value="" disabled>Select Cost Center...</option>
                           {costCenters.map((item, index) => (
-                            <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
-                              {item.cost_center_name || item.costCenterName || item.id}
+                            <option key={item.id || index} value={item.costCenterName || item.id}>
+                              {item.costCenterName}
                             </option>
                           ))}
 

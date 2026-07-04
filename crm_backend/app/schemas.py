@@ -3398,3 +3398,192 @@ class UniversalPrintResponseSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
+    
+# PROJECT TYPE
+
+from pydantic import BaseModel, ConfigDict
+from typing import Optional
+
+class ProjectTypeBase(BaseModel):
+    # CRITICAL: Exact field match
+    project_type: str
+    description: Optional[str] = None
+
+class ProjectTypeCreate(ProjectTypeBase):
+    pass
+
+class ProjectTypeResponse(ProjectTypeBase):
+    id: int
+
+    # Allows Pydantic to read data from SQLAlchemy ORM models
+    model_config = ConfigDict(from_attributes=True)
+
+
+# DEPARTMENT SCHEMAS
+
+from pydantic import BaseModel
+from typing import List, Optional
+
+# Base Schema for all Approvers
+class ApproverBase(BaseModel):
+    approver: str
+
+class ApproverResponse(ApproverBase):
+    id: int
+    
+    class Config:
+        from_attributes = True
+
+# Department Schemas
+class DepartmentBase(BaseModel):
+    department_name: str
+    company: str
+    parent_department: Optional[str] = None
+    is_group: bool = False
+    disabled: bool = False
+    payroll_cost_center: Optional[str] = None
+    leave_block_list: Optional[str] = None
+
+class DepartmentCreate(DepartmentBase):
+    shift_request_approvers: List[ApproverBase] = []
+    leave_approvers: List[ApproverBase] = []
+    expense_approvers: List[ApproverBase] = []
+
+class DepartmentResponse(DepartmentBase):
+    id: int
+    shift_request_approvers: List[ApproverResponse] = []
+    leave_approvers: List[ApproverResponse] = []
+    expense_approvers: List[ApproverResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+# LEAVE BLOCK LIST SCHEMAS
+
+from pydantic import BaseModel
+from typing import List, Optional
+
+# --- Child Schemas ---
+class LeaveBlockListDateBase(BaseModel):
+    block_date: str
+    reason: str
+
+class LeaveBlockListDateResponse(LeaveBlockListDateBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+class LeaveBlockListAllowedBase(BaseModel):
+    allow_user: str
+
+class LeaveBlockListAllowedResponse(LeaveBlockListAllowedBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+# --- Parent Schemas ---
+class LeaveBlockListBase(BaseModel):
+    leave_block_list_name: str
+    leave_type: Optional[str] = None
+    company: str = "KEPLER TECH LLC"
+    applies_to_company: bool = False
+
+class LeaveBlockListCreate(LeaveBlockListBase):
+    leave_block_list_dates: List[LeaveBlockListDateBase] = []
+    leave_block_list_allowed: List[LeaveBlockListAllowedBase] = []
+
+class LeaveBlockListResponse(LeaveBlockListBase):
+    id: int
+    leave_block_list_dates: List[LeaveBlockListDateResponse] = []
+    leave_block_list_allowed: List[LeaveBlockListAllowedResponse] = []
+    
+    class Config:
+        from_attributes = True
+
+
+from pydantic import BaseModel
+from typing import Optional
+from datetime import date
+
+class ItemTableDetailsBase(BaseModel):
+    # Basic Item Info
+    item_code: str
+    item_name: str
+    description: Optional[str] = None
+    hsn_sac: Optional[str] = None
+    
+    # Quantity, Rate & Calculations
+    quantity: float = 0.0
+    rate: float = 0.0
+    amount: float = 0.0 # This serves as the 'total' or 'amount'
+    tax: float = 0.0 # Represents item_tax_template or percentage
+    discount: float = 0.0 # Represents distributed_discount_amount
+    total: float = 0.0 # Final calculation
+    
+    # Advanced ERP/Detailed Fields
+    delivery_date: date
+    ensure_delivery_serial_no: bool = False
+    additional_notes: Optional[str] = None
+    
+    uom: str
+    stock_uom: Optional[str] = "Nos"
+    uom_conversion_factor: float = 1.0
+    qty_as_per_stock_uom: float = 0.0
+    
+    price_list_rate: float = 0.0
+    rate_of_stock_uom: float = 0.0
+    is_free_item: bool = False
+    grant_commission: bool = False
+    item_tax_template: Optional[str] = None
+    minimum_price: float = 0.0
+    maximum_price: float = 0.0
+    
+    billed_amt: float = 0.0
+    valuation_rate: float = 0.0
+    cross_profit: float = 0.0
+    
+    supplier_delivers_to_customer: bool = False
+    supplier: Optional[str] = None
+    
+    weight_per_unit: float = 0.0
+    weight_uom: Optional[str] = None
+    total_weight: float = 0.0
+    
+    delivery_warehouse: Optional[str] = None
+    against_blanket_order: bool = False
+    
+    qty_warehouse: float = 0.0
+    qty_company: float = 0.0
+    
+    bom_no: Optional[str] = None
+    
+    projected_qty: float = 0.0
+    work_order_qty: float = 0.0
+    ordered_qty: float = 0.0
+    delivered_qty: float = 0.0
+    production_plan_qty: float = 0.0
+    picked_qty: float = 0.0
+    
+    shopping_cart_notes: Optional[str] = None
+    page_break: bool = False
+    
+    material_request: Optional[str] = None
+    material_request_item: Optional[str] = None
+    
+    cost_center: Optional[str] = "Main - KT"
+    project: Optional[str] = None
+
+class ItemTableDetailsCreate(ItemTableDetailsBase):
+    sales_order_id: Optional[int] = None
+
+class ItemTableDetailsUpdate(ItemTableDetailsBase):
+    pass
+
+class ItemTableDetailsResponse(ItemTableDetailsBase):
+    id: int
+    sales_order_id: Optional[int] = None
+
+    class Config:
+        from_attributes = True

@@ -677,11 +677,28 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       
+      // 0. Fetch the Dynamic Schema from backend
+      const schemaRes = await fetch(`${API_BASE_URL}/system/schema/${doctype}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      let baseFields = [];
+      if (schemaRes.ok) {
+        const schemaData = await schemaRes.json();
+        baseFields = schemaData.fields || [];
+      } else {
+        baseFields = defaultSections.flatMap(s => s.fields);
+      }
+
       // 1. Fetch custom fields definitions
       const res = await fetch(`${API_BASE_URL}/custom-fields/${doctype}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const customFields = res.ok ? await res.json() : [];
+
+      const allAvailableFields = [
+        ...baseFields,
+        ...customFields.map(cf => ({ ...cf, is_custom: true }))
+      ];
 
       // 2. Fetch custom layout
       const layoutRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
@@ -701,6 +718,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       }
 
       if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
+        const represented = new Set();
         // Build sections based on savedLayout
         const loadedSections = savedLayout.map((sec) => {
           return {
@@ -709,24 +727,22 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
             is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "qualification", "additional_info"].includes(sec.key),
             fields: sec.fields.map((f) => {
               const snakeFieldname = CAMEL_TO_SNAKE[f.fieldname] || f.fieldname;
-              const isDefault = !f.is_custom;
+              represented.add(snakeFieldname);
               
-              // Find custom field options/required if custom
-              let options = f.options || "";
-              let required = f.required || false;
-              if (f.is_custom) {
-                const foundCustom = customFields.find(cf => cf.fieldname === snakeFieldname || cf.fieldname === f.fieldname);
-                if (foundCustom) {
-                  options = foundCustom.options || "";
-                  required = foundCustom.required || false;
-                }
-              }
+              const isDefault = !f.is_custom;
+              const foundSchema = allAvailableFields.find(db => db.fieldname === snakeFieldname || db.fieldname === f.fieldname);
+              
+              let options = f.options || (foundSchema ? foundSchema.options : "");
+              let required = f.required || (foundSchema ? foundSchema.required : false);
+              let fieldtype = f.fieldtype || (foundSchema ? foundSchema.fieldtype : "Data");
+              let label = f.label || (foundSchema ? foundSchema.label : f.fieldname);
 
               return {
                 fieldname: snakeFieldname,
-                label: f.label,
-                fieldtype: f.fieldtype || "Data",
+                label,
+                fieldtype,
                 is_default: isDefault,
+                is_custom: f.is_custom || false,
                 options,
                 required
               };
@@ -734,41 +750,63 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
           };
         });
 
+        // Detect missing gap fields
+        const gapFields = allAvailableFields.filter(f => !represented.has(f.fieldname));
+        if (gapFields.length > 0 && loadedSections.length > 0) {
+           loadedSections[0].fields = [...loadedSections[0].fields, ...gapFields.map(g => ({
+             ...g,
+             is_default: !g.is_custom
+           }))];
+        }
+
         setSections(loadedSections);
         setActiveSection(0);
         return;
       }
 
-      // Fallback to original merging behavior if no saved custom layout exists
-      const merged = defaultSections.map((sec) => ({
+      // If no saved layout, build a dynamic default layout using defaultSections as a blueprint
+      const merged = defaultSections.map(sec => ({
         ...sec,
-        fields: [...sec.fields],
+        is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "qualification", "additional_info"].includes(sec.key),
+        fields: []
       }));
 
-      // Group custom fields by section
+      // Distribute base fields into the mapped sections
+      baseFields.forEach(dbField => {
+        let placed = false;
+        for (let i = 0; i < defaultSections.length; i++) {
+          const existsInBlueprint = defaultSections[i].fields.find(
+            f => (CAMEL_TO_SNAKE[f.fieldname] || f.fieldname) === dbField.fieldname
+          );
+          if (existsInBlueprint) {
+            merged[i].fields.push({
+              ...dbField,
+              is_default: true,
+              label: existsInBlueprint.label || dbField.label,
+              is_custom: false
+            });
+            placed = true;
+            break;
+          }
+        }
+        // If not in blueprint, put in the first section
+        if (!placed && merged.length > 0) {
+          merged[0].fields.push({ ...dbField, is_default: true, is_custom: false });
+        }
+      });
+
       const customBySection = {};
       customFields.forEach((cf) => {
         const key = cf.section || "additional";
         if (!customBySection[key]) customBySection[key] = [];
-        customBySection[key].push({ ...cf, is_custom: true });
+        customBySection[key].push({ ...cf, is_custom: true, is_default: false });
       });
 
-      // Merge custom fields into matching sections (by label)
       Object.entries(customBySection).forEach(([sectionLabel, cFields]) => {
-        // find section by label
-        const secIdx = merged.findIndex(
-          (s) => s.label === sectionLabel || s.key === sectionLabel
-        );
+        const secIdx = merged.findIndex(s => s.label === sectionLabel || s.key === sectionLabel);
         if (secIdx >= 0) {
-          // Avoid duplicates
-          cFields.forEach((cf) => {
-            const exists = merged[secIdx].fields.some(
-              (f) => f.fieldname === cf.fieldname
-            );
-            if (!exists) merged[secIdx].fields.push(cf);
-          });
+          merged[secIdx].fields.push(...cFields);
         } else {
-          // New custom section
           merged.push({
             key: sectionLabel.toLowerCase().replace(/\s+/g, "_"),
             label: sectionLabel,
@@ -1105,6 +1143,23 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                   key={sec.key}
                   className={`cfm-section-tab ${i === activeSection ? "active" : ""}`}
                   onClick={() => { setActiveSection(i); setShowAddField(false); }}
+                  onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const { dragging } = dragState;
+                    if (!dragging || dragging.secIdx === i) return;
+                    
+                    setSections(prev => {
+                      const next = prev.map(s => ({ ...s, fields: [...s.fields] }));
+                      const field = next[dragging.secIdx].fields[dragging.fieldIdx];
+                      // Remove from source
+                      next[dragging.secIdx].fields.splice(dragging.fieldIdx, 1);
+                      // Add to end of target section
+                      next[i].fields.push(field);
+                      return next;
+                    });
+                    setDragState({ dragging: null, over: null });
+                  }}
                 >
                   <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {sec.label}

@@ -1,0 +1,77 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy import inspect
+from app.database import get_db
+from app import models
+
+router = APIRouter(tags=["System Schema"])
+
+def _format_label(name: str) -> str:
+    """Convert snake_case to Title Case (e.g., first_name -> First Name)"""
+    return " ".join(word.capitalize() for word in name.split("_"))
+
+@router.get("/api/system/schema/{doctype}")
+def get_doctype_schema(doctype: str, db: Session = Depends(get_db)):
+    """
+    Dynamically reflects a SQLAlchemy model and returns a UI-friendly list of fields.
+    This replaces hardcoded INITIAL_LAYOUT arrays in the frontend.
+    """
+    # 1. Find the SQLAlchemy model dynamically by class name
+    model_class = None
+    for name, obj in models.__dict__.items():
+        if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
+            if name.lower() == doctype.lower():
+                model_class = obj
+                break
+    
+    if not model_class:
+        raise HTTPException(status_code=404, detail=f"DocType '{doctype}' not found in database schema.")
+        
+    try:
+        mapper = inspect(model_class)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not inspect model: {str(e)}")
+
+    fields = []
+    
+    # 2. Iterate through columns and map them to Frontend field types
+    for column in mapper.columns:
+        fieldtype = "Data"
+        col_type = str(column.type).lower()
+        
+        if "string" in col_type or "varchar" in col_type:
+            fieldtype = "Data"
+        elif "integer" in col_type:
+            fieldtype = "Int"
+        elif "float" in col_type or "numeric" in col_type or "decimal" in col_type:
+            fieldtype = "Currency" if "revenue" in column.name or "amount" in column.name else "Float"
+        elif "boolean" in col_type:
+            fieldtype = "Check"
+        elif "date" in col_type and "datetime" not in col_type:
+            fieldtype = "Date"
+        elif "datetime" in col_type or "timestamp" in col_type:
+            fieldtype = "Datetime"
+        elif "text" in col_type or "json" in col_type:
+            fieldtype = "Text Editor" if "description" in column.name else "Text"
+            
+        options = None
+        
+        # 3. Detect Foreign Keys and map them to searchable dropdowns (Link)
+        if column.foreign_keys:
+            fieldtype = "Link"
+            fk = list(column.foreign_keys)[0]
+            options = fk.column.table.name  # Gives the target table (e.g. 'companies')
+
+        fields.append({
+            "fieldname": column.name,
+            "label": _format_label(column.name),
+            "fieldtype": fieldtype,
+            "is_custom": False,
+            "options": options,
+            "required": not column.nullable and not column.primary_key
+        })
+        
+    return {
+        "doctype": model_class.__name__, 
+        "fields": fields
+    }

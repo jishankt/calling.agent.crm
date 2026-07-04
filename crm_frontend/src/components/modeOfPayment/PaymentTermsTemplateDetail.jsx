@@ -74,7 +74,18 @@ export default function PaymentTermsTemplateDetail() {
     }, []);
 
     useEffect(() => {
-        fetchTemplate();
+        if (id === 'new') {
+            setTemplate({
+                template_name: 'New Template',
+                is_active: true,
+                description: '',
+                rows: []
+            });
+            setIsEditing(true);
+            setLoading(false);
+        } else {
+            fetchTemplate();
+        }
     }, [id]);
 
     const handleDelete = async () => {
@@ -601,10 +612,14 @@ export default function PaymentTermsTemplateDetail() {
                     isOpen={isEditing}
                     onClose={() => {
                         setIsEditing(false);
-                        fetchTemplate();
+                        if (id === 'new') {
+                            navigate('/payment-terms-templates');
+                        } else {
+                            fetchTemplate();
+                        }
                     }}
-                    initialData={template}
-                    isEditing={true}
+                    initialData={id === 'new' ? null : template}
+                    isEditing={id !== 'new'}
                 />
             )}
         </div>

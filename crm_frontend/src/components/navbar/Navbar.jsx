@@ -570,9 +570,11 @@ const PAGES = [
   { title: "Cost Center List",path: "/cost-centers",icon: "CC",keywords: ["cost", "center", "cost list", "cc", "costcenter"]},
   { title: "Project Template",path: "/project-templates",icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"]},
   { title: "Terms",path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"]},
-    { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax", "charges template", "accounting taxes"] }
-
-
+  { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax", "charges template", "accounting taxes"] },
+  { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
+  { title: "Project Type",path: "/project-types",icon: "PT",keywords: ["project", "type", "pt", "projecttype"]},
+  {title: "Departments",path: "/departments",icon: "DP",keywords: ["department", "departments", "dept", "dp"]},
+  {title: "Leave Block List",path: "/leave-block-lists",icon: "LBL",keywords: ["leave", "block", "list", "lbl", "leaveblocklist"]}
 ];
 
 const STORAGE_KEY = "search_history";
@@ -625,6 +627,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/sales-orders") return "Sales Orders";
   if (pathname === "/sales-orders/new") return "Create Sales Order";
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
+  if (pathname === "/print-format-list") return "Print Format";
+
 
   if (pathname.includes("/lead/") && pathname !== "/leadlist" && pathname !== "/lead/new") return "Lead Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";
@@ -791,7 +795,9 @@ export default function Navbar() {
     saveToHistory(page);
     setSearchTerm("");
     setShowResults(false);
-    navigate(page.path);
+    // Ensure the path is absolute to prevent relative navigation errors from old cached history
+    const targetPath = page.path.startsWith('/') ? page.path : '/' + page.path;
+    navigate(targetPath);
   };
 
   const handleLogout = () => {

@@ -22,6 +22,10 @@ from app.database import Base
 from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 
+from sqlalchemy import Column, Integer, String, Boolean, Float, Date, Text, ForeignKey
+from sqlalchemy.orm import relationship
+from app.database import Base
+
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
@@ -2407,3 +2411,226 @@ class SalesTaxesTemplateDetail(Base):
     total = Column(Float, default=0.0)
     
     template = relationship("SalesTaxesTemplate", back_populates="taxes")
+
+
+
+class PrintFormat(Base):
+    """
+    Core metadata registry managing document layouts.
+    Enables administrators to write custom HTML templates per module entity partition.
+    """
+    __tablename__ = "tabPrint_Format"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    format_name = Column(String(150), nullable=False, unique=True) # e.g., "Standard Invoice", "Minimal Lead Sheet"
+    doc_type = Column(String(100), nullable=False, index=True)    # e.g., "Supplier", "Lead"
+    
+    # ─── ACTION RULES & CONTROLLERS ───
+    is_enabled = Column(Boolean, default=True)
+    is_default = Column(Boolean, default=False)
+    
+    # ─── CUSTOM CODE CONTENT ───
+    custom_html = Column(Text, nullable=True) # Stores the raw HTML layout framework with variable placeholders
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+
+
+# PROJECT TYPE
+
+
+from sqlalchemy import Column, Integer, String, Text
+from app.database import Base
+
+class ProjectType(Base):
+    __tablename__ = "project_types"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_type = Column(String, nullable=False, index=True)
+    description = Column(Text, nullable=True)
+
+# DEPARTMENT MODEL
+
+
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
+from sqlalchemy.orm import relationship
+from app.database import Base # Assuming standard declarative_base() setup
+
+class Department(Base):
+    __tablename__ = "departments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    department_name = Column(String, nullable=False)
+    company = Column(String, nullable=False)
+    parent_department = Column(String, nullable=True)
+    is_group = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+    payroll_cost_center = Column(String, nullable=True)
+    leave_block_list = Column(String, nullable=True)
+
+    # Relationships
+    shift_request_approvers = relationship("ShiftRequestApprover", back_populates="department", cascade="all, delete-orphan")
+    leave_approvers = relationship("LeaveApprover", back_populates="department", cascade="all, delete-orphan")
+    expense_approvers = relationship("ExpenseApprover", back_populates="department", cascade="all, delete-orphan")
+
+class ShiftRequestApprover(Base):
+    __tablename__ = "shift_request_approvers"
+    id = Column(Integer, primary_key=True, index=True)
+    department_id = Column(Integer, ForeignKey("departments.id"))
+    approver = Column(String, nullable=False)
+    department = relationship("Department", back_populates="shift_request_approvers")
+
+class LeaveApprover(Base):
+    __tablename__ = "leave_approvers"
+    id = Column(Integer, primary_key=True, index=True)
+    department_id = Column(Integer, ForeignKey("departments.id"))
+    approver = Column(String, nullable=False)
+    department = relationship("Department", back_populates="leave_approvers")
+
+class ExpenseApprover(Base):
+    __tablename__ = "expense_approvers"
+    id = Column(Integer, primary_key=True, index=True)
+    department_id = Column(Integer, ForeignKey("departments.id"))
+    approver = Column(String, nullable=False)
+    department = relationship("Department", back_populates="expense_approvers")
+
+
+
+
+# LEAVE BLOCK LIST
+
+
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
+from sqlalchemy.orm import relationship
+from app.database import Base # Assuming standard declarative_base() setup
+
+class LeaveBlockList(Base):
+    __tablename__ = "leave_block_lists"
+
+    id = Column(Integer, primary_key=True, index=True)
+    leave_block_list_name = Column(String, nullable=False)
+    leave_type = Column(String, nullable=True)
+    company = Column(String, nullable=False, default="KEPLER TECH LLC")
+    applies_to_company = Column(Boolean, default=False)
+
+    # Relationships
+    leave_block_list_dates = relationship("LeaveBlockListDate", back_populates="leave_block_list", cascade="all, delete-orphan")
+    leave_block_list_allowed = relationship("LeaveBlockListAllowed", back_populates="leave_block_list", cascade="all, delete-orphan")
+
+class LeaveBlockListDate(Base):
+    __tablename__ = "leave_block_list_dates"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    leave_block_list_id = Column(Integer, ForeignKey("leave_block_lists.id", ondelete="CASCADE"))
+    block_date = Column(String, nullable=False) # Handled as string (YYYY-MM-DD) for clean JSON serialization
+    reason = Column(String, nullable=False)
+    
+    leave_block_list = relationship("LeaveBlockList", back_populates="leave_block_list_dates")
+
+class LeaveBlockListAllowed(Base):
+    __tablename__ = "leave_block_list_allowed"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    leave_block_list_id = Column(Integer, ForeignKey("leave_block_lists.id", ondelete="CASCADE"))
+    allow_user = Column(String, nullable=False)
+    
+    leave_block_list = relationship("LeaveBlockList", back_populates="leave_block_list_allowed")
+
+
+
+class ItemTableDetails(Base):
+    __tablename__ = "item_table_details" # Changed table name
+
+    # --- Primary Key & Relationship ---
+    id = Column(Integer, primary_key=True, index=True)
+    sales_order_id = Column(
+        Integer, 
+        ForeignKey("sales_orders.id", ondelete="CASCADE"), 
+        nullable=True
+    )
+    
+    # Relationship to parent SalesOrder
+    sales_order = relationship("SalesOrder")
+
+    # --- Basic Fields ---
+    qty = Column(Float, default=0.0) # Note: Consider removing this or 'quantity' below to avoid duplicates
+    rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    tax = Column(Float, default=0.0)
+    discount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+
+    # --- ERP/Detailed Fields ---
+    item_code = Column(String(100), index=True, nullable=False)
+    delivery_date = Column(Date, nullable=False)
+    ensure_delivery_serial_no = Column(Boolean, default=False)
+    item_name = Column(String(255), nullable=False)
+    additional_notes = Column(Text, nullable=True)
+
+    # Description Section
+    description = Column(Text, nullable=True)
+    hsn_sac = Column(String(50), nullable=True)
+
+    # Quantity and Rate
+    quantity = Column(Float, default=0.0) 
+    uom = Column(String(50), nullable=False)
+    stock_uom = Column(String(50), nullable=True)
+    uom_conversion_factor = Column(Float, default=1.0)
+    qty_as_per_stock_uom = Column(Float, default=0.0)
+
+    # Price List Rate
+    price_list_rate = Column(Float, default=0.0)
+
+    # Discount and Margin
+    distributed_discount_amount = Column(Float, default=0.0)
+    rate_of_stock_uom = Column(Float, default=0.0)
+    is_free_item = Column(Boolean, default=False)
+    grant_commission = Column(Boolean, default=False)
+    item_tax_template = Column(String(100), nullable=True)
+    minimum_price = Column(Float, default=0.0)
+    maximum_price = Column(Float, default=0.0)
+
+    # Readonly Finance Calcs
+    billed_amt = Column(Float, default=0.0)
+    valuation_rate = Column(Float, default=0.0)
+    cross_profit = Column(Float, default=0.0)
+
+    # Drop Ship
+    supplier_delivers_to_customer = Column(Boolean, default=False)
+    supplier = Column(String(255), nullable=True)
+
+    # Item Weight Details
+    weight_per_unit = Column(Float, default=0.0)
+    weight_uom = Column(String(50), nullable=True)
+    total_weight = Column(Float, default=0.0)
+
+    # Warehouse and Reference
+    delivery_warehouse = Column(String(255), nullable=True)
+    against_blanket_order = Column(Boolean, default=False)
+
+    # Available Quantity
+    qty_warehouse = Column(Float, default=0.0)
+    qty_company = Column(Float, default=0.0)
+
+    # Manufacturing Section
+    bom_no = Column(String(100), nullable=True)
+
+    # Planning
+    projected_qty = Column(Float, default=0.0)
+    work_order_qty = Column(Float, default=0.0)
+    ordered_qty = Column(Float, default=0.0)
+    delivered_qty = Column(Float, default=0.0)
+    production_plan_qty = Column(Float, default=0.0)
+    picked_qty = Column(Float, default=0.0)
+
+    # Shopping Cart
+    shopping_cart_notes = Column(Text, nullable=True)
+    page_break = Column(Boolean, default=False)
+
+    # Inter Transfer Reference
+    material_request = Column(String(255), nullable=True)
+    material_request_item = Column(String(255), nullable=True)
+
+    # Accounting Dimensions
+    cost_center = Column(String(255), nullable=True)
+    project = Column(String(255), nullable=True)

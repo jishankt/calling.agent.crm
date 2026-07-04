@@ -202,6 +202,11 @@ const DetailsSalesOrder = () => {
   // ---------- Fetch Order Details on Load ----------
   useEffect(() => {
     const fetchOrderDetails = async () => {
+      if (!id || isNaN(Number(id))) {
+        console.warn("Invalid Sales Order ID detected. Redirecting.");
+        navigate('/sales-orders');
+        return;
+      }
       try {
         const response = await fetch(`http://127.0.0.1:8000/api/sales-orders/${id}`);
         if (response.ok) {

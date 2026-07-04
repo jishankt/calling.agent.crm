@@ -1,0 +1,404 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import ItemTableModal from './ItemTableModal';
+import "./ItemTable.css"
+
+const defaultItem = {
+  item_code: '',
+  item_name: '',
+  qty: 0.00,
+  rate: 0.00,
+  amount: 0.00,
+  tax: 0.00,
+  discount: 0.00,
+  total: 0.00,
+};
+
+const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
+  // Use internal state if props are not provided
+  const [internalItems, setInternalItems] = useState(
+    items || [{ ...defaultItem }]
+  );
+
+  const [totals, setTotals] = useState({
+    total_quantity: 0,
+    subtotal: 0,
+  });
+
+  const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+  const [selectedItemIndex, setSelectedItemIndex] = useState(null);
+  const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
+  const [availableItems, setAvailableItems] = useState([]);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    fetch("http://127.0.0.1:8000/api/items", {
+      method: "GET",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
+    })
+      .then(res => res.ok ? res.json() : [])
+      .then(data => {
+        if (Array.isArray(data)) setAvailableItems(data);
+        else if (data && Array.isArray(data.data)) setAvailableItems(data.data);
+        else setAvailableItems([]);
+      })
+      .catch(err => console.error("Error fetching items:", err));
+  }, []);
+
+  // Sync internal state with props if they change externally
+  useEffect(() => {
+    if (items) {
+      setInternalItems(items);
+    }
+  }, [items]);
+
+  // Calculate totals whenever items change
+  useEffect(() => {
+    let currentTotalQty = 0;
+    let currentSubtotal = 0;
+
+    internalItems.forEach((item) => {
+      currentTotalQty += parseFloat(item.qty) || 0;
+      currentSubtotal += parseFloat(item.total) || 0;
+    });
+
+    const newTotals = {
+      total_quantity: currentTotalQty,
+      subtotal: currentSubtotal,
+    };
+
+    setTotals(newTotals);
+
+    // Pass totals to parent if callback is provided
+    if (onTotalsChange) {
+      onTotalsChange(newTotals);
+    }
+    // Update parent items state if setter is provided
+    if (setItems) {
+      setItems(internalItems);
+    }
+  }, [internalItems, onTotalsChange, setItems]);
+
+  const handleItemChange = (index, field, value) => {
+    setInternalItems(prevItems => {
+      const newItems = [...prevItems];
+      const item = { ...newItems[index], [field]: value };
+
+      // Auto-calculate fields if relevant numeric inputs change
+      if (['qty', 'rate', 'tax', 'discount'].includes(field)) {
+        const qty = parseFloat(item.qty) || 0;
+        const rate = parseFloat(item.rate) || 0;
+        const tax = parseFloat(item.tax) || 0;
+        const discount = parseFloat(item.discount) || 0;
+
+        const amount = qty * rate;
+        const taxAmount = amount * (tax / 100);
+        const total = amount + taxAmount - discount;
+
+        item.amount = amount.toFixed(2);
+        item.total = total.toFixed(2);
+      }
+
+      newItems[index] = item;
+      return newItems;
+    });
+  };
+
+  const addRow = () => {
+    setInternalItems([...internalItems, { ...defaultItem }]);
+  };
+
+  const addMultipleRows = () => {
+    setInternalItems([
+      ...internalItems,
+      { ...defaultItem },
+      { ...defaultItem },
+      { ...defaultItem },
+    ]);
+  };
+
+  const removeRow = (index) => {
+    const newItems = internalItems.filter((_, i) => i !== index);
+    setInternalItems(newItems.length ? newItems : [{ ...defaultItem }]);
+  };
+
+  const openItemModal = (index) => {
+    setSelectedItemIndex(index);
+    setIsItemModalOpen(true);
+  };
+
+  const handleSaveItemDetails = (updatedItemData) => {
+    const newItems = [...internalItems];
+    if (selectedItemIndex !== null && selectedItemIndex < newItems.length) {
+      const currentItem = newItems[selectedItemIndex];
+      const updated = {
+        ...currentItem,
+        ...updatedItemData,
+        qty: updatedItemData.quantity !== undefined ? updatedItemData.quantity : (updatedItemData.qty !== undefined ? updatedItemData.qty : currentItem.qty)
+      };
+
+      const qty = parseFloat(updated.qty) || 0;
+      const rate = parseFloat(updated.rate) || 0;
+      const tax = parseFloat(updated.tax) || 0;
+      const discount = parseFloat(updated.discount) || 0;
+
+      const amount = qty * rate;
+      const taxAmount = amount * (tax / 100);
+      const total = amount + taxAmount - discount;
+
+      updated.amount = amount.toFixed(2);
+      updated.total = total.toFixed(2);
+
+      newItems[selectedItemIndex] = updated;
+      setInternalItems(newItems);
+    }
+    setIsItemModalOpen(false);
+    setSelectedItemIndex(null);
+  };
+
+  return (
+    <div className="so-card">
+      {/* Header */}
+      <div className="so-card-header">
+        <div className="so-section-badge">4</div>
+        <span className="so-card-title">Item Details</span>
+      </div>
+
+      {/* Dynamic Table Section */}
+      <div className="so-table-wrap">
+        <table className="so-table">
+          <thead>
+            <tr>
+              <th style={{ width: 36, textAlign: "center" }}><input type="checkbox" /></th>
+              <th style={{ width: 44, textAlign: "center" }}>#</th>
+              <th style={{ minWidth: 150 }}>Item Code</th>
+              <th style={{ minWidth: 200 }}>Description</th>
+              <th style={{ minWidth: 100 }}>Qty *</th>
+              <th style={{ minWidth: 120 }}>Rate (AED)</th>
+              <th style={{ minWidth: 120 }}>Amount (AED)</th>
+              <th style={{ minWidth: 120 }}>Total (AED)</th>
+              <th style={{ width: 70, textAlign: "center" }}>⚙️</th>
+            </tr>
+          </thead>
+          <tbody>
+            {internalItems.map((item, index) => (
+              <tr key={index}>
+                <td style={{ textAlign: "center" }}>
+                  <input type="checkbox" />
+                </td>
+                <td style={{ color: "#94a3b8", fontSize: 12, textAlign: "center" }}>{index + 1}</td>
+
+                {/* Custom Item Code Dropdown */}
+                <td style={{ position: 'relative' }}>
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="so-ti"
+                      style={{ paddingRight: item.item_code ? '32px' : '9px' }}
+                      placeholder="Search/Type Item..."
+                      value={item.item_code}
+                      onFocus={() => setActiveDropdownIndex(index)}
+                      onBlur={() => setTimeout(() => setActiveDropdownIndex(null), 200)}
+                      onChange={(e) => {
+                        setActiveDropdownIndex(index);
+                        handleItemChange(index, 'item_code', e.target.value);
+                      }}
+                    />
+                    {item.item_code && (
+                      <div 
+                        style={{ position: 'absolute', right: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', zIndex: 10, padding: '4px' }}
+                        onMouseDown={() => navigate(`/items/${item.item_code}`)}
+                        title="View Item Details"
+                      >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                          <polyline points="15 3 21 3 21 9"></polyline>
+                          <line x1="10" y1="14" x2="21" y2="3"></line>
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+                  {activeDropdownIndex === index && (
+                    <div style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      width: '280px',
+                      background: 'white',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                      zIndex: 50,
+                      maxHeight: '220px',
+                      overflowY: 'auto',
+                      marginTop: '4px'
+                    }}>
+                      {availableItems
+                        .filter(opt => !item.item_code || 
+                          ((opt.item_code || opt.name || "").toLowerCase().includes(item.item_code.toLowerCase()) || 
+                           (opt.item_name || "").toLowerCase().includes(item.item_code.toLowerCase()))
+                        )
+                        .map((opt, oIdx) => (
+                          <div
+                            key={opt.id || oIdx}
+                            style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid #f1f5f9', textAlign: 'left' }}
+                            onMouseDown={() => {
+                              const val = opt.item_code || opt.name || opt.id;
+                              handleItemChange(index, 'item_code', val);
+                              handleItemChange(index, 'item_name', opt.item_name || opt.name || "");
+                              const rate = opt.standard_rate || opt.rate || opt.price_list_rate;
+                              if (rate !== undefined) {
+                                handleItemChange(index, 'rate', rate);
+                              }
+                              setActiveDropdownIndex(null);
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                          >
+                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{opt.item_code || opt.name}</div>
+                            <div style={{ color: '#64748b', fontSize: '11px', marginTop: '2px' }}>{opt.item_name || ""}</div>
+                          </div>
+                      ))}
+                      <div
+                        style={{ padding: '10px 12px', cursor: 'pointer', fontSize: '13px', color: '#099268', fontWeight: '600', textAlign: 'left' }}
+                        onMouseDown={() => {
+                          if (onCreateNewItem) {
+                            onCreateNewItem(index);
+                          } else {
+                            navigate("/create-item");
+                          }
+                          setActiveDropdownIndex(null);
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0fdf4'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                      >
+                        + Create a new Item
+                      </div>
+                    </div>
+                  )}
+                </td>
+
+                {/* Description Input */}
+                <td>
+                  <input
+                    type="text"
+                    placeholder="Description"
+                    className="so-ti"
+                    value={item.item_name}
+                    onChange={(e) => handleItemChange(index, 'item_name', e.target.value)}
+                  />
+                </td>
+
+                {/* Quantity Input */}
+                <td>
+                  <input
+                    type="number"
+                    min="0"
+                    className="so-ti num"
+                    value={item.qty}
+                    onChange={(e) => handleItemChange(index, 'qty', e.target.value)}
+                    onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'qty', '') }}
+                  />
+                </td>
+
+                {/* Rate Input with Prefix */}
+                <td>
+                  <div className="so-ti" style={{ display: 'flex', alignItems: 'center', padding: '0 8px', gap: '8px' }}>
+                    <span style={{ color: '#94a3b8', fontSize: 11 }}>AED</span>
+                    <input
+                      type="number"
+                      min="0"
+                      style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
+                      value={item.rate}
+                      onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
+                      onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'rate', '') }}
+                    />
+                  </div>
+                </td>
+
+                {/* Amount Read-only */}
+                <td>
+                  <div className="ro-cell" style={{ justifyContent: "space-between" }}>
+                    <span style={{ color: '#94a3b8', fontSize: 11 }}>AED</span>
+                    <span>{item.amount || '0.00'}</span>
+                  </div>
+                </td>
+
+
+
+                {/* Total Read-only */}
+                <td>
+                  <div className="ro-cell" style={{ justifyContent: "space-between", background: "#ecfdf5", color: "#047857", fontWeight: 500, border: "1px solid #d1fae5" }}>
+                    <span style={{ fontSize: 11, opacity: 0.8 }}>AED</span>
+                    <span>{item.total || '0.00'}</span>
+                  </div>
+                </td>
+
+                {/* Action Buttons */}
+                <td>
+                  <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                    <button type="button" onClick={() => openItemModal(index)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 14 }}>✏️</button>
+                    <button type="button" className="del-btn" onClick={() => removeRow(index)}>✕</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Table Actions */}
+      <div style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button type="button" className="so-btn-ghost" onClick={addRow}>+ Add row</button>
+          <button type="button" className="so-btn-ghost" onClick={addMultipleRows}>+ Add multiple</button>
+        </div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button type="button" className="so-btn-ghost">Download</button>
+          <button type="button" className="so-btn-ghost">Upload</button>
+        </div>
+      </div>
+
+      <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: '24px 0' }} />
+
+      {/* Footer Totals (Calculated) */}
+      <div className="so-two-col">
+        <div className="so-fg">
+          <label className="so-label">Total Quantity</label>
+          <input
+            type="text"
+            readOnly
+            className="so-input"
+            style={{ background: "#f8fafc" }}
+            value={totals.total_quantity}
+          />
+        </div>
+        <div className="so-fg">
+          <label className="so-label">Total (AED)</label>
+          <div className="so-input" style={{ display: 'flex', alignItems: 'center', background: "#f8fafc", padding: '0 14px' }}>
+            <span style={{ color: '#94a3b8', fontSize: 12, marginRight: 8 }}>AED</span>
+            <input
+              type="text"
+              readOnly
+              style={{ border: 'none', background: 'transparent', outline: 'none', flex: 1, color: '#1e293b', fontSize: 13 }}
+              value={totals.subtotal.toFixed(2)}
+            />
+          </div>
+        </div>
+      </div>
+
+      {isItemModalOpen && selectedItemIndex !== null && (
+        <ItemTableModal
+          isOpen={isItemModalOpen}
+          onClose={() => setIsItemModalOpen(false)}
+          rowData={internalItems[selectedItemIndex]}
+          rowIndex={selectedItemIndex}
+          onSave={handleSaveItemDetails}
+        />
+      )}
+    </div>
+  );
+};
+
+export default ItemTable;

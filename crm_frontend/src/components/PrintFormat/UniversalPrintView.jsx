@@ -1,214 +1,142 @@
-// src/components/UniversalPrintView.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Printer, ArrowLeft, Loader2, FileText } from 'lucide-react';
-import './UniversalPrintView.css';
+import { Printer, ArrowLeft, Loader2, Download } from 'lucide-react';
 
-// Dynamic API Base URL configuration matching your system environment state
-const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-  ? "http://localhost:8000/api"
-  : "/api";
+const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:8000/api" : "/api";
 
 export default function UniversalPrintView() {
-  const { doctype, id } = useParams(); // Extracts parameter slugs directly from the URL route
+  const { doctype, id } = useParams();
   const navigate = useNavigate();
-  const [docData, setDocData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [formats, setFormats] = useState([]);
+  const [selectedFormat, setSelectedFormat] = useState('');
+  const [compiledHtml, setCompiledHtml] = useState('');
+  const [loading, setLoading] = useState(false);
 
+  // Load all available format choices for this specific DocType
   useEffect(() => {
-    fetchRecordData();
-  }, [doctype, id]);
-
-  const fetchRecordData = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const token = localStorage.getItem('token');
-      
-      // Calls the dynamic universal backend printing endpoint
-      const response = await fetch(`${API_BASE_URL}/print-format/${doctype}/${id}`, {
-        headers: { 
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+    const loadFormatsList = async () => {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/print-format/layouts/${doctype}`, {
+        headers: {
+          "Authorization": `Bearer ${token}`
         }
       });
-      
-      if (!response.ok) {
-        if (response.status === 404) throw new Error(`The requested ${doctype} record could not be found.`);
-        throw new Error("Failed to compile print document canvas layout.");
+      const data = await res.json();
+      setFormats(data);
+      if (data.length > 0) setSelectedFormat(data[0].id); // Default to the first layout variant row
+    };
+    loadFormatsList();
+  }, [doctype]);
+
+  // Fetch the custom HTML render whenever the format selection changes
+  useEffect(() => {
+    if (selectedFormat) fetchRenderedCanvas();
+  }, [selectedFormat, id]);
+
+  const fetchRenderedCanvas = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/print-format/render/${selectedFormat}/${id}`, {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCompiledHtml(data.html);
+      } else {
+        setCompiledHtml(`<div style="color:red; text-align:center;">Failed to render: ${res.statusText}</div>`);
       }
-      
-      const data = await response.json();
-      setDocData(data);
     } catch (err) {
-      setError(err.message);
+      console.error(err);
+      setCompiledHtml(`<div style="color:red; text-align:center;">Network error failed to load format.</div>`);
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePrintTrigger = () => {
-    window.print(); // Opens browser's native print layout manager preview
+  const generatePDF = () => {
+    const element = document.getElementById('printable-document');
+    const opt = {
+      margin:       [10, 10, 10, 10], // top, left, bottom, right
+      filename:     `${doctype}_${id}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true, logging: false },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    window.html2pdf().set(opt).from(element).save();
   };
 
-  if (loading) {
-    return (
-      <div className="print-loading-screen">
-        <Loader2 className="animate-spin" size={24} color="#00897b" />
-        <span>Compiling Document Print Canvas...</span>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="print-error-wrapper">
-        <div className="print-error-banner">
-          <span>Error compiling document: {error}</span>
-        </div>
-        <button onClick={() => navigate(-1)} className="btn-print-toolbar-back" style={{ marginTop: '16px' }}>
-          <ArrowLeft size={16} /> Go Back
-        </button>
-      </div>
-    );
-  }
-
-  // Extract key-value matrix fields dynamically from the backend schema dictionary
-  const dataFields = Object.entries(docData.fields || {});
+  const handleDownloadPDF = () => {
+    if (window.html2pdf) {
+      generatePDF();
+      return;
+    }
+    // Load script via CDN if not present
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    script.onload = () => {
+      generatePDF();
+    };
+    document.body.appendChild(script);
+  };
 
   return (
-    <div className="print-view-wrapper">
+    <div style={{ display: 'flex', backgroundColor: '#f1f5f9', minHeight: 'calc(100vh - 70px)' }}>
       
-      {/* Action Controller Menu Bar (Completely invisible on printed paper sheet outputs) */}
-      <div className="print-control-toolbar no-print">
-        <button onClick={() => navigate(-1)} className="btn-print-toolbar-back">
-          <ArrowLeft size={16} /> Back
-        </button>
-        <button onClick={handlePrintTrigger} className="btn-print-action-trigger">
-          <Printer size={16} /> Print Document
-        </button>
+      {/* Sidebar Controls - hidden during print */}
+      <div className="no-print" style={{ 
+        width: '300px', 
+        backgroundColor: '#fff', 
+        borderRight: '1px solid #e2e8f0', 
+        padding: '24px', 
+        display: 'flex', 
+        flexDirection: 'column', 
+        gap: '24px',
+        height: 'calc(100vh - 70px)',
+        position: 'sticky',
+        top: 0,
+        boxShadow: '1px 0 10px rgba(0,0,0,0.03)'
+      }}>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <button onClick={() => navigate(-1)} style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 500, color: '#475569', transition: 'all 0.2s' }}>
+            <ArrowLeft size={16} /> Back
+          </button>
+        </div>
+
+        <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '24px' }}>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Select Layout</label>
+          <select value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', color: '#1e293b', outline: 'none', backgroundColor: '#f8fafc', cursor: 'pointer' }}>
+            {formats.map(fmt => (
+              <option key={fmt.id} value={fmt.id}>{fmt.format_name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: 'auto' }}>
+          <button onClick={handleDownloadPDF} style={{ width: '100%', padding: '12px', background: '#e2e8f0', color: '#1e293b', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '14px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', transition: 'background 0.2s' }}>
+            <Download size={16} /> Download PDF
+          </button>
+
+          <button onClick={() => window.print()} style={{ width: '100%', padding: '14px', background: '#00897b', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '15px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', boxShadow: '0 4px 6px -1px rgba(0,137,123,0.2)' }}>
+            <Printer size={18} /> Print Document
+          </button>
+        </div>
       </div>
 
-      {/* The Printable Page A4 Simulation Sheet */}
-      <div className="printable-document-sheet">
-        
-        {/* Document Global Branding Header Block */}
-        <div className="print-document-header-branding">
-          <div className="company-branding-meta">
-            <h2 className="print-logo-text">KYLE SOLUTIONS CRM</h2>
-            <p>101 Innovation Park, Kakkanad, Kerala, India</p>
-            <p>Email: systems@kylesolutions.com | Web: kylesolutions.com</p>
-          </div>
-          <div className="document-type-badge-block">
-            <h1 className="print-document-title-slug">{doctype.toUpperCase()} SHEET</h1>
-            <p className="print-doc-id-string">System ID Ref: #{docData.id}</p>
-          </div>
-        </div>
-
-        <hr className="print-divider-line" />
-
-        {/* Dynamic Parameter Grid Core Fields */}
-        <div className="print-data-matrix-grid">
-          {dataFields.map(([fieldLabel, fieldValue]) => (
-            <div key={fieldLabel} className="print-matrix-field-node">
-              <span className="print-node-label">
-                {fieldLabel.replace(/_/g, ' ').toUpperCase()}
-              </span>
-              <span className="print-node-value">
-                {typeof fieldValue === 'boolean' ? (fieldValue ? 'YES' : 'NO') : String(fieldValue)}
-              </span>
+      {/* Main Printable Document Area */}
+      <div style={{ flex: 1, padding: '40px', display: 'flex', justifyContent: 'center', overflowY: 'auto' }}>
+        <div id="printable-document" className="print-canvas-wrapper" style={{ backgroundColor: '#fff', width: '100%', maxWidth: '800px', minHeight: '297mm', padding: '40px', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+          {loading ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#64748b', gap: '10px', fontSize: '16px', fontWeight: 500 }}>
+              <Loader2 size={24} /> Compiling Document...
             </div>
-          ))}
+          ) : (
+            <div dangerouslySetInnerHTML={{ __html: compiledHtml }} />
+          )}
         </div>
-
-        {/* Child Matrix Section 1: Phone Numbers (Only renders if array has values) */}
-        {docData.phone_numbers && docData.phone_numbers.length > 0 && (
-          <div className="print-child-grid-section">
-            <h3 className="print-child-grid-title">Connected Contact Lines</h3>
-            <table className="print-child-data-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '30%' }}>Classification Type</th>
-                  <th>Telephone Line String</th>
-                </tr>
-              </thead>
-              <tbody>
-                {docData.phone_numbers.map((phone, idx) => (
-                  <tr key={idx}>
-                    <td><b>{phone.phone_type}</b></td>
-                    <td>{phone.phone_number}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Child Matrix Section 2: Social Links (Only renders if array has values) */}
-        {docData.social_links && docData.social_links.length > 0 && (
-          <div className="print-child-grid-section">
-            <h3 className="print-child-grid-title">Enterprise Social Channels Matrix</h3>
-            <table className="print-child-data-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '30%' }}>Platform</th>
-                  <th>Verified Profile URL Address</th>
-                </tr>
-              </thead>
-              <tbody>
-                {docData.social_links.map((social, idx) => (
-                  <tr key={idx}>
-                    <td><b>{social.platform}</b></td>
-                    <td>{social.profile_url}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Child Matrix Section 3: Addresses (Only renders if array has values) */}
-        {docData.addresses && docData.addresses.length > 0 && (
-          <div className="print-child-grid-section">
-            <h3 className="print-child-grid-title">Registered Corporate Addresses Matrix</h3>
-            <table className="print-child-data-table">
-              <thead>
-                <tr>
-                  <th>Title Reference</th>
-                  <th>Type</th>
-                  <th>Address Line Details</th>
-                  <th>City</th>
-                  <th>Country</th>
-                </tr>
-              </thead>
-              <tbody>
-                {docData.addresses.map((addr, idx) => (
-                  <tr key={idx}>
-                    <td><b>{addr.address_title}</b></td>
-                    <td>{addr.address_type}</td>
-                    <td>{addr.address_line1}</td>
-                    <td>{addr.city}</td>
-                    <td>{addr.country}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Global Standard Document Signoff Block */}
-        <div className="print-document-signoff-footer">
-          <div className="sign-block">
-            <div className="signature-line"></div>
-            <p>Prepared By / Registry Clerk</p>
-          </div>
-          <div className="sign-block">
-            <div className="signature-line"></div>
-            <p>Authorized Controller Seal</p>
-          </div>
-        </div>
-
       </div>
     </div>
   );

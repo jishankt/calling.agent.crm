@@ -739,15 +739,25 @@ const CreateQuotation = () => {
       return;
     }
 
+    const cleanedPaymentSchedules = paymentSchedules.map(({ selected, ...rest }) => {
+      if (rest.due_date === "") rest.due_date = null;
+      return rest;
+    });
+
+    const finalHeader = { ...header };
+    if (finalHeader.valid_till === "") finalHeader.valid_till = null;
+    if (finalHeader.date === "") finalHeader.date = null;
+
     const finalData = { 
-      ...header, 
+      ...finalHeader, 
       items: cleanedItems, 
       taxes: cleanedTaxes, 
       totals, 
       termsData, 
-      paymentSchedules, 
+      paymentSchedules: cleanedPaymentSchedules, 
       moreInfoData, 
-      customer: selectedParty 
+      customer: selectedParty,
+      quotation_to: quotationTo 
     };
     try {
       const response = await axios.post(`${API_BASE_URL}/quotations/`, finalData, {
@@ -763,6 +773,7 @@ const CreateQuotation = () => {
         }
       }
       alert(`Success! Quotation saved with ID: ${response.data.quotation_id}`);
+      sessionStorage.removeItem('quotationCreateFormState');
       navigate(`/quotations/${response.data.quotation_id}`);
     } catch (error) {
       console.error('Error saving quotation:', error.response?.data || error);

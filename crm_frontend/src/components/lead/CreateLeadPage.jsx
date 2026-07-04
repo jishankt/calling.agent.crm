@@ -1161,6 +1161,8 @@ const INITIAL_FORM = {
   country: "India",
   countryCode: "+91",
   mobileNo: "",
+  primaryContactCode: "+91",
+  primaryContactNumber: "",
   addressLine1: "",
   addressLine2: "",
   landmark: "",
@@ -1220,10 +1222,11 @@ const INITIAL_LAYOUT = [
     fields: [
       { fieldname: "email", label: "Email" },
       { fieldname: "mobileNo", label: "Mobile No" },
-      { fieldname: "phone", label: "Phone" },
-      { fieldname: "website", label: "Website" },
+      { fieldname: "primaryContactNumber", label: "Primary Contact Number" },
       { fieldname: "whatsapp", label: "WhatsApp" },
       { fieldname: "phoneExt", label: "Phone Ext." },
+      { fieldname: "phone", label: "Phone" },
+      { fieldname: "website", label: "Website" },
       { fieldname: "primaryContact", label: "Primary Contact" }
     ]
   },
@@ -2203,6 +2206,57 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             </div>
           </div>
         );
+      case "primaryContactNumber":
+        return (
+          <div className="form-group" key="primaryContactNumber">
+            <label>{label}</label>
+            <div style={{ display: "flex", gap: "0" }}>
+              <select
+                value={formData.primaryContactCode || "+91"}
+                onChange={(e) => handleChange("primaryContactCode", e.target.value)}
+                style={{
+                  width: "80px",
+                  height: "44px",
+                  border: "1px solid #cbd5e1",
+                  borderRight: "none",
+                  borderRadius: "8px 0 0 8px",
+                  background: "#f8f9fa",
+                  textAlign: "center",
+                  outline: "none"
+                }}
+              >
+                {countriesRawData.length > 0 &&
+                  [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean).map(code => (
+                    <option key={code} value={code}>{code}</option>
+                  ))
+                }
+              </select>
+              <input
+                type="tel"
+                value={formData.primaryContactNumber}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, "");
+                  handleChange("primaryContactNumber", val);
+                }}
+                placeholder="Primary Contact Number"
+                style={{
+                  flex: 1,
+                  borderRadius: "0 8px 8px 0",
+                  borderLeft: "none",
+                  height: "44px"
+                }}
+              />
+            </div>
+          </div>
+        );
+        case "whatsapp":
+        return (
+          <div className="form-group" key="whatsapp">
+            <label>{label} {formData.primaryContact === "WhatsApp" && <span className="required-star">*</span>}</label>
+            <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="WhatsApp number" />
+          </div>
+        );
+        
       case "phone":
         return (
           <div className="form-group" key="phone">
@@ -2217,13 +2271,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <input type="text" value={formData.website} onChange={(e) => handleChange("website", e.target.value)} placeholder="www.company.com" />
           </div>
         );
-      case "whatsapp":
-        return (
-          <div className="form-group" key="whatsapp">
-            <label>{label} {formData.primaryContact === "WhatsApp" && <span className="required-star">*</span>}</label>
-            <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="WhatsApp number" />
-          </div>
-        );
+      
       case "phoneExt":
         return (
           <div className="form-group" key="phoneExt">
@@ -2938,6 +2986,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         annual_revenue: formData.annualRevenue || null,
         territory: formData.territory,
         no_of_employees: formData.noOfEmployees,
+        employee_count: formData.noOfEmployees,
         industry: formData.industry,
         fax: formData.fax || null,
         market_segment: formData.marketSegment,
@@ -2966,10 +3015,13 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         campaign_name: formData.campaignName,
         print_language: formData.printLanguage,
         company: formData.company,
-        disabled: formData.disabled,
-        unsubscribed: formData.unsubscribed,
-        blog_subscriber: formData.blogSubscriber,
-        custom_fields: formData.custom_fields,
+        disabled: formData.disabled || false,
+        unsubscribed: formData.unsubscribed || false,
+        blog_subscriber: formData.blogSubscriber || false,
+        custom_fields: {
+          ...formData.custom_fields,
+          primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` : null
+        },
         currency: formData.currency || null,
       };
 
