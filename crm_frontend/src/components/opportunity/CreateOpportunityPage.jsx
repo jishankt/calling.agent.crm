@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
 import ItemModal from "../item/ItemModal";
-import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, FileText, X, Search } from "lucide-react";
+import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, FileText, X } from "lucide-react";
 import OpportunityTypeModal from "../opportunity/OpportunityTypeModal"
 import SalesStageModal from "../salesStage/SalesStageModal"
 import AddressModal from "../addressList/AddressModal";
-
+import ItemTable from "../item/ItemTable";
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -190,7 +190,7 @@ const modalCss = `
   .modal-body {
     flex: 1;
     overflow-y: auto;
-    padding: 12px 16px;
+    padding: 32px 40px 24px;
     scroll-behavior: smooth;
     background: #f4f5fa;
   }
@@ -204,7 +204,7 @@ const modalCss = `
   .two-column-dashboard {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 24px;
     width: 100%;
   }
   .dashboard-column {
@@ -215,22 +215,22 @@ const modalCss = `
   .form-section-card {
     background: #ffffff;
     border: 1px solid #e9ecf2;
-    border-radius: 12px;
-    padding: 16px 20px;
-    box-shadow: 0 4px 10px rgba(15, 14, 30, 0.01);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 10px 25px rgba(15, 14, 30, 0.02);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
   .form-section-card:hover {
-    box-shadow: 0 6px 15px rgba(15, 14, 30, 0.02);
+    box-shadow: 0 12px 30px rgba(15, 14, 30, 0.04);
   }
 
   .section-title-wrapper {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
     border-bottom: 1px solid #f1f5f9;
   }
 
@@ -261,24 +261,19 @@ const modalCss = `
   /* ── FORM GRID ── */
   .four-col-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)); 
-    gap: 12px 24px;
+    grid-template-columns: 1fr 1fr; 
+    gap: 24px 32px;
   }
 
   .full-width {
-    grid-column: span 3;
-  }
-
-  @media (max-width: 1200px) {
-    .four-col-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .full-width { grid-column: span 2; }
+    grid-column: span 2;
   }
 
   /* ── FORM GROUP & LABELS ── */
   .form-group {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 8px;
   }
 
   .form-group label {
@@ -464,7 +459,7 @@ const defaultFormState = {
   jobTitle: '',
   contactPhoneCode: '+91',
   primaryContactCode: '+91',
-  alternativeNumberCode: '+91',
+  phoneExt: '',
   whatsappCode: '+91',
 };
 
@@ -474,7 +469,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const pageInitialData = initialData || location.state?.initialData;
   const isEditMode = !!pageInitialData;
 
-  const [showOppTypeModal, setShowOppTypeModal] = useState(false);
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
   // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
@@ -492,6 +486,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
     if (pageInitialData) {
       return {
+        ...defaultFormState,
+        ...pageInitialData,
         series: pageInitialData.series || "CRM-OPP-.YYYY.-",
         title: pageInitialData.title || "",
         party: pageInitialData.party || pageInitialData.leadName || pageInitialData.company || "",
@@ -506,6 +502,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         opportunityAmount: pageInitialData.opportunityAmount || pageInitialData.deal_value || "",
         status: pageInitialData.status || "Open",
         probability: pageInitialData.probability || "",
+        company: pageInitialData.company || localStorage.getItem("setup_company_name") || "",
+        jobTitle: pageInitialData.jobTitle || pageInitialData.job_title || "",
       };
     }
     // 2. സേവ് ചെയ്ത ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default നൽകുക
@@ -567,7 +565,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   useEffect(() => {
     const clearDataOnRefresh = () => {
       sessionStorage.removeItem('oppFormData');
-      sessionStorage.removeItem('oppItemsData');
     };
     window.addEventListener('beforeunload', clearDataOnRefresh);
 
@@ -678,23 +675,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [isCurrencyAdvSearchOpen, setIsCurrencyAdvSearchOpen] = useState(false);
   const [currencyAdvSearchTerm, setCurrencyAdvSearchTerm] = useState("");
 
-  const [activeTab, setActiveTab] = useState(() => {
-    if (sessionStorage.getItem('oppCreatedItem')) {
-      return "Items";
-    }
-    return "Details";
-  });
-  const [items, setItems] = useState(() => {
-    const savedItems = sessionStorage.getItem('oppItemsData');
-    if (savedItems) {
-      try { return JSON.parse(savedItems); } catch (e) { }
-    }
-    return pageInitialData?.items || [];
-  });
-
-  useEffect(() => {
-    sessionStorage.setItem('oppItemsData', JSON.stringify(items));
-  }, [items]);
+  const [activeTab, setActiveTab] = useState("Details");
+  const [items, setItems] = useState([]);
 
 
   // Item States
@@ -797,25 +779,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     ));
   };
 
-  // Auto-fill newly created item from navigation flow
-  useEffect(() => {
-    const oppCreatedItemStr = sessionStorage.getItem('oppCreatedItem');
-    const oppCreatingItemRowId = sessionStorage.getItem('oppCreatingItemRowId');
-    if (oppCreatedItemStr && oppCreatingItemRowId) {
-      const newlyCreatedItem = JSON.parse(oppCreatedItemStr);
-      const rowId = Number(oppCreatingItemRowId);
-
-      // setTimeout ensures this runs after formData state is restored if any
-      setTimeout(() => {
-        handleItemChange(rowId, 'itemCode', newlyCreatedItem.item_code);
-        handleItemChange(rowId, 'description', newlyCreatedItem.item_name || newlyCreatedItem.description || "");
-        handleItemChange(rowId, 'rate', newlyCreatedItem.standard_rate || 0);
-
-        sessionStorage.removeItem('oppCreatedItem');
-        sessionStorage.removeItem('oppCreatingItemRowId');
-      }, 100);
-    }
-  }, []);
 
 
   const handleRemoveRow = (id) => {
@@ -883,30 +846,29 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
 
 
-  const fetchItems = async () => {
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/items`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const rawItems = data.data || data.items || (Array.isArray(data) ? data : []);
-
-        setItemsFullData(rawItems);
-
-        // ഡ്രോപ്പ്ഡൗണിൽ കാണിക്കാൻ Item Code അല്ലെങ്കിൽ Item Name എടുക്കുന്നു
-        setItemsOptions(rawItems.map(item => item.item_code || item.name || ""));
-      } else {
-        console.error("API Request Failed with status:", response.status);
-      }
-    } catch (error) {
-      console.error("Error fetching items:", error);
-    }
-  };
-
   useEffect(() => {
+    const fetchItems = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(`${API_BASE_URL}/items`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const rawItems = data.data || data.items || (Array.isArray(data) ? data : []);
+
+          setItemsFullData(rawItems);
+
+          // ഡ്രോപ്പ്ഡൗണിൽ കാണിക്കാൻ Item Code അല്ലെങ്കിൽ Item Name എടുക്കുന്നു
+          setItemsOptions(rawItems.map(item => item.item_code || item.name || ""));
+        } else {
+          console.error("API Request Failed with status:", response.status);
+        }
+      } catch (error) {
+        console.error("Error fetching items:", error);
+      }
+    };
     fetchItems();
   }, []);
 
@@ -953,35 +915,39 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
 
 
-  useEffect(() => {
-    const fetchTerritories = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
-
-        // Cache പ്രശ്നം ഒഴിവാക്കാൻ t=... ചേർക്കുന്നു
-        const url = `${API_BASE_URL}/territories?t=${new Date().getTime()}`;
-        const response = await fetch(url, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Cache-Control': 'no-cache'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const rawTerritories = data.territories || data.data || data.message || (Array.isArray(data) ? data : []);
-
-          // പേര് മാത്രം എടുക്കുന്നു
-          const territoriesList = rawTerritories.map(t => t.name || t.territory_name || t);
-          setTerritoryOptions(territoriesList);
-        } else {
-          console.error("Failed to fetch territories, Status:", response.status);
+  const fetchTerritories = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      // Cache പ്രശ്നം ഒഴിവാക്കാൻ t=... ചേർക്കുന്നു
+      const url = `${API_BASE_URL}/territories?t=${new Date().getTime()}`;
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Cache-Control': 'no-cache'
         }
-      } catch (error) {
-        console.error("Error fetching territories:", error);
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const rawTerritories = data.territories || data.data || data.message || (Array.isArray(data) ? data : []);
+        // പേര് മാത്രം എടുക്കുന്നു
+        const territoriesList = rawTerritories.map(t => t.name || t.territory_name || t);
+        setTerritoryOptions(territoriesList);
+        
+        // പുതിയ Territory ക്രിയേറ്റ് ചെയ്ത് വന്നതാണെങ്കിൽ അത് തനിയെ ഫിൽ ചെയ്യാൻ
+        const newlyCreatedTerritory = sessionStorage.getItem('newlyCreatedTerritory');
+        if (newlyCreatedTerritory) {
+          setFormData(prev => ({ ...prev, territory: newlyCreatedTerritory }));
+          sessionStorage.removeItem('newlyCreatedTerritory');
+        }
+      } else {
+        console.error("Failed to fetch territories, Status:", response.status);
       }
-    };
+    } catch (error) {
+      console.error("Error fetching territories:", error);
+    }
+  };
 
+  useEffect(() => {
     fetchTerritories();
   }, []);
 
@@ -1079,6 +1045,12 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           // പേര് മാത്രം എടുക്കുന്നു
           const segmentsList = rawSegments.map(seg => seg.name || seg.market_segment || seg);
           setMarketSegmentOptions(segmentsList);
+
+          const newlyCreatedMarketSegment = sessionStorage.getItem('newlyCreatedMarketSegment');
+          if (newlyCreatedMarketSegment) {
+            setFormData(prev => ({ ...prev, marketSegment: newlyCreatedMarketSegment }));
+            sessionStorage.removeItem('newlyCreatedMarketSegment');
+          }
         }
       } catch (error) {
         console.error("Error fetching market segments:", error);
@@ -1107,6 +1079,12 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           // നമ്മൾക്ക് ആവശ്യമുള്ള പേര് മാത്രം എടുക്കുന്നു
           const industriesList = rawIndustries.map(ind => ind.name || ind.industry_name || ind);
           setIndustryOptions(industriesList);
+
+          const newlyCreatedIndustry = sessionStorage.getItem('newlyCreatedIndustry');
+          if (newlyCreatedIndustry) {
+            setFormData(prev => ({ ...prev, industry: newlyCreatedIndustry }));
+            sessionStorage.removeItem('newlyCreatedIndustry');
+          }
         }
       } catch (error) {
         console.error("Error fetching industries:", error);
@@ -1169,6 +1147,12 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           }
         } else if (data && data.data && Array.isArray(data.data)) {
           setOppTypeOptions(data.data.map(item => item.name || item));
+        }
+
+        const newlyCreatedOppType = sessionStorage.getItem('newlyCreatedOppType');
+        if (newlyCreatedOppType) {
+          setFormData(prev => ({ ...prev, opportunityType: newlyCreatedOppType }));
+          sessionStorage.removeItem('newlyCreatedOppType');
         }
       }
     } catch (error) {
@@ -1373,7 +1357,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}`
         : '',
       alternative_number: formData.alternativeNumber
-        ? `${formData.alternativeNumberCode || '+91'} ${formData.alternativeNumber}`
+        ? `${formData.phoneExt ? formData.phoneExt + ' ' : ''}${formData.alternativeNumber}`
         : '',
       whatsapp: formData.whatsapp
         ? `${formData.whatsappCode || '+91'} ${formData.whatsapp}`
@@ -1451,7 +1435,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           }
         }
         alert(`Opportunity successfully ${isEdit ? "updated" : "created"}!`);
-        navigate('/opportunity');
+        // navigate('/opportunity');
       }).catch(err => {
         console.error(err);
         alert(`Failed to ${isEdit ? "update" : "create"} opportunity: ` + err.message);
@@ -1463,11 +1447,14 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   const handleCloseModal = () => {
     sessionStorage.removeItem('oppFormData');
-    sessionStorage.removeItem('oppItemsData');
     if (onClose) {
       onClose();
     } else {
-      navigate(-1);
+      if (isSavedLocally) {
+        navigate('/opportunity');
+      } else {
+        navigate(-1);
+      }
     }
   };
 
@@ -1505,6 +1492,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         contactPerson: pageInitialData.contactPerson || pageInitialData.contact_person || '',
         contactEmail: pageInitialData.contactEmail || pageInitialData.contact_email || pageInitialData.email || '',
         contactPhone: pageInitialData.contactPhone || pageInitialData.contact_phone || pageInitialData.phone || '',
+        contactPhoneCode: pageInitialData.contactPhoneCode || '+91',
+        primaryContactNumber: pageInitialData.primaryContactNumber || '',
+        primaryContactCode: pageInitialData.primaryContactCode || '+91',
+        alternativeNumber: pageInitialData.alternativeNumber || '',
+        phoneExt: pageInitialData.phoneExt || '',
 
         // 2. Deal Information
         territory: pageInitialData.territory || '',
@@ -1522,7 +1514,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
 
         // 4. Organization Details
-        noOfEmployees: pageInitialData.noOfEmployees || pageInitialData.no_of_employees || '',
+        noOfEmployees: pageInitialData.noOfEmployees || pageInitialData.no_of_employees || pageInitialData.employee_count || '',
         industry: pageInitialData.industry || '',
         annualRevenue: (pageInitialData.annualRevenue || pageInitialData.annual_revenue)
           ? String(pageInitialData.annualRevenue || pageInitialData.annual_revenue).replace(/,/g, '')
@@ -1534,11 +1526,12 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         country: pageInitialData.country || '',
 
         // 5. Additional Information
-        stage: pageInitialData.stage || 'Qualification',
+        stage: pageInitialData.stage || '',
         printLanguage: pageInitialData.printLanguage || pageInitialData.print_language || 'English',
         opportunityDate: formattedOppDate,
         jobTitle: pageInitialData.jobTitle || pageInitialData.job_title || '',
         whatsapp: pageInitialData.whatsapp || '',
+        whatsappCode: pageInitialData.whatsappCode || '+91',
       });
     } else {
       // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
@@ -1561,7 +1554,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   return (
     <>
       <style>{modalCss}</style>
-      <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: 'calc(100vh - 64px)', overflow: 'hidden', padding: 0 }}>
+      <div className="erp-page-viewport-wrapper text-layout-system" style={{ height: '100vh', overflow: 'hidden' }}>
         <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
           {/* Header */}
 
@@ -1601,7 +1594,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                     <circle cx="12" cy="12" r="4" />
                   </svg>
                 </div>
-                <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "24px", fontWeight: 700, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+                <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 600, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
                   {isEditMode ? "Edit Opportunity" : "Create New Opportunity"}
                   <span style={{ fontSize: "12px", color: "#9b98b8", fontWeight: 400, fontFamily: "'Inter', sans-serif" }}>· Fill all required fields</span>
                 </h2>
@@ -1611,13 +1604,17 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
               {/* ── RIGHT SIDE: Action Buttons ── */}
               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 
+                <button type="button" className="btn btn-secondary" style={{ height: "36px", padding: "0 16px", fontSize: "13px" }} onClick={handleCloseModal}>
+                  Cancel
+                </button>
+
                 {/* 👇 Save / Create ബട്ടൺ ലോജിക് 👇 */}
                 {!isSavedLocally ? (
                   <button
                     type="button"
                     onClick={handleSubmit}
                     className="btn btn-primary"
-                    style={{ height: "36px", padding: "0 16px", fontSize: "13px", background: "#099268", border: "none" }}
+                    style={{ height: "36px", padding: "0 16px", fontSize: "13px", background: "#1e293b", border: "none" }}
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: "6px" }}>
                       <polyline points="20 6 9 17 4 12" />
@@ -1625,6 +1622,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                     {isEditMode ? "Save" : "Save"}
                   </button>
                 ) : (
+
+
                   <div style={{ position: "relative" }}>
                     <button
                       type="button"
@@ -1674,6 +1673,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
 
 
+                {/* Vertical Divider */}
+                <div style={{ width: "1px", height: "24px", background: "#cbd5e1", margin: "0 4px" }}></div>
+
                 {/* 4. Customize (3-dots) Menu */}
                 <div style={{ position: "relative" }}>
                   <button
@@ -1718,6 +1720,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   )}
 
                 </div>
+
+                {/* 5. Close (X) Button */}
+                <button type="button" className="close-btn" style={{ margin: 0, width: "36px", height: "36px" }} onClick={handleCloseModal}>✕</button>
 
               </div>
             </div>
@@ -2118,7 +2123,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                                 country: leadObj.country || formData.country,
                                                 stateProvince: leadObj.state_province || leadObj.state || formData.stateProvince,
                                                 leadSource: leadObj.source || leadObj.lead_source || formData.leadSource,
-                                                noOfEmployees: leadObj.no_of_employees || formData.noOfEmployees,
+                                                noOfEmployees: leadObj.no_of_employees || leadObj.employee_count || formData.noOfEmployees,
                                                 annualRevenue: leadObj.annual_revenue || formData.annualRevenue,
                                                 website: leadObj.website || "",
                                                 city: leadObj.city || "",
@@ -2215,9 +2220,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             <label>Contact Email</label>
                             <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="email@example.com" />
                           </div>
-                          {/* 1. Contact Phone */}
+                          {/* 1. Mobile No */}
                           <div className="form-group">
-                            <label>Contact Phone</label>
+                            <label>Mobile No</label>
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="contactPhoneCode"
@@ -2267,33 +2272,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             </div>
                           </div>
 
-                          {/* 3. Alternative Number */}
-                          <div className="form-group">
-                            <label>Alternative Number</label>
-                            <div style={{ display: "flex", gap: "8px" }}>
-                              <select
-                                name="alternativeNumberCode"
-                                value={formData.alternativeNumberCode || '+91'}
-                                onChange={handleChange}
-                                style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
-                              >
-                                <option value="+91">+91</option>
-                                <option value="+971">+971</option>
-                                <option value="+1">+1</option>
-                                <option value="+44">+44</option>
-                              </select>
-                              <input
-                                type="tel"
-                                name="alternativeNumber"
-                                value={formData.alternativeNumber || ''}
-                                onChange={handleChange}
-                                placeholder="XXXXX XXXXX"
-                                style={{ flex: 1 }}
-                              />
-                            </div>
-                          </div>
-
-                          {/* 4. WhatsApp */}
+                          {/* 3. WhatsApp */}
                           <div className="form-group">
                             <label>WhatsApp</label>
                             <div style={{ display: "flex", gap: "8px" }}>
@@ -2318,6 +2297,31 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               />
                             </div>
                           </div>
+
+                          {/* 4. Phone */}
+                          <div className="form-group">
+                            <label>Phone</label>
+                            <div style={{ display: "flex", gap: "8px" }}>
+                              <input
+                                type="text"
+                                name="phoneExt"
+                                value={formData.phoneExt || ''}
+                                onChange={handleChange}
+                                placeholder="Ext"
+                                style={{ width: "80px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
+                              />
+                              <input
+                                type="tel"
+                                name="alternativeNumber"
+                                value={formData.alternativeNumber || ''}
+                                onChange={handleChange}
+                                placeholder="XXXXX XXXXX"
+                                style={{ flex: 1 }}
+                              />
+                            </div>
+                          </div>
+
+
 
                         </div>
                       </div>
@@ -2410,25 +2414,33 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           {/* Currency Field (Probability ഡിസൈനിൽ) */}
                           <div className="form-group dropdown-container-class" data-dropdown-id="currency" style={{ position: "relative" }}>
                             <label>Currency</label>
-                            <div
-                              onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
+                            <input
+                              type="text"
+                              value={isCurrencyDropdownOpen ? currencySearchTerm : (formData.currency || "")}
+                              onChange={(e) => {
+                                setCurrencySearchTerm(e.target.value);
+                                if (!isCurrencyDropdownOpen) setIsCurrencyDropdownOpen(true);
+                              }}
+                              onClick={() => {
+                                if (!isCurrencyDropdownOpen) {
+                                  setCurrencySearchTerm(formData.currency || "");
+                                  setIsCurrencyDropdownOpen(true);
+                                }
+                              }}
+                              placeholder="Select Currency..."
                               style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isCurrencyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.currency ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isCurrencyDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                background: "#ffffff", outline: "none", cursor: "text",
                                 boxShadow: isCurrencyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
                               }}
-                            >
-                              {formData.currency || "Select Currency..."}
-                            </div>
+                            />
 
                             {isCurrencyDropdownOpen && (
                               <div style={{
                                 position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                                 border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column"
                               }}>
-
-
                                 {/* Options List */}
                                 <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1, padding: "8px 0" }}>
                                   {currencyOptions
@@ -2459,24 +2471,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                                 {/* Footer Actions */}
                                 <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                  <div
-                                    onClick={() => { setIsCurrencyDropdownOpen(false); navigate('/currencies/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Currency
-                                  </div>
-                                  <div
-                                    onClick={() => { setIsCurrencyDropdownOpen(false); setIsCurrencyAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
-                                  </div>
+                                 
+                                
                                 </div>
 
                               </div>
@@ -2713,7 +2709,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   <div
                                     onClick={() => {
                                       setIsOppTypeDropdownOpen(false);
-                                      setShowOppTypeModal(true); // 👈 Navigate ഒഴിവാക്കി Modal open ചെയ്യുന്നു
+                                      navigate('/opportunity-types/new'); // 👈 Modal ഒഴിവാക്കി page-ലേക്ക് പോവുന്നു
                                     }}
                                     style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
                                     onMouseEnter={(e) => e.target.style.background = "#f1f5f9"}
@@ -3067,17 +3063,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                       >
                                         <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
                                       </div> */}
-                                  <div
-                                    onClick={() => { setIsCountryDropdownOpen(false); setIsCountryAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
-                                  </div>
+                                  
                                 </div>
 
                               </div>
@@ -3147,17 +3133,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new State/Province
                                   </div>
-                                  <div
-                                    onClick={() => { setIsStateProvinceDropdownOpen(false); setIsStateAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
-                                  </div>
+                                
                                 </div>
 
                               </div>
@@ -3320,247 +3296,18 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                 {/* ── ITEMS TAB CONTENT ── */}
                 {activeTab === "Items" && (
                   <div className="modal-body">
-                    <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column", padding: "16px 20px" }}>
-
-                      <h3 style={{ fontSize: "14px", fontWeight: "400", color: "#475569", margin: "0 0 8px 0" }}>Items</h3>
-
-                      {/* Table Container */}
-                      <div style={{ border: "1px solid #1e293b", borderRadius: "6px", overflow: "visible", marginBottom: "12px" }}>
-
-                        {/* Table Header */}
-                        <div style={{ display: "grid", gridTemplateColumns: "40px 50px 1fr 2fr 80px 120px 120px 40px", background: "#f8fafc", borderBottom: items.length > 0 ? "1px solid #1e293b" : "none", fontSize: "14px", fontWeight: "600", color: "#64748b" }}>
-                          <div style={{ padding: "10px", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <input type="checkbox" style={{ width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #cbd5e1" }} />
-                          </div>
-                          <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "center" }}>No.</div>
-                          <div style={{ padding: "10px", borderRight: "1px solid #1e293b" }}>Item Code</div>
-                          <div style={{ padding: "10px", borderRight: "1px solid #1e293b" }}>Description</div>
-                          <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "right" }}>Qty</div>
-                          <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "right" }}>Rate (AED) <span style={{ color: "#ef4444" }}>*</span></div>
-                          <div style={{ padding: "10px", borderRight: "1px solid #1e293b", textAlign: "right" }}>Amount (AED) <span style={{ color: "#ef4444" }}>*</span></div>
-                          <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <circle cx="12" cy="12" r="3"></circle>
-                              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                            </svg>
-                          </div>
-                        </div>
-
-                        {/* Table Body */}
-                        {items.length === 0 ? (
-                          /* Empty State */
-                          <div style={{ padding: "60px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#64748b", borderTop: "1px solid #1e293b" }}>
-                            <div style={{ padding: "12px", border: "2px solid #cbd5e1", borderRadius: "8px", marginBottom: "8px" }}>
-                              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <line x1="8" y1="6" x2="21" y2="6"></line>
-                                <line x1="8" y1="12" x2="21" y2="12"></line>
-                                <line x1="8" y1="18" x2="21" y2="18"></line>
-                                <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                                <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                                <line x1="3" y1="18" x2="3.01" y2="18"></line>
-                              </svg>
-                            </div>
-                            <span style={{ fontSize: "14px", fontWeight: "500" }}>No Data</span>
-                          </div>
-                        ) : (
-                          /* Render Added Rows */
-                          <div style={{ display: "flex", flexDirection: "column" }}>
-                            {items.map((item, index) => (
-                              <div key={item.id} style={{ display: "grid", gridTemplateColumns: "40px 50px 1fr 2fr 80px 120px 120px 40px", borderTop: "1px solid #1e293b", background: "#ffffff", alignItems: "stretch" }}>
-                                <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center", borderRight: "1px solid #1e293b" }}>
-                                  <input type="checkbox" style={{ width: "14px", height: "14px" }} />
-                                </div>
-                                <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center", borderRight: "1px solid #1e293b", fontSize: "13px", color: "#64748b" }}>
-                                  {index + 1}
-                                </div>
-
-
-                                <div style={{ padding: "0", borderRight: "1px solid #1e293b", position: "relative" }}>
-                                  {activeItemRowId === item.id ? (
-                                    <input
-                                      autoFocus
-                                      type="text"
-                                      placeholder="Search Item..."
-                                      value={itemSearchTerm}
-                                      onChange={(e) => setItemSearchTerm(e.target.value)}
-                                      style={{
-                                        width: "100%", height: "100%", minHeight: "38px", padding: "10px",
-                                        fontSize: "13px", color: "#0f172a", outline: "none", background: "#ffffff",
-                                        border: "1px solid #10b981", borderRadius: "4px"
-                                      }}
-                                      onBlur={() => {
-                                        setTimeout(() => {
-                                          setActiveItemRowId(null);
-                                          setItemSearchTerm("");
-                                        }, 200);
-                                      }}
-                                    />
-                                  ) : (
-                                    <div
-                                      onClick={() => {
-                                        setActiveItemRowId(item.id);
-                                        setItemSearchTerm("");
-                                      }}
-                                      style={{
-                                        width: "100%", height: "100%", minHeight: "38px", padding: "10px",
-                                        fontSize: "13px", color: item.itemCode ? "#0f172a" : "#94a3b8",
-                                        cursor: "pointer", display: "flex", alignItems: "center"
-                                      }}
-                                    >
-                                      {item.itemCode || "Select Item..."}
-                                    </div>
-                                  )}
-
-                                  {activeItemRowId === item.id && (
-                                    <div style={{
-                                      position: "absolute", top: "100%", left: 0, marginTop: "4px", background: "#ffffff",
-                                      border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-                                      zIndex: 9999, overflow: "hidden", width: "260px" /* 👈 വീതി കൂട്ടി, വലതുവശത്തേക്ക് പോകാതിരിക്കാൻ */
-                                    }}>
-
-                                      {/* Options List */}
-                                      <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                        {itemsOptions
-                                          .filter(opt => opt?.toLowerCase().includes(itemSearchTerm.toLowerCase()))
-                                          .map((opt, index) => (
-                                            <div
-                                              key={index}
-                                              onMouseDown={(e) => { /* 👈 onClick മാറ്റി onMouseDown ആക്കി */
-                                                e.preventDefault();
-                                                e.stopPropagation();
-
-                                                const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt);
-                                                handleItemChange(item.id, 'itemCode', opt);
-
-                                                if (selectedData) {
-                                                  handleItemChange(item.id, 'description', selectedData.item_name || selectedData.description || "");
-                                                  handleItemChange(item.id, 'rate', selectedData.standard_rate || selectedData.rate || 0);
-                                                }
-
-                                                setActiveItemRowId(null);
-                                                setItemSearchTerm("");
-                                              }}
-                                              style={{ padding: "10px 16px", fontSize: "13px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                              onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                              onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                            >
-                                              {opt}
-                                            </div>
-                                          ))}
-                                        {itemsOptions.filter(opt => opt?.toLowerCase().includes(itemSearchTerm.toLowerCase())).length === 0 && (
-                                          <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No items found</div>
-                                        )}
-                                      </div>
-
-                                      {/* Footer Actions */}
-                                      <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                                        <div
-                                          onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            setActiveItemRowId(null);
-
-                                            // 1. ഇതുവരെ ഫോമിൽ ടൈപ്പ് ചെയ്ത ഡാറ്റ നഷ്ടപ്പെടാതിരിക്കാൻ സേവ് ചെയ്യുന്നു
-                                            sessionStorage.setItem('oppFormData', JSON.stringify(formData));
-                                            sessionStorage.setItem('returnToLeadScreen', 'true');
-                                            sessionStorage.setItem('oppCreatingItemRowId', item.id);
-                                            sessionStorage.setItem('oppReturnUrl', window.location.pathname + window.location.search);
-
-                                            // 2. Item ക്രിയേറ്റ് ചെയ്യുന്ന പേജിലേക്ക് പോകുന്നു
-                                            // ശ്രദ്ധിക്കുക: നിങ്ങളുടെ Item Create പേജിന്റെ ശരിയായ URL ഇവിടെ മാറ്റിക്കൊടുക്കുക
-                                            navigate('/items/new');
-                                          }}
-                                          style={{ padding: "10px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                          onMouseEnter={(e) => e.target.style.background = "#f1f5f9"}
-                                          onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                        >
-                                          + Create a new Item
-                                        </div>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
+                    <ItemTable items={items} setItems={setItems} />
 
 
 
-
-                                <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
-                                  <input type="text" value={item.description} onChange={(e) => handleItemChange(item.id, 'description', e.target.value)} style={{ width: "100%", height: "100%", border: "none", padding: "10px", outline: "none", fontSize: "13px", background: "transparent" }} />
-                                </div>
-
-                                <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
-                                  <input
-                                    type="number"
-                                    value={item.qty}
-                                    onChange={(e) => handleItemChange(item.id, 'qty', e.target.value)}
-                                    onFocus={(e) => {
-                                      // ക്ലിക്ക് ചെയ്യുമ്പോൾ 0 ആണെങ്കിൽ ക്ലിയർ ചെയ്യുക
-                                      if (item.qty === 0 || item.qty === '0') {
-                                        handleItemChange(item.id, 'qty', '');
-                                      }
-                                    }}
-                                    onBlur={(e) => {
-                                      // പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ ഫീൽഡ് കാലിയാണെങ്കിൽ വീണ്ടും 0 ആക്കുക
-                                      if (e.target.value === '') {
-                                        handleItemChange(item.id, 'qty', 0);
-                                      }
-                                    }}
-                                    style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }}
-                                  />
-                                </div>
-
-                                <div style={{ padding: "0", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center" }}>
-                                  <input
-                                    type="number"
-                                    value={item.rate}
-                                    onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)}
-                                    onFocus={(e) => {
-                                      // ക്ലിക്ക് ചെയ്യുമ്പോൾ 0 ആണെങ്കിൽ ക്ലിയർ ചെയ്യുക
-                                      if (item.rate === 0 || item.rate === '0') {
-                                        handleItemChange(item.id, 'rate', '');
-                                      }
-                                    }}
-                                    onBlur={(e) => {
-                                      // പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ ഫീൽഡ് കാലിയാണെങ്കിൽ വീണ്ടും 0 ആക്കുക
-                                      if (e.target.value === '') {
-                                        handleItemChange(item.id, 'rate', 0);
-                                      }
-                                    }}
-                                    style={{ width: "100%", height: "100%", border: "none", padding: "10px", textAlign: "right", outline: "none", fontSize: "13px", background: "transparent" }}
-                                  />
-                                </div>
-
-                                <div style={{ padding: "10px", borderRight: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "flex-end", fontSize: "13px", fontWeight: "500", color: "#0f172a" }}>
-                                  {(Number(item.qty) * Number(item.rate)).toFixed(2)}
-                                </div>
-                                <div style={{ padding: "10px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                  <button type="button" onClick={() => handleRemoveRow(item.id)} style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", fontSize: "16px", fontWeight: "bold" }}>×</button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Add Buttons */}
-                      <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-                        <button type="button" onClick={handleAddRow} style={{ padding: "8px 12px", background: "#ffffff", border: "1px solid #1e293b", borderRadius: "4px", fontSize: "13px", fontWeight: "500", color: "#1e293b", cursor: "pointer", transition: "0.2s" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "#ffffff"}>
-                          Add Row
-                        </button>
-                        <button type="button" style={{ padding: "8px 12px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "4px", fontSize: "13px", fontWeight: "500", color: "#475569", cursor: "pointer", transition: "0.2s" }} onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "#f8fafc"}>
-                          Add Multiple
-                        </button>
-                      </div>
-
-                      {/* Remarks Field */}
-                      <div className="form-group">
-                        <label style={{ fontSize: "13px", fontWeight: "400", textTransform: "none", color: "#475569" }}>Remarks</label>
-                        <textarea name="remarks" rows="2" style={{ minHeight: "50px", padding: "8px 12px", background: "#ffffff", borderColor: "#93c5fd", borderRadius: "6px" }}></textarea>
-                      </div>
-
-                    </div>
                   </div>
                 )}
+
+
+
+
+
+
 
 
                 {/* ── DUMMY CONTENT FOR OTHER TABS ── */}
@@ -4408,7 +4155,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                 if (response.ok) {
                   alert("Item created successfully!");
                   setIsCreateItemModalOpen(false);
-                  fetchItems();
+                  window.location.reload();
                 } else {
                   // 👇 സ്ക്രീനിൽ കൃത്യമായ എറർ കാണിക്കാനുള്ള മാറ്റം 👇
                   const errorData = await response.json();
@@ -4421,19 +4168,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
             }}
           />
         </div>
-      )}
-
-      {showOppTypeModal && (
-        <OpportunityTypeModal
-          isOpen={showOppTypeModal}
-          onClose={() => setShowOppTypeModal(false)}
-          isEditing={false}
-          onSuccess={() => {
-            // പുതിയ Type create ചെയ്തു കഴിഞ്ഞാൽ ഉടനെ list അപ്ഡേറ്റ് ചെയ്യാൻ
-            fetchOppTypes();
-            setShowOppTypeModal(false);
-          }}
-        />
       )}
 
       {/* --- Sales Stage Sub-Modal --- */}
@@ -4479,7 +4213,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           />
         </div>
       )}
-
 
       <CustomizeFormModal
         isOpen={showCustomizeModal}
