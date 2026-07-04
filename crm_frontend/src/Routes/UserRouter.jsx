@@ -348,7 +348,8 @@ function UserRouter() {
         <Route path="/salesperson" element={<SalesPersonList />} />
         <Route path="/fiscal-year/new" element={<FiscalYearForm />} />
       </Route>
-  )
+    </Routes>
+  );
 }
 
 export default UserRouter
