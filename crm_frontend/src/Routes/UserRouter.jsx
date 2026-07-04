@@ -150,11 +150,6 @@ import SalesPersonForm from '../components/salesperson/SalesPersonForm'
 import SalesPersonList from '../components/salesperson/SalesPersonList'
 import FiscalYearForm from '../components/fiscalyear/FiscalYearForm'
 
-function UserRouter() {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -169,6 +164,8 @@ function CrmLayout() {
 }
 
 function UserRouter() {
+  const location = useLocation();
+  const navigate = useNavigate();
   // You no longer need useLocation() or the manual authRoutes array here!
 
   return (
