@@ -91,8 +91,9 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
         if (onSuccess) {
           onSuccess(saved.territory_name || territoryName);
         } else {
-          onClose();
-          navigate("/territories");
+          sessionStorage.setItem('newlyCreatedTerritory', saved.territory_name || territoryName);
+          if (onClose) onClose();
+          else navigate(-1);
         }
       } else {
         const errData = await response.json();
@@ -112,7 +113,11 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
     setManager("");
     setTargets([]);
     setError("");
-    onClose();
+    if (onClose) {
+      onClose();
+    } else {
+      navigate(-1);
+    }
   };
 
   if (!isOpen) return null;

@@ -494,7 +494,7 @@ export default function DetailOpportunityPage() {
   const [isSaving, setIsSaving] = useState(false);
   
   // Items state
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
   const [itemsFullData, setItemsFullData] = useState([]);
   const [itemsOptions, setItemsOptions] = useState([]);
   const [activeItemRowId, setActiveItemRowId] = useState(null);
@@ -810,16 +810,20 @@ const toggleSidebarSection = (key) => {
 
           // Fetch associated items from initialData
           const rawItems = initialData.items || [];
-          setItems(rawItems.map((item, idx) => ({
-            item_code: item.item_code || '',
-            description: item.description || '',
-            qty: item.qty || 0,
-            rate: item.rate || 0,
-            amount: item.amount || 0,
-            tax: item.tax || 0,
-            discount: item.discount || 0,
-            total: item.total || item.amount || 0,
-          })));
+          if (rawItems.length > 0) {
+            setItems(rawItems.map((item, idx) => ({
+              item_code: item.item_code || '',
+              description: item.description || '',
+              qty: item.qty || 0,
+              rate: item.rate || 0,
+              amount: item.amount || 0,
+              tax: item.tax || 0,
+              discount: item.discount || 0,
+              total: item.total || item.amount || 0,
+            })));
+          } else {
+            setItems([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
+          }
 
         }
       } catch (error) {

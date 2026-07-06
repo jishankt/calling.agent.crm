@@ -37,9 +37,18 @@ export default function IndustryModal({ isOpen, onClose, onSuccess }) {
 
       if (response.ok) {
         const data = await response.json();
-        if (onSuccess) onSuccess(data.industry_name || industryName);
-        else navigate("/industries");
-        onClose();
+        
+        sessionStorage.setItem('newlyCreatedIndustry', data.industry_name || industryName);
+        
+        if (onSuccess) {
+          onSuccess(data.industry_name || industryName);
+        }
+        
+        if (onClose) {
+          onClose();
+        } else {
+          navigate(-1);
+        }
       } else {
         alert("Failed to save industry");
       }

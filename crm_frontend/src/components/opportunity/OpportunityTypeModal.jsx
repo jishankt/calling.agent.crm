@@ -55,6 +55,7 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
       });
 
       if (response.ok) {
+        sessionStorage.setItem('newlyCreatedOppType', name);
         if (onSuccess) onSuccess();
         onClose();
       } else {

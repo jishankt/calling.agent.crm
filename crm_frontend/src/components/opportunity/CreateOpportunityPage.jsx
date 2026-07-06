@@ -676,7 +676,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [currencyAdvSearchTerm, setCurrencyAdvSearchTerm] = useState("");
 
   const [activeTab, setActiveTab] = useState("Details");
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
 
 
   // Item States

@@ -43,9 +43,18 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
       
       if (response.ok) {
         const data = await response.json();
-        if (onSuccess) onSuccess(data);
-        onClose();
-        navigate("/market-segments");
+        
+        sessionStorage.setItem('newlyCreatedMarketSegment', data.name || name.trim());
+        
+        if (onSuccess) {
+          onSuccess(data);
+        }
+        
+        if (onClose) {
+          onClose();
+        } else {
+          navigate(-1);
+        }
       } else {
         const errorData = await response.json();
         setError(errorData.detail || "Failed to establish market segment");
