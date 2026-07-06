@@ -1371,7 +1371,17 @@ const toggleSidebarSection = (key) => {
                     <div 
                       onClick={() => {
                         setIsTopCreateMenuOpen(false);
-                        navigate('/customers/new'); 
+                        const customerData = {
+                          customer_name: formData.leadName || formData.company,
+                          customer_type: 'Individual',
+                          customer_group: 'All Customer Groups',
+                          territory: formData.territory || 'All Territories',
+                          email_id: formData.contactEmail || '',
+                          mobile_no: formData.contactPhone || '',
+                          opportunity_id: id
+                        };
+                        sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
+                        navigate(`/customers/new?opportunity_id=${id}`); 
                       }}
                       style={{ padding: "12px 16px", fontSize: "14px", fontWeight: "500", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
                       onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
@@ -1562,7 +1572,20 @@ const toggleSidebarSection = (key) => {
                     <span onClick={() => { sessionStorage.setItem('returnToOppScreen', 'true'); navigate(`/customers?opportunity_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Customer</span>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{customerCount}</span>
-                      <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/customers/new?opportunity_id=${id}`); }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                      <button type="button" onClick={(e) => { 
+                        e.stopPropagation(); 
+                        const customerData = {
+                          customer_name: formData.leadName || formData.company,
+                          customer_type: 'Individual',
+                          customer_group: 'All Customer Groups',
+                          territory: formData.territory || 'All Territories',
+                          email_id: formData.contactEmail || '',
+                          mobile_no: formData.contactPhone || '',
+                          opportunity_id: id
+                        };
+                        sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
+                        navigate(`/customers/new?opportunity_id=${id}`); 
+                      }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
                     </div>
                   </div>
 

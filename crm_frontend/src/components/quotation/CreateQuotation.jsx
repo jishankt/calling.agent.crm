@@ -244,7 +244,10 @@ const CreateQuotation = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       setPartyList(response.data);
-      setSelectedParty('');
+      setSelectedParty(prev => {
+        if (prev && response.data.find(p => String(p.id) === String(prev))) return prev;
+        return '';
+      });
     } catch (error) {
       console.error(`Error fetching ${type}s:`, error);
       setPartyList([]);
@@ -457,12 +460,20 @@ const CreateQuotation = () => {
           });
           if (res.ok) {
             const oppData = await res.json();
-            const companyName = oppData.company || oppData.lead_name || '';
+            let prefillData = null;
+            if (prefillDataStr) {
+              try { prefillData = JSON.parse(prefillDataStr); } catch (e) {}
+            }
+
+            const companyName = (prefillData && prefillData.party)
+              ? prefillData.party
+              : (oppData.company || oppData.lead_name || '');
             const partyId = oppData.lead_id || '';
             
             if (partyId) {
               setQuotationTo('Lead');
               setSelectedParty(partyId);
+              setPartySearch(companyName);
               setHeader(prev => ({ ...prev, customer: partyId, currency: oppData.currency || prev.currency }));
             } else {
               setQuotationTo('Customer');
@@ -477,11 +488,7 @@ const CreateQuotation = () => {
               source: oppData.source || prev.source,
             }));
             
-            let prefillData = null;
-            if (prefillDataStr) {
-              try { prefillData = JSON.parse(prefillDataStr); } catch (e) {}
-            }
-            
+
             const itemsToUse = (prefillData && prefillData.items && prefillData.items.length > 0) 
               ? prefillData.items 
               : oppData.items;
@@ -506,6 +513,63 @@ const CreateQuotation = () => {
         }
       };
       fetchOpportunityData();
+      sessionStorage.removeItem('quotationPrefillData'); // Clear it so it doesn't run again
+    } else if (leadId && sessionStorage.getItem('fetchedLeadId') !== leadId) {
+      sessionStorage.setItem('fetchedLeadId', leadId);
+      const fetchLeadData = async () => {
+        try {
+          const token = localStorage.getItem('access_token');
+          const res = await fetch(`${API_BASE_URL}/leads/${leadId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const leadData = await res.json();
+            // Handle prefill data if present
+            let prefillData = null;
+            if (prefillDataStr) {
+              try { prefillData = JSON.parse(prefillDataStr); } catch (e) {}
+            }
+
+            const partyName = (prefillData && prefillData.party)
+              ? prefillData.party
+              : (leadData.full_name || leadData.first_name || leadData.organization_name || leadData.company_name || 'Unknown Lead');
+
+            setQuotationTo('Lead');
+            setSelectedParty(leadId);
+            setPartySearch(partyName);
+            setHeader(prev => ({ 
+              ...prev, 
+              customer: leadId, 
+              currency: (prefillData && prefillData.currency) ? prefillData.currency : (leadData.currency || prev.currency)
+            }));
+            
+            setMoreInfoData(prev => ({
+              ...prev,
+              territory: (prefillData && prefillData.territory) ? prefillData.territory : (leadData.territory || prev.territory),
+              source: (prefillData && prefillData.source) ? prefillData.source : (leadData.source || prev.source),
+            }));
+
+            const itemsToUse = (prefillData && prefillData.items && prefillData.items.length > 0) ? prefillData.items : null;
+            if (itemsToUse) {
+              setItems(itemsToUse.map(item => ({
+                item_code: item.item_code || '',
+                item_name: item.description || item.item_name || '',
+                description: item.description || '',
+                qty: item.qty || 0,
+                rate: item.rate || 0,
+                amount: (item.qty || 0) * (item.rate || 0),
+                uom: item.uom || '', stock_uom: item.stock_uom || '', 
+                conversion_factor: item.conversion_factor || 1.0, 
+                warehouse: item.warehouse || '', 
+                valuation_rate: item.valuation_rate || 0
+              })));
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch lead data:", error);
+        }
+      };
+      fetchLeadData();
       sessionStorage.removeItem('quotationPrefillData'); // Clear it so it doesn't run again
     } else if (prefillDataStr && !sessionStorage.getItem('quotationCreateFormState')) {
       try {

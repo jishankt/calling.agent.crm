@@ -717,19 +717,7 @@ function SearchableSelect({
           )}
         </div>
         
-        {canNavigate && onNavigateToDetail && value && (
-          <button 
-            type="button" 
-            onClick={onNavigateToDetail} 
-            style={{
-              height: "46px", width: "46px", border: "1.5px solid #e2e8f0", 
-              borderRadius: "12px", background: "#fff", cursor: "pointer",
-              display: "flex", alignItems: "center", justifyContent: "center"
-            }}
-          >
-            <Eye size={16} />
-          </button>
-        )}
+
       </div>
     </div>
   );
@@ -843,10 +831,17 @@ function CollapsibleSection({ number, title, badge, children, defaultExpanded = 
   );
 }
 
-export default function CustomerModal({ isOpen=true, onClose, onSuccess, editingCustomer, isPage=false }) {
+export default function CustomerModal({ isOpen=true, onClose, onSuccess, initialData, editingCustomer, isPage=false }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const initState = location.state || {};
+  
+  let prefillData = null;
+  const prefillStr = sessionStorage.getItem('customerPrefillData');
+  if (prefillStr && !editingCustomer) {
+    try { prefillData = JSON.parse(prefillStr); } catch (e) {}
+  }
+
+  const initState = editingCustomer || initialData || location.state || prefillData || {};
 
   // Initialize URL Search Params for Modal State Management
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1595,7 +1590,6 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, editing
   useEffect(() => {
     if (isOpen) {
       const token = localStorage.getItem('access_token');
-
       const navigatingBack = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
       const savedFormData = sessionStorage.getItem('customerModalFormData');
 
@@ -1622,6 +1616,8 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, editing
         if (editingCustomer) {
           loadCustomerData();
         }
+        // Clean up prefill data so it doesn't pollute normal customer creations later
+        sessionStorage.removeItem('customerPrefillData');
       }
 
       // Always fetch fresh contacts/addresses when modal opens or returns

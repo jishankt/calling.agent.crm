@@ -7,6 +7,7 @@ import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare, ChevronDown, 
 import OpportunityTypeModal from "../opportunity/OpportunityTypeModal"
 import SalesStageModal from "../salesStage/SalesStageModal"
 import AddressModal from "../addressList/AddressModal";
+import CreateUserModal from "../user/CreateUserModal";
 import ItemTable from "../item/ItemTable";
 
 const modalCss = `
@@ -470,6 +471,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const isEditMode = !!pageInitialData;
 
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
   // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
   const [loading, setLoading] = useState(false);
@@ -1095,37 +1097,37 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   }, []);
 
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const token = localStorage.getItem('access_token');
+  const fetchUsers = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
 
-        const response = await fetch(`${API_BASE_URL}/users`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+      const response = await fetch(`${API_BASE_URL}/users`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
 
-        if (response.ok) {
-          const data = await response.json();
+      if (response.ok) {
+        const data = await response.json();
 
-          // ഇവിടെയാണ് മാറ്റം വരുത്തിയത് (data.users എന്നാണ് നിങ്ങളുടെ API തരുന്നത്)
-          const rawUsers = data.users || [];
+        // ഇവിടെയാണ് മാറ്റം വരുത്തിയത് (data.users എന്നാണ് നിങ്ങളുടെ API തരുന്നത്)
+        const rawUsers = data.users || [];
 
-          const usersList = rawUsers.map(user => ({
-            // മിക്കവാറും ഇമെയിലിന് 'email' ഉം പേരിന് 'name' അല്ലെങ്കിൽ 'full_name' ആയിരിക്കും കീ. 
-            // ഇതിൽ മാറ്റമുണ്ടെങ്കിൽ നിങ്ങളുടെ ഡാറ്റ നോക്കി മാറ്റുക.
-            email: user.email || user.name || user.id || "No Email",
-            name: user.full_name || user.first_name || user.username || ""
-          }));
+        const usersList = rawUsers.map(user => ({
+          // മിക്കവാറും ഇമെയിലിന് 'email' ഉം പേരിന് 'name' അല്ലെങ്കിൽ 'full_name' ആയിരിക്കും കീ. 
+          // ഇതിൽ മാറ്റമുണ്ടെങ്കിൽ നിങ്ങളുടെ ഡാറ്റ നോക്കി മാറ്റുക.
+          email: user.email || user.name || user.id || "No Email",
+          name: user.full_name || user.first_name || user.username || ""
+        }));
 
-          setOwnerOptions(usersList);
-        } else {
-          console.error("Failed to fetch users, Status:", response.status);
-        }
-      } catch (error) {
-        console.error("Error fetching users:", error);
+        setOwnerOptions(usersList);
+      } else {
+        console.error("Failed to fetch users, Status:", response.status);
       }
-    };
+    } catch (error) {
+      console.error("Error fetching users:", error);
+    }
+  };
 
+  useEffect(() => {
     fetchUsers();
   }, []);
 
@@ -1934,22 +1936,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                     <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
                                   )}
                                 </div>
-                                <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                                  <div
-                                    onClick={() => { setIsSeriesDropdownOpen(false); navigate('/naming-series/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    + Create a new Series
-                                  </div>
-                                  <div
-                                    onClick={() => { setIsSeriesDropdownOpen(false); setIsSeriesAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    Advanced Search
-                                  </div>
-                                </div>
                               </div>
                             )}
                           </div>
@@ -2336,17 +2322,27 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                           <div className="form-group dropdown-container-class" data-dropdown-id="territory" style={{ position: "relative" }}>
                             <label>Territory</label>
-                            <div
-                              onClick={() => setIsTerritoryDropdownOpen(!isTerritoryDropdownOpen)}
+                            <input
+                              type="text"
+                              value={isTerritoryDropdownOpen ? territorySearchTerm : (formData.territory || "")}
+                              onChange={(e) => {
+                                setTerritorySearchTerm(e.target.value);
+                                if (!isTerritoryDropdownOpen) setIsTerritoryDropdownOpen(true);
+                              }}
+                              onClick={() => {
+                                if (!isTerritoryDropdownOpen) {
+                                  setTerritorySearchTerm(formData.territory || "");
+                                  setIsTerritoryDropdownOpen(true);
+                                }
+                              }}
+                              placeholder="e.g. All Territories"
                               style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isTerritoryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.territory ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isTerritoryDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                background: "#ffffff", outline: "none", cursor: "text",
                                 boxShadow: isTerritoryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
                               }}
-                            >
-                              {formData.territory || "e.g. All Territories"}
-                            </div>
+                            />
 
                             {isTerritoryDropdownOpen && (
                               <div style={{
@@ -2387,21 +2383,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                   <div
                                     onClick={() => { setIsTerritoryDropdownOpen(false); navigate('/territories/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
+                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                                     onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Territory
-                                  </div>
-                                  <div
-                                    onClick={() => { setIsTerritoryDropdownOpen(false); setIsTerritoryAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
                                   </div>
                                 </div>
 
@@ -2481,17 +2466,27 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                           <div className="form-group dropdown-container-class" data-dropdown-id="stage" style={{ position: "relative" }}>
                             <label>Sales Stage <span className="required-star">*</span></label>
-                            <div
-                              onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)}
+                            <input
+                              type="text"
+                              value={isStageDropdownOpen ? stageSearchTerm : (formData.stage || "")}
+                              onChange={(e) => {
+                                setStageSearchTerm(e.target.value);
+                                if (!isStageDropdownOpen) setIsStageDropdownOpen(true);
+                              }}
+                              onClick={() => {
+                                if (!isStageDropdownOpen) {
+                                  setStageSearchTerm(formData.stage || "");
+                                  setIsStageDropdownOpen(true);
+                                }
+                              }}
+                              placeholder="Select a stage..."
                               style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.stage ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                background: "#ffffff", outline: "none", cursor: "text",
                                 boxShadow: isStageDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
                               }}
-                            >
-                              {formData.stage || "Select a stage..."}
-                            </div>
+                            />
 
                             {isStageDropdownOpen && (
                               <div style={{
@@ -2537,24 +2532,14 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                       setIsStageDropdownOpen(false);
                                       setShowSalesStageModal(true); // 👈 മോഡൽ ഓപ്പൺ ചെയ്യുന്നു
                                     }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "8px" }}
+                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                                     onMouseEnter={(e) => e.target.style.background = "#f1f5f9"}
                                     onMouseLeave={(e) => e.target.style.background = "transparent"}
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Sales Stage
                                   </div>
-                                  <div
-                                    onClick={() => { setIsStageDropdownOpen(false); setIsStageAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f1f5f9"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
-                                  </div>
                                 </div>
+
                               </div>
                             )}
                           </div>
@@ -2736,17 +2721,31 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                           <div className="form-group dropdown-container-class" data-dropdown-id="owner" style={{ position: "relative" }}>
                             <label>Opportunity Owner</label>
-                            <div
-                              onClick={() => setIsOwnerDropdownOpen(!isOwnerDropdownOpen)}
+                            <input
+                              type="text"
+                              value={isOwnerDropdownOpen ? ownerSearchTerm : (formData.opportunityOwner || "")}
+                              onChange={(e) => {
+                                setOwnerSearchTerm(e.target.value);
+                                if (!isOwnerDropdownOpen) {
+                                  fetchUsers();
+                                  setIsOwnerDropdownOpen(true);
+                                }
+                              }}
+                              onClick={() => {
+                                if (!isOwnerDropdownOpen) {
+                                  setOwnerSearchTerm(formData.opportunityOwner || "");
+                                  fetchUsers();
+                                  setIsOwnerDropdownOpen(true);
+                                }
+                              }}
+                              placeholder="Select user..."
                               style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.opportunityOwner ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                background: "#ffffff", outline: "none", cursor: "text",
                                 boxShadow: isOwnerDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
                               }}
-                            >
-                              {formData.opportunityOwner || "Select user..."}
-                            </div>
+                            />
 
                             {isOwnerDropdownOpen && (
                               <div style={{
@@ -2794,8 +2793,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 {/* Footer Actions */}
                                 <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                   <div
-                                    onClick={() => { setIsOwnerDropdownOpen(false); navigate('/users/create'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
+                                    onClick={() => { setIsOwnerDropdownOpen(false); setShowCreateUserModal(true); }}
+                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
                                     onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new User
@@ -2843,17 +2842,27 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           </div>
                           <div className="form-group dropdown-container-class" data-dropdown-id="industry" style={{ position: "relative" }}>
                             <label>Industry</label>
-                            <div
-                              onClick={() => setIsIndustryDropdownOpen(!isIndustryDropdownOpen)}
+                            <input
+                              type="text"
+                              value={isIndustryDropdownOpen ? industrySearchTerm : (formData.industry || "")}
+                              onChange={(e) => {
+                                setIndustrySearchTerm(e.target.value);
+                                if (!isIndustryDropdownOpen) setIsIndustryDropdownOpen(true);
+                              }}
+                              onClick={() => {
+                                if (!isIndustryDropdownOpen) {
+                                  setIndustrySearchTerm(formData.industry || "");
+                                  setIsIndustryDropdownOpen(true);
+                                }
+                              }}
+                              placeholder="Select Industry..."
                               style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isIndustryDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.industry ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isIndustryDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                background: "#ffffff", outline: "none", cursor: "text",
                                 boxShadow: isIndustryDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
                               }}
-                            >
-                              {formData.industry || "Select Industry..."}
-                            </div>
+                            />
 
                             {isIndustryDropdownOpen && (
                               <div style={{
@@ -2892,21 +2901,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                   <div
                                     onClick={() => { setIsIndustryDropdownOpen(false); navigate('/industries/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
+                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                                     onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Industry Type
-                                  </div>
-                                  <div
-                                    onClick={() => { setIsIndustryDropdownOpen(false); setIsIndustryAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
                                   </div>
                                 </div>
 
@@ -2919,17 +2917,27 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           </div>
                           <div className="form-group dropdown-container-class" data-dropdown-id="marketSegment" style={{ position: "relative" }}>
                             <label>Market Segment</label>
-                            <div
-                              onClick={() => setIsMarketSegmentDropdownOpen(!isMarketSegmentDropdownOpen)}
+                            <input
+                              type="text"
+                              value={isMarketSegmentDropdownOpen ? marketSegmentSearchTerm : (formData.marketSegment || "")}
+                              onChange={(e) => {
+                                setMarketSegmentSearchTerm(e.target.value);
+                                if (!isMarketSegmentDropdownOpen) setIsMarketSegmentDropdownOpen(true);
+                              }}
+                              onClick={() => {
+                                if (!isMarketSegmentDropdownOpen) {
+                                  setMarketSegmentSearchTerm(formData.marketSegment || "");
+                                  setIsMarketSegmentDropdownOpen(true);
+                                }
+                              }}
+                              placeholder="Select Market Segment..."
                               style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isMarketSegmentDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.marketSegment ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                width: "100%", height: "44px", padding: "0 16px", border: `1px solid ${isMarketSegmentDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                background: "#ffffff", outline: "none", cursor: "text",
                                 boxShadow: isMarketSegmentDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
                               }}
-                            >
-                              {formData.marketSegment || "Select Market Segment..."}
-                            </div>
+                            />
 
                             {isMarketSegmentDropdownOpen && (
                               <div style={{
@@ -2970,21 +2978,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
                                   <div
                                     onClick={() => { setIsMarketSegmentDropdownOpen(false); navigate('/market-segments/new'); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}
+                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#099268", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
                                     onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Market Segment
-                                  </div>
-                                  <div
-                                    onClick={() => { setIsMarketSegmentDropdownOpen(false); setIsMarketSegmentAdvSearchOpen(true); }}
-                                    style={{ padding: "12px 16px", fontSize: "13px", fontWeight: "600", color: "#475569", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#f1f5f9"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                  >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="11" cy="11" r="8"></circle>
-                                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                    Advanced Search
                                   </div>
                                 </div>
 
@@ -3212,6 +3209,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             placeholder="🔍 Search address title or city locations..."
                             value={addressSearchQuery}
                             onFocus={() => setShowAddressDropdown(true)}
+                            onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
                             onChange={(e) => setAddressSearchQuery(e.target.value)}
                             style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
                           />
@@ -3220,7 +3218,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
                               {filteredSearchOptions.length > 0 ? (
                                 filteredSearchOptions.map(mAddr => (
-                                  <div key={mAddr.id} className="dropdown-option-row-item" onClick={() => selectExistingAddressRow(mAddr)} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                  <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
                                     <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
                                     <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
                                   </div>
@@ -3228,7 +3226,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               ) : (
                                 <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
                               )}
-                              <div className="dropdown-action-option-footer-row" onClick={launchDirectAddressCreationForm} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                              <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
                                 ✨ ➕ Create New Address Node Inline ↗
                               </div>
                             </div>
@@ -4203,6 +4201,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
               // 1. ലിസ്റ്റിലേക്ക് ഉടനെ തന്നെ പുതിയ അഡ്രസ്സ് ചേർക്കുന്നു
               if (newAddress) {
                 setAddressOptions(prev => [...prev, newAddress]);
+                // Automatically add the newly created address to the address field
+                selectExistingAddressRow(newAddress);
               }
 
               // 2. ബാക്കെൻഡിൽ നിന്നും ലേറ്റസ്റ്റ് ഡാറ്റ കിട്ടാൻ ഇത് വിളിക്കാം
