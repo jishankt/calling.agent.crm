@@ -12,7 +12,8 @@ import {
   Pencil,
   Camera,
   ArrowLeft,
-  ArrowRight
+  ArrowRight,
+  UploadCloud
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -93,8 +94,8 @@ const css = `
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 8px 16px 8px 12px;
-    font-size: 13px;
+    padding: 6px 8px 6px 14px;
+    font-size: 11px;
     font-weight: 600;
     color: #fff;
     margin-right: -8px;
@@ -155,7 +156,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   /* DatePicker Full Width */
   .react-datepicker-wrapper { width: 100%; }
 
-  /* ── Top bar ── */
+  /* ΓöÇΓöÇ Top bar ΓöÇΓöÇ */
   .topbar {
     height: 72px;
     background: #fff;
@@ -258,7 +259,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   .save-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
   .save-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
 
-  /* ── Body layout ── */
+  /* ΓöÇΓöÇ Body layout ΓöÇΓöÇ */
 .body-wrap {
     display: flex;
     flex: 1;
@@ -366,7 +367,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
   .follow-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
-  /* ── Right content area ── */
+  /* ΓöÇΓöÇ Right content area ΓöÇΓöÇ */
 .right-area {
     flex: 1;
     min-width: 0;
@@ -576,7 +577,7 @@ input:checked + .slider:before { transform: translateX(14px); }
     gap: 24px;
   }
 
-  /* ── Section ── */
+  /* ΓöÇΓöÇ Section ΓöÇΓöÇ */
   .form-section-card {
     background: #ffffff;
     border: 1px solid #e9ecf2;
@@ -919,7 +920,7 @@ input:checked + .slider:before { transform: translateX(14px); }
 .btn-primary:hover {
   background: #087f5b;
 }
-  /* ── Left panel ── */
+  /* ΓöÇΓöÇ Left panel ΓöÇΓöÇ */
 .left-panel {
   width: 280px;
   background: white;
@@ -1042,7 +1043,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   color: var(--primary-color);
 }
 
-/* ── Responsive ── */
+/* ΓöÇΓöÇ Responsive ΓöÇΓöÇ */
 @media (max-width: 768px) {
   .left-panel { display: none; }
 }
@@ -1321,7 +1322,7 @@ const timeAgo = (dateString) => {
     // "2026-06-02 10:30:00" (SQLite format)
     let normalized = dateString;
 
-    // SQLite format "2026-06-01 11:39:00" — add Z to treat as UTC
+    // SQLite format "2026-06-01 11:39:00" - add Z to treat as UTC
     if (typeof dateString === 'string' &&
       dateString.includes(' ') &&
       !dateString.includes('T') &&
@@ -1576,7 +1577,7 @@ function AdvancedSearchableDropdown({
                 setSearchTerm("");
               }}
             >
-              🔍 Advanced Search
+              ≡ƒöì Advanced Search
             </div>
           </div>
         )}
@@ -1654,7 +1655,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
             fontSize: "18px",
             fontWeight: 600
           }}>
-            Advanced Search — {title}
+            Advanced Search - {title}
           </h4>
           <button
             onClick={onClose}
@@ -1665,9 +1666,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
               cursor: "pointer",
               color: "#64748b"
             }}
-          >
-            ×
-          </button>
+          ><X size={20} /></button>
         </div>
 
         <div style={{
@@ -1695,7 +1694,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
               className="searchable-input"
               value={pattern}
               onChange={e => setPattern(e.target.value)}
-              placeholder="Examples: Tech%, %Corp, %Solutions%"
+              placeholder="Examples: Tech, Corp, Solutions"
               style={{
                 width: "100%",
                 height: "46px",
@@ -1955,9 +1954,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
               }}
               onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
               onMouseLeave={e => e.currentTarget.style.background = "none"}
-            >
-              ×
-            </button>
+            ><X size={20} /></button>
           </div>
 
           {/* Body */}
@@ -2078,7 +2075,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                             >
                               <div style={{ fontWeight: 500 }}>{user.email}</div>
                               <div style={{ fontSize: "12px", color: "#868e96" }}>
-                                {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                                {user.first_name} {user.last_name || ''} ΓÇó {user.role || user.employee_type || 'User'}
                               </div>
                             </div>
                           ))
@@ -2323,7 +2320,7 @@ function NewTaskModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoad
                       <button
                         onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}
                         style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", fontSize: "16px", lineHeight: 1, padding: "0 4px" }}
-                      >×</button>
+                      ><X size={18} /></button>
                     </div>
                   ))}
                 </div>
@@ -2574,9 +2571,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
               }}
               onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
               onMouseLeave={e => e.currentTarget.style.background = "none"}
-            >
-              ×
-            </button>
+            ><X size={20} /></button>
           </div>
 
           {/* Body */}
@@ -2745,7 +2740,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                           >
                             <div style={{ fontWeight: 500 }}>{user.email}</div>
                             <div style={{ fontSize: "12px", color: "#868e96" }}>
-                              {user.first_name} {user.last_name || ''} • {user.role || user.employee_type || 'User'}
+                              {user.first_name} {user.last_name || ''} ΓÇó {user.role || user.employee_type || 'User'}
                             </div>
                           </div>
                         ))
@@ -2884,7 +2879,7 @@ function NewEventModal({ onClose, onSubmit, users = [], onRefreshUsers, usersLoa
                         <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
                       </svg>
                       {name}
-                      <button onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}>×</button>
+                      <button style={{ background: "none", border: "none", cursor: "pointer", color: "#9ca3af", display: "flex", alignItems: "center" }} onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== i))}><X size={14} /></button>
                     </div>
                   ))}
                 </div>
@@ -3041,7 +3036,7 @@ function LeadStageStepper({ status, onChange }) {
       {stages.map((s, i) => {
         const cls = i < currentIdx ? "completed" : i === currentIdx ? "active" : "inactive";
         return (
-          <div key={s} className={`step-btn ${cls}`}>
+          <div key={s} className={`step-btn ${cls}`} onClick={() => onChange && onChange(s)} style={{ cursor: 'pointer' }}>
             {cls !== "inactive" && <CheckCircle size={12} />} {s}
           </div>
         );
@@ -3055,7 +3050,6 @@ const INITIAL_SIDEBAR_LAYOUT = [
     key: "sidebarOverview",
     label: "Overview",
     fields: [
-      { fieldname: "leadOwner", label: "Lead Owner" },
       { fieldname: "status", label: "Status" },
       { fieldname: "leadCategory", label: "Lead Category" },
       { fieldname: "source", label: "Source" },
@@ -3065,6 +3059,13 @@ const INITIAL_SIDEBAR_LAYOUT = [
       { fieldname: "lastName", label: "Last Name" },
       { fieldname: "jobTitle", label: "Job Title" },
       { fieldname: "gender", label: "Gender" },
+    ]
+  },
+  {
+    key: "sidebarTeam",
+    label: "Team",
+    fields: [
+      { fieldname: "leadOwner", label: "Lead Owner" },
     ]
   },
   {
@@ -3224,7 +3225,7 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
             }}
             onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
             onMouseLeave={e => e.currentTarget.style.background = "none"}
-          >×</button>
+          ><X size={18} /></button>
         </div>
 
         {/* Label */}
@@ -3377,7 +3378,7 @@ function AddNoteModal({ onClose, onSave, initialContent = "" }) {
               onMouseEnter={e => e.currentTarget.style.background = "#e9ecef"}
               onMouseLeave={e => e.currentTarget.style.background = "none"}
               title="Paragraph"
-            >¶</button>
+            >┬╢</button>
           </div>
 
           {/* Toolbar Row 2 */}
@@ -3664,7 +3665,7 @@ function SendEmailModal({ onClose, onSend, defaultTo = "", defaultSubject = "" }
             }}
             onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
             onMouseLeave={e => e.currentTarget.style.background = "none"}
-          >×</button>
+          ><X size={18} /></button>
         </div>
 
         {/* To + Subject */}
@@ -4084,7 +4085,19 @@ function EditableField({ label, value, onChange, type = "text", options = null, 
           justifyContent: 'flex-end'
         }}
       >
-        <span className={`sidebar-field-value ${!value ? "empty" : ""}`} style={{
+        <span className={`sidebar-field-value ${!value ? "empty" : ""}`} style={label === 'Status' ? {
+          fontSize: '12px',
+          fontWeight: 600,
+          color: '#fff',
+          backgroundColor: '#099268',
+          padding: '4px 10px',
+          borderRadius: '12px',
+          transition: 'all 0.2s',
+          maxWidth: '180px',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap'
+        } : {
           fontSize: '13px',
           color: value ? '#1e293b' : '#94a3b8',
           fontStyle: value ? 'normal' : 'italic',
@@ -4265,7 +4278,7 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
           }}
             onMouseEnter={e => e.currentTarget.style.background = '#f3f4f6'}
             onMouseLeave={e => e.currentTarget.style.background = 'none'}
-          >×</button>
+          ><X size={18} /></button>
         </div>
 
         {/* Body */}
@@ -4312,7 +4325,7 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-                        <span style={{ color: '#cbd5e1', fontSize: '14px', fontWeight: 700, cursor: 'grab' }}>⠿</span>
+                        <span style={{ color: '#cbd5e1', fontSize: '14px', fontWeight: 700, cursor: 'grab' }}>Γá┐</span>
                         {isEditingThis ? (
                           <input
                             type="text"
@@ -4344,11 +4357,11 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                         {!isEditingThis && (
                           <button type="button" onClick={() => startEditLabel(sectionIdx, fieldIdx, field.label)}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', padding: '4px' }}
-                            title="Rename">✏️</button>
+                            title="Rename">Γ£Å∩╕Å</button>
                         )}
                         <button type="button" onClick={() => handleDeleteField(sectionIdx, fieldIdx, field)}
                           style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', padding: '4px' }}
-                          title="Remove from sidebar">🗑️</button>
+                          title="Remove from sidebar">≡ƒùæ∩╕Å</button>
                       </div>
                     </div>
                   );
@@ -4500,6 +4513,8 @@ export default function LeadScreen() {
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showUserAdvSearch, setShowUserAdvSearch] = useState(false);
   const [userAdvSearch, setUserAdvSearch] = useState("");
+  const [showAssignColleagueModal, setShowAssignColleagueModal] = useState(false);
+  const [colleagueSearch, setColleagueSearch] = useState("");
   const [showGenderAdvSearch, setShowGenderAdvSearch] = useState(false);
   const [genderAdvSearch, setGenderAdvSearch] = useState("");
   const [showSalutationAdvSearch, setShowSalutationAdvSearch] = useState(false);
@@ -4519,8 +4534,23 @@ export default function LeadScreen() {
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [customFields, setCustomFields] = useState([]);
   const [activities, setActivities] = useState([]);
+  const [isUploadingDocument, setIsUploadingDocument] = useState(false);
+  const fileInputRef = useRef(null);
   const [showActionDropdown, setShowActionDropdown] = useState(false);
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
+  const statusDropdownRef = useRef(null);
 
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (statusDropdownRef.current && !statusDropdownRef.current.contains(event.target)) {
+        setShowStatusDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const [showTeamRoleDropdown, setShowTeamRoleDropdown] = useState(false);
   const [showConnectionsDropdown, setShowConnectionsDropdown] = useState(false);
   const connectionsDropdownRef = useRef(null);
 
@@ -4765,8 +4795,9 @@ export default function LeadScreen() {
     }
   };
 
-  const handleAddTag = async (tagName) => {
-    if (!tagName.trim()) return;
+  const handleAddTag = async () => {
+    const tagName = newTagInput;
+    if (!tagName || !tagName.trim()) return;
     try {
       const token = localStorage.getItem('access_token');
       const res = await fetch(`${API_BASE_URL}/leads/${id}/tags`, {
@@ -4935,7 +4966,7 @@ export default function LeadScreen() {
         setIsAddingNote(false);
         setEditingNoteId(null);
         fetchNotes(); // Refresh the list from backend
-        fetchActivities();  // ← ADD THIS
+        fetchActivities();  // ΓåÉ ADD THIS
       } else {
         const errorData = await res.json();
         alert(`Error: ${errorData.detail || "Failed to save note"}`);
@@ -5043,7 +5074,7 @@ export default function LeadScreen() {
           due_date: taskData.due || null,
           assigned_to: taskData.assignedTo || null,
           status: "Pending",
-          timezone: timezoneToSend   // ← always use browserTimezone directly
+          timezone: timezoneToSend   // ΓåÉ always use browserTimezone directly
         })
       });
       if (response.ok) {
@@ -5140,7 +5171,7 @@ export default function LeadScreen() {
     }
   };
 
-  // ── Google Calendar ────────────────────────────────────────
+  // ΓöÇΓöÇ Google Calendar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
   const fetchGCalEvents = async (token) => {
     if (!token) return;
     setGcalLoading(true);
@@ -5182,7 +5213,7 @@ export default function LeadScreen() {
   useEffect(() => {
     if (gcalToken) fetchGCalEvents(gcalToken);
   }, [gcalToken]);
-  // ───────────────────────────────────────────────────────────
+  // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
 
   // Fetch events from backend
@@ -5228,7 +5259,7 @@ export default function LeadScreen() {
     try {
       const token = localStorage.getItem('access_token');
 
-      // ✅ Get the browser's actual timezone
+      // Γ£à Get the browser's actual timezone
       const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       console.log("Sending with timezone:", browserTimezone); // Should show "Asia/Dubai"
 
@@ -5236,7 +5267,7 @@ export default function LeadScreen() {
         category: eventData.category || "Event",
         summary: eventData.summary,
         date: eventData.date,
-        timezone: browserTimezone, // ✅ ADD THIS LINE
+        timezone: browserTimezone, // Γ£à ADD THIS LINE
         assigned_to: eventData.assignedTo || null,
         description: eventData.description || null,
         attachments: eventData.attachments && eventData.attachments.length > 0 ? eventData.attachments : null,
@@ -5267,7 +5298,7 @@ export default function LeadScreen() {
         const newEvent = await response.json();
         console.log("Created event in CRM:", newEvent);
 
-        // ✅ PUSH TO GOOGLE CALENDAR if token exists
+        // Γ£à PUSH TO GOOGLE CALENDAR if token exists
         const gcalToken = localStorage.getItem('gcalToken');
         if (gcalToken) {
           try {
@@ -5306,7 +5337,7 @@ export default function LeadScreen() {
               if (gcalData.hangoutLink) {
                 console.log("GMeet Link generated:", gcalData.hangoutLink);
                 // Optionally update the local event state so it shows immediately
-                newEvent.description = (newEvent.description || '') + `\n\n🎥 Google Meet: ${gcalData.hangoutLink}`;
+                newEvent.description = (newEvent.description || '') + `\n\n≡ƒÄÑ Google Meet: ${gcalData.hangoutLink}`;
               }
             } else {
               const gcalError = await gcalResponse.json();
@@ -6030,6 +6061,7 @@ export default function LeadScreen() {
         lastName: raw.last_name || "",
         gender: raw.gender || "",
         status: raw.status || "Lead",
+        nextFollowUp: raw.next_follow_up || "",
         jobTitle: raw.job_title || "",
         leadOwner: raw.lead_owner || "",
         leadCategory: raw.lead_category || "",
@@ -6165,6 +6197,7 @@ export default function LeadScreen() {
         last_name: form.lastName || null,
         gender: form.gender,
         status: form.status,
+        next_follow_up: form.nextFollowUp || null,
         job_title: form.jobTitle,
         lead_owner: form.leadOwner,
         lead_category: form.leadCategory || null,
@@ -7365,7 +7398,7 @@ export default function LeadScreen() {
             onSave={(field, val) => handleChange(field, val)}
             type={type}
             options={options}
-            placeholder="—"
+            placeholder="-"
             isRequired={isRequired}
           />
         </div>
@@ -7386,7 +7419,7 @@ export default function LeadScreen() {
             onSave={(field, val) => handleCustomChange(field, val)}
             type={fieldtype === 'Select' ? 'select' : fieldtype === 'Date' ? 'date' : 'text'}
             options={fieldtype === 'Select' ? (options ? options.split(',').map(o => o.trim()) : null) : null}
-            placeholder="—"
+            placeholder="-"
           />
         </div>
       );
@@ -7404,7 +7437,7 @@ export default function LeadScreen() {
               onSave={(field, val) => handleChange(field, val === 'Yes')}
               type="select"
               options={['Yes', 'No']}
-              placeholder="—"
+              placeholder="-"
             />
           </div>
         </div>
@@ -7414,65 +7447,96 @@ export default function LeadScreen() {
     return (
       // AFTER
       <div style={{ padding: '4px 24px 20px', overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '0' }} onFocus={() => setIsDirty(true)}>
-        <div className="details-section">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '16px', fontWeight: 600, color: '#0f172a' }}>Lead Details</span>
-            <span style={{ fontSize: '13px', color: '#64748b' }}>
-              Lifecycle stage: <strong style={{ color: '#1e293b' }}>{form.status || "—"}</strong>
-            </span>
+        <div className="details-section" style={{ background: 'transparent', border: 'none', padding: 0, boxShadow: 'none', marginBottom: '12px' }}>
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px 20px', boxShadow: '0 1px 4px rgba(0,0,0,0.06)', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <span style={{ fontSize: '16px', fontWeight: 600, color: '#0f172a' }}>Lead Details</span>
+              <span style={{ fontSize: '13px', color: '#64748b' }}>
+                Lifecycle stage: <strong style={{ color: '#1e293b' }}>{form.status || "-"}</strong>
+              </span>
+            </div>
+            <LeadStageStepper status={form.status} onChange={(val) => handleChange('status', val)} />
           </div>
-          <LeadStageStepper status={form.status} onChange={(val) => handleChange('status', val)} />
+          {/* Custom Modern Header */}
+          <div style={{ padding: '0 0 4px 0', borderBottom: '1px solid #e2e8f0', marginBottom: '8px' }}>
+
+
+            {/* Summary Card */}
+            <div style={{ marginTop: '12px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'flex', gap: '40px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>LEAD ID</span>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>{form.name || "LD-NEW"}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>VALUE</span>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>€ {form.annualRevenue || form.opportunityAmount || "0"}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>SOURCE</span>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>{form.source || "Website"}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>ASSIGNED TO</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>
+                  <User size={14} color="#64748b" /> {form.leadOwner || "Assigned To"}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>TAGS</span>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {tags && tags.length > 0 ? tags.map(tag => (
+                    <span key={tag.id} style={{ padding: '4px 10px', background: '#e0e7ff', color: '#3730a3', borderRadius: '12px', fontSize: '12px', fontWeight: 600 }}>
+                      {tag.tag_name || tag.name}
+                    </span>
+                  )) : (
+                    <span style={{ fontSize: '14px', color: '#94a3b8' }}>-</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         {/* Card 1: Overview, Organization Info, Additional Info */}
         <div className="details-section">
-          <div className="tab-header-container">
-            <div className="tab-icon-wrapper">
-              <User size={18} />
-            </div>
-            <div className="tab-pills-wrapper">
-              <button 
-                type="button"
-                className={`tab-pill-btn ${activeTopTab === 'overview' ? 'active' : ''}`}
+          {/* Internal Horizontal Tabs - only shown when Overview is selected from left sidebar */}
+          {['overview', 'contact', 'address'].includes(activeTopTab) && (
+            <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '16px', paddingBottom: '0' }}>
+              <button
                 onClick={() => setActiveTopTab('overview')}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
+                  padding: '0 0 12px 0', borderBottom: activeTopTab === 'overview' ? '2px solid #3b82f6' : '2px solid transparent',
+                  color: activeTopTab === 'overview' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
+                }}
               >
                 Overview
               </button>
-              <button 
-                type="button"
-                className={`tab-pill-btn ${activeTopTab === 'organization' ? 'active' : ''}`}
-                onClick={() => setActiveTopTab('organization')}
+              <button
+                onClick={() => setActiveTopTab('contact')}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
+                  padding: '0 0 12px 0', borderBottom: activeTopTab === 'contact' ? '2px solid #3b82f6' : '2px solid transparent',
+                  color: activeTopTab === 'contact' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
+                }}
               >
-                Organization Info
+                Contact
               </button>
-              <button 
-                type="button"
-                className={`tab-pill-btn ${activeTopTab === 'additional' ? 'active' : ''}`}
-                onClick={() => setActiveTopTab('additional')}
+              <button
+                onClick={() => setActiveTopTab('address')}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
+                  padding: '0 0 12px 0', borderBottom: activeTopTab === 'address' ? '2px solid #3b82f6' : '2px solid transparent',
+                  color: activeTopTab === 'address' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
+                }}
               >
-                Additional Info
+                Address
               </button>
             </div>
-          </div>
-
+          )}
           {activeTopTab === 'overview' && (
             <div className="details-grid">
               {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
-              <div className="details-field" key="status">
-                <div className="details-field-label">
-                  Status<span style={{ color: '#ef4444', marginLeft: '2px' }}>*</span>
-                </div>
-                <div style={{
-                  padding: '2px 6px',
-                  minHeight: '24px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  fontSize: '14px',
-                  color: '#1e293b',
-                  cursor: 'default'
-                }}>
-                  {form.status || <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>—</span>}
-                </div>
-              </div>
+              {renderField('status', 'Lead Status', form.status, 'select', STATUS_OPTIONS, true)}
               {renderField('leadCategory', 'Lead Category', form.leadCategory, 'select', LEAD_CATEGORY_OPTIONS)}
               {renderField('salutation', 'Salutation', form.salutation, 'select', salutationOptions)}
               {renderField('firstName', 'First Name', form.firstName, 'text', null, true)}
@@ -7481,10 +7545,60 @@ export default function LeadScreen() {
               {renderField('jobTitle', 'Job Title', form.jobTitle)}
               {renderField('gender', 'Gender', form.gender, 'select', genderOptions)}
               {renderField('source', 'Source', form.source, 'select', sourceOptions)}
+              {renderField('nextFollowUp', 'Next Follow-Up', form.nextFollowUp, 'date')}
             </div>
           )}
 
           {activeTopTab === 'organization' && (
+            <div>
+              <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '24px', paddingBottom: '0' }}>
+                <button
+                  style={{
+                    background: 'none', border: 'none', cursor: 'default', fontSize: '14px', fontWeight: 600,
+                    padding: '0 0 12px 0', borderBottom: '2px solid #3b82f6', color: '#3b82f6'
+                  }}
+                >
+                  Organization Info
+                </button>
+              </div>
+              <div className="details-grid">
+                {renderField('organizationName', 'Organization Name', form.organizationName || form.company, 'text', null, true)}
+                {renderField('annualRevenue', 'Annual Revenue', form.annualRevenue)}
+                {renderField('territory', 'Territory', form.territory, 'select', territoryOptions)}
+                {renderField('noOfEmployees', 'No of Employees', form.noOfEmployees, 'select', EMPLOYEE_COUNT_OPTIONS)}
+                {renderField('industry', 'Industry', form.industry, 'select', industryOptions)}
+                {renderField('marketSegment', 'Market Segment', form.marketSegment, 'select', marketSegmentOptions || ["Lower Income", "Middle Income", "Upper Income"])}
+                {renderField('currency', 'Currency', form.currency, 'select', TOP_CURRENCIES)}
+              </div>
+            </div>
+          )}
+
+          {activeTopTab === 'additional' && (
+            <div>
+              <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '24px', paddingBottom: '0' }}>
+                <button
+                  style={{
+                    background: 'none', border: 'none', cursor: 'default', fontSize: '14px', fontWeight: 600,
+                    padding: '0 0 12px 0', borderBottom: '2px solid #3b82f6', color: '#3b82f6'
+                  }}
+                >
+                  Additional Info
+                </button>
+              </div>
+              <div className="details-grid">
+                {renderField('requestType', 'Request Type', form.requestType, 'select', REQUEST_TYPE_OPTIONS)}
+                {renderField('campaignName', 'Campaign Name', form.campaignName, 'select', campaignOptions)}
+                {renderField('printLanguage', 'Print Language', form.printLanguage)}
+                {renderField('company', 'Company', form.company)}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
+                {renderCheckboxField('disabled', 'Disabled', form.disabled)}
+                {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
+                {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
+              </div>
+            </div>
+          )}
+          {activeTopTab === 'contact' && (
             <div className="details-grid">
               {showQualificationInsteadOfContact ? (
                 <>
@@ -7501,6 +7615,15 @@ export default function LeadScreen() {
                   {renderField('whatsapp', 'WhatsApp', form.whatsapp)}
                   {renderField('phoneExt', 'Phone Ext.', form.phoneExt)}
                   {renderField('website', 'Website', form.website)}
+                </>
+              )}
+            </div>
+          )}
+
+          {activeTopTab === 'address' && (
+            <div className="details-grid">
+              {!showQualificationInsteadOfContact && (
+                <>
                   {renderField('addressLine1', 'Address Line 1', form.addressLine1)}
                   {renderField('addressLine2', 'Address Line 2', form.addressLine2)}
                   {renderField('landmark', 'Landmark', form.landmark)}
@@ -7511,86 +7634,264 @@ export default function LeadScreen() {
                   {renderField('addressType', 'Address Type', form.addressType, 'select', ["Office", "Home", "Business", "Other"])}
                 </>
               )}
-
-              {/* Organization Fields */}
-              <div className="section-divider" style={{ gridColumn: "1 / -1", marginTop: "16px", marginBottom: "8px", fontWeight: "bold", borderBottom: "1px solid #ccc", paddingBottom: "4px" }}>Organization Details</div>
-              {renderField('organizationName', 'Organization Name', form.organizationName || form.company, 'text', null, true)}
-              {renderField('annualRevenue', 'Annual Revenue', form.annualRevenue)}
-              {renderField('territory', 'Territory', form.territory, 'select', territoryOptions)}
-              {renderField('noOfEmployees', 'No of Employees', form.noOfEmployees, 'select', EMPLOYEE_COUNT_OPTIONS)}
-              {renderField('industry', 'Industry', form.industry, 'select', industryOptions)}
-              {renderField('marketSegment', 'Market Segment', form.marketSegment, 'select', marketSegmentOptions || ["Lower Income", "Middle Income", "Upper Income"])}
-              {renderField('currency', 'Currency', form.currency, 'select', TOP_CURRENCIES)}
             </div>
           )}
 
-          {activeTopTab === 'additional' && (
-            <div>
-              <div className="details-grid">
-                {renderField('requestType', 'Request Type', form.requestType, 'select', REQUEST_TYPE_OPTIONS)}
-                {renderField('campaignName', 'Campaign Name', form.campaignName, 'select', campaignOptions)}
-                {renderField('printLanguage', 'Print Language', form.printLanguage)}
-                {renderField('company', 'Company', form.company)}
+          {activeTopTab === 'team' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '32px', maxWidth: '100%' }}>
+
+              {/* Team on this lead section */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#1e293b', marginBottom: '4px' }}>Team on this lead</h2>
+                    <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>Assign colleagues for follow-up.</p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      onClick={() => setShowCreateUserModal(true)}
+                      style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 600, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <Plus size={14} /> Invite user
+                    </button>
+                    <button
+                      onClick={() => { setColleagueSearch(''); setShowAssignColleagueModal(true); }}
+                      style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#1e293b', color: '#fff', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <Plus size={14} /> Assign colleague
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', background: '#fff', overflow: 'visible' }}>
+                  {form?.leadOwner ? (
+                    users.filter(u => u.email === form.leadOwner).map(ownerUser => (
+                      <div key={ownerUser.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: '1px solid #e2e8f0' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                          <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#e0e7ff', color: '#4361ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                            {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
+                            <div style={{ fontSize: '12px', color: '#64748b' }}>Lead owner · {ownerUser.email}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
+                          <button
+                            onClick={() => setShowTeamRoleDropdown(!showTeamRoleDropdown)}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '20px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 500, color: '#334155', cursor: 'pointer' }}>
+                            Owner <ChevronDown size={14} />
+                          </button>
+
+                          {showTeamRoleDropdown && (
+                            <div style={{
+                              position: 'absolute', top: '100%', right: '32px', width: '160px', zIndex: 50,
+                              background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px',
+                              marginTop: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                              padding: '8px 0'
+                            }}>
+                              <div style={{ padding: '8px 16px', fontSize: '13px', fontWeight: 500, color: '#1e293b', cursor: 'pointer', background: '#f8fafc' }}>Owner</div>
+                              <div
+                                onClick={() => { alert('Role change coming soon'); setShowTeamRoleDropdown(false); }}
+                                style={{ padding: '8px 16px', fontSize: '13px', color: '#64748b', cursor: 'pointer' }}>Editor</div>
+                              <div
+                                onClick={() => { alert('Role change coming soon'); setShowTeamRoleDropdown(false); }}
+                                style={{ padding: '8px 16px', fontSize: '13px', color: '#64748b', cursor: 'pointer' }}>Viewer</div>
+                            </div>
+                          )}
+
+                          <button
+                            onClick={() => alert("More options coming soon")}
+                            style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                            <MoreVertical size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div style={{ padding: '16px', color: '#64748b', fontSize: '13px', textAlign: 'center' }}>
+                      No lead owner assigned.
+                    </div>
+                  )}
+                </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
-                {renderCheckboxField('disabled', 'Disabled', form.disabled)}
-                {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
-                {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
+
+              {/* Primary customer contact */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '16px', fontWeight: 600, color: '#1e293b', marginBottom: '4px' }}>Primary contact</h2>
+                    <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>The main contact person for this lead.</p>
+                  </div>
+                  <button
+                    onClick={() => alert('Contact creation coming soon')}
+                    style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 600, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                    <Plus size={14} /> Add contact
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                  {form?.firstName ? (
+                    <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '280px', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#ffedd5', color: '#c2410c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                          {form.firstName?.[0]}{form.lastName?.[0]}
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{form.firstName} {form.lastName}</div>
+                          {form.jobTitle && <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '2px' }}>{form.jobTitle}</div>}
+                          {form.email && <div style={{ fontSize: '11px', color: '#64748b' }}>{form.email}</div>}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', color: '#64748b' }}>
+                        {form.email && <Mail size={16} cursor="pointer" onClick={() => window.open(`mailto:${form.email}`)} />}
+                        {form.mobileNo && <Phone size={16} cursor="pointer" onClick={() => window.open(`tel:${form.mobileNo}`)} />}
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ width: '100%', padding: '16px', color: '#64748b', fontSize: '13px', textAlign: 'center', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#f8fafc' }}>
+                      No contact details provided yet.
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
+
+          {activeTopTab === 'email' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '100%' }}>
+              <div style={{ padding: '24px', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#fff', textAlign: 'center' }}>
+                <Mail size={32} color="#94a3b8" style={{ marginBottom: '12px' }} />
+                <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#1e293b', marginBottom: '8px' }}>No emails yet</h3>
+                <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>Connect your inbox or send an email directly from here.</p>
+                <button style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#4361ee', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                  Compose Email
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTopTab === 'documents' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              <input type="file" ref={fileInputRef} onChange={handleFileUpload} style={{ display: 'none' }} />
+
+              {/* Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#0f172a', margin: 0, fontFamily: 'Sora, sans-serif' }}>Documents</h2>
+                  <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>Anything shared with or received from this lead.</p>
+                </div>
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploadingDocument}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: isUploadingDocument ? '#94a3b8' : '#1e293b', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#fff', cursor: isUploadingDocument ? 'not-allowed' : 'pointer' }}
+                >
+                  {isUploadingDocument ? <span style={{ fontSize: '14px' }}>Uploading...</span> : <><UploadCloud size={16} /> Upload</>}
+                </button>
+              </div>
+
+              {/* Drag and Drop Zone */}
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                style={{ border: '2px dashed #cbd5e1', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', background: '#f8fafc', cursor: isUploadingDocument ? 'not-allowed' : 'pointer', transition: 'background 0.2s', opacity: isUploadingDocument ? 0.7 : 1 }}
+                onMouseEnter={e => !isUploadingDocument && (e.currentTarget.style.background = '#f1f5f9')}
+                onMouseLeave={e => !isUploadingDocument && (e.currentTarget.style.background = '#f8fafc')}
+              >
+                <UploadCloud size={28} color="#94a3b8" />
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontSize: '15px', fontWeight: 600, color: '#1e293b' }}>{isUploadingDocument ? "Uploading your file..." : "Drop files here or click to upload"}</span>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>PDF, DOCX, XLSX, PNG — up to 25 MB each</span>
+                </div>
+              </div>
+
+              {/* Documents Table */}
+              {Array.isArray(attachments) && attachments.length > 0 ? (
+                <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', background: '#fff', overflow: 'hidden' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                        <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>NAME</th>
+                        <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>TYPE</th>
+                        <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>UPLOADED BY</th>
+                        <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>WHEN</th>
+                        <th style={{ padding: '12px 16px', width: '40px' }}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Array.isArray(attachments) && attachments.map((att) => {
+                        if (!att) return null;
+                        const fileName = att.file_name || 'Unknown File';
+                        const fileExt = fileName.includes('.') ? fileName.split('.').pop().toUpperCase() : '';
+                        let typePillColor = '#f1f5f9';
+                        let typePillText = '#475569';
+                        let typeLabel = 'File';
+
+                        if (['PDF'].includes(fileExt)) {
+                          typeLabel = 'Document';
+                          typePillColor = '#fee2e2';
+                          typePillText = '#b91c1c';
+                        } else if (['PNG', 'JPG', 'JPEG', 'GIF'].includes(fileExt)) {
+                          typeLabel = 'Image';
+                          typePillColor = '#e0e7ff';
+                          typePillText = '#4338ca';
+                        } else if (['XLS', 'XLSX', 'CSV'].includes(fileExt)) {
+                          typeLabel = 'Data';
+                          typePillColor = '#dcfce7';
+                          typePillText = '#15803d';
+                        }
+
+                        const uploaderInitial = att.uploaded_by ? att.uploaded_by.charAt(0).toUpperCase() : '?';
+                        const uploaderName = att.uploaded_by ? att.uploaded_by.split('@')[0] : 'Unknown';
+
+                        const fileSize = att.file_size ? (att.file_size / 1024 > 1024 ? (att.file_size / 1024 / 1024).toFixed(1) + ' MB' : (att.file_size / 1024).toFixed(0) + ' KB') : 'Unknown size';
+
+                        return (
+                          <tr key={att.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                            <td style={{ padding: '16px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={{ width: '36px', height: '36px', background: '#e0e7ff', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3b82f6' }}>
+                                  <FileText size={18} />
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{fileName}</span>
+                                  <span style={{ fontSize: '12px', color: '#64748b' }}>{fileSize}</span>
+                                </div>
+                              </div>
+                            </td>
+                            <td style={{ padding: '16px' }}>
+                              <span style={{ padding: '4px 10px', background: typePillColor, color: typePillText, borderRadius: '12px', fontSize: '12px', fontWeight: 600 }}>{typeLabel}</span>
+                            </td>
+                            <td style={{ padding: '16px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#1e293b', fontWeight: 500 }}>
+                                <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 700, color: '#475569' }}>
+                                  {uploaderInitial}
+                                </div>
+                                {uploaderName}
+                              </div>
+                            </td>
+                            <td style={{ padding: '16px', fontSize: '13px', color: '#64748b' }}>
+                              {new Date(att.created_at).toLocaleDateString()}
+                            </td>
+                            <td style={{ padding: '16px' }}>
+                              <a href={`${API_BASE_URL}${att.url || ''}`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
+                                <Download size={16} color="#64748b" style={{ cursor: 'pointer' }} />
+                              </a>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ padding: '40px', border: '1px solid #e2e8f0', borderRadius: '12px', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>
+                  No documents have been uploaded for this lead yet.
+                </div>
+              )}
+            </div>
+          )}
+
         </div>
 
-        {/* Card 2: Contact, Address */}
-        <div className="details-section">
-          <div className="tab-header-container">
-            <div className="tab-icon-wrapper">
-              <Contact size={18} />
-            </div>
-            <div className="tab-pills-wrapper">
-              <button 
-                type="button"
-                className={`tab-pill-btn ${activeBottomTab === 'contact' ? 'active' : ''}`}
-                onClick={() => setActiveBottomTab('contact')}
-              >
-                Contact
-              </button>
-              <button 
-                type="button"
-                className={`tab-pill-btn ${activeBottomTab === 'address' ? 'active' : ''}`}
-                onClick={() => setActiveBottomTab('address')}
-              >
-                Address
-              </button>
-            </div>
-          </div>
-
-          {activeBottomTab === 'contact' && (
-            <div className="details-grid">
-              {renderField('mobileNo', 'Mobile No', form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '')}
-              {renderField('email', 'Email', form.email, 'email')}
-              {renderField('phone', 'Phone', form.phone)}
-              {renderField('whatsapp', 'WhatsApp', form.whatsapp)}
-              {renderField('phoneExt', 'Phone Ext.', form.phoneExt)}
-              {renderField('website', 'Website', form.website)}
-            </div>
-          )}
-
-          {activeBottomTab === 'address' && (
-            <div className="details-grid">
-              {renderField('addressLine1', 'Address Line 1', form.addressLine1)}
-              {renderField('addressLine2', 'Address Line 2', form.addressLine2)}
-              {renderField('landmark', 'Landmark', form.landmark)}
-              {renderField('city', 'City', form.city)}
-              {renderField('stateProvince', getStateFieldLabel(form.country), form.stateProvince, 'select', stateOptions)}
-              {renderField('postalCode', 'Postal Code', form.postalCode)}
-              {renderField('country', 'Country', form.country, 'select', countryOptions)}
-              {renderField('addressType', 'Address Type', form.addressType, 'select', ["Office", "Home", "Business", "Other"])}
-            </div>
-          )}
-        </div>
-
-        {/* ── ADD THIS BLOCK RIGHT HERE ── */}
+        {/* ΓöÇΓöÇ ADD THIS BLOCK RIGHT HERE ΓöÇΓöÇ */}
         {(() => {
           const layout = getActiveLayout();
 
@@ -7611,7 +7912,7 @@ export default function LeadScreen() {
           return Object.entries(customFieldsBySection).map(([sectionKey, sectionData]) => (
             <div className="details-section" key={`custom-${sectionKey}`}>
               <div className="details-section-title">
-                <Tag size={18} /> {sectionData.label} — Custom Fields
+                <Tag size={18} /> {sectionData.label} - Custom Fields
               </div>
               <div className="details-grid">
                 {sectionData.fields.map(cf => {
@@ -7628,7 +7929,7 @@ export default function LeadScreen() {
                             onSave={(field, val) => handleCustomChange(field, val === 'Yes')}
                             type="select"
                             options={['Yes', 'No']}
-                            placeholder="—"
+                            placeholder="-"
                           />
                         </div>
                       </div>
@@ -7651,7 +7952,7 @@ export default function LeadScreen() {
                             ? cf.options.split(',').map(o => o.trim()).filter(Boolean)
                             : null
                         }
-                        placeholder="—"
+                        placeholder="-"
                       />
                     </div>
                   );
@@ -7860,7 +8161,7 @@ export default function LeadScreen() {
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <button type="button" onClick={() => setAddingFieldToSection(section.key)}
                       style={{ border: "1.5px dashed #099268", background: "#ebfbee", color: "#099268", padding: "8px 16px", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
-                      ➕ Add Custom Field to {section.label}
+                      Γ₧ò Add Custom Field to {section.label}
                     </button>
                   </div>
                 )}
@@ -7907,7 +8208,7 @@ export default function LeadScreen() {
             paddingBottom: "4px"
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>⠿</span>
+              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>Γá┐</span>
               <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
                 {field.is_custom ? "Custom Field" : "Core Field"}
               </span>
@@ -7919,7 +8220,7 @@ export default function LeadScreen() {
                   onClick={saveLabelEdit}
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
                 >
-                  ✅
+                  Γ£à
                 </button>
               ) : (
                 <button
@@ -7928,7 +8229,7 @@ export default function LeadScreen() {
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
                   title="Rename field label"
                 >
-                  ✏️
+                  Γ£Å∩╕Å
                 </button>
               )}
               {field.is_custom && (
@@ -7960,7 +8261,7 @@ export default function LeadScreen() {
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
                   title="Delete custom field"
                 >
-                  🗑️
+                  ≡ƒùæ∩╕Å
                 </button>
               )}
             </div>
@@ -8013,12 +8314,27 @@ export default function LeadScreen() {
       <style>{css}</style>
       <div className="lead-page">
 
-        {/* ── Topbar ── */}
+        {/* ΓöÇΓöÇ Topbar ΓöÇΓöÇ */}
         <div className="topbar">
-          <div className="topbar-left">
+          <div className="topbar-left" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <button className="menu-icon" onClick={() => navigate('/leadlist')}><ArrowLeft /></button>
-            <span className="lead-title">{fullName || "Lead"}</span>
-            {isDirty && <span className="not-saved-badge">Not Saved</span>}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className="lead-title" style={{ margin: 0 }}>{fullName || "Lead"}</span>
+                {isDirty && <span className="not-saved-badge">Not Saved</span>}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: '#64748b', flexWrap: 'wrap', fontWeight: 500 }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>{form.leadOwner || "Assigned To"}</span>
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <MapPin size={14} /> {form.city || form.country || "Location"}
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Clock size={14} /> Updated {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} by You
+                </span>
+              </div>
+            </div>
           </div>
           <div className="topbar-right">
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -8297,515 +8613,526 @@ export default function LeadScreen() {
           </div>
         </div>
 
-        {/* ── Body ── */}
-        <div className="body-wrap">
+        {/* ΓöÇΓöÇ Body ΓöÇΓöÇ */}
+        {/* ── Top Horizontal Action Bar ── */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          padding: '12px 32px',
+          background: 'white',
+          borderBottom: '1px solid var(--border-color)',
+          gap: '24px',
+          overflow: 'visible'
+        }}>
 
-          <div className={`left-panel ${leftSidebarCollapsed ? 'collapsed' : ''}`}>
-            {/* Avatar Section */}
-            <div className="avatar-box">
-              <div
-                className="avatar-circle"
-                style={{
-                  width: '120px',
-                  height: '120px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '10px'
-                }}
-                title={form?.organizationName || form?.company || 'No Company'}
-              >
-                <div style={{
-                  fontSize: '44px',
-                  fontWeight: 700,
-                  lineHeight: 1
-                }}>
-                  {initials}
-                </div>
-                <div style={{
-                  fontSize: '12px',
-                  fontWeight: 500,
-                  maxWidth: '120px',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  marginTop: '4px'
-                }}>
-                  {(form?.organizationName || form?.company || 'No Company').substring(0, 16)}
+          {/* Connections Dropdown Wrapper */}
+          <div style={{ position: 'relative' }} ref={connectionsDropdownRef}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowConnectionsDropdown(!showConnectionsDropdown)}>
+              <Share2 size={16} color="#64748b" />
+              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Connections</span>
+            </div>
+            {showConnectionsDropdown && (
+              <div style={{
+                position: 'absolute', top: '100%', left: 0,
+                background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px',
+                marginTop: '8px', padding: '8px', width: '220px', zIndex: 50,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                display: 'flex', flexDirection: 'column', gap: '6px'
+              }}>
+                {[
+                  { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
+                  { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
+                  { label: 'Prospect', count: prospectCount, onOpen: () => navigate(`/prospects?lead_id=${id}`), onAdd: () => navigate(`/prospects/new?lead_id=${id}`) },
+                ].map(item => (
+                  <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div
+                      onClick={() => {
+                        setShowConnectionsDropdown(false);
+                        sessionStorage.setItem('returnToLeadScreen', 'true');
+                        sessionStorage.setItem('activeTab', 'Details');
+                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                        sessionStorage.setItem('leadId', id);
+                        item.onOpen();
+                      }}
+                      style={{
+                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        padding: '8px 12px', background: '#f8fafc', borderRadius: '8px',
+                        cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#1e293b',
+                        transition: 'background 0.15s'
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
+                    >
+                      <span>{item.label}</span>
+                      <span style={{
+                        fontSize: '11px', fontWeight: 700, color: '#4361ee',
+                        background: '#e0e7ff', padding: '2px 8px', borderRadius: '12px'
+                      }}>
+                        {item.count || 0}
+                      </span>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowConnectionsDropdown(false);
+                        item.onAdd();
+                      }}
+                      style={{
+                        background: '#f1f3f5', border: 'none', borderRadius: '6px',
+                        width: '30px', height: '30px', display: 'flex', alignItems: 'center',
+                        justifyContent: 'center', cursor: 'pointer', color: '#495057', flexShrink: 0
+                      }}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Assigned To Modal Trigger Wrapper */}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
+              <User size={16} color="#64748b" />
+              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>
+                {form?.assigned_to ? form.assigned_to.split('@')[0] : 'Assigned To'}
+              </span>
+            </div>
+          </div>
+
+          {/* Attachments Dropdown Wrapper */}
+          <div style={{ position: 'relative' }} ref={attachmentsDropdownRef}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAttachmentsDropdown(!showAttachmentsDropdown)}>
+              <Paperclip size={16} color="#64748b" />
+              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Attachments {attachments.length > 0 && `(${attachments.length})`}</span>
+            </div>
+            {showAttachmentsDropdown && (
+              <div style={{
+                position: 'absolute', top: '100%', left: 0, width: '320px', zIndex: 50,
+                background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                marginTop: '8px', maxHeight: '280px', overflowY: 'auto',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+              }}>
+                {attachmentsLoading ? (
+                  <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '16px' }}>
+                    Loading...
+                  </div>
+                ) : attachments.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '16px' }}>
+                    No attachments yet
+                  </div>
+                ) : (
+                  attachments.map((att) => {
+                    const fileName = att.file_name || att.filename || 'Unknown';
+                    const fileUrl = att.url || `/uploads/leads/${fileName}`;
+                    const attachmentId = att.id;
+
+                    const getFileIcon = () => {
+                      const ext = fileName.split('.').pop()?.toLowerCase();
+                      if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) return <ImageIcon size={14} />;
+                      if (['pdf', 'doc', 'docx', 'xls', 'xlsx'].includes(ext)) return <FileText size={14} />;
+                      return <Paperclip size={14} />;
+                    };
+
+                    return (
+                      <div
+                        key={attachmentId}
+                        style={{
+                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          padding: '12px 16px', borderBottom: '1px solid #f1f5f9', gap: '12px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', overflow: 'hidden', flex: 1 }}>
+                          <div style={{
+                            width: '32px', height: '32px', borderRadius: '8px', background: '#f8fafc',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', flexShrink: 0
+                          }}>
+                            {getFileIcon()}
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                fontSize: '13px', fontWeight: 500, color: '#1e293b',
+                                textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                              }}
+                              onMouseEnter={(e) => e.target.style.color = '#4361ee'}
+                              onMouseLeave={(e) => e.target.style.color = '#1e293b'}
+                            >
+                              {fileName}
+                            </a>
+                            <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                              {new Date(att.uploaded_at || Date.now()).toLocaleDateString()}
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => deleteAttachment(attachmentId)}
+                          disabled={isDeletingAttachment === attachmentId}
+                          style={{
+                            background: 'transparent', border: 'none', cursor: 'pointer',
+                            color: isDeletingAttachment === attachmentId ? '#cbd5e1' : '#ef4444',
+                            padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            borderRadius: '4px', transition: 'background 0.2s'
+                          }}
+                          onMouseEnter={(e) => { if (isDeletingAttachment !== attachmentId) e.currentTarget.style.background = '#fee2e2' }}
+                          onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                          title="Delete Attachment"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+                {/* Upload Area inside dropdown */}
+                <div style={{ padding: '12px', borderTop: '1px dashed #e2e8f0', background: '#f8fafc' }}>
+                  <input
+                    type="file"
+                    id="attachment-upload"
+                    multiple
+                    style={{ display: 'none' }}
+                    onChange={handleFileUpload}
+                  />
+                  <label
+                    htmlFor="attachment-upload"
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                      padding: '10px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px',
+                      cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#475569',
+                      transition: 'all 0.2s', width: '100%', boxSizing: 'border-box'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#f1f5f9';
+                      e.currentTarget.style.borderColor = '#cbd5e1';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = '#fff';
+                      e.currentTarget.style.borderColor = '#e2e8f0';
+                    }}
+                  >
+                    <UploadCloud size={16} />
+                    <span>Upload Files</span>
+                  </label>
+                  {attachmentsLoading && (
+                    <div style={{ marginTop: '8px', fontSize: '11px', color: '#4361ee', textAlign: 'center', fontWeight: 500 }}>
+                      Uploading...
+                    </div>
+                  )}
                 </div>
               </div>
+            )}
+          </div>
+
+          {/* Tags Dropdown Wrapper */}
+          <div style={{ position: 'relative' }} ref={tagsDropdownRef}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowTagsDropdown(!showTagsDropdown)}>
+              <Tag size={16} color="#64748b" />
+              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Tags {tags.length > 0 && `(${tags.length})`}</span>
+            </div>
+            {showTagsDropdown && (
+              <div style={{
+                position: 'absolute', top: '100%', left: 0, width: '280px', zIndex: 50,
+                background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+              }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                  {tags.length > 0 ? (
+                    tags.map(tag => (
+                      <div
+                        key={tag.id}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: '6px',
+                          padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
+                          fontSize: '12px', fontWeight: 500, color: '#334155'
+                        }}
+                      >
+                        {tag.tag_name || tag.name}
+                        <button
+                          onClick={() => handleRemoveTag(tag.id)}
+                          style={{
+                            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', color: '#94a3b8'
+                          }}
+                          onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                          onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
+                      No tags added yet
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input
+                    type="text"
+                    value={newTagInput}
+                    onChange={(e) => setNewTagInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
+                    placeholder="Add a tag..."
+                    style={{
+                      flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
+                      fontSize: '13px', outline: 'none'
+                    }}
+                    onFocus={(e) => e.target.style.borderColor = '#4361ee'}
+                    onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
+                  />
+                  <button
+                    onClick={handleAddTag}
+                    disabled={!newTagInput.trim()}
+                    style={{
+                      background: newTagInput.trim() ? '#4361ee' : '#e2e8f0',
+                      color: newTagInput.trim() ? '#fff' : '#94a3b8',
+                      border: 'none', borderRadius: '8px', padding: '0 12px',
+                      fontSize: '13px', fontWeight: 500, cursor: newTagInput.trim() ? 'pointer' : 'not-allowed',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Share Modal Trigger Wrapper */}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowShareModal(true)}>
+              <Share2 size={16} color="#64748b" />
+              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Share</span>
+            </div>
+          </div>
+
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative' }} ref={statusDropdownRef}>
+              <button
+                onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3b82f6' }} />
+                {form.status || "New"}
+                <ChevronDown size={16} color="#94a3b8" />
+              </button>
+              {showStatusDropdown && (
+                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', zIndex: 50, minWidth: '160px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {STATUS_OPTIONS.map((statusOption) => (
+                    <div
+                      key={statusOption}
+                      onClick={() => {
+                        handleChange('status', statusOption);
+                        setShowStatusDropdown(false);
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', background: form.status === statusOption ? '#f1f5f9' : 'transparent', color: '#1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'all 0.2s' }}
+                      onMouseEnter={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = '#f8fafc'; }}
+                      onMouseLeave={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      {statusOption}
+                      {form.status === statusOption && <CheckCircle size={14} color="#3b82f6" />}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              <Phone size={16} /> Log call
+            </button>
+            <button onClick={() => setShowSendEmailModal(true)} title="Send email" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', background: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff', cursor: 'pointer', flexShrink: 0 }}>
+              <Mail size={16} />
+            </button>
+            <button style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', color: '#64748b', cursor: 'pointer', flexShrink: 0 }}>
+              <MoreVertical size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="body-wrap">
+          <button
+            className="sidebar-toggle-btn"
+            style={{ top: '20px', left: leftSidebarCollapsed ? '0px' : '308px', zIndex: 10, border: '1px solid #cbd5e1', background: '#fff' }}
+            onClick={() => setLeftSidebarCollapsed(p => !p)}
+          >
+            <ArrowLeft size={14} style={{ transform: leftSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
+          </button>
+
+          {/* ── Left Sidebar (Pipeline & Activity) ── */}
+          <div
+            className={`left-panel ${leftSidebarCollapsed ? 'collapsed' : ''}`}
+            style={{
+              width: leftSidebarCollapsed ? '0px' : '320px',
+              background: '#f8fafc',
+              padding: leftSidebarCollapsed ? '0px' : '24px',
+              flexShrink: 0,
+              overflowY: leftSidebarCollapsed ? 'hidden' : 'auto',
+              borderRight: leftSidebarCollapsed ? 'none' : '1px solid #e2e8f0',
+              transition: 'all 0.3s ease'
+            }}
+          >
+
+            {/* Vertical Sub-Tabs */}
+            <div style={{ background: '#fff', borderRadius: '12px', padding: '16px 12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('Details'); setActiveTopTab('overview'); }}
+                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'overview' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'overview' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'overview' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+              >
+                Overview
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('Details'); setActiveTopTab('organization'); }}
+                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'organization' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'organization' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'organization' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+              >
+                Organization Info
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('Details'); setActiveTopTab('additional'); }}
+                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'additional' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'additional' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'additional' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+              >
+                Additional Info
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('Details'); setActiveTopTab('team'); }}
+                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'team' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'team' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'team' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+              >
+                Team
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('Details'); setActiveTopTab('email'); }}
+                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'email' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'email' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'email' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+              >
+                Email
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('Details'); setActiveTopTab('documents'); }}
+                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'documents' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'documents' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'documents' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+              >
+                Documents
+              </button>
             </div>
 
-            {/* Tabs Section - Moved to Left Panel */}
+            {(() => {
+              const pipelineIndex = ['Converted'].includes(form.status) ? 4 :
+                ['Quotation', 'Interested'].includes(form.status) ? 3 :
+                  ['Opportunity'].includes(form.status) ? 2 :
+                    ['Open', 'Replied'].includes(form.status) ? 1 : 0;
+              const stages = [
+                'Lead captured',
+                'First contact',
+                'Qualification call',
+                'Proposal sent',
+                'Contract signed'
+              ];
+
+              return (
+                <div style={{ background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>Pipeline</h3>
+                  <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '16px' }}>Move this lead forward</p>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {stages.map((stage, idx) => {
+                      const isCompleted = idx < pipelineIndex;
+                      const isCurrent = idx === pipelineIndex;
+
+                      return (
+                        <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: isCompleted || isCurrent ? '#099268' : '#94a3b8' }}>
+                          {isCompleted ? (
+                            <CheckCircle size={16} />
+                          ) : isCurrent ? (
+                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #099268', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#099268' }}></div>
+                            </div>
+                          ) : (
+                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #cbd5e1' }}></div>
+                          )}
+                          <span style={{ fontSize: '13px', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? '#1e293b' : 'inherit' }}>{stage}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div style={{ background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>Recent activity</h3>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                {activities.length > 0 ? activities.slice(0, 3).map((act, i) => {
+                  const initial = act.user_email ? act.user_email[0].toUpperCase() : 'U';
+                  const name = act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User');
+
+                  let actionText = 'performed an action';
+                  if (act.action === 'CREATE') actionText = 'created this lead';
+                  else if (act.action === 'UPDATE') actionText = 'updated the lead details';
+                  else if (act.action === 'NOTE_ADDED') actionText = 'added a note';
+                  else if (act.action === 'EMAIL_SENT') actionText = 'sent an email';
+                  else if (act.action === 'CALL_LOGGED') actionText = 'logged a call';
+                  else if (act.action === 'STATUS_CHANGED') actionText = `updated status to ${act.details || 'New Status'}`;
+
+                  return (
+                    <div key={i} style={{ display: 'flex', gap: '12px' }}>
+                      <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+                        {initial}
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '13px', color: '#1e293b' }}>
+                          <strong style={{ fontWeight: 600 }}>{name}</strong> {actionText}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                          {new Date(act.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }) : (
+                  <div style={{ fontSize: '13px', color: '#94a3b8' }}>No recent activity found.</div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="right-area">
+
+            {/* Horizontal Tabs Section */}
             <div style={{
-              padding: '8px 16px',
+              display: 'flex',
+              padding: '16px 40px 0',
+              gap: '24px',
               borderBottom: '1px solid var(--border-color)',
-              marginBottom: '8px'
+              background: '#fff'
             }}>
               {SECTIONS.map(s => (
                 <button
                   key={s}
                   onClick={() => setActiveTab(s)}
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    width: '100%',
-                    padding: '10px 16px',
-                    marginBottom: '2px',
-                    background: activeTab === s ? '#f1f5f9' : 'transparent',  // Changed from activeSidebarTab
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    fontWeight: activeTab === s ? '600' : '500',  // Changed from activeSidebarTab
-                    color: activeTab === s ? '#099268' : '#64748b',  // Changed from activeSidebarTab
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    fontFamily: 'inherit',
-                    gap: '12px'
-                  }}
-                  onMouseEnter={e => {
-                    if (activeTab !== s) {
-                      e.currentTarget.style.background = '#f8fafc';
-                      e.currentTarget.style.color = '#1e293b';
-                    }
-                  }}
-                  onMouseLeave={e => {
-                    if (activeTab !== s) {
-                      e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = '#64748b';
-                    }
+                    display: 'flex', alignItems: 'center', gap: '8px',
+                    padding: '8px 0', background: 'transparent',
+                    border: 'none', borderBottom: activeTab === s ? '2px solid #099268' : '2px solid transparent',
+                    fontSize: '14px', fontWeight: activeTab === s ? '600' : '500',
+                    color: activeTab === s ? '#099268' : '#64748b',
+                    cursor: 'pointer', transition: 'all 0.2s'
                   }}
                 >
-                  {s === 'Details' && <FileText size={18} />}
-                  {s === 'Activities' && <Clock size={18} />}
-                  {s === 'Notes' && <MessageSquare size={18} />}
-                  {s === 'Connections' && <Share2 size={18} />}
+                  {s === 'Details' && <FileText size={16} />}
+                  {s === 'Activities' && <Clock size={16} />}
+                  {s === 'Notes' && <MessageSquare size={16} />}
+                  {s === 'Connections' && <Share2 size={16} />}
                   {s}
                 </button>
               ))}
             </div>
 
-            {/* Connections - dropdown instead of a tab */}
-            <div style={{ position: 'relative' }} ref={connectionsDropdownRef}>
-              <button
-                onClick={() => setShowConnectionsDropdown(prev => !prev)}
-                style={{
-                  display: 'flex', alignItems: 'center', width: '100%',
-                  padding: '10px 16px', marginBottom: '2px',
-                  background: showConnectionsDropdown ? '#f1f5f9' : 'transparent',
-                  border: 'none', borderRadius: '8px', fontSize: '14px',
-                  fontWeight: showConnectionsDropdown ? '600' : '500',
-                  color: showConnectionsDropdown ? '#099268' : '#64748b',
-                  cursor: 'pointer', transition: 'all 0.2s', fontFamily: 'inherit', gap: '12px'
-                }}
-                onMouseEnter={e => {
-                  if (!showConnectionsDropdown) {
-                    e.currentTarget.style.background = '#f8fafc';
-                    e.currentTarget.style.color = '#1e293b';
-                  }
-                }}
-                onMouseLeave={e => {
-                  if (!showConnectionsDropdown) {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = '#64748b';
-                  }
-                }}
-              >
-                <Share2 size={18} />
-                Connections
-                <ChevronDown
-                  size={14}
-                  style={{
-                    marginLeft: 'auto', transition: 'transform 0.2s',
-                    transform: showConnectionsDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
-                  }}
-                />
-              </button>
-
-              {showConnectionsDropdown && (
-                <div style={{
-                  background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px',
-                  marginTop: '4px', marginBottom: '8px', padding: '8px',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-                  display: 'flex', flexDirection: 'column', gap: '6px'
-                }}>
-                  {[
-                    { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
-                    { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
-                    { label: 'Prospect', count: prospectCount, onOpen: () => navigate(`/prospects?lead_id=${id}`), onAdd: () => navigate(`/prospects/new?lead_id=${id}`) },
-                  ].map(item => (
-                    <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <div
-                        onClick={() => {
-                          setShowConnectionsDropdown(false);
-                          sessionStorage.setItem('returnToLeadScreen', 'true');
-                          sessionStorage.setItem('activeTab', 'Details');
-                          sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                          sessionStorage.setItem('leadId', id);
-                          item.onOpen();
-                        }}
-                        style={{
-                          flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                          padding: '8px 12px', background: '#f8fafc', borderRadius: '8px',
-                          cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#1e293b',
-                          transition: 'background 0.15s'
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
-                      >
-                        <span>{item.label}</span>
-                        <span style={{
-                          fontSize: '11px', fontWeight: 700, color: '#4361ee',
-                          background: '#e0e7ff', padding: '2px 8px', borderRadius: '12px'
-                        }}>
-                          {item.count || 0}
-                        </span>
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowConnectionsDropdown(false);
-                          item.onAdd();
-                        }}
-                        style={{
-                          background: '#f1f3f5', border: 'none', borderRadius: '6px',
-                          width: '30px', height: '30px', display: 'flex', alignItems: 'center',
-                          justifyContent: 'center', cursor: 'pointer', color: '#495057', flexShrink: 0
-                        }}
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Divider */}
-            <div className="meta-divider" />
-
-            {/* Meta Items */}
-            <div className="meta-items">
-              {/* Assigned To */}
-              <div className="meta-row" onClick={() => setActiveAdvSearch("assigned_to")}>
-                <div className="meta-row-left">
-                  <User size={18} />
-                  <span>Assigned To</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>
-                    {form?.assigned_to ? form.assigned_to.split('@')[0] : 'Unassigned'}
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <button className="meta-add" onClick={(e) => {
-                      e.stopPropagation();
-                      setShowAddToDoModal(true);
-                    }}>
-                      <Plus size={16} />
-                    </button>
-                    <div style={{ width: '16px' }} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Attachments Section */}
-              <div
-                className="meta-row"
-                style={{ flexDirection: 'column', alignItems: 'stretch', padding: '8px 24px', position: 'relative' }}
-                ref={attachmentsDropdownRef}
-              >
-                <div
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-                  onClick={() => setShowAttachmentsDropdown(prev => !prev)}
-                >
-                  <div className="meta-row-left">
-                    <Paperclip size={18} />
-                    <span>Attachments</span>
-                    {attachments.length > 0 && (
-                      <span style={{
-                        fontSize: '11px', fontWeight: 700, color: '#099268',
-                        background: '#ebfbee', borderRadius: '10px', padding: '2px 8px'
-                      }}>
-                        {attachments.length}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <button
-                      className="meta-add"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        document.getElementById('global-attachment-upload').click();
-                      }}
-                    >
-                      <Plus size={16} />
-                    </button>
-                    <ChevronDown
-                      size={16}
-                      style={{
-                        color: '#94a3b8',
-                        transition: 'transform 0.2s',
-                        transform: showAttachmentsDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Dropdown List */}
-                {showAttachmentsDropdown && (
-                  <div style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: '24px',
-                    right: '24px',
-                    background: '#fff',
-                    border: '1.5px solid #dee2e6',
-                    borderRadius: '12px',
-                    marginTop: '8px',
-                    maxHeight: '280px',
-                    overflowY: 'auto',
-                    zIndex: 200,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
-                  }}>
-                    {attachmentsLoading ? (
-                      <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '16px' }}>
-                        Loading...
-                      </div>
-                    ) : attachments.length === 0 ? (
-                      <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '16px' }}>
-                        No attachments yet
-                      </div>
-                    ) : (
-                      attachments.map((att) => {
-                        const fileName = att.file_name || att.filename || 'Unknown';
-                        const fileUrl = att.url || `/uploads/leads/${fileName}`;
-                        const attachmentId = att.id;
-
-                        const getFileIcon = () => {
-                          const ext = fileName.split('.').pop()?.toLowerCase();
-                          if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) return <ImageIcon size={14} />;
-                          if (['pdf', 'doc', 'docx', 'xls', 'xlsx'].includes(ext)) return <FileText size={14} />;
-                          return <Paperclip size={14} />;
-                        };
-
-                        return (
-                          <div
-                            key={attachmentId}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              padding: '10px 14px',
-                              fontSize: '12px',
-                              borderBottom: '1px solid #f1f3f5',
-                              cursor: 'pointer',
-                              transition: 'background 0.15s'
-                            }}
-                            onClick={() => {
-                              window.open(`${MEDIA_URL}${fileUrl.replace('/api', '').replace(/^\//, '')}`, '_blank');
-                            }}
-                            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                            onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
-                              {getFileIcon()}
-                              <span style={{
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                                color: '#334155'
-                              }} title={fileName}>
-                                {fileName}
-                              </span>
-                            </div>
-                            <button
-                              onClick={async (e) => {
-                                e.stopPropagation();
-                                if (window.confirm(`Delete "${fileName}"?`)) {
-                                  await handleDeleteAttachment(attachmentId);
-                                }
-                              }}
-                              style={{
-                                background: 'none', border: 'none', cursor: 'pointer',
-                                padding: '4px', borderRadius: '4px', color: '#94a3b8',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                flexShrink: 0
-                              }}
-                              title="Delete"
-                              onMouseEnter={e => { e.currentTarget.style.background = '#fee2e2'; e.currentTarget.style.color = '#ef4444'; }}
-                              onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = '#94a3b8'; }}
-                            >
-                              <X size={14} />
-                            </button>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Tags */}
-              <div
-                className="meta-row"
-                style={{ flexDirection: 'column', alignItems: 'stretch', padding: '8px 24px', position: 'relative' }}
-                ref={tagsDropdownRef}
-              >
-                <div
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-                  onClick={() => setShowTagsDropdown(prev => !prev)}
-                >
-                  <div className="meta-row-left">
-                    <Tag size={18} />
-                    <span>Tags</span>
-                    {tags.length > 0 && (
-                      <span style={{
-                        fontSize: '11px', fontWeight: 700, color: '#099268',
-                        background: '#ebfbee', borderRadius: '10px', padding: '2px 8px'
-                      }}>
-                        {tags.length}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <button
-                      className="meta-add"
-                      onClick={(e) => { e.stopPropagation(); setShowTagsDropdown(true); }}
-                    >
-                      <Plus size={16} />
-                    </button>
-                    <ChevronDown
-                      size={16}
-                      style={{
-                        color: '#94a3b8',
-                        transition: 'transform 0.2s',
-                        transform: showTagsDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {showTagsDropdown && (
-                  <div style={{
-                    position: 'absolute', top: '100%', left: '24px', right: '24px',
-                    background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                    marginTop: '8px', maxHeight: '320px', overflowY: 'auto', zIndex: 200,
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: '12px'
-                  }}>
-                    {/* Add new tag input */}
-                    <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-                      <input
-                        type="text"
-                        value={newTagInput}
-                        onChange={(e) => setNewTagInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleAddTag(newTagInput);
-                          }
-                        }}
-                        placeholder="Add a tag..."
-                        style={{
-                          flex: 1, height: '36px', padding: '0 10px',
-                          border: '1.5px solid #e2e8f0', borderRadius: '8px',
-                          fontSize: '13px', outline: 'none'
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        autoFocus
-                      />
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleAddTag(newTagInput); }}
-                        style={{
-                          height: '36px', padding: '0 14px', borderRadius: '8px',
-                          border: 'none', background: '#099268', color: 'white',
-                          fontSize: '13px', fontWeight: 600, cursor: 'pointer'
-                        }}
-                      >
-                        Add
-                      </button>
-                    </div>
-
-                    {/* Tag list */}
-                    {tagsLoading ? (
-                      <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '12px' }}>
-                        Loading...
-                      </div>
-                    ) : tags.length === 0 ? (
-                      <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '12px' }}>
-                        No tags yet
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                        {tags.map((tag) => (
-                          <div
-                            key={tag.id}
-                            style={{
-                              display: 'flex', alignItems: 'center', gap: '6px',
-                              padding: '4px 10px', borderRadius: '999px',
-                              background: (tag.color || '#099268') + '1A',
-                              border: `1px solid ${tag.color || '#099268'}`,
-                              fontSize: '12px', fontWeight: 600,
-                              color: tag.color || '#099268'
-                            }}
-                          >
-                            {tag.tag_name}
-                            <button
-                              onClick={(e) => { e.stopPropagation(); handleDeleteTag(tag.id); }}
-                              style={{
-                                background: 'none', border: 'none', cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                color: 'inherit', padding: 0
-                              }}
-                              title="Remove tag"
-                            >
-                              <X size={12} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Share */}
-              <div className="meta-row" onClick={() => setShowShareModal(true)}>
-                <div className="meta-row-left">
-                  <Share2 size={18} />
-                  <span>Share</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <button className="meta-add" onClick={(e) => {
-                    e.stopPropagation();
-                    setShowShareModal(true);
-                  }}>
-                    <Plus size={16} />
-                  </button>
-                  <div style={{ width: '16px' }} />
-                </div>
-              </div>
-
-              <div className="meta-divider" />
-
-              {/* Footer Stats */}
-              <div className="meta-footer">
-                <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '16px', lineHeight: '1.5' }}>
-                  <div>You last edited this · {updatedTime}</div>
-                  <div>Created {createdTime}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <button
-            className="sidebar-toggle-btn"
-            style={{ top: '20px', left: leftSidebarCollapsed ? '0px' : '268px' }}
-            onClick={() => setLeftSidebarCollapsed(p => !p)}
-          >
-            <ArrowLeft size={14} style={{ transform: leftSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
-          </button>
-
-          <div className="right-area">
             {/* Customize Form Button (moved inside right area for Details tab) */}
             {activeTab === 'Details' && (
               <div style={{
@@ -8835,7 +9162,7 @@ export default function LeadScreen() {
             gap: "6px"
           }}
         >
-          <span>⚙️</span>
+          <span>ΓÜÖ∩╕Å</span>
           {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
         </button>
         {isCustomizeMode && (
@@ -9004,7 +9331,7 @@ export default function LeadScreen() {
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                       marginBottom: '24px'
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                         <h3 style={{ fontFamily: 'Sora', fontSize: '20px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
                           Schedule
                         </h3>
@@ -9300,7 +9627,7 @@ export default function LeadScreen() {
                                   {displayDescription}
                                 </span>
                                 <span style={{ color: '#9ca3af', marginLeft: '8px', fontSize: '12px' }}>
-                                  · {timeAgo(activity.created_at)}
+                                  ┬╖ {timeAgo(activity.created_at)}
                                 </span>
                               </div>
                             </div>
@@ -9943,6 +10270,71 @@ export default function LeadScreen() {
 
 
 
+      {showAssignColleagueModal && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setShowAssignColleagueModal(false); }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1300, backdropFilter: 'blur(4px)' }}
+        >
+          <div style={{ background: '#fff', borderRadius: '16px', width: '480px', maxWidth: '95vw', boxShadow: '0 25px 60px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', maxHeight: '80vh', overflow: 'hidden' }}>
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px 16px', borderBottom: '1px solid #f1f5f9' }}>
+              <span style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Assign Colleague</span>
+              <button onClick={() => setShowAssignColleagueModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '20px', lineHeight: 1 }}>×</button>
+            </div>
+            {/* Search */}
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #f1f5f9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 12px' }}>
+                <Search size={15} color="#94a3b8" />
+                <input
+                  autoFocus
+                  type="text"
+                  placeholder="Search by name or email..."
+                  value={colleagueSearch}
+                  onChange={e => setColleagueSearch(e.target.value)}
+                  style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '14px', color: '#1e293b', width: '100%' }}
+                />
+              </div>
+            </div>
+            {/* User List */}
+            <div style={{ overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {users.filter(u => {
+                const q = colleagueSearch.toLowerCase();
+                return !q || u.email?.toLowerCase().includes(q) || u.first_name?.toLowerCase().includes(q) || u.last_name?.toLowerCase().includes(q);
+              }).length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '32px', color: '#94a3b8', fontSize: '14px' }}>No users found</div>
+              ) : (
+                users.filter(u => {
+                  const q = colleagueSearch.toLowerCase();
+                  return !q || u.email?.toLowerCase().includes(q) || u.first_name?.toLowerCase().includes(q) || u.last_name?.toLowerCase().includes(q);
+                }).map(u => {
+                  const initials = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || u.email?.[0]?.toUpperCase() || 'U';
+                  const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
+                  const isSelected = form.leadOwner === u.email;
+                  return (
+                    <div
+                      key={u.id}
+                      onClick={() => { handleChange('leadOwner', u.email); setShowAssignColleagueModal(false); }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', background: isSelected ? '#f0fdf4' : 'transparent', border: isSelected ? '1px solid #bbf7d0' : '1px solid transparent', transition: 'all 0.15s' }}
+                      onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = '#f8fafc'; }}
+                      onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: isSelected ? '#d1fae5' : '#e0e7ff', color: isSelected ? '#059669' : '#4361ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, flexShrink: 0 }}>
+                        {initials}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{fullName}</div>
+                        <div style={{ fontSize: '12px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
+                      </div>
+                      {isSelected && <CheckCircle size={16} color="#059669" />}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {activeAdvSearch && (
         <AdvancedSearchModal
           title={activeAdvSearch.replace(/_/g, " ")}
@@ -10222,7 +10614,7 @@ export default function LeadScreen() {
 
               if (response.ok) {
                 // Refresh tasks list
-                await fetchTasks();  // ← ADD THIS LINE
+                await fetchTasks();  // ΓåÉ ADD THIS LINE
                 setShowAddToDoModal(false);
               } else {
                 const error = await response.json();
@@ -10249,7 +10641,7 @@ export default function LeadScreen() {
           }}
         />
       )}
-      {/* ── Customize Form Modal ── */}
+      {/* ΓöÇΓöÇ Customize Form Modal ΓöÇΓöÇ */}
       <CustomizeFormModal
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}

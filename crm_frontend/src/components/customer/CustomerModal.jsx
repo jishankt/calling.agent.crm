@@ -1951,8 +1951,18 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
       });
 
       if (response.ok) {
-        if (onSuccess) onSuccess();
-        handleMainClose();
+        const resData = await response.json();
+        if (onSuccess) onSuccess(resData);
+        
+        if (typeof onClose === 'function') {
+          handleMainClose();
+        } else {
+          // If used as a full page, redirect to the newly created customer's detail screen
+          sessionStorage.removeItem('customerModalFormData');
+          sessionStorage.removeItem('customerModalIsOpen');
+          sessionStorage.removeItem('navigatingFromCustomerModal');
+          navigate(`/customers/${resData.id}`, { replace: true });
+        }
       } else {
         const errorData = await response.json();
         if (errorData.detail) {

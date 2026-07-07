@@ -244,10 +244,8 @@ const CreateQuotation = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       setPartyList(response.data);
-      setSelectedParty(prev => {
-        if (prev && response.data.find(p => String(p.id) === String(prev))) return prev;
-        return '';
-      });
+      // We no longer clear selectedParty here because it can cause race conditions 
+      // where a valid ID (from prefill) gets wiped out before the full list is loaded.
     } catch (error) {
       console.error(`Error fetching ${type}s:`, error);
       setPartyList([]);
@@ -422,6 +420,12 @@ const CreateQuotation = () => {
           setHeader(prev => ({ ...prev, price_list: newPriceList }));
           sessionStorage.removeItem('newlyCreatedPriceList');
         }
+
+        const newPaymentTermsTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+        if (newPaymentTermsTemplate) {
+          setTermsData(prev => ({ ...prev, payment_terms_template: newPaymentTermsTemplate }));
+          sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+        }
       } catch (e) {
         console.error("Error restoring cached create state:", e);
       }
@@ -431,6 +435,33 @@ const CreateQuotation = () => {
       if (newPriceList) {
         setHeader(prev => ({ ...prev, price_list: newPriceList }));
         sessionStorage.removeItem('newlyCreatedPriceList');
+      }
+
+      const newPaymentTermsTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+      if (newPaymentTermsTemplate) {
+        setTermsData(prev => ({ ...prev, payment_terms_template: newPaymentTermsTemplate }));
+        
+        // We might not have paymentTermsTemplateList populated yet, so we fetch it manually if needed,
+        // or let a separate effect handle the population. It's safer to just set the name for now,
+        // and rely on the user to manually trigger or let another effect handle it, but for a 
+        // new template, we can just do a direct fetch.
+        const token = localStorage.getItem('access_token');
+        fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+          .then(res => res.json())
+          .then(data => {
+             const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate);
+             if (ptFull && ptFull.rows) {
+               setPaymentSchedules(ptFull.rows.map(row => ({
+                  payment_term: row.payment_term?.term_name || '',
+                  description: row.payment_term?.description || '',
+                  due_date: '',
+                  invoice_portion: parseFloat(row.invoice_portion) || 0,
+                  payment_amount: 0
+               })));
+             }
+          });
+          
+        sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
       }
     }
   }, []);
@@ -467,18 +498,19 @@ const CreateQuotation = () => {
 
             const companyName = (prefillData && prefillData.party)
               ? prefillData.party
-              : (oppData.company || oppData.lead_name || '');
+              : (oppData.lead_name || oppData.company || '');
             const partyId = oppData.lead_id || '';
+            const oppFrom = oppData.opportunity_from === 'Lead' ? 'Lead' : 'Customer';
             
             if (partyId) {
-              setQuotationTo('Lead');
+              setQuotationTo(oppFrom);
               setSelectedParty(partyId);
               setPartySearch(companyName);
-              setHeader(prev => ({ ...prev, customer: partyId, currency: oppData.currency || prev.currency }));
+              setHeader(prev => ({ ...prev, customer: partyId, currency: oppData.currency || prev.currency, quotation_to: oppFrom }));
             } else {
               setQuotationTo('Customer');
               setPartySearch(companyName);
-              setHeader(prev => ({ ...prev, currency: oppData.currency || prev.currency }));
+              setHeader(prev => ({ ...prev, currency: oppData.currency || prev.currency, quotation_to: 'Customer' }));
             }
             
             setMoreInfoData(prev => ({
@@ -763,6 +795,24 @@ const CreateQuotation = () => {
       { payment_term: '', description: '', due_date: '', invoice_portion: '', payment_amount: 0 },
     ]);
 
+  const applyPaymentTermsTemplate = (templateName, templateList) => {
+    const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName);
+    if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
+      const newSchedules = ptFull.rows.map(row => {
+        const portion = parseFloat(row.invoice_portion) || 0;
+        const termData = row.payment_term || {};
+        return {
+          payment_term: termData.term_name || '',
+          description: termData.description || '',
+          due_date: '',
+          invoice_portion: portion,
+          payment_amount: 0 // Will be calculated by effect
+        };
+      });
+      setPaymentSchedules(newSchedules);
+    }
+  };
+
   // ---------- Calculations ----------
   useEffect(() => {
     const totalQty = items.reduce((sum, item) => sum + (parseFloat(item.qty) || 0), 0);
@@ -787,6 +837,25 @@ const CreateQuotation = () => {
       if (JSON.stringify(taxes) !== JSON.stringify(updatedTaxes)) setTaxes(updatedTaxes);
     }
   }, [items, header.disable_rounded_total, taxes]);
+
+  // Auto-calculate payment amounts based on portions and grand total
+  useEffect(() => {
+    if (paymentSchedules.length > 0 && totals.grand_total > 0) {
+      const updatedSchedules = paymentSchedules.map(sch => {
+        const portion = parseFloat(sch.invoice_portion) || 0;
+        const expectedAmount = ((totals.grand_total * portion) / 100).toFixed(2);
+        
+        if (Math.abs((parseFloat(sch.payment_amount) || 0) - parseFloat(expectedAmount)) > 0.01) {
+           return { ...sch, payment_amount: expectedAmount };
+        }
+        return sch;
+      });
+      
+      if (updatedSchedules.some((sch, idx) => sch !== paymentSchedules[idx])) {
+        setPaymentSchedules(updatedSchedules);
+      }
+    }
+  }, [totals.grand_total, paymentSchedules]);
 
   // ---------- Submit ----------
   const handleSubmit = async (e) => {
@@ -2063,6 +2132,7 @@ const CreateQuotation = () => {
               onTouchStart={(e) => e.preventDefault()}
               onClick={() => {
                 handleTermsChange({ target: { name: 'payment_terms_template', value: displayName } });
+                applyPaymentTermsTemplate(displayName, paymentTermsTemplateList);
                 setPaymentTermsSearch('');
                 setShowPaymentTermsMenu(false);
               }}
@@ -2079,7 +2149,7 @@ const CreateQuotation = () => {
         onMouseDown={(e) => e.preventDefault()} 
         onTouchStart={(e) => e.preventDefault()} 
         onClick={() => {
-          navigate('/payment-terms-templates/new'); // 👈 Create പേജിന്റെ ശരിയായ URL കൊടുക്കുക
+          navigate('/create-payment-terms-template'); 
           setShowPaymentTermsMenu(false);
         }}
       >

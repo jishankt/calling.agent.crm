@@ -8,6 +8,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const [warehouses, setWarehouses] = useState([]);
   const [costCenters, setCostCenters] = useState([]);
   const [projects, setProjects] = useState([]);
+  const [uoms, setUoms] = useState([]);
   const [isWarehouseModalOpen, setIsWarehouseModalOpen] = useState(false);
 
   useEffect(() => {
@@ -60,6 +61,18 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
           else setProjects([]);
         })
         .catch(err => console.error("Error fetching projects:", err));
+
+      fetch("http://127.0.0.1:8000/api/uom?limit=500", {
+        method: "GET",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
+      })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          if (Array.isArray(data)) setUoms(data);
+          else if (data && Array.isArray(data.data)) setUoms(data.data);
+          else setUoms([]);
+        })
+        .catch(err => console.error("Error fetching uoms:", err));
     }
   }, [isOpen]);
 
@@ -67,7 +80,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const [formData, setFormData] = useState({
     item_code: "", delivery_date: "", ensure_delivery_serial_no: false, item_name: "", additional_notes: "",
     description: "", hsn_sac: "",
-    quantity: 0.000, uom: "", stock_uom: "Nos", uom_conversion_factor: 0, qty_as_per_stock_uom: 0,
+    quantity: 0.000, uom: "", stock_uom: "", uom_conversion_factor: 0, qty_as_per_stock_uom: 0,
     price_list_rate: 0.00,
     distributed_discount_amount: 0.00, rate: 0.00, rate_of_stock_uom: 0.00, amount: 0.00,
     is_free_item: false, grant_commission: false, item_tax_template: "", minimum_price: 0.00, maximum_price: 0.00,
@@ -186,10 +199,24 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
                     navigate("/create-item");
                   } else {
                     handleChange(e);
-                    // Also auto-fill item_name if possible
                     const selectedItem = availableItems.find(i => (i.item_code || i.name || i.id).toString() === val);
                     if (selectedItem) {
-                      handleChange({ target: { name: 'item_name', value: selectedItem.item_name || selectedItem.name || "", type: 'text' } });
+                      const newFields = {
+                        item_name: selectedItem.item_name || selectedItem.name || "",
+                        uom: selectedItem.sales_uom_name || selectedItem.sales_uom_id || selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.uom || "",
+                        valuation_rate: selectedItem.valuation_rate || 0.00,
+                        rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.rate || selectedItem.price_list_rate || 0.00,
+                        price_list_rate: selectedItem.standard_selling_rate || selectedItem.standard_rate || selectedItem.selling_price || selectedItem.price_list_rate || 0.00,
+                        stock_uom: selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.stock_uom || "",
+                        description: selectedItem.description || ""
+                      };
+                      
+                      setFormData(prev => ({
+                        ...prev,
+                        item_code: val,
+                        ...newFields,
+                        amount: (prev.quantity || 0) * (newFields.rate || 0)
+                      }));
                     }
                   }
                 }}
@@ -257,11 +284,21 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>UOM <span style={styles.labelStar}>*</span></label>
-                <input type="text" name="uom" value={formData.uom} onChange={handleChange} style={styles.input} />
+                <select name="uom" value={formData.uom || ""} onChange={handleChange} style={styles.input}>
+                  <option value="">Select UOM</option>
+                  {uoms.map((u, idx) => (
+                    <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
+                  ))}
+                </select>
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Stock UOM</label>
-                <input type="text" name="stock_uom" value={formData.stock_uom} onChange={handleChange} style={{ ...styles.input, ...styles.inputDisabled }} readOnly />
+                <select name="stock_uom" value={formData.stock_uom || ""} onChange={handleChange} style={styles.input}>
+                  <option value="">Select Stock UOM</option>
+                  {uoms.map((u, idx) => (
+                    <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
+                  ))}
+                </select>
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>UOM Conversion Factor <span style={styles.labelStar}>*</span></label>
@@ -377,7 +414,12 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Weight UOM</label>
-                <input type="text" name="weight_uom" value={formData.weight_uom} onChange={handleChange} style={styles.input} />
+                <select name="weight_uom" value={formData.weight_uom || ""} onChange={handleChange} style={styles.input}>
+                  <option value="">Select UOM</option>
+                  {uoms.map((u, idx) => (
+                    <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
+                  ))}
+                </select>
               </div>
               <div style={styles.formGroup}>
                 <label style={styles.label}>Total Weight</label>

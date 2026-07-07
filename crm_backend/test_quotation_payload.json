@@ -1,0 +1,64 @@
+{
+  "series": "SAL-QTN-.YYYY.-.#####",
+  "date": "2026-07-07",
+  "order_type": "Sales",
+  "quotation_to": "Lead",
+  "valid_till": null,
+  "customer": "some-uuid",
+  "scan_barcode": "",
+  "tax_category": "",
+  "shipping_rule": "",
+  "incoterm": "",
+  "tax_template": "",
+  "disable_rounded_total": false,
+  "currency": "INR",
+  "price_list": "",
+  "ignore_pricing_rule": false,
+  "exchange_rate": 1.0,
+  "items": [
+    {
+      "item_code": "ITEM-001",
+      "item_name": "Test Item",
+      "description": "Test Item Desc",
+      "qty": 1,
+      "rate": 100,
+      "amount": 100,
+      "uom": "Nos",
+      "stock_uom": "Nos",
+      "conversion_factor": 1.0,
+      "warehouse": "",
+      "valuation_rate": 0
+    }
+  ],
+  "taxes": [],
+  "totals": {
+    "total_qty": 1,
+    "net_total": 100,
+    "total_taxes": 0,
+    "grand_total": 100,
+    "in_words": "INR 100 Only"
+  },
+  "termsData": {
+    "payment_terms_template": "",
+    "terms": "",
+    "term_details": ""
+  },
+  "paymentSchedules": [],
+  "moreInfoData": {
+    "auto_repeat": "",
+    "letter_head": "",
+    "print_heading": "",
+    "group_same_items": false,
+    "print_language": "English",
+    "lost_reasons": "",
+    "competitors": "",
+    "source": "",
+    "campaign": "",
+    "medium": "",
+    "content": "",
+    "status": "Draft",
+    "opportunity": "",
+    "territory": "",
+    "supplier_quotation": ""
+  }
+}

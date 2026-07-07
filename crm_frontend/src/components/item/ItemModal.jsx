@@ -1801,6 +1801,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const activeSubModal = searchParams.get('modal');
     const activeAdvSearch = searchParams.get('adv_search');
     const initializedRef = useRef(false);
+    const isPage = isOpen === undefined;
 
     const [formData, setFormData] = useState(() => {
         const saved = sessionStorage.getItem('itemModalFormData');
@@ -2194,7 +2195,11 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         if (window.location.hash === '#itemModal') {
             window.location.hash = '';
         }
-        onClose();
+        if (onClose) {
+            onClose();
+        } else {
+            navigate(-1);
+        }
     };
 
     const navigateAway = (path) => {
@@ -2769,7 +2774,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     }, []);
 
     useEffect(() => {
-        if (isOpen) {
+        if (isOpen || isPage) {
             if (initializedRef.current) return;
             initializedRef.current = true;
 
@@ -3254,6 +3259,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     return;
                 }
 
+                const itemTableReturnUrl = sessionStorage.getItem('itemTableReturnUrl');
+                if (itemTableReturnUrl) {
+                    sessionStorage.setItem('itemTableCreatedItem', JSON.stringify(responseData));
+                    sessionStorage.removeItem('itemTableReturnUrl');
+                    navigate(itemTableReturnUrl, { replace: true });
+                    return;
+                }
+
                 if (onSubmit) onSubmit(responseData);
                 if (!isEditing) setFormData(INITIAL_FORM);
                 handleMainClose();
@@ -3278,7 +3291,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         }
     };
 
-    if (!isOpen) return null;
+    if (!isOpen && !isPage) return null;
 
     return (
         <>

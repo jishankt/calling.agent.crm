@@ -46,6 +46,44 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
       .catch(err => console.error("Error fetching items:", err));
   }, []);
 
+  // Handle return from full page item creation
+  useEffect(() => {
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+
+    if (createdItemStr && rowIndexStr !== null) {
+      try {
+        const createdItem = JSON.parse(createdItemStr);
+        const rowIndex = parseInt(rowIndexStr, 10);
+
+        setAvailableItems(prev => {
+          if (!prev.find(i => (i.id === createdItem.id || i.item_code === createdItem.item_code))) {
+            return [...prev, createdItem];
+          }
+          return prev;
+        });
+
+        setInternalItems(prev => {
+          const newItems = [...prev];
+          if (newItems[rowIndex]) {
+            newItems[rowIndex] = {
+              ...newItems[rowIndex],
+              item_code: createdItem.item_code || createdItem.name || createdItem.id,
+              item_name: createdItem.item_name || createdItem.name || "",
+              rate: createdItem.standard_rate || createdItem.rate || createdItem.price_list_rate || 0
+            };
+          }
+          return newItems;
+        });
+      } catch (e) {
+        console.error("Error parsing itemTableCreatedItem", e);
+      } finally {
+        sessionStorage.removeItem('itemTableCreatedItem');
+        sessionStorage.removeItem('itemTableRowIndex');
+      }
+    }
+  }, []);
+
   // Sync internal state with props if they change externally
   useEffect(() => {
     if (items) {
@@ -247,10 +285,10 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                               const val = opt.item_code || opt.name || opt.id;
                               handleItemChange(index, 'item_code', val);
                               handleItemChange(index, 'item_name', opt.item_name || opt.name || "");
-                              const rate = opt.standard_rate || opt.rate || opt.price_list_rate;
-                              if (rate !== undefined) {
-                                handleItemChange(index, 'rate', rate);
-                              }
+                              const rate = opt.standard_selling_rate || opt.standard_rate || opt.selling_price || opt.rate || opt.price_list_rate || 0;
+                              handleItemChange(index, 'rate', rate);
+                              handleItemChange(index, 'uom', opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "");
+                              handleItemChange(index, 'valuation_rate', opt.valuation_rate || 0);
                               setActiveDropdownIndex(null);
                             }}
                             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
@@ -266,6 +304,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                           if (onCreateNewItem) {
                             onCreateNewItem(index);
                           } else {
+                            sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+                            sessionStorage.setItem('itemTableRowIndex', index);
                             navigate("/create-item");
                           }
                           setActiveDropdownIndex(null);

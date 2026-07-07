@@ -364,6 +364,9 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
   const currentPathRef = useRef(window.location.pathname + window.location.search);
+  
+  const isPage = window.location.pathname.includes('/create-payment-terms-template') || 
+                 window.location.pathname.includes('/edit-payment-terms-template');
 
   // Save modal state before navigation
   const saveModalState = () => {
@@ -601,6 +604,9 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
 
       if (response.ok) {
         setSuccess(isEditing ? "Template updated successfully!" : "Template created successfully!");
+        if (!isEditing) {
+          sessionStorage.setItem('newlyCreatedPaymentTermsTemplate', formData.template_name);
+        }
         setTimeout(() => {
           onClose();
         }, 1500);
@@ -656,6 +662,14 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
         *, *::before, *::after { box-sizing: border-box; }
 
         .template-overlay {
+          ${isPage ? `
+          width: 100%;
+          height: calc(100vh - 64px); /* Adjust based on navbar height */
+          display: flex;
+          background: transparent;
+          position: relative;
+          z-index: 1;
+          ` : `
           position: fixed;
           inset: 0;
           background: rgba(15, 14, 30, 0.55);
@@ -664,6 +678,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
           justify-content: center;
           z-index: 1000;
           backdrop-filter: blur(5px);
+          `}
         }
 
         .template-modal {
@@ -1276,7 +1291,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
         }
       `}</style>
 
-      <div className="template-overlay" onClick={onClose}>
+      <div className={`template-overlay ${isPage ? 'is-page' : ''}`} onClick={!isPage ? onClose : undefined}>
         <div className="template-modal" onClick={e => e.stopPropagation()}>
           <div className="template-header">
             <div className="template-header-left">
@@ -1288,7 +1303,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
                 <span className="template-subtitle">· {isEditing ? "Modify payment schedule" : "Create payment schedule"}</span>
               </h2>
             </div>
-            <button className="template-close" onClick={onClose}>×</button>
+            {!isPage && <button className="template-close" onClick={onClose}>×</button>}
           </div>
 
           <div className="template-body">

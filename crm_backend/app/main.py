@@ -143,6 +143,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from fastapi.exceptions import RequestValidationError
+from fastapi import Request
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    import traceback
+    with open("error_log.txt", "a") as f:
+        f.write("422 VALIDATION ERROR:\\n")
+        f.write(str(exc.errors()) + "\\n")
+        f.write(str(exc.body) + "\\n")
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors()}
+    )
+
 from fastapi.responses import JSONResponse
 from fastapi import Request
 import traceback
