@@ -145,7 +145,6 @@ class LeadCreate(BaseModel):
     organization_name: str
     series: Optional[str] = None
 
-
 class LeadTag(Base):
     __tablename__ = "lead_tags"
     id = Column(Integer, primary_key=True, index=True)

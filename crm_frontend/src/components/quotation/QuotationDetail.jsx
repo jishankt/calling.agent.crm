@@ -58,14 +58,14 @@ const QuotationDetail = () => {
   const [showAdvancedPriceListSearch, setShowAdvancedPriceListSearch] = useState(false);
   const [modalPriceListSearchTerm, setModalPriceListSearchTerm] = useState('');
 
-  // --- Tax Category സ്റ്റേറ്റുകൾ ---
+  // --- Tax Category States ---
   const [taxCategoryList, setTaxCategoryList] = useState([]);
   const [showTaxMenu, setShowTaxMenu] = useState(false);
   const [taxSearch, setTaxSearch] = useState('');
   const [showAdvancedTaxSearch, setShowAdvancedTaxSearch] = useState(false);
   const [modalTaxSearchTerm, setModalTaxSearchTerm] = useState('');
 
-  // --- Sales Taxes Template സ്റ്റേറ്റുകൾ ---
+  // --- Sales Taxes Template States ---
   const [salesTaxTemplateList, setSalesTaxTemplateList] = useState([]);
   const [showSalesTaxMenu, setShowSalesTaxMenu] = useState(false);
   const [salesTaxSearch, setSalesTaxSearch] = useState('');
@@ -80,14 +80,14 @@ const QuotationDetail = () => {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [accountsList, setAccountsList] = useState([]);
 
-  // --- Payment Terms Template സ്റ്റേറ്റുകൾ ---
+  // --- Payment Terms Template States ---
   const [paymentTermsTemplateList, setPaymentTermsTemplateList] = useState([]);
   const [showPaymentTermsMenu, setShowPaymentTermsMenu] = useState(false);
   const [paymentTermsSearch, setPaymentTermsSearch] = useState('');
   const [showAdvancedPaymentTermsSearch, setShowAdvancedPaymentTermsSearch] = useState(false);
   const [modalPaymentTermsSearchTerm, setModalPaymentTermsSearchTerm] = useState('');
 
-  // --- Payment Terms (Table Row) സ്റ്റേറ്റുകൾ ---
+  // --- Payment Terms (Table Row) States ---
   const [paymentTermsList, setPaymentTermsList] = useState([]);
   const [activePaymentTermIndex, setActivePaymentTermIndex] = useState(null);
   const [paymentTermSearch, setPaymentTermSearch] = useState('');
@@ -256,7 +256,7 @@ const QuotationDetail = () => {
           term_details: data.term_details || '',
         });
 
-        // 5. Set More Info Data (Flattened ഡാറ്റ)
+        // 5. Set More Info Data (Flattened data)
         setMoreInfoData({
           auto_repeat: data.auto_repeat || '',
           letter_head: data.letter_head || '',
@@ -340,8 +340,8 @@ const QuotationDetail = () => {
   const fetchPartyData = async (type) => {
     try {
       const token = localStorage.getItem('access_token');
-      const endpoint = type === 'Customer' ? '/api/customers' : '/api/leads';
-      const response = await axios.get(`http://localhost:8000${endpoint}`, {
+      const endpoint = type === 'Customer' ? '/customers' : '/leads';
+      const response = await axios.get(`${API_BASE_URL}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setPartyList(response.data);
@@ -927,7 +927,7 @@ const QuotationDetail = () => {
                   <div style={{ padding: '0 24px 12px 24px' }}>
                     {attachments.map((att) => (
                       <div key={att.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px', background: '#f8fafc', borderRadius: '8px', marginBottom: '8px' }}>
-                        <a href={`http://localhost:8000${att.file_path}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#0f172a', textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>
+                        <a href={`${MEDIA_URL}${att.file_path.startsWith('/') ? att.file_path.slice(1) : att.file_path}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#0f172a', textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>
                           {att.file_name}
                         </a>
                         <button type="button" onClick={() => handleDeleteAttachment(att.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '16px', lineHeight: '1' }}>&times;</button>

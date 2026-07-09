@@ -81,7 +81,8 @@ const css = `
   .stepper-wrapper {
     display: flex;
     width: 100%;
-    padding: 8px 0 4px;
+    margin: 8px 0 4px; /* Use margin instead of padding */
+    border-radius: 8px; /* Curve the clipping boundary itself */
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none; /* Hide scrollbar for Firefox */
@@ -90,15 +91,18 @@ const css = `
     display: none; /* Hide scrollbar for Chrome/Safari/Opera */
   }
   .step-btn {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 8px 6px 14px;
-    font-size: 11px;
+    padding: 10px 8px 10px 14px;
+    font-size: 12px;
     font-weight: 600;
     color: #fff;
-    margin-right: -8px;
+    margin-right: -6px;
     cursor: pointer;
     text-decoration: none;
     clip-path: polygon(0% 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 0% 100%, 8px 50%);
@@ -106,12 +110,44 @@ const css = `
     transition: all 0.2s ease;
   }
   .step-btn:first-child {
-    clip-path: polygon(0% 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 0% 100%);
+    clip-path: polygon(
+      8px 0%, 
+      calc(100% - 8px) 0%, 
+      100% 50%, 
+      calc(100% - 8px) 100%, 
+      8px 100%, 
+      5.5px calc(100% - 0.5px), 
+      3.3px calc(100% - 1.4px), 
+      1.4px calc(100% - 3.3px), 
+      0.5px calc(100% - 5.5px), 
+      0% calc(100% - 8px), 
+      0% 8px, 
+      0.5px 5.5px, 
+      1.4px 3.3px, 
+      3.3px 1.4px, 
+      5.5px 0.5px
+    );
     border-radius: 8px 0 0 8px;
     padding-left: 10px;
   }
   .step-btn:last-child {
-    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 8px 50%);
+    clip-path: polygon(
+      0% 0%, 
+      calc(100% - 8px) 0%, 
+      calc(100% - 5.5px) 0.5px, 
+      calc(100% - 3.3px) 1.4px, 
+      calc(100% - 1.4px) 3.3px, 
+      calc(100% - 0.5px) 5.5px, 
+      100% 8px, 
+      100% calc(100% - 8px), 
+      calc(100% - 0.5px) calc(100% - 5.5px), 
+      calc(100% - 1.4px) calc(100% - 3.3px), 
+      calc(100% - 3.3px) calc(100% - 1.4px), 
+      calc(100% - 5.5px) calc(100% - 0.5px), 
+      calc(100% - 8px) 100%, 
+      0% 100%, 
+      8px 50%
+    );
     border-radius: 0 8px 8px 0;
     margin-right: 0;
     padding-right: 10px;
@@ -2962,9 +2998,8 @@ const INITIAL_LAYOUT = [
       { fieldname: "gender", label: "Gender" },
       { fieldname: "leadCategory", label: "Lead Category" },
       { fieldname: "source", label: "Source" },
-      { fieldname: "requestType", label: "Request Type" },
-
-
+      { fieldname: "nextFollowUp", label: "Next Follow-Up" },
+      { fieldname: "requestType", label: "Request Type" }
     ]
   }, {
     key: "organization",
@@ -3028,15 +3063,30 @@ const INITIAL_LAYOUT = [
   }
 ];
 
-function LeadStageStepper({ status, onChange }) {
-  const stages = STATUS_OPTIONS; // same vocabulary as the Status field
-  const currentIdx = stages.findIndex(s => s.toLowerCase() === (status || "").toLowerCase());
+function LeadStageStepper({ status, form, onChange }) {
+  const stages = STATUS_OPTIONS;
+  const actualStatusIdx = stages.findIndex(s => s.toLowerCase() === (status || "").toLowerCase());
+
+  let visited = form?.custom_fields?.visited_stages;
+  if (!visited) {
+    visited = actualStatusIdx >= 0 ? stages.slice(0, actualStatusIdx + 1) : ["Lead"];
+  }
+
   return (
     <div className="stepper-wrapper">
       {stages.map((s, i) => {
-        const cls = i < currentIdx ? "completed" : i === currentIdx ? "active" : "inactive";
+        const isVisited = visited.some(v => v.toLowerCase() === s.toLowerCase());
+        const isCurrent = i === actualStatusIdx;
+
+        let cls = "inactive";
+        if (isCurrent) {
+          cls = "active";
+        } else if (isVisited) {
+          cls = "completed";
+        }
+
         return (
-          <div key={s} className={`step-btn ${cls}`} onClick={() => onChange && onChange(s)} style={{ cursor: 'pointer' }}>
+          <div key={s} className={`step-btn ${cls}`} onClick={() => onChange && onChange(s)} style={{ cursor: onChange ? 'pointer' : 'default' }}>
             {cls !== "inactive" && <CheckCircle size={12} />} {s}
           </div>
         );
@@ -3849,8 +3899,15 @@ function InlineEditableField({
   useEffect(() => {
     if (isEditing && inputRef.current) {
       inputRef.current.focus();
+      if (type === 'date' && inputRef.current.showPicker) {
+        try {
+          inputRef.current.showPicker();
+        } catch (err) {
+          // Ignore error if browser requires stricter user gesture
+        }
+      }
     }
-  }, [isEditing]);
+  }, [isEditing, type]);
 
   const handleSave = () => {
     if (isRequired && !tempValue.trim()) {
@@ -3915,6 +3972,13 @@ function InlineEditableField({
         onChange={e => setTempValue(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
+        onClick={(e) => {
+          if (type === 'date' && e.target.showPicker) {
+            try {
+              e.target.showPicker();
+            } catch (err) { }
+          }
+        }}
         style={{
           width: '100%',
           padding: '6px 10px',
@@ -4550,7 +4614,7 @@ export default function LeadScreen() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const [showTeamRoleDropdown, setShowTeamRoleDropdown] = useState(false);
+  const [showTeamRoleDropdown, setShowTeamRoleDropdown] = useState(null);
   const [showConnectionsDropdown, setShowConnectionsDropdown] = useState(false);
   const connectionsDropdownRef = useRef(null);
 
@@ -4619,8 +4683,10 @@ export default function LeadScreen() {
   const [tags, setTags] = useState([]);
   const [tagsLoading, setTagsLoading] = useState(false);
   const [showTagsDropdown, setShowTagsDropdown] = useState(false);
+  const [showAssignedToDropdown, setShowAssignedToDropdown] = useState(false);
   const [newTagInput, setNewTagInput] = useState("");
   const tagsDropdownRef = useRef(null);
+  const assignedToDropdownRef = useRef(null);
   const [showSendEmailModal, setShowSendEmailModal] = useState(false);
 
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
@@ -4872,6 +4938,15 @@ export default function LeadScreen() {
 
         // Refresh activities
         fetchActivities();
+
+        // Add local synthetic activity to display immediately
+        const uploadActivity = {
+          action: 'DOCUMENT_UPLOAD',
+          created_at: new Date().toISOString(),
+          user_email: currentUserEmail || localStorage.getItem('user_email') || 'You',
+          details: files[0].name
+        };
+        setActivities(prev => [uploadActivity, ...prev]);
 
         // Clear the file input
         event.target.value = '';
@@ -5929,6 +6004,9 @@ export default function LeadScreen() {
       if (tagsDropdownRef.current && !tagsDropdownRef.current.contains(event.target)) {
         setShowTagsDropdown(false);
       }
+      if (assignedToDropdownRef.current && !assignedToDropdownRef.current.contains(event.target)) {
+        setShowAssignedToDropdown(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -6064,6 +6142,7 @@ export default function LeadScreen() {
         nextFollowUp: raw.next_follow_up || "",
         jobTitle: raw.job_title || "",
         leadOwner: raw.lead_owner || "",
+        assigned_to: raw.assigned_to || "",
         leadCategory: raw.lead_category || "",
         leadType: raw.lead_type || "",
         requestType: raw.request_type || "",
@@ -6180,6 +6259,20 @@ export default function LeadScreen() {
           updated.salutation = "Mr.";
         }
       }
+      if (field === "status") {
+        const stages = ["Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Do Not Contact"];
+        let visited = updated.custom_fields?.visited_stages;
+        if (!visited) {
+          // If no history, assume they reached prev.status legally
+          const prevIdx = stages.findIndex(s => s.toLowerCase() === (prev.status || "").toLowerCase());
+          visited = prevIdx >= 0 ? stages.slice(0, prevIdx + 1) : ["Lead"];
+        }
+        if (!visited.includes(value)) {
+          visited = [...visited, value];
+        }
+        updated.custom_fields = { ...(updated.custom_fields || {}), visited_stages: visited };
+      }
+
       return updated;
     });
     setIsDirty(true);
@@ -6188,6 +6281,25 @@ export default function LeadScreen() {
 
   const handleSave = async () => {
     setSaving(true);
+    let changedFields = [];
+    if (lead) {
+      if ((form.firstName || "") !== (lead.first_name || "") || (form.lastName || "") !== (lead.last_name || "")) changedFields.push('name');
+      if ((form.jobTitle || "") !== (lead.job_title || "")) changedFields.push('job title');
+      const formStatus = form.status || "Lead";
+      const leadStatus = lead.status || "Lead";
+      if (formStatus.toLowerCase() !== leadStatus.toLowerCase()) changedFields.push('status');
+
+      if ((form.email || "") !== (lead.email || "")) changedFields.push('email');
+
+      const formMobileStr = form.mobileNo ? (form.countryCode || "") + form.mobileNo : "";
+      const formMobileDigits = formMobileStr.replace(/\D/g, '');
+      const leadMobileDigits = (lead.mobile_no || "").replace(/\D/g, '');
+
+      if ((form.phone || "") !== (lead.phone || "") || formMobileDigits !== leadMobileDigits) changedFields.push('phone');
+      if ((form.organizationName || "") !== (lead.organization_name || "")) changedFields.push('organization');
+      if ((form.leadOwner || "") !== (lead.lead_owner || "")) changedFields.push('lead owner');
+    }
+
     try {
       const leadData = {
         series: form.series,
@@ -6200,6 +6312,7 @@ export default function LeadScreen() {
         next_follow_up: form.nextFollowUp || null,
         job_title: form.jobTitle,
         lead_owner: form.leadOwner,
+        assigned_to: form.assigned_to || null,
         lead_category: form.leadCategory || null,
         request_type: form.requestType,
         source: form.source,
@@ -6274,6 +6387,17 @@ export default function LeadScreen() {
       // Fetch updated lead data
       await fetchLead();
       setIsDirty(false);
+
+      // Add local synthetic activity to display immediately
+      const updateDetails = changedFields.length > 0 ? changedFields.join(', ') : 'details';
+      const updateActivity = {
+        action: 'UPDATE',
+        created_at: new Date().toISOString(),
+        user_email: currentUserEmail || localStorage.getItem('user_email') || 'You',
+        details: updateDetails
+      };
+      setActivities(prev => [updateActivity, ...prev]);
+
 
       // Switch back to view mode after successful save
       setViewMode('view');
@@ -6470,6 +6594,13 @@ export default function LeadScreen() {
           try {
             const parsed = JSON.parse(layoutRecord.options);
             if (Array.isArray(parsed) && parsed.length > 0) {
+              // Ensure Next Follow-Up is present in custom layouts
+              const mainInfoSection = parsed.find(s => s.key === 'main_info');
+              if (mainInfoSection && !mainInfoSection.fields.some(f => f.fieldname === 'nextFollowUp')) {
+                const sourceIndex = mainInfoSection.fields.findIndex(f => f.fieldname === 'source');
+                const insertIndex = sourceIndex !== -1 ? sourceIndex + 1 : mainInfoSection.fields.length;
+                mainInfoSection.fields.splice(insertIndex, 0, { fieldname: 'nextFollowUp', label: 'Next Follow-Up' });
+              }
               setCustomLayout(parsed);
               return;
             }
@@ -7455,45 +7586,7 @@ export default function LeadScreen() {
                 Lifecycle stage: <strong style={{ color: '#1e293b' }}>{form.status || "-"}</strong>
               </span>
             </div>
-            <LeadStageStepper status={form.status} onChange={(val) => handleChange('status', val)} />
-          </div>
-          {/* Custom Modern Header */}
-          <div style={{ padding: '0 0 4px 0', borderBottom: '1px solid #e2e8f0', marginBottom: '8px' }}>
-
-
-            {/* Summary Card */}
-            <div style={{ marginTop: '12px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '20px', display: 'flex', gap: '40px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>LEAD ID</span>
-                <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>{form.name || "LD-NEW"}</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>VALUE</span>
-                <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>€ {form.annualRevenue || form.opportunityAmount || "0"}</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>SOURCE</span>
-                <span style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>{form.source || "Website"}</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>ASSIGNED TO</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>
-                  <User size={14} color="#64748b" /> {form.leadOwner || "Assigned To"}
-                </span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.5px' }}>TAGS</span>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  {tags && tags.length > 0 ? tags.map(tag => (
-                    <span key={tag.id} style={{ padding: '4px 10px', background: '#e0e7ff', color: '#3730a3', borderRadius: '12px', fontSize: '12px', fontWeight: 600 }}>
-                      {tag.tag_name || tag.name}
-                    </span>
-                  )) : (
-                    <span style={{ fontSize: '14px', color: '#94a3b8' }}>-</span>
-                  )}
-                </div>
-              </div>
-            </div>
+            <LeadStageStepper form={form} status={form.status} />
           </div>
         </div>
         {/* Card 1: Overview, Organization Info, Additional Info */}
@@ -7573,29 +7666,54 @@ export default function LeadScreen() {
             </div>
           )}
 
-          {activeTopTab === 'additional' && (
+          {['additional', 'qualification'].includes(activeTopTab) && (
             <div>
               <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '24px', paddingBottom: '0' }}>
                 <button
+                  onClick={() => setActiveTopTab('additional')}
                   style={{
-                    background: 'none', border: 'none', cursor: 'default', fontSize: '14px', fontWeight: 600,
-                    padding: '0 0 12px 0', borderBottom: '2px solid #3b82f6', color: '#3b82f6'
+                    background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
+                    padding: '0 0 12px 0', borderBottom: activeTopTab === 'additional' ? '2px solid #3b82f6' : '2px solid transparent',
+                    color: activeTopTab === 'additional' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
                   }}
                 >
                   Additional Info
                 </button>
+                <button
+                  onClick={() => setActiveTopTab('qualification')}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
+                    padding: '0 0 12px 0', borderBottom: activeTopTab === 'qualification' ? '2px solid #3b82f6' : '2px solid transparent',
+                    color: activeTopTab === 'qualification' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
+                  }}
+                >
+                  Qualification
+                </button>
               </div>
-              <div className="details-grid">
-                {renderField('requestType', 'Request Type', form.requestType, 'select', REQUEST_TYPE_OPTIONS)}
-                {renderField('campaignName', 'Campaign Name', form.campaignName, 'select', campaignOptions)}
-                {renderField('printLanguage', 'Print Language', form.printLanguage)}
-                {renderField('company', 'Company', form.company)}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
-                {renderCheckboxField('disabled', 'Disabled', form.disabled)}
-                {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
-                {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
-              </div>
+
+              {activeTopTab === 'additional' && (
+                <>
+                  <div className="details-grid">
+                    {renderField('requestType', 'Request Type', form.requestType, 'select', REQUEST_TYPE_OPTIONS)}
+                    {renderField('campaignName', 'Campaign Name', form.campaignName, 'select', campaignOptions)}
+                    {renderField('printLanguage', 'Print Language', form.printLanguage)}
+                    {renderField('company', 'Company', form.company)}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: 12, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
+                    {renderCheckboxField('disabled', 'Disabled', form.disabled)}
+                    {renderCheckboxField('unsubscribed', 'Unsubscribed', form.unsubscribed)}
+                    {renderCheckboxField('blogSubscriber', 'Blog Subscriber', form.blogSubscriber)}
+                  </div>
+                </>
+              )}
+
+              {activeTopTab === 'qualification' && (
+                <div className="details-grid">
+                  {renderField('qualificationStatus', 'Qualification Status', form.qualificationStatus, 'select', QUALIFICATION_OPTIONS)}
+                  {renderField('qualifiedBy', 'Qualified By', form.qualifiedBy)}
+                  {renderField('qualifiedOn', 'Qualified On', form.qualifiedOn, 'date')}
+                </div>
+              )}
             </div>
           )}
           {activeTopTab === 'contact' && (
@@ -7647,70 +7765,118 @@ export default function LeadScreen() {
                     <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#1e293b', marginBottom: '4px' }}>Team on this lead</h2>
                     <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>Assign colleagues for follow-up.</p>
                   </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    {/* Share Modal Trigger */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginRight: '8px' }} onClick={() => setShowShareModal(true)}>
+                      <Share2 size={16} color="#64748b" />
+                      <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Share</span>
+                    </div>
+                    {/* <button
                       onClick={() => setShowCreateUserModal(true)}
                       style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 600, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <Plus size={14} /> Invite user
-                    </button>
+                    </button> */}
                     <button
                       onClick={() => { setColleagueSearch(''); setShowAssignColleagueModal(true); }}
                       style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#1e293b', color: '#fff', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <Plus size={14} /> Assign colleague
                     </button>
+
                   </div>
                 </div>
 
                 <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', background: '#fff', overflow: 'visible' }}>
-                  {form?.leadOwner ? (
-                    users.filter(u => u.email === form.leadOwner).map(ownerUser => (
-                      <div key={ownerUser.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: '1px solid #e2e8f0' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                          <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#e0e7ff', color: '#4361ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
-                            {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
-                            <div style={{ fontSize: '12px', color: '#64748b' }}>Lead owner · {ownerUser.email}</div>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
-                          <button
-                            onClick={() => setShowTeamRoleDropdown(!showTeamRoleDropdown)}
-                            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '20px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 500, color: '#334155', cursor: 'pointer' }}>
-                            Owner <ChevronDown size={14} />
-                          </button>
+                  {(() => {
+                    const teamList = [];
+                    if (form?.leadOwner) {
+                      teamList.push({ email: form.leadOwner, role: 'Owner' });
+                    }
+                    if (Array.isArray(form?.custom_fields?.team)) {
+                      form.custom_fields.team.forEach(t => {
+                        if (t.email !== form.leadOwner) teamList.push(t);
+                      });
+                    }
 
-                          {showTeamRoleDropdown && (
-                            <div style={{
-                              position: 'absolute', top: '100%', right: '32px', width: '160px', zIndex: 50,
-                              background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px',
-                              marginTop: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                              padding: '8px 0'
-                            }}>
-                              <div style={{ padding: '8px 16px', fontSize: '13px', fontWeight: 500, color: '#1e293b', cursor: 'pointer', background: '#f8fafc' }}>Owner</div>
-                              <div
-                                onClick={() => { alert('Role change coming soon'); setShowTeamRoleDropdown(false); }}
-                                style={{ padding: '8px 16px', fontSize: '13px', color: '#64748b', cursor: 'pointer' }}>Editor</div>
-                              <div
-                                onClick={() => { alert('Role change coming soon'); setShowTeamRoleDropdown(false); }}
-                                style={{ padding: '8px 16px', fontSize: '13px', color: '#64748b', cursor: 'pointer' }}>Viewer</div>
+                    if (teamList.length === 0) {
+                      return (
+                        <div style={{ padding: '16px', color: '#64748b', fontSize: '13px', textAlign: 'center' }}>
+                          No colleagues assigned.
+                        </div>
+                      );
+                    }
+
+                    return teamList.map((tm, idx) => {
+                      const ownerUser = users.find(u => u.email === tm.email) || { email: tm.email, first_name: tm.email.split('@')[0], last_name: '' };
+                      const isOwner = tm.role === 'Owner';
+                      return (
+                        <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: '1px solid #e2e8f0' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                            <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#e0e7ff', color: '#4361ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 600 }}>
+                              {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
                             </div>
-                          )}
+                            <div>
+                              <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{ownerUser.first_name} {ownerUser.last_name}</div>
+                              <div style={{ fontSize: '12px', color: '#64748b' }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', position: 'relative' }}>
+                            <button
+                              onClick={() => setShowTeamRoleDropdown(showTeamRoleDropdown === tm.email ? null : tm.email)}
+                              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', borderRadius: '20px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '12px', fontWeight: 500, color: '#334155', cursor: 'pointer' }}>
+                              {tm.role} <ChevronDown size={14} />
+                            </button>
 
-                          <button
-                            onClick={() => alert("More options coming soon")}
-                            style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
-                            <MoreVertical size={16} />
-                          </button>
+                            {showTeamRoleDropdown === tm.email && (
+                              <div style={{
+                                position: 'absolute', top: '100%', right: '32px', width: '160px', zIndex: 50,
+                                background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px',
+                                marginTop: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                                padding: '8px 0'
+                              }}>
+                                <div style={{ padding: '8px 16px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>Change Role</div>
+                                {['Editor', 'Viewer'].map(roleOption => (
+                                  <div
+                                    key={roleOption}
+                                    onClick={() => {
+                                      if (!isOwner) {
+                                        const newTeam = [...(form.custom_fields?.team || [])];
+                                        const memberIndex = newTeam.findIndex(t => t.email === tm.email);
+                                        if (memberIndex > -1) {
+                                          newTeam[memberIndex].role = roleOption;
+                                          handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                        }
+                                      } else {
+                                        alert('Cannot change role of Lead Owner here. Change Lead Owner first.');
+                                      }
+                                      setShowTeamRoleDropdown(null);
+                                    }}
+                                    style={{ padding: '8px 16px', fontSize: '13px', color: tm.role === roleOption ? '#1e293b' : '#64748b', background: tm.role === roleOption ? '#f1f5f9' : 'transparent', cursor: 'pointer' }}
+                                  >
+                                    {roleOption}
+                                  </div>
+                                ))}
+                                {!isOwner && (
+                                  <>
+                                    <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
+                                    <div
+                                      onClick={() => {
+                                        const newTeam = (form.custom_fields?.team || []).filter(t => t.email !== tm.email);
+                                        handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                        setShowTeamRoleDropdown(null);
+                                      }}
+                                      style={{ padding: '8px 16px', fontSize: '13px', color: '#ef4444', cursor: 'pointer' }}
+                                    >
+                                      Remove access
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div style={{ padding: '16px', color: '#64748b', fontSize: '13px', textAlign: 'center' }}>
-                      No lead owner assigned.
-                    </div>
-                  )}
+                      );
+                    });
+                  })()}
                 </div>
               </div>
 
@@ -7762,7 +7928,9 @@ export default function LeadScreen() {
                 <Mail size={32} color="#94a3b8" style={{ marginBottom: '12px' }} />
                 <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#1e293b', marginBottom: '8px' }}>No emails yet</h3>
                 <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>Connect your inbox or send an email directly from here.</p>
-                <button style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#4361ee', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                <button
+                  onClick={() => setShowSendEmailModal(true)}
+                  style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#4361ee', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
                   Compose Email
                 </button>
               </div>
@@ -7871,9 +8039,18 @@ export default function LeadScreen() {
                               {new Date(att.created_at).toLocaleDateString()}
                             </td>
                             <td style={{ padding: '16px' }}>
-                              <a href={`${API_BASE_URL}${att.url || ''}`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
-                                <Download size={16} color="#64748b" style={{ cursor: 'pointer' }} />
-                              </a>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <a href={`${API_BASE_URL}${att.url || ''}`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
+                                  <Download size={16} color="#64748b" style={{ cursor: 'pointer' }} />
+                                </a>
+                                <Trash2
+                                  size={16}
+                                  color="#ef4444"
+                                  style={{ cursor: 'pointer' }}
+                                  onClick={() => handleDeleteAttachment(att.id)}
+                                  title="Delete Document"
+                                />
+                              </div>
                             </td>
                           </tr>
                         );
@@ -8315,7 +8492,7 @@ export default function LeadScreen() {
       <div className="lead-page">
 
         {/* ΓöÇΓöÇ Topbar ΓöÇΓöÇ */}
-        <div className="topbar">
+        <div className="topbar" style={{ borderBottom: 'none' }}>
           <div className="topbar-left" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <button className="menu-icon" onClick={() => navigate('/leadlist')}><ArrowLeft /></button>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -8328,16 +8505,46 @@ export default function LeadScreen() {
                   <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>{form.leadOwner || "Assigned To"}</span>
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <MapPin size={14} /> {form.city || form.country || "Location"}
+                  <MapPin size={14} /> {form?.city || form?.country || "Location"}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Clock size={14} /> Updated {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} by You
+                  <Clock size={14} /> Updated {lead?.updated_at ? new Date(lead.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'recently'}
                 </span>
               </div>
             </div>
           </div>
           <div className="topbar-right">
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+
+              {/* Status Dropdown */}
+              <div style={{ position: 'relative' }} ref={statusDropdownRef}>
+                <button
+                  onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: form.status === 'Lead' ? '#099268' : form.status === 'Open' ? '#3b82f6' : form.status === 'Converted' ? '#10b981' : form.status === 'Do Not Contact' ? '#ef4444' : '#f59e0b' }} />
+                  {form.status || "Lead"}
+                  <ChevronDown size={16} color="#94a3b8" />
+                </button>
+                {showStatusDropdown && (
+                  <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', zIndex: 50, minWidth: '160px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {STATUS_OPTIONS.map((statusOption) => (
+                      <div
+                        key={statusOption}
+                        onClick={() => {
+                          handleChange('status', statusOption);
+                          setShowStatusDropdown(false);
+                        }}
+                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', background: form.status === statusOption ? '#f1f5f9' : 'transparent', color: '#1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'all 0.2s' }}
+                        onMouseEnter={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = '#f8fafc'; }}
+                        onMouseLeave={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = 'transparent'; }}
+                      >
+                        {statusOption}
+                        {form.status === statusOption && <CheckCircle size={14} color="#3b82f6" />}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               {/* Multipurpose Save/Create Button */}
               {isDirty ? (
@@ -8448,70 +8655,7 @@ export default function LeadScreen() {
                 </div>
               )}
 
-              {/* Disposition Dropdown */}
-              <div className="disposition-dropdown-container" style={{ position: 'relative' }}>
-                <button
-                  className="tb-btn"
-                  onClick={() => setShowDispositionDropdown(!showDispositionDropdown)}
-                  style={{
-                    background: form.disposition ? '#f0fdf4' : 'white',
-                    borderColor: form.disposition ? '#bbf7d0' : 'var(--border-color)',
-                    color: form.disposition ? '#099268' : 'var(--text-main)',
-                  }}
-                >
-                  {form.disposition || "Disposition"}
-                  <ChevronDown size={16} style={{ marginLeft: '4px' }} />
-                </button>
-                {showDispositionDropdown && (
-                  <div style={{
-                    position: 'absolute', top: '100%', left: 0, background: 'white',
-                    border: '1px solid #e2e8f0', borderRadius: '10px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100,
-                    minWidth: '180px', padding: '8px 0', marginTop: '6px'
-                  }}>
-                    {DISPOSITION_OPTIONS.map(opt => (
-                      <div
-                        key={opt}
-                        onClick={() => {
-                          handleChange('disposition', opt);
-                          setShowDispositionDropdown(false);
-                        }}
-                        style={{
-                          padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                          color: form.disposition === opt ? '#099268' : '#1e293b',
-                          fontWeight: form.disposition === opt ? 600 : 400,
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                      >
-                        {opt}
-                        {form.disposition === opt && (
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2.5">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        )}
-                      </div>
-                    ))}
-                    {form.disposition && (
-                      <>
-                        <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-                        <div
-                          onClick={() => {
-                            handleChange('disposition', '');
-                            setShowDispositionDropdown(false);
-                          }}
-                          style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '13px', color: '#94a3b8' }}
-                          onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                          onMouseLeave={e => e.currentTarget.style.background = 'white'}
-                        >
-                          Clear
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
+
 
               {/* Action Button with Three Dots Menu */}
               <div className="action-dropdown-container" style={{ position: 'relative' }}>
@@ -8614,343 +8758,142 @@ export default function LeadScreen() {
         </div>
 
         {/* ΓöÇΓöÇ Body ΓöÇΓöÇ */}
-        {/* ── Top Horizontal Action Bar ── */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          padding: '12px 32px',
-          background: 'white',
-          borderBottom: '1px solid var(--border-color)',
-          gap: '24px',
-          overflow: 'visible'
-        }}>
-
-          {/* Connections Dropdown Wrapper */}
-          <div style={{ position: 'relative' }} ref={connectionsDropdownRef}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowConnectionsDropdown(!showConnectionsDropdown)}>
-              <Share2 size={16} color="#64748b" />
-              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Connections</span>
+        {/* Lead Details Summary Row */}
+        <div style={{ padding: '0px 32px 0px 32px', background: '#fff' }}>
+          <div style={{
+            display: 'flex', gap: '80px', background: '#fff',
+            padding: '12px 24px', borderRadius: '16px', border: '1px solid #e2e8f0',
+            flexWrap: 'wrap'
+          }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>LEAD ID</span>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{form?.series || (id !== 'new' ? id : 'LD-NEW')}</span>
             </div>
-            {showConnectionsDropdown && (
-              <div style={{
-                position: 'absolute', top: '100%', left: 0,
-                background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px',
-                marginTop: '8px', padding: '8px', width: '220px', zIndex: 50,
-                boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-                display: 'flex', flexDirection: 'column', gap: '6px'
-              }}>
-                {[
-                  { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
-                  { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
-                  { label: 'Prospect', count: prospectCount, onOpen: () => navigate(`/prospects?lead_id=${id}`), onAdd: () => navigate(`/prospects/new?lead_id=${id}`) },
-                ].map(item => (
-                  <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div
-                      onClick={() => {
-                        setShowConnectionsDropdown(false);
-                        sessionStorage.setItem('returnToLeadScreen', 'true');
-                        sessionStorage.setItem('activeTab', 'Details');
-                        sessionStorage.setItem('leadFormData', JSON.stringify(form));
-                        sessionStorage.setItem('leadId', id);
-                        item.onOpen();
-                      }}
-                      style={{
-                        flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        padding: '8px 12px', background: '#f8fafc', borderRadius: '8px',
-                        cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#1e293b',
-                        transition: 'background 0.15s'
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
-                    >
-                      <span>{item.label}</span>
-                      <span style={{
-                        fontSize: '11px', fontWeight: 700, color: '#4361ee',
-                        background: '#e0e7ff', padding: '2px 8px', borderRadius: '12px'
-                      }}>
-                        {item.count || 0}
-                      </span>
-                    </div>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowConnectionsDropdown(false);
-                        item.onAdd();
-                      }}
-                      style={{
-                        background: '#f1f3f5', border: 'none', borderRadius: '6px',
-                        width: '30px', height: '30px', display: 'flex', alignItems: 'center',
-                        justifyContent: 'center', cursor: 'pointer', color: '#495057', flexShrink: 0
-                      }}
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
 
-          {/* Assigned To Modal Trigger Wrapper */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
-              <User size={16} color="#64748b" />
-              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>
-                {form?.assigned_to ? form.assigned_to.split('@')[0] : 'Assigned To'}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>SOURCE</span>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{form.source || '-'}</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative' }} ref={assignedToDropdownRef}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>ASSIGNED TO</span>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAssignedToDropdown(!showAssignedToDropdown)}>
+                <User size={14} color="#64748b" /> {form.assigned_to ? form.assigned_to.split('@')[0] : '-'}
               </span>
-            </div>
-          </div>
-
-          {/* Attachments Dropdown Wrapper */}
-          <div style={{ position: 'relative' }} ref={attachmentsDropdownRef}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAttachmentsDropdown(!showAttachmentsDropdown)}>
-              <Paperclip size={16} color="#64748b" />
-              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Attachments {attachments.length > 0 && `(${attachments.length})`}</span>
-            </div>
-            {showAttachmentsDropdown && (
-              <div style={{
-                position: 'absolute', top: '100%', left: 0, width: '320px', zIndex: 50,
-                background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                marginTop: '8px', maxHeight: '280px', overflowY: 'auto',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
-              }}>
-                {attachmentsLoading ? (
-                  <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '16px' }}>
-                    Loading...
-                  </div>
-                ) : attachments.length === 0 ? (
-                  <div style={{ fontSize: '12px', color: '#94a3b8', textAlign: 'center', padding: '16px' }}>
-                    No attachments yet
-                  </div>
-                ) : (
-                  attachments.map((att) => {
-                    const fileName = att.file_name || att.filename || 'Unknown';
-                    const fileUrl = att.url || `/uploads/leads/${fileName}`;
-                    const attachmentId = att.id;
-
-                    const getFileIcon = () => {
-                      const ext = fileName.split('.').pop()?.toLowerCase();
-                      if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) return <ImageIcon size={14} />;
-                      if (['pdf', 'doc', 'docx', 'xls', 'xlsx'].includes(ext)) return <FileText size={14} />;
-                      return <Paperclip size={14} />;
-                    };
-
-                    return (
-                      <div
-                        key={attachmentId}
-                        style={{
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                          padding: '12px 16px', borderBottom: '1px solid #f1f5f9', gap: '12px'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', overflow: 'hidden', flex: 1 }}>
-                          <div style={{
-                            width: '32px', height: '32px', borderRadius: '8px', background: '#f8fafc',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', flexShrink: 0
-                          }}>
-                            {getFileIcon()}
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                            <a
-                              href={fileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{
-                                fontSize: '13px', fontWeight: 500, color: '#1e293b',
-                                textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
-                              }}
-                              onMouseEnter={(e) => e.target.style.color = '#4361ee'}
-                              onMouseLeave={(e) => e.target.style.color = '#1e293b'}
-                            >
-                              {fileName}
-                            </a>
-                            <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                              {new Date(att.uploaded_at || Date.now()).toLocaleDateString()}
-                            </span>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => deleteAttachment(attachmentId)}
-                          disabled={isDeletingAttachment === attachmentId}
-                          style={{
-                            background: 'transparent', border: 'none', cursor: 'pointer',
-                            color: isDeletingAttachment === attachmentId ? '#cbd5e1' : '#ef4444',
-                            padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            borderRadius: '4px', transition: 'background 0.2s'
-                          }}
-                          onMouseEnter={(e) => { if (isDeletingAttachment !== attachmentId) e.currentTarget.style.background = '#fee2e2' }}
-                          onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                          title="Delete Attachment"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-                {/* Upload Area inside dropdown */}
-                <div style={{ padding: '12px', borderTop: '1px dashed #e2e8f0', background: '#f8fafc' }}>
-                  <input
-                    type="file"
-                    id="attachment-upload"
-                    multiple
-                    style={{ display: 'none' }}
-                    onChange={handleFileUpload}
-                  />
-                  <label
-                    htmlFor="attachment-upload"
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                      padding: '10px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px',
-                      cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#475569',
-                      transition: 'all 0.2s', width: '100%', boxSizing: 'border-box'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = '#f1f5f9';
-                      e.currentTarget.style.borderColor = '#cbd5e1';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = '#fff';
-                      e.currentTarget.style.borderColor = '#e2e8f0';
-                    }}
-                  >
-                    <UploadCloud size={16} />
-                    <span>Upload Files</span>
-                  </label>
-                  {attachmentsLoading && (
-                    <div style={{ marginTop: '8px', fontSize: '11px', color: '#4361ee', textAlign: 'center', fontWeight: 500 }}>
-                      Uploading...
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Tags Dropdown Wrapper */}
-          <div style={{ position: 'relative' }} ref={tagsDropdownRef}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowTagsDropdown(!showTagsDropdown)}>
-              <Tag size={16} color="#64748b" />
-              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Tags {tags.length > 0 && `(${tags.length})`}</span>
-            </div>
-            {showTagsDropdown && (
-              <div style={{
-                position: 'absolute', top: '100%', left: 0, width: '280px', zIndex: 50,
-                background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
-              }}>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                  {tags.length > 0 ? (
-                    tags.map(tag => (
-                      <div
-                        key={tag.id}
-                        style={{
-                          display: 'inline-flex', alignItems: 'center', gap: '6px',
-                          padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
-                          fontSize: '12px', fontWeight: 500, color: '#334155'
-                        }}
-                      >
-                        {tag.tag_name || tag.name}
-                        <button
-                          onClick={() => handleRemoveTag(tag.id)}
-                          style={{
-                            background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', color: '#94a3b8'
-                          }}
-                          onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                          onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
-                        >
-                          <X size={12} />
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
-                      No tags added yet
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <input
-                    type="text"
-                    value={newTagInput}
-                    onChange={(e) => setNewTagInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
-                    placeholder="Add a tag..."
-                    style={{
-                      flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
-                      fontSize: '13px', outline: 'none'
-                    }}
-                    onFocus={(e) => e.target.style.borderColor = '#4361ee'}
-                    onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
-                  />
-                  <button
-                    onClick={handleAddTag}
-                    disabled={!newTagInput.trim()}
-                    style={{
-                      background: newTagInput.trim() ? '#4361ee' : '#e2e8f0',
-                      color: newTagInput.trim() ? '#fff' : '#94a3b8',
-                      border: 'none', borderRadius: '8px', padding: '0 12px',
-                      fontSize: '13px', fontWeight: 500, cursor: newTagInput.trim() ? 'pointer' : 'not-allowed',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Share Modal Trigger Wrapper */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowShareModal(true)}>
-              <Share2 size={16} color="#64748b" />
-              <span style={{ fontSize: '13px', fontWeight: 500, color: '#475569' }}>Share</span>
-            </div>
-          </div>
-
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative' }} ref={statusDropdownRef}>
-              <button
-                onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3b82f6' }} />
-                {form.status || "New"}
-                <ChevronDown size={16} color="#94a3b8" />
-              </button>
-              {showStatusDropdown && (
-                <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', zIndex: 50, minWidth: '160px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  {STATUS_OPTIONS.map((statusOption) => (
-                    <div
-                      key={statusOption}
-                      onClick={() => {
-                        handleChange('status', statusOption);
-                        setShowStatusDropdown(false);
-                      }}
-                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', background: form.status === statusOption ? '#f1f5f9' : 'transparent', color: '#1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'all 0.2s' }}
-                      onMouseEnter={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = '#f8fafc'; }}
-                      onMouseLeave={(e) => { if (form.status !== statusOption) e.currentTarget.style.background = 'transparent'; }}
+              {showAssignedToDropdown && (
+                <div style={{
+                  position: 'absolute', top: '100%', left: 0, width: '220px', zIndex: 50,
+                  background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                  marginTop: '8px', padding: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+                }}>
+                  <div style={{ padding: '4px 8px', fontSize: '12px', fontWeight: 600, color: '#64748b', marginBottom: '4px' }}>Assign to</div>
+                  <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                    <div 
+                      style={{ padding: '8px', cursor: 'pointer', fontSize: '13px', borderRadius: '6px', background: !form.assigned_to ? '#eff6ff' : 'transparent', color: !form.assigned_to ? '#1e3a8a' : '#334155' }}
+                      onClick={() => { handleChange('assigned_to', null); setShowAssignedToDropdown(false); saveFormData({ ...form, assigned_to: null }); }}
                     >
-                      {statusOption}
-                      {form.status === statusOption && <CheckCircle size={14} color="#3b82f6" />}
+                      - Unassigned -
                     </div>
-                  ))}
+                    {users.filter(u => u.email !== form.leadOwner).map(u => (
+                      <div 
+                        key={u.id}
+                        style={{ padding: '8px', cursor: 'pointer', fontSize: '13px', borderRadius: '6px', background: form.assigned_to === u.email ? '#eff6ff' : 'transparent', color: form.assigned_to === u.email ? '#1e3a8a' : '#334155' }}
+                        onClick={() => { handleChange('assigned_to', u.email); setShowAssignedToDropdown(false); saveFormData({ ...form, assigned_to: u.email }); }}
+                      >
+                        {u.email}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
-            <button style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-              <Phone size={16} /> Log call
-            </button>
-            <button onClick={() => setShowSendEmailModal(true)} title="Send email" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', background: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff', cursor: 'pointer', flexShrink: 0 }}>
-              <Mail size={16} />
-            </button>
-            <button style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '36px', height: '36px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', color: '#64748b', cursor: 'pointer', flexShrink: 0 }}>
-              <MoreVertical size={16} />
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative' }} ref={tagsDropdownRef}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>TAGS</span>
+              <div
+                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', cursor: 'pointer', alignItems: 'center', minHeight: '24px' }}
+                onClick={() => setShowTagsDropdown(!showTagsDropdown)}
+              >
+                {tags && tags.length > 0 ? tags.map(tag => (
+                  <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
+                    {tag.tag_name || tag.name}
+                  </span>
+                )) : (
+                  <span style={{ fontSize: '13px', color: '#94a3b8' }}>+ Add Tags</span>
+                )}
+              </div>
+
+              {showTagsDropdown && (
+                <div style={{
+                  position: 'absolute', top: '100%', left: 0, width: '280px', zIndex: 50,
+                  background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                  marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+                }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                    {tags.length > 0 ? (
+                      tags.map(tag => (
+                        <div
+                          key={tag.id}
+                          style={{
+                            display: 'inline-flex', alignItems: 'center', gap: '6px',
+                            padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
+                            fontSize: '12px', fontWeight: 500, color: '#334155'
+                          }}
+                        >
+                          {tag.tag_name || tag.name}
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
+                            style={{
+                              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                              display: 'flex', alignItems: 'center', color: '#94a3b8'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                            onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
+                        No tags added yet
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      value={newTagInput}
+                      onChange={(e) => setNewTagInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
+                      placeholder="Add a tag..."
+                      style={{
+                        flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
+                        fontSize: '13px', outline: 'none'
+                      }}
+                      onFocus={(e) => e.target.style.borderColor = '#4361ee'}
+                      onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
+                    />
+                    <button
+                      onClick={handleAddTag}
+                      disabled={!newTagInput.trim()}
+                      style={{
+                        background: newTagInput.trim() ? '#4361ee' : '#e2e8f0',
+                        color: newTagInput.trim() ? '#fff' : '#94a3b8',
+                        border: 'none', borderRadius: '8px', padding: '0 12px',
+                        fontSize: '13px', fontWeight: 500, cursor: newTagInput.trim() ? 'pointer' : 'not-allowed',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
+
+
         <div className="body-wrap">
           <button
             className="sidebar-toggle-btn"
@@ -9018,6 +8961,83 @@ export default function LeadScreen() {
               >
                 Documents
               </button>
+
+              {/* Connections in left sidebar */}
+              <div style={{ position: 'relative' }} ref={connectionsDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setShowConnectionsDropdown(!showConnectionsDropdown)}
+                  style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '8px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                >
+                  <Share2 size={16} /><span>Connections</span>
+                </button>
+                {showConnectionsDropdown && (
+                  <div style={{
+                    position: 'absolute', top: '100%', left: 0,
+                    background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px',
+                    marginTop: '8px', padding: '8px', width: '220px', zIndex: 50,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
+                    display: 'flex', flexDirection: 'column', gap: '6px'
+                  }}>
+                    {[
+                      { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
+                      { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
+                      { label: 'Prospect', count: prospectCount, onOpen: () => navigate(`/prospects?lead_id=${id}`), onAdd: () => navigate(`/prospects/new?lead_id=${id}`) },
+                    ].map(item => (
+                      <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div
+                          onClick={() => {
+                            setShowConnectionsDropdown(false);
+                            sessionStorage.setItem('returnToLeadScreen', 'true');
+                            sessionStorage.setItem('activeTab', 'Details');
+                            sessionStorage.setItem('leadFormData', JSON.stringify(form));
+                            sessionStorage.setItem('leadId', id);
+                            item.onOpen();
+                          }}
+                          style={{
+                            flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            padding: '8px 12px', background: '#f8fafc', borderRadius: '8px',
+                            cursor: 'pointer', fontSize: '13px', fontWeight: 500, color: '#1e293b',
+                            transition: 'background 0.15s'
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+                          onMouseLeave={e => e.currentTarget.style.background = '#f8fafc'}
+                        >
+                          <span>{item.label}</span>
+                          <span style={{
+                            fontSize: '11px', fontWeight: 700, color: '#4361ee',
+                            background: '#e0e7ff', padding: '2px 8px', borderRadius: '12px'
+                          }}>
+                            {item.count || 0}
+                          </span>
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowConnectionsDropdown(false);
+                            item.onAdd();
+                          }}
+                          style={{
+                            background: '#f1f3f5', border: 'none', borderRadius: '6px',
+                            width: '30px', height: '30px', display: 'flex', alignItems: 'center',
+                            justifyContent: 'center', cursor: 'pointer', color: '#495057', flexShrink: 0
+                          }}
+                        >
+                          <Plus size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Call log in left sidebar */}
+              <button
+                type="button"
+                style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '8px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+              >
+                <Phone size={16} /><span>Call log</span>
+              </button>
             </div>
 
             {(() => {
@@ -9054,7 +9074,7 @@ export default function LeadScreen() {
                           ) : (
                             <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #cbd5e1' }}></div>
                           )}
-                          <span style={{ fontSize: '13px', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? '#1e293b' : 'inherit' }}>{stage}</span>
+                          <span style={{ fontSize: '14px', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? '#1e293b' : 'inherit' }}>{stage}</span>
                         </div>
                       );
                     })}
@@ -9066,18 +9086,27 @@ export default function LeadScreen() {
             <div style={{ background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>Recent activity</h3>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                {activities.length > 0 ? activities.slice(0, 3).map((act, i) => {
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '300px', overflowY: 'auto', paddingRight: '4px' }}>
+                {activities.length > 0 ? activities.map((act, i) => {
                   const initial = act.user_email ? act.user_email[0].toUpperCase() : 'U';
                   const name = act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User');
 
                   let actionText = 'performed an action';
                   if (act.action === 'CREATE') actionText = 'created this lead';
-                  else if (act.action === 'UPDATE') actionText = 'updated the lead details';
+                  else if (act.action === 'UPDATE') {
+                    if (act.details && act.details !== 'details') {
+                      actionText = `updated ${act.details}`;
+                    } else if (act.description && act.description !== 'last edited this' && act.description !== 'updated lead information') {
+                      actionText = act.description;
+                    } else {
+                      actionText = 'updated the lead details';
+                    }
+                  }
                   else if (act.action === 'NOTE_ADDED') actionText = 'added a note';
                   else if (act.action === 'EMAIL_SENT') actionText = 'sent an email';
                   else if (act.action === 'CALL_LOGGED') actionText = 'logged a call';
-                  else if (act.action === 'STATUS_CHANGED') actionText = `updated status to ${act.details || 'New Status'}`;
+                  else if (act.action === 'STATUS_CHANGED') actionText = `updated status to ${act.details || act.description || 'New Status'}`;
+                  else if (act.action === 'DOCUMENT_UPLOAD') actionText = `uploaded a document: ${act.description || act.details || ''}`;
 
                   return (
                     <div key={i} style={{ display: 'flex', gap: '12px' }}>
@@ -9577,7 +9606,11 @@ export default function LeadScreen() {
                               displayDescription = 'created this lead';
                               break;
                             case 'UPDATE':
-                              displayDescription = 'updated lead information';
+                              if (activity.description && activity.description !== 'last edited this' && activity.description !== 'updated lead information') {
+                                displayDescription = activity.description;
+                              } else {
+                                displayDescription = 'updated lead information';
+                              }
                               break;
                             case 'TASK':
                               displayDescription = 'added a task';
@@ -9599,6 +9632,9 @@ export default function LeadScreen() {
                               break;
                             case 'NOTE_DELETE':
                               displayDescription = 'deleted a note';
+                              break;
+                            case 'DOCUMENT_UPLOAD':
+                              displayDescription = `uploaded a document: ${activity.description || activity.details || ''}`;
                               break;
                             default:
                               displayDescription = activity.description || 'made a change';
@@ -10021,19 +10057,83 @@ export default function LeadScreen() {
       {showCreateUserModal && (
         <div className="modal-overlay" onClick={() => {
           setShowCreateUserModal(false);
-        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '90%', padding: 0, overflow: 'hidden' }}>
-            <CreateUserModal
-              isOpen={showCreateUserModal}
-              onClose={() => setShowCreateUserModal(false)}
-              onSubmit={async (newUser) => {
-                await fetchUsers();
-                handleChange('leadOwner', newUser.email);
-                setShowCreateUserModal(false);
-              }}
-              isEditing={false}
-              initialData={null}
-            />
+        }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 1100, overflowY: 'auto', padding: '40px 20px' }}>
+          <div onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: '20px', alignItems: 'flex-start', maxWidth: '100%', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {/* Create New User Form */}
+            <div style={{ background: '#fff', borderRadius: '20px', width: '600px', maxWidth: '100%', padding: 0, overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
+              <CreateUserModal
+                isOpen={showCreateUserModal}
+                onClose={() => setShowCreateUserModal(false)}
+                onSubmit={async (newUser) => {
+                  await fetchUsers();
+                  if (!form.leadOwner) {
+                    handleChange('leadOwner', newUser.email);
+                  } else {
+                    const currentTeam = form.custom_fields?.team || [];
+                    if (newUser.email !== form.leadOwner && !currentTeam.find(t => t.email === newUser.email)) {
+                      handleChange('custom_fields', { ...(form.custom_fields || {}), team: [...currentTeam, { email: newUser.email, role: 'Viewer' }] });
+                    }
+                  }
+                  setShowCreateUserModal(false);
+                }}
+                isEditing={false}
+                initialData={null}
+              />
+            </div>
+
+            {/* Existing Users List */}
+            <div style={{ background: '#fff', borderRadius: '20px', width: '380px', maxWidth: '100%', padding: '24px', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column', maxHeight: '80vh' }}>
+              <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', color: '#0f172a' }}>Or select existing user</h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 12px', marginBottom: '16px' }}>
+                <Search size={15} color="#94a3b8" />
+                <input
+                  type="text"
+                  placeholder="Search existing users..."
+                  value={colleagueSearch}
+                  onChange={e => setColleagueSearch(e.target.value)}
+                  style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '14px', color: '#1e293b', width: '100%' }}
+                />
+              </div>
+              <div style={{ overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', paddingRight: '4px' }}>
+                {users.filter(u => {
+                  const q = colleagueSearch.toLowerCase();
+                  return !q || u.email?.toLowerCase().includes(q) || u.first_name?.toLowerCase().includes(q) || u.last_name?.toLowerCase().includes(q);
+                }).map(u => {
+                  const initials = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || u.email?.[0]?.toUpperCase() || 'U';
+                  const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
+                  const isSelected = form.leadOwner === u.email || (form.custom_fields?.team || []).find(t => t.email === u.email);
+
+                  return (
+                    <div
+                      key={u.id}
+                      onClick={() => {
+                        if (!form.leadOwner) {
+                          handleChange('leadOwner', u.email);
+                        } else {
+                          const currentTeam = form.custom_fields?.team || [];
+                          if (u.email !== form.leadOwner && !currentTeam.find(t => t.email === u.email)) {
+                            handleChange('custom_fields', { ...(form.custom_fields || {}), team: [...currentTeam, { email: u.email, role: 'Viewer' }] });
+                          }
+                        }
+                        setShowCreateUserModal(false);
+                      }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', background: isSelected ? '#f0fdf4' : 'transparent', border: isSelected ? '1px solid #bbf7d0' : '1px solid transparent', transition: 'all 0.15s' }}
+                      onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = '#f8fafc'; }}
+                      onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: isSelected ? '#d1fae5' : '#e0e7ff', color: isSelected ? '#059669' : '#4361ee', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, flexShrink: 0 }}>
+                        {initials}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b' }}>{fullName}</div>
+                        <div style={{ fontSize: '12px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}</div>
+                      </div>
+                      {isSelected && <CheckCircle size={16} color="#059669" />}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -10309,11 +10409,21 @@ export default function LeadScreen() {
                 }).map(u => {
                   const initials = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || u.email?.[0]?.toUpperCase() || 'U';
                   const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
-                  const isSelected = form.leadOwner === u.email;
+                  const isSelected = form.leadOwner === u.email || (form.custom_fields?.team || []).find(t => t.email === u.email);
                   return (
                     <div
                       key={u.id}
-                      onClick={() => { handleChange('leadOwner', u.email); setShowAssignColleagueModal(false); }}
+                      onClick={() => {
+                        if (!form.leadOwner) {
+                          handleChange('leadOwner', u.email);
+                        } else {
+                          const currentTeam = form.custom_fields?.team || [];
+                          if (u.email !== form.leadOwner && !currentTeam.find(t => t.email === u.email)) {
+                            handleChange('custom_fields', { ...(form.custom_fields || {}), team: [...currentTeam, { email: u.email, role: 'Viewer' }] });
+                          }
+                        }
+                        setShowAssignColleagueModal(false);
+                      }}
                       style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', borderRadius: '10px', cursor: 'pointer', background: isSelected ? '#f0fdf4' : 'transparent', border: isSelected ? '1px solid #bbf7d0' : '1px solid transparent', transition: 'all 0.15s' }}
                       onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = '#f8fafc'; }}
                       onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
@@ -10604,10 +10714,10 @@ export default function LeadScreen() {
                 },
                 body: JSON.stringify({
                   assigned_to: todoData.assignedTo,
-                  assigned_group: todoData.assignToGroup,
-                  due_date: todoData.completeBy,
-                  priority: todoData.priority,
-                  comment: todoData.comment,
+                  assigned_group: todoData.assignToGroup || null,
+                  due_date: todoData.completeBy || null,
+                  priority: todoData.priority || "Medium",
+                  comment: todoData.comment || null,
                   lead_id: id
                 })
               });

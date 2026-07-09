@@ -67,11 +67,12 @@ async def upload_lead_attachment(
         created_at=get_utc_now()
     )
     
+    
     db.add(new_attachment)
     db.commit()
+    db.refresh(new_attachment)
     
-    # Return without using refresh
-    return {
+    response_data = {
         "id": new_attachment.id,
         "lead_id": new_attachment.lead_id,
         "file_name": new_attachment.file_name,
@@ -79,8 +80,19 @@ async def upload_lead_attachment(
         "file_size": new_attachment.file_size,
         "uploaded_by": new_attachment.uploaded_by,
         "created_at": new_attachment.created_at,
-        "url": f"/uploads/leads/{lead_id}/{safe_filename}"  # No /api prefix
+        "url": f"/uploads/leads/{lead_id}/{safe_filename}"
     }
+    
+    log_activity(
+        db=db,
+        entity_type="Lead",
+        entity_id=lead_id,
+        action="DOCUMENT_UPLOAD",
+        description=file.filename,
+        user_email=current_user.get("email")
+    )
+    
+    return response_data
 
 
 
@@ -369,7 +381,10 @@ async def update_lead(
     if not db_lead:
         raise HTTPException(404, "Lead not found")
 
-    if not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
+    team = db_lead.custom_fields.get("team", []) if isinstance(db_lead.custom_fields, dict) else []
+    is_editor = any(t.get("email") == current_user["email"] and t.get("role") == "Editor" for t in team)
+    
+    if not is_editor and not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
         raise HTTPException(403, "Not authorized to edit this lead")
 
     # Production-level ownership check
@@ -377,7 +392,7 @@ async def update_lead(
     user_email = current_user.get("email")
 
     if user_role not in ["super_admin", "admin", "sales_manager"]:
-        if db_lead.lead_owner != user_email:
+        if db_lead.lead_owner != user_email and not is_editor:
             raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
             
     # Check for unique email to avoid raw 500 UniqueViolation errors during updates
@@ -394,31 +409,94 @@ async def update_lead(
 
     update_data = lead_update.dict(exclude_unset=True)
 
+    changed_fields = []
+    ignored_fields = {"updated_at", "id", "created_at"}
+    field_mapping = {
+        "first_name": "first name",
+        "last_name": "last name",
+        "full_name": "name",
+        "job_title": "job title",
+        "lead_owner": "lead owner",
+        "salutation": "salutation",
+        "gender": "gender",
+        "status": "status",
+        "source": "source",
+        "request_type": "request type",
+        "lead_category": "lead category",
+        "email": "email",
+        "mobile_no": "mobile number",
+        "phone": "phone number",
+        "website": "website",
+        "whatsapp": "whatsapp number",
+        "phone_ext": "phone extension",
+        "primary_contact": "primary contact",
+        "organization_name": "organization name",
+        "annual_revenue": "annual revenue",
+        "territory": "territory",
+        "no_of_employees": "number of employees",
+        "industry": "industry",
+        "fax": "fax",
+        "currency": "currency",
+        "market_segment": "market segment",
+        "city": "city",
+        "state": "state",
+        "country": "country",
+        "qualification": "qualification",
+        "next_follow_up": "next follow-up",
+    }
+
     for key, value in update_data.items():
+        if key in ignored_fields:
+            continue
+            
+        old_value = getattr(db_lead, key, None)
+        
+        if isinstance(value, dict) and isinstance(old_value, dict):
+            for cf_key, cf_value in value.items():
+                old_val = old_value.get(cf_key)
+                if str(old_val) != str(cf_value):
+                    if (old_val is None and cf_value == "") or (old_val == "" and cf_value is None):
+                        continue
+                    changed_fields.append(field_mapping.get(cf_key, cf_key.replace("_", " ")))
+        else:
+            if str(old_value) != str(value):
+                if (old_value is None and value == "") or (old_value == "" and value is None):
+                    pass
+                else:
+                    changed_fields.append(field_mapping.get(key, key.replace("_", " ")))
+                    
         setattr(db_lead, key, value)
 
     if lead_update.first_name:
         last_name = lead_update.last_name if lead_update.last_name else ""
-        db_lead.full_name = f"{lead_update.first_name} {last_name}".strip()
+        new_full_name = f"{lead_update.first_name} {last_name}".strip()
+        if db_lead.full_name != new_full_name:
+            if "first name" not in changed_fields and "last name" not in changed_fields:
+                changed_fields.append("name")
+        db_lead.full_name = new_full_name
 
     db_lead.updated_at = get_utc_now()  # Use UTC instead of datetime.now()
 
     db.commit()
 
-    current_schema = db.execute(text("SELECT current_schema()")).scalar()
-   
-    
+    if changed_fields:
+        if len(changed_fields) == 1:
+            description_text = f"updated {changed_fields[0]}"
+        elif len(changed_fields) == 2:
+            description_text = f"updated {changed_fields[0]} and {changed_fields[1]}"
+        else:
+            description_text = f"updated {', '.join(changed_fields[:2])} and {len(changed_fields) - 2} other fields"
+    else:
+        description_text = "last edited this"
+
     log_activity(
         db=db,
         entity_type="Lead",
         entity_id=lead_id,
         action="UPDATE",
-        description=f"last edited this",
+        description=description_text,
         user_email=current_user.get("email")
     )
-
-    db.execute(text(f"SET search_path TO {current_schema}, public"))
-    
     
     return db_lead
 
@@ -486,37 +564,7 @@ async def delete_master_lead_admin(
     return {"message": "Lead deleted successfully"}
 
 
-@router.get("/api/activities/{entity_type}/{entity_id}")
-def get_activities(
-    entity_type: str,
-    entity_id: str,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    # Activity logs are always in public schema
-    db.execute(text("SET search_path TO public"))
-    
-    activities = (
-        db.query(models.ActivityLog)
-        .filter(
-            models.ActivityLog.entity_type == entity_type,
-            models.ActivityLog.entity_id == entity_id
-        )
-        .order_by(models.ActivityLog.created_at.desc())
-        .all()
-    )
-    return [
-        {
-            "id": a.id,
-            "entity_type": a.entity_type,
-            "entity_id": a.entity_id,
-            "action": a.action,
-            "description": a.description,
-            "user_email": a.user_email,
-            "created_at": a.created_at.isoformat() if a.created_at else None,
-        }
-        for a in activities
-    ]
+
 
 
 
@@ -791,14 +839,17 @@ async def update_lead_status(
     if not db_lead:
         raise HTTPException(404, "Lead not found")
 
-    if not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
+    team = db_lead.custom_fields.get("team", []) if isinstance(db_lead.custom_fields, dict) else []
+    is_editor = any(t.get("email") == current_user["email"] and t.get("role") == "Editor" for t in team)
+    
+    if not is_editor and not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
         raise HTTPException(403, "Not authorized to edit this lead")
 
     user_role = current_user.get("role")
     user_email = current_user.get("email")
 
     if user_role not in ["super_admin", "admin", "sales_manager"]:
-        if db_lead.lead_owner != user_email:
+        if db_lead.lead_owner != user_email and not is_editor:
             raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
 
     db_lead.status = status_data.status

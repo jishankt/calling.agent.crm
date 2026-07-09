@@ -56,14 +56,14 @@ const CreateQuotation = () => {
   const [showAdvancedPriceListSearch, setShowAdvancedPriceListSearch] = useState(false);
   const [modalPriceListSearchTerm, setModalPriceListSearchTerm] = useState('');
 
-  // --- Tax Category സ്റ്റേറ്റുകൾ ---
+  // --- Tax Category States ---
   const [taxCategoryList, setTaxCategoryList] = useState([]);
   const [showTaxMenu, setShowTaxMenu] = useState(false);
   const [taxSearch, setTaxSearch] = useState('');
   const [showAdvancedTaxSearch, setShowAdvancedTaxSearch] = useState(false);
   const [modalTaxSearchTerm, setModalTaxSearchTerm] = useState('');
 
-  // --- Sales Taxes Template സ്റ്റേറ്റുകൾ ---
+  // --- Sales Taxes Template States ---
   const [salesTaxTemplateList, setSalesTaxTemplateList] = useState([]);
   const [showSalesTaxMenu, setShowSalesTaxMenu] = useState(false);
   const [salesTaxSearch, setSalesTaxSearch] = useState('');
@@ -77,18 +77,18 @@ const CreateQuotation = () => {
   const [modalAccountSearchTerm, setModalAccountSearchTerm] = useState('');
   const [showAccountModal, setShowAccountModal] = useState(false);
 
-  // --- Accounts സ്റ്റേറ്റുകൾ ---
+  // --- Accounts States ---
   const [accountsList, setAccountsList] = useState([]);
 
 
-  // --- Payment Terms Template സ്റ്റേറ്റുകൾ ---
+  // --- Payment Terms Template States ---
   const [paymentTermsTemplateList, setPaymentTermsTemplateList] = useState([]);
   const [showPaymentTermsMenu, setShowPaymentTermsMenu] = useState(false);
   const [paymentTermsSearch, setPaymentTermsSearch] = useState('');
   const [showAdvancedPaymentTermsSearch, setShowAdvancedPaymentTermsSearch] = useState(false);
   const [modalPaymentTermsSearchTerm, setModalPaymentTermsSearchTerm] = useState('');
 
-  // --- Payment Terms (Table Row) സ്റ്റേറ്റുകൾ ---
+  // --- Payment Terms (Table Row) States ---
   const [paymentTermsList, setPaymentTermsList] = useState([]);
   const [activePaymentTermIndex, setActivePaymentTermIndex] = useState(null);
   const [paymentTermSearch, setPaymentTermSearch] = useState('');
@@ -180,7 +180,7 @@ const CreateQuotation = () => {
   const fetchPaymentTerms = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      // നിങ്ങളുടെ ബാക്കെൻഡ് URL ശരിയാണെന്ന് ഉറപ്പുവരുത്തുക
+      // Make sure your backend URL is correct
       const response = await axios.get(`${API_BASE_URL}/payment-terms`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -208,24 +208,24 @@ const CreateQuotation = () => {
   try {
     const token = localStorage.getItem('access_token');
     
-    // ഗ്രൂപ്പ് അല്ലാത്ത അക്കൗണ്ടുകൾ (Ledger) മാത്രം എടുക്കാൻ
+    // To fetch only non-group accounts (Ledger)
     const response = await axios.get(`${API_BASE_URL}/accounts/`, {
   headers: { Authorization: `Bearer ${token}` }
 });
     
-    // 1. ഡാറ്റ കൃത്യമായി വരുന്നുണ്ടോ എന്നറിയാൻ ഇത് കൺസോളിൽ പ്രിന്റ് ചെയ്യും
+    // 1. Prints to console to check if data is coming correctly
     console.log("Accounts Data from Backend:", response.data);
     
     setAccountsList(response.data);
   } catch (error) {
-    // 2. എറർ ഉണ്ടെങ്കിൽ അത് എന്താണെന്ന് കൂടുതൽ വ്യക്തമായി കാണിക്കും
+    // 2. If there is an error, it will show what it is more clearly
     console.error("Error fetching accounts:");
     if (error.response) {
-      // ബാക്കെൻഡിൽ നിന്നുള്ള എറർ (ഉദാ: 401 Unauthorized, 500 Server Error)
+      // Error from backend (e.g.: 401 Unauthorized, 500 Server Error)
       console.error("Backend Error:", error.response.data);
       console.error("Status Code:", error.response.status);
     } else {
-      // നെറ്റ്‌വർക്ക് പ്രശ്നങ്ങളോ CORS എററോ ആണെങ്കിൽ
+      // If it's a network issue or CORS error
       console.error("Network/Axios Error:", error.message);
     }
   }
@@ -239,8 +239,8 @@ const CreateQuotation = () => {
   const fetchPartyData = async (type) => {
     try {
       const token = localStorage.getItem('access_token');
-      const endpoint = type === 'Customer' ? '/api/customers' : '/api/leads';
-      const response = await axios.get(`http://localhost:8000${endpoint}`, {
+      const endpoint = type === 'Customer' ? '/customers' : '/leads';
+      const response = await axios.get(`${API_BASE_URL}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setPartyList(response.data);
@@ -283,14 +283,14 @@ const CreateQuotation = () => {
       const response = await axios.get(`${API_BASE_URL}/tax-categories/`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      console.log("Tax Categories Data:", response.data); // 👈 ithu check cheyyuka
+      console.log("Tax Categories Data:", response.data); // 👈 check this
       setTaxCategoryList(response.data);
     } catch (error) {
       console.error("Error fetching tax categories:", error);
     }
   };
 
-  // ഡാറ്റ എടുക്കാനുള്ള ഫംഗ്ഷൻ
+  // Function to fetch data
   const fetchSalesTaxTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token');
@@ -366,7 +366,7 @@ const CreateQuotation = () => {
     }
   };
 
-  // നിലവിലുള്ള useEffect-ൽ ഇതുകൂടി വിളിക്കുക
+  // Call this also in the existing useEffect
   useEffect(() => {
     fetchCurrencies();
     fetchPriceLists();
@@ -1684,7 +1684,7 @@ const CreateQuotation = () => {
                           )}
                         </div>
 
-                        {/* 3. Exchange Rate (Bottom Left) - പുതിയതായി ചേർത്തത് */}
+                        {/* 3. Exchange Rate (Bottom Left) - Newly added */}
                         <div className="form-group">
                           <label>Exchange Rate <span className="required-star">*</span></label>
                           <input
@@ -1762,12 +1762,12 @@ const CreateQuotation = () => {
     placeholder="Search Tax Category..."
   />
   
-  {/* പഴയ കോഡ് മാറ്റി ഇത് നൽകുക */}
+  {/* Replace old code with this */}
 {showTaxMenu && (
   <div className="custom-dropdown-menu">
     {taxCategoryList
       .filter((tc) => {
-        // Backend-ൽ നിന്നുള്ള ശരിയായ ഫീൽഡ് name ഉപയോഗിക്കുക
+        // Use the correct field name from the Backend
         const searchName = tc.tax_category_name || tc.name || tc.title || '';
         return searchName.toLowerCase().includes(taxSearch.toLowerCase());
       })
@@ -2226,7 +2226,7 @@ const CreateQuotation = () => {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 handlePaymentScheduleChange(idx, 'payment_term', displayName);
-                // Optionally: നിങ്ങൾക്ക് വേണമെങ്കിൽ description, portion ഒക്കെ ഇവിടെ തന്നെ ഓട്ടോമാറ്റിക് ആയി ഫിൽ ചെയ്യാം
+                // Optionally: You can automatically fill description, portion etc. right here if you want
                 // handlePaymentScheduleChange(idx, 'description', pt.description);
                 // handlePaymentScheduleChange(idx, 'invoice_portion', pt.invoice_portion);
                 setActivePaymentTermIndex(null);
@@ -2244,7 +2244,7 @@ const CreateQuotation = () => {
   style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }} 
   onMouseDown={(e) => e.preventDefault()} 
   onClick={() => {
-    setShowPaymentTermModal(true); // 👈 ഇതാണ് മാറ്റിയത് 
+    setShowPaymentTermModal(true); // 👈 this is what was changed 
     setActivePaymentTermIndex(null); 
   }}
 >
@@ -2661,7 +2661,7 @@ const CreateQuotation = () => {
     onClose={() => setShowPaymentTermModal(false)} 
     onSuccess={() => {
       setShowPaymentTermModal(false);
-      fetchPaymentTerms(); // 👈 പുതിയത് ഉണ്ടാക്കിയ ശേഷം ലിസ്റ്റ് അപ്ഡേറ്റ് ചെയ്യാൻ
+      fetchPaymentTerms(); // 👈 to update the list after creating a new one
     }} 
   />
 )}

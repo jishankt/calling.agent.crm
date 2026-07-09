@@ -15,7 +15,7 @@ import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CampaignModal from "../campaign/CampaignModal";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
-
+import { Calendar as CalendarIcon } from "lucide-react";
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
 
@@ -137,6 +137,13 @@ const modalCss = `
     width: 24px;
     text-align: center;
     flex-shrink: 0;
+  }
+
+  /* DatePicker Full Width */
+  .react-datepicker-wrapper,
+  .react-datepicker__input-container {
+    display: block;
+    width: 100%;
   }
 
   .sidebar-tab-btn .tab-badge {
@@ -1131,12 +1138,14 @@ const INITIAL_FORM = {
   lastName: "",
   middleName: "",
   source: "",
+  nextFollowUp: null,
   requestType: "",
   leadCategory: "",
   email: "",
   phone: "",
   website: "",
   whatsapp: "",
+  whatsappCode: "+91",
   phoneExt: "",
   primaryContact: "Mobile No",
   organizationName: "",
@@ -1186,6 +1195,7 @@ const INITIAL_LAYOUT = [
       { fieldname: "middleName", label: "Middle Name" },
       { fieldname: "lastName", label: "Last Name" },
       { fieldname: "source", label: "Source" },
+      { fieldname: "nextFollowUp", label: "Next Follow-Up" },
       { fieldname: "requestType", label: "Request Type" },
     ]
   },
@@ -1770,6 +1780,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           try {
             const parsed = JSON.parse(layoutRecord.options);
             if (Array.isArray(parsed) && parsed.length > 0) {
+              const mainInfoSection = parsed.find(s => s.key === 'main_info');
+              if (mainInfoSection && !mainInfoSection.fields.some(f => f.fieldname === 'nextFollowUp')) {
+                const sourceIndex = mainInfoSection.fields.findIndex(f => f.fieldname === 'source');
+                const insertIndex = sourceIndex !== -1 ? sourceIndex + 1 : mainInfoSection.fields.length;
+                mainInfoSection.fields.splice(insertIndex, 0, { fieldname: 'nextFollowUp', label: 'Next Follow-Up' });
+              }
               setCustomLayout(parsed);
               return;
             }
@@ -2149,6 +2165,26 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             </select>
           </div>
         );
+      case "nextFollowUp":
+        return (
+          <div className="form-group" key="nextFollowUp">
+            <label>{label}</label>
+            <div className="date-picker-wrapper" style={{ position: 'relative' }}>
+              <DatePicker
+                selected={formData.nextFollowUp ? new Date(formData.nextFollowUp) : null}
+                onChange={(date) => handleChange("nextFollowUp", date)}
+                dateFormat="dd/MM/yyyy"
+                placeholderText="Select date..."
+                className="field-input"
+                isClearable
+                showPopperArrow={false}
+                onFocus={(e) => e.target.showPicker && e.target.showPicker()}
+                onClick={(e) => e.target.showPicker && e.target.showPicker()}
+              />
+              <CalendarIcon size={16} color="#94a3b8" style={{ position: 'absolute', right: '12px', top: '12px', pointerEvents: 'none' }} />
+            </div>
+          </div>
+        );
       case "lastName":
         return (
           <div className="form-group" key="lastName">
@@ -2253,7 +2289,40 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return (
           <div className="form-group" key="whatsapp">
             <label>{label} {formData.primaryContact === "WhatsApp" && <span className="required-star">*</span>}</label>
-            <input type="tel" value={formData.whatsapp} onChange={(e) => handleChange("whatsapp", e.target.value)} placeholder="WhatsApp number" />
+            <div style={{ display: "flex" }}>
+              <select
+                value={formData.whatsappCode || "+91"}
+                onChange={(e) => handleChange("whatsappCode", e.target.value)}
+                style={{
+                  width: "80px",
+                  height: "44px",
+                  border: "1px solid #cbd5e1",
+                  borderRight: "none",
+                  borderRadius: "8px 0 0 8px",
+                  background: "#f8f9fa",
+                  textAlign: "center",
+                  outline: "none"
+                }}
+              >
+                {countriesRawData.length > 0 &&
+                  [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean).map(code => (
+                    <option key={code} value={code}>{code}</option>
+                  ))
+                }
+              </select>
+              <input 
+                type="tel" 
+                value={formData.whatsapp} 
+                onChange={(e) => handleChange("whatsapp", e.target.value.replace(/\D/g, ""))} 
+                placeholder="WhatsApp number"
+                style={{
+                  flex: 1,
+                  borderRadius: "0 8px 8px 0",
+                  borderLeft: "none",
+                  height: "44px"
+                }} 
+              />
+            </div>
           </div>
         );
         
@@ -2973,13 +3042,14 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         middle_name: formData.middleName || null,
         last_name: formData.lastName || null,
         source: formData.source,
+        next_follow_up: formData.nextFollowUp ? formData.nextFollowUp.toISOString() : null,
         request_type: formData.requestType,
         lead_category: formData.leadCategory || null,
         email: formData.email || null,
-        mobile_no: formData.mobileNo || null,
+        mobile_no: formData.mobileNo ? (formData.countryCode || "+91") + formData.mobileNo : null,
         phone: formData.phone || null,
         website: formData.website || null,
-        whatsapp: formData.whatsapp || null,
+        whatsapp: formData.whatsapp ? (formData.whatsappCode || "+91") + formData.whatsapp : null,
         phone_ext: formData.phoneExt || null,
         primary_contact: formData.primaryContact || null,
         organization_name: formData.organizationName,

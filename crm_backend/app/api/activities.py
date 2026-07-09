@@ -25,73 +25,38 @@ db_notes = []
 
 router = APIRouter()
 
-
 @router.get("/api/activities/{entity_type}/{entity_id}")
 def get_activities(
     entity_type: str, 
     entity_id: str, 
     limit: int = 50,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
 ):
     """Get activity log for a specific entity"""
+    from app.models import ActivityLog
     activities = db.query(ActivityLog).filter(
         ActivityLog.entity_type == entity_type,
         ActivityLog.entity_id == entity_id
     ).order_by(ActivityLog.created_at.desc()).limit(limit).all()
     
-    # Convert to list of dicts for JSON serialization
+    print(f"DEBUG: Fetched activities for {entity_type} {entity_id} in schema {getattr(db, 'active_schema', 'UNKNOWN')}:")
+    for act in activities:
+        print(f"  - {act.action} | {act.description}")
+    
     result = []
     for activity in activities:
         result.append({
-            "id": activity.id,
-            "action": activity.action,
-            "description": activity.description,
-            "user_email": activity.user_email,
-            "created_at": (
-    activity.created_at.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
-    if activity.created_at else None
-)
-        })
-    
-    return result
-
-
-
-@router.get("/api/activities/{entity_type}/{entity_id}")
-def get_activities(
-    entity_type: str, 
-    entity_id: str, 
-    limit: int = 50,
-    db: Session = Depends(get_db)
-):
-    """Get activity log for a specific entity"""
-    activities = db.query(ActivityLog).filter(
-        ActivityLog.entity_type == entity_type,
-        ActivityLog.entity_id == entity_id
-    ).order_by(ActivityLog.created_at.desc()).limit(limit).all()
-    
-    # Convert to list of dicts for JSON serialization
-    result = []
-    for activity in activities:
-        result.append({
-            "id": activity.id,
+            "id": str(activity.id),
+            "entity_type": activity.entity_type,
+            "entity_id": str(activity.entity_id),
             "action": activity.action,
             "description": activity.description,
             "user_email": activity.user_email,
             "created_at": activity.created_at.isoformat() if activity.created_at else None
         })
-    
+        
     return result
-
-
-
-@router.get("/api/activities/{entity_type}/{entity_id}")
-def get_activities(entity_type: str, entity_id: str, db: Session = Depends(get_db)):
-    logs = db.query(ActivityLog).filter(
-        ActivityLog.entity_type == entity_type,
-        ActivityLog.entity_id == entity_id
-    ).order_by(ActivityLog.created_at.desc()).all()
-    return logs
 
 
 
@@ -960,4 +925,3 @@ async def get_lead_events(
         LeadEvent.lead_id == lead_id
     ).order_by(LeadEvent.date.desc()).all()
     return events
-
