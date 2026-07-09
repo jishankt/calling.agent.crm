@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Save, Code, CheckCircle, ToggleLeft, ToggleRight } from 'lucide-react';
 
-const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:8000/api" : "/api";
+import { API_BASE_URL } from '../../config';
 
 export default function PrintFormatSetup() {
   const [formatName, setFormatName] = useState('');

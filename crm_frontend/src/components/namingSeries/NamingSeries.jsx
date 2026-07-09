@@ -2,14 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, RefreshCw, AlertCircle, ChevronDown } from 'lucide-react';
 import "./NamingSeries.css"
 
-// Dynamic API Base URL configuration matching your system environment state
-export const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-  ? "http://localhost:8000/api"
-  : "/api";
-
-export const MEDIA_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-  ? "http://localhost:8000/"
-  : "/api/";
+import { API_BASE_URL, MEDIA_URL } from '../../config';
 
 function NamingSeries() {
   const [selectedDocType, setSelectedDocType] = useState('');

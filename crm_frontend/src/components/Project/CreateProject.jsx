@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { API_BASE_URL } from "../../config";
 
 const CreateProject = () => {
   const [formData, setFormData] = useState({
@@ -127,7 +128,7 @@ const CreateProject = () => {
     };
 
     try {
-      const response = await fetch("http://localhost:8000/api/create-project", {
+      const response = await fetch(`${API_BASE_URL}/create-project`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

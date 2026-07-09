@@ -2,9 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Sidebar from '../Sidebar'; 
-
-// Use the same base URL as in CreateSalesTaxesTemplate
-const API_URL = 'http://localhost:8000/api';
+import { API_BASE_URL } from '../../config';
 
 const ListSalesTaxesTemplate = ({ currentModule }) => {
   const [templates, setTemplates] = useState([]);
@@ -29,7 +27,7 @@ const ListSalesTaxesTemplate = ({ currentModule }) => {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_URL}/sales-taxes-templates/`, {
+      const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates/`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       setTemplates(response.data);

@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight, Menu, MoreVertical, Printer, Save, Plus, X, Trash2, Edit2, Check, AlertCircle } from 'lucide-react';
-
-const API_BASE_URL = 'http://localhost:8000/api';
+import { API_BASE_URL } from '../../config';
 
 const DetailSalesTaxesTemplate = () => {
   const { id } = useParams();

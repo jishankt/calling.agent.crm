@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Save, Code, CheckCircle, ToggleLeft, ToggleRight, ArrowLeft } from 'lucide-react';
 
-const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" ? "http://localhost:8000/api" : "/api";
+import { API_BASE_URL } from '../../config';
 
 export default function PrintFormatEdit() {
   const { id } = useParams();

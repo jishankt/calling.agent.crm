@@ -4,9 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, FileText, CheckCircle2, XCircle, Edit, Loader2, Search } from 'lucide-react';
 import './PrintFormatList.css';
 
-const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" 
-  ? "http://localhost:8000/api" 
-  : "/api";
+import { API_BASE_URL } from '../../config';
 
 export default function PrintFormatList() {
   const navigate = useNavigate();

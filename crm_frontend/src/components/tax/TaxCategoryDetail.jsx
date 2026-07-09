@@ -39,6 +39,10 @@ export default function TaxCategoryDetail() {
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
     const fetchTaxCategory = async () => {
+        if (id === 'new') {
+            navigate('/create-tax-category', { replace: true });
+            return;
+        }
         try {
             const res = await fetch(`${API_BASE_URL}/tax-categories/${id}`, {
                 headers: { 'Authorization': `Bearer ${token}` }

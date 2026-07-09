@@ -18,6 +18,7 @@ const CreateQuotation = () => {
   const searchParams = new URLSearchParams(location.search);
   const leadId = searchParams.get('lead_id');
   const opportunityId = searchParams.get('opportunity_id');
+  const isInitialMount = useRef(true);
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
@@ -381,8 +382,21 @@ const CreateQuotation = () => {
     fetchNamingSeriesPool();
   }, []);
 
+  // Trigger autofill of taxes for newly created tax category restored from session storage
+  useEffect(() => {
+    const triggerTax = sessionStorage.getItem('triggerTaxAutofill');
+    if (triggerTax && accountsList.length > 0 && taxCategoryList.length > 0) {
+       autoFillTaxesFromCategory(triggerTax);
+       sessionStorage.removeItem('triggerTaxAutofill');
+    }
+  }, [accountsList, taxCategoryList]);
+
   // Autosave create form state to sessionStorage
   useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
     const state = {
       header,
       items,
@@ -404,6 +418,8 @@ const CreateQuotation = () => {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
+        let updatedParsed = false;
+        
         if (parsed.header) setHeader(parsed.header);
         if (parsed.items) setItems(parsed.items);
         if (parsed.taxes) setTaxes(parsed.taxes);
@@ -418,13 +434,38 @@ const CreateQuotation = () => {
         const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
         if (newPriceList) {
           setHeader(prev => ({ ...prev, price_list: newPriceList }));
+          if (parsed.header) { parsed.header.price_list = newPriceList; updatedParsed = true; }
           sessionStorage.removeItem('newlyCreatedPriceList');
+        }
+
+        const newCustomer = sessionStorage.getItem('newlyCreatedCustomer');
+        if (newCustomer) {
+          setSelectedParty(newCustomer);
+          setHeader(prev => ({ ...prev, customer: newCustomer }));
+          if (parsed.header) { parsed.header.customer = newCustomer; updatedParsed = true; }
+          parsed.selectedParty = newCustomer;
+          sessionStorage.removeItem('newlyCreatedCustomer');
         }
 
         const newPaymentTermsTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
         if (newPaymentTermsTemplate) {
           setTermsData(prev => ({ ...prev, payment_terms_template: newPaymentTermsTemplate }));
+          if (!parsed.termsData) parsed.termsData = {};
+          parsed.termsData.payment_terms_template = newPaymentTermsTemplate;
+          updatedParsed = true;
           sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+        }
+        
+        const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+        if (newTaxCategory) {
+          setHeader(prev => ({ ...prev, tax_category: newTaxCategory }));
+          if (parsed.header) { parsed.header.tax_category = newTaxCategory; updatedParsed = true; }
+          sessionStorage.removeItem('newlyCreatedTaxCategory');
+          sessionStorage.setItem('triggerTaxAutofill', newTaxCategory);
+        }
+        
+        if (updatedParsed) {
+          sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
         }
       } catch (e) {
         console.error("Error restoring cached create state:", e);
@@ -435,6 +476,13 @@ const CreateQuotation = () => {
       if (newPriceList) {
         setHeader(prev => ({ ...prev, price_list: newPriceList }));
         sessionStorage.removeItem('newlyCreatedPriceList');
+      }
+
+      const newCustomer = sessionStorage.getItem('newlyCreatedCustomer');
+      if (newCustomer) {
+        setSelectedParty(newCustomer);
+        setHeader(prev => ({ ...prev, customer: newCustomer }));
+        sessionStorage.removeItem('newlyCreatedCustomer');
       }
 
       const newPaymentTermsTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
@@ -462,6 +510,12 @@ const CreateQuotation = () => {
           });
           
         sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+      }
+
+      const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+      if (newTaxCategory) {
+        setHeader(prev => ({ ...prev, tax_category: newTaxCategory }));
+        sessionStorage.removeItem('newlyCreatedTaxCategory');
       }
     }
   }, []);
@@ -690,6 +744,13 @@ const CreateQuotation = () => {
       }
     }
   }, [selectedParty, partyList]);
+
+  // Synchronize taxSearch with header.tax_category to ensure input field is always correctly populated
+  useEffect(() => {
+    if (header.tax_category) {
+      setTaxSearch(header.tax_category);
+    }
+  }, [header.tax_category]);
 
   const autoFillTaxesFromCategory = (categoryName) => {
     if (!categoryName) return;
@@ -1758,7 +1819,10 @@ const CreateQuotation = () => {
       setTaxSearch(e.target.value);
       setShowTaxMenu(true);
     }}
-    onFocus={() => setShowTaxMenu(true)}
+    onFocus={() => {
+      setTaxSearch(header.tax_category || '');
+      setShowTaxMenu(true);
+    }}
     placeholder="Search Tax Category..."
   />
   
@@ -1778,7 +1842,8 @@ const CreateQuotation = () => {
           <div
             key={tc.id}
             className="dropdown-item"
-            onClick={() => {
+            onMouseDown={(e) => {
+              e.preventDefault();
               handleHeaderChange({ target: { name: 'tax_category', value: displayName } });
               setTaxSearch('');
               setShowTaxMenu(false);
@@ -1794,7 +1859,10 @@ const CreateQuotation = () => {
   onMouseDown={(e) => e.preventDefault()} 
   onTouchStart={(e) => e.preventDefault()} 
   onClick={() => {
-    navigate('/tax-categories');
+    sessionStorage.setItem('quotationCreateFormState', JSON.stringify({
+      header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, quotationTo, selectedParty
+    }));
+    navigate('/create-tax-category');
     setShowTaxMenu(false);
   }}
 >

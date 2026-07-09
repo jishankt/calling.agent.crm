@@ -92,9 +92,13 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
 
   useEffect(() => {
     const shouldReopen = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
-    if (shouldReopen) {
+    const fromQuotation = sessionStorage.getItem('openCreateCustomerModal') === 'true';
+    if (shouldReopen || fromQuotation) {
       setIsEditing(false);
       setShowCreateModal(true);
+      if (fromQuotation) {
+        sessionStorage.removeItem('openCreateCustomerModal');
+      }
     }
   }, []);
 
@@ -1037,7 +1041,35 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
       </div>
 
       {showCreateModal && (
-        <CustomerModal isOpen={showCreateModal} onClose={() => { setShowCreateModal(false); sessionStorage.removeItem('customerModalIsOpen'); sessionStorage.removeItem('customerModalFormData'); sessionStorage.removeItem('navigatingFromCustomerModal'); }} isEditing={isEditing} editingCustomer={editData} onSuccess={() => { setShowCreateModal(false); sessionStorage.removeItem('customerModalIsOpen'); sessionStorage.removeItem('customerModalFormData'); sessionStorage.removeItem('navigatingFromCustomerModal'); fetchCustomers(); }} />
+        <CustomerModal isOpen={showCreateModal} onClose={() => { setShowCreateModal(false); sessionStorage.removeItem('customerModalIsOpen'); sessionStorage.removeItem('customerModalFormData'); sessionStorage.removeItem('navigatingFromCustomerModal'); }} isEditing={isEditing} editingCustomer={editData} onSuccess={(resData) => { 
+          setShowCreateModal(false); 
+          sessionStorage.removeItem('customerModalIsOpen'); 
+          sessionStorage.removeItem('customerModalFormData'); 
+          sessionStorage.removeItem('navigatingFromCustomerModal'); 
+          fetchCustomers(); 
+          const fromQuotation = sessionStorage.getItem('fromQuotation') === 'true';
+          if (fromQuotation) {
+            if (resData && resData.id) {
+              sessionStorage.setItem('newlyCreatedCustomer', resData.id);
+            } else if (resData && resData.customer_id) {
+              sessionStorage.setItem('newlyCreatedCustomer', resData.customer_id);
+            } else {
+              // Just in case it's in a data object
+              const maybeId = resData?.data?.id || resData?.data?.customer_id;
+              if (maybeId) {
+                sessionStorage.setItem('newlyCreatedCustomer', maybeId);
+              }
+            }
+            const returnPath = sessionStorage.getItem('quotationReturnPath') || '/quotations/new';
+            sessionStorage.removeItem('fromQuotation');
+            sessionStorage.removeItem('quotationReturnPath');
+            
+            // Redirect using a slight timeout to ensure state settles before router navigates
+            setTimeout(() => {
+              navigate(returnPath, { replace: true });
+            }, 100);
+          }
+        }} />
       )}
     </>
   );

@@ -1,12 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { User, Mail, Briefcase, Phone, Globe, Shield, ArrowLeft, Loader2, Plus, Trash2, CheckCircle2, ExternalLink, X } from 'lucide-react';
+import { API_BASE_URL } from '../../config';
 
 function ContactDetailsPage() {
-  // Environment-aware API base URL
-  const API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-    ? "http://localhost:8000/api"
-    : "/api";
 
   const { id } = useParams();
   const navigate = useNavigate();
