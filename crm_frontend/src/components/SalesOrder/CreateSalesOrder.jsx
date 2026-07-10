@@ -1,18 +1,31 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import ItemTable from "../item/ItemTable";
 
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [activeSection, setActiveSection] = useState("details");
 
-  const [formData, setFormData] = useState({
-    customer: "", delivery_date: "", order_type: "", current_date: new Date().toISOString().split("T")[0],
-    series: "", cost_center: "", project: "", currency: "AED", price_list: "", tax_category: "",
-    sales_taxes_template: "", total_quantity: 0, subtotal: 0, total_taxes: 0, net_total: 0,
-    grand_total: 0, advance_paid: 0, additional_discount_amount: 0, additional_discount_percent: 0,
-    additional_discount_on: "Grand Total", coupon_code: "", payment_terms: "", delivery_terms: "",
-    tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
-    company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
+  const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+  const [selectedItemIndex, setSelectedItemIndex] = useState(null);
+  const [isPrintSettingsOpen, setIsPrintSettingsOpen] = useState(true);
+
+  const [formData, setFormData] = useState(() => {
+    const saved = sessionStorage.getItem('soFormData');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+    }
+    return {
+      customer: "", delivery_date: "", order_type: "", current_date: new Date().toISOString().split("T")[0],
+      series: "", cost_center: "", project: "", currency: "AED", price_list: "", tax_category: "",
+      sales_taxes_template: "", total_quantity: 0, subtotal: 0, total_taxes: 0, net_total: 0,
+      grand_total: 0, advance_paid: 0, additional_discount_amount: 0, additional_discount_percent: 0,
+      additional_discount_on: "Grand Total", coupon_code: "", payment_terms: "", delivery_terms: "",
+      tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
+      company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
+      letter_head: "Kepler Tech LLC", group_same_items: false,
+    };
   });
 
   const [items, setItems] = useState([{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }]);
@@ -39,17 +52,23 @@ const CreateSalesOrder = () => {
   const [paymentTermTemplates, setPaymentTermTemplates] = useState([]);
   const [paymentTermsList, setPaymentTermsList] = useState([]);
   const [termsList, setTermsList] = useState([]);
+  const [letterHeads, setLetterHeads] = useState([]);
 
   const [isSaved, setIsSaved] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [orderId, setOrderId] = useState(null);
   const justSaved = useRef(false);
 
+  const [docStatus, setDocStatus] = useState("Draft");
+  const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+
   // Sidebar Feature States
   const [assignedTo, setAssignedTo] = useState("");       // assigned user email
   const [assignedToName, setAssignedToName] = useState(""); // display name
   const [ownerOptions, setOwnerOptions] = useState([]);    // [{email, name}] list from /api/users
   const [isOwnerAdvSearchOpen, setIsOwnerAdvSearchOpen] = useState(false);
+  const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
+  const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
   const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState([]);
 
@@ -129,6 +148,54 @@ const CreateSalesOrder = () => {
 
   // Fetch all required data on component mount
 
+  // SessionStorage Persistence & Return State Handling
+  useEffect(() => {
+    sessionStorage.setItem('soFormData', JSON.stringify(formData));
+  }, [formData]);
+
+  useEffect(() => {
+    if (location.state) {
+      let updated = false;
+      const nextState = { ...location.state };
+
+      if (nextState.newProject) {
+        setFormData(prev => ({ ...prev, project: nextState.newProject }));
+        delete nextState.newProject;
+        updated = true;
+      }
+      if (nextState.newCostCenter) {
+        setFormData(prev => ({ ...prev, cost_center: nextState.newCostCenter }));
+        delete nextState.newCostCenter;
+        updated = true;
+      }
+      if (nextState.newModeOfPayment) {
+        setFormData(prev => ({ ...prev, mode_of_payment: nextState.newModeOfPayment }));
+        delete nextState.newModeOfPayment;
+        updated = true;
+      }
+      if (nextState.newTaxCategory) {
+        setFormData(prev => ({ ...prev, tax_category: nextState.newTaxCategory }));
+        delete nextState.newTaxCategory;
+        updated = true;
+      }
+      if (nextState.newSalesTaxesTemplate) {
+        setFormData(prev => ({ ...prev, sales_taxes_template: nextState.newSalesTaxesTemplate }));
+        delete nextState.newSalesTaxesTemplate;
+        updated = true;
+      }
+
+      if (updated) {
+        window.history.replaceState(nextState, document.title);
+      }
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    const clearData = () => sessionStorage.removeItem('soFormData');
+    window.addEventListener('beforeunload', clearData);
+    return () => window.removeEventListener('beforeunload', clearData);
+  }, []);
+
   useEffect(() => {
     const fetchAllData = async () => {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -162,6 +229,7 @@ const CreateSalesOrder = () => {
             else setPaymentTermsList([]);
           })
           .catch(err => console.error("Error fetching payment terms:", err));
+
 
 
         // Fetch Payment Terms Templates
@@ -209,6 +277,16 @@ const CreateSalesOrder = () => {
           .catch(err => console.error("Error fetching cost centers:", err));
 
 
+
+        // fetch letter heads
+        fetch(`${API_BASE_URL}/letter-heads`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => {
+            if (Array.isArray(data)) setLetterHeads(data);
+            else if (data && Array.isArray(data.data)) setLetterHeads(data.data);
+            else setLetterHeads([]);
+          })
+          .catch(err => console.error("Error fetching letter heads:", err));
 
         // fetch projects
         fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
@@ -305,7 +383,7 @@ const CreateSalesOrder = () => {
   const handleRemovePaymentRow = (id) => setPaymentSchedule(payment_schedule.filter(r => r.id !== id));
   const handlePaymentRowChange = (id, field, value) => {
     if (field === "payment_term" && value === "CREATE_NEW") {
-      navigate("/create-payment-term");
+      navigate("/create-payment-terms");
       return;
     }
     setPaymentSchedule(payment_schedule.map(r => r.id === id ? { ...r, [field]: value } : r));
@@ -319,6 +397,32 @@ const CreateSalesOrder = () => {
   const handleAddItemRow = () => setItems([...items, { id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }]);
   const handleRemoveItemRow = (id) => { if (items.length > 1) setItems(items.filter(item => item.id !== id)); };
 
+  const openItemModal = (index) => {
+    setSelectedItemIndex(index);
+    setIsItemModalOpen(true);
+  };
+
+  const handleSaveItemDetails = (updatedItemData) => {
+    setItems(prevItems => {
+      const newItems = [...prevItems];
+      if (selectedItemIndex !== null && selectedItemIndex < newItems.length) {
+        const currentItem = newItems[selectedItemIndex];
+        const updated = {
+          ...currentItem,
+          ...updatedItemData,
+          qty: updatedItemData.quantity !== undefined ? updatedItemData.quantity : (updatedItemData.qty !== undefined ? updatedItemData.qty : currentItem.qty)
+        };
+        // Calculations
+        updated.amount = Number(updated.qty || 0) * Number(updated.rate || 0);
+        updated.total = updated.amount + (updated.amount * Number(updated.tax || 0)) / 100 - Number(updated.discount || 0);
+
+        newItems[selectedItemIndex] = updated;
+      }
+      return newItems;
+    });
+    setIsItemModalOpen(false);
+    setSelectedItemIndex(null);
+  };
 
   const handleItemChange = (id, field, value) => {
     setItems(prevItems => prevItems.map(item => {
@@ -384,7 +488,21 @@ const CreateSalesOrder = () => {
     if (isSaved) {
       setIsDirty(true);
     }
-  }, [formData, items, sales_taxes, payment_schedule, tcDetails]);
+  }, [formData, items, sales_taxes, activeSection, assignedTo]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      const activeDropdown = event.target.closest('.dropdown-container-class');
+      if (!activeDropdown) {
+        setIsSeriesDropdownOpen(false);
+      } else {
+        const activeId = activeDropdown.getAttribute('data-dropdown-id');
+        if (activeId !== 'series') setIsSeriesDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
 
   const handleSubmit = async (e) => {
@@ -393,13 +511,21 @@ const CreateSalesOrder = () => {
     // 1. Add the new fields to the payload
     const payload = {
       ...formData,
+      delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
       items,
       sales_taxes,
       payment_schedule,
       tc_details: tcDetails,
       sales_team: salesTeam,
       assigned_to: assignedTo, // New
-      tags: tags               // New
+      tags: tags, // New
+      doc_status: docStatus
+    };
+
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token && { "Authorization": `Bearer ${token}` })
     };
 
     try {
@@ -408,7 +534,7 @@ const CreateSalesOrder = () => {
       if (!isSaved) {
         const response = await fetch(`${API_BASE_URL}/sales-orders/`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: headers,
           body: JSON.stringify(payload)
         });
 
@@ -419,6 +545,7 @@ const CreateSalesOrder = () => {
           justSaved.current = true;
           setIsSaved(true);
           setIsDirty(false);
+          sessionStorage.removeItem('soFormData');
         } else {
           const err = await response.json();
           return alert(`Error: ${err.detail || "Failed to save order"}`);
@@ -426,7 +553,7 @@ const CreateSalesOrder = () => {
       } else if (isDirty) {
         const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: headers,
           body: JSON.stringify(payload)
         });
 
@@ -467,6 +594,72 @@ const CreateSalesOrder = () => {
       alert("Network error. Make sure the backend server is running.");
     }
   };
+
+  const handleSubmitDocument = async () => {
+    if (isDirty) return alert("Please save changes before submitting.");
+    try {
+      const payload = {
+        ...formData,
+        delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
+        items,
+        sales_taxes,
+        payment_schedule,
+        tc_details: tcDetails,
+        sales_team: salesTeam,
+        assigned_to: assignedTo,
+        tags: tags,
+        doc_status: "Submitted"
+      };
+
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) setDocStatus("Submitted");
+      else alert("Failed to submit document");
+    } catch (e) {
+      alert("Error connecting to server");
+    }
+  };
+
+  const handleCancelDocument = async () => {
+    try {
+      const payload = {
+        ...formData,
+        delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
+        items,
+        sales_taxes,
+        payment_schedule,
+        tc_details: tcDetails,
+        sales_team: salesTeam,
+        assigned_to: assignedTo,
+        tags: tags,
+        doc_status: "Cancelled"
+      };
+
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) setDocStatus("Cancelled");
+      else alert("Failed to cancel document");
+    } catch (e) {
+      alert("Error connecting to server");
+    }
+  };
+
+  const handleAmendDocument = () => {
+    setFormData(prev => ({ ...prev, amended_from: orderId }));
+    setOrderId(null);
+    setDocStatus("Draft");
+    setIsSaved(false);
+    setIsDirty(true);
+  };
+
 
 
 
@@ -624,13 +817,11 @@ const CreateSalesOrder = () => {
           </div>
 
           <div className="so-topbar-right">
-            {/* Nirbandhamayum oru Cancel button kaanikkum */}
             <button type="button" className="so-btn so-btn-secondary" onClick={() => window.history.back()}>
               Cancel
             </button>
 
-            {/* Save cheythittillengil SAVE button kaanikkum */}
-            {!isSaved && (
+            {docStatus === "Draft" && !isSaved && (
               <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
                   <polyline points="20 6 9 17 4 12" />
@@ -639,8 +830,7 @@ const CreateSalesOrder = () => {
               </button>
             )}
 
-            {/* Save cheythu, pakshe data edit cheythenkil UPDATE button kaanikkum */}
-            {isSaved && isDirty && (
+            {docStatus === "Draft" && isSaved && isDirty && (
               <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
                   <path d="M21 2v6h-6" />
@@ -648,6 +838,27 @@ const CreateSalesOrder = () => {
                   <path d="M3 3v5h5" />
                 </svg>
                 Update
+              </button>
+            )}
+
+            {docStatus === "Draft" && isSaved && !isDirty && (
+              <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Submit
+              </button>
+            )}
+
+            {docStatus === "Submitted" && (
+              <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
+                Cancel Document
+              </button>
+            )}
+
+            {docStatus === "Cancelled" && (
+              <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
+                Amend
               </button>
             )}
 
@@ -874,17 +1085,17 @@ const CreateSalesOrder = () => {
 
                       <div className="so-fg">
                         <label className="so-label">Current Date</label>
-                        <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} />
+                        <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
                       </div>
 
                       <div className="so-fg">
                         <label className="so-label">Delivery Date <span className="so-star">*</span></label>
-                        <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} required />
+                        <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} required disabled={isReadOnly} />
                       </div>
 
                       <div className="so-fg">
                         <label className="so-label">Order Type</label>
-                        <select className="so-select" name="order_type" value={formData.order_type} onChange={handleChange}>
+                        <select className="so-select" name="order_type" value={formData.order_type} onChange={handleChange} disabled={isReadOnly}>
                           <option value="">Select Type</option>
                           <option value="Sales">Sales</option>
                           <option value="Maintenance">Maintenance</option>
@@ -892,25 +1103,54 @@ const CreateSalesOrder = () => {
                       </div>
 
                       {/* --- Series Dropdown --- */}
-                      <div className="so-fg">
+                      <div className="so-fg dropdown-container-class" data-dropdown-id="series" style={{ position: "relative" }}>
                         <label className="so-label">Series</label>
-                        <select
-                          className="so-select"
-                          name="series"
-                          value={formData.series}
-                          onChange={handleChange}
+                        <div
+                          onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
+                          className="so-input"
+                          style={{
+                            display: "flex", alignItems: "center", cursor: "pointer",
+                            borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
+                            boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
+                            height: "36px", padding: "0 10px", borderRadius: "6px"
+                          }}
                         >
-                          <option value="" disabled>Select Series...</option>
+                          {formData.series || "Select Series..."}
+                        </div>
 
+                        {isSeriesDropdownOpen && (
+                          <div style={{
+                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
+                          }}>
+                            projec
+                            <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+                              {(Array.isArray(seriesOptions) ? seriesOptions : [])
+                                .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
+                                .map((s, index) => (
+                                  <div
+                                    key={index}
+                                    onClick={() => {
+                                      setFormData(prev => ({ ...prev, series: s }));
+                                      setIsSeriesDropdownOpen(false);
+                                      setSeriesSearchTerm("");
+                                    }}
+                                    style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+                                    onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                  >
+                                    {s}
+                                  </div>
+                                ))}
+                              {(Array.isArray(seriesOptions) ? seriesOptions : []).filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
+                                <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
+                              )}
+                            </div>
+                            <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
 
-                          {(Array.isArray(seriesOptions) ? seriesOptions : []).map((item, index) => (
-                            <option key={index} value={item}>
-                              {item}
-                            </option>
-                          ))}
-
-
-                        </select>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                     </div>
@@ -931,7 +1171,7 @@ const CreateSalesOrder = () => {
                           value={formData.project}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-project");
+                              navigate("/create-project", { state: { returnTo: location.pathname } });
                             } else {
                               handleChange(e);
                             }
@@ -955,7 +1195,7 @@ const CreateSalesOrder = () => {
                           value={formData.cost_center}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-cost-center", { state: { returnUrl: "/sales-orders/new" } });
+                              navigate("/cost-centers/new", { state: { returnUrl: "/sales-orders/new" } });
                             } else {
                               handleChange(e);
                             }
@@ -963,8 +1203,8 @@ const CreateSalesOrder = () => {
                         >
                           <option value="" disabled>Select Cost Center...</option>
                           {costCenters.map((item, index) => (
-                            <option key={item.id || index} value={item.costCenterName || item.id}>
-                              {item.costCenterName}
+                            <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
+                              {item.cost_center_name || item.costCenterName || item.id}
                             </option>
                           ))}
 
@@ -1033,13 +1273,16 @@ const CreateSalesOrder = () => {
                           value={formData.mode_of_payment}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-mop");
+                              navigate("/create-mop", { state: { returnUrl: "/sales-orders/new" } });
                             } else {
                               handleChange(e);
                             }
                           }}
                         >
-                          <option value="" disabled>Select Mode...</option>
+                          <option value="" disabled>Select Mode of Payment...</option>
+                          {formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment) && (
+                            <option value={formData.mode_of_payment}>{formData.mode_of_payment}</option>
+                          )}
                           {paymentModes.map((item, index) => (
                             <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
                               {item.mode_name || item.name || item.mode_of_payment}
@@ -1051,6 +1294,10 @@ const CreateSalesOrder = () => {
                       </div>
 
                     </div>
+                  </div>
+
+                  <div style={{ marginBottom: "24px" }}>
+                    <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} />
                   </div>
 
                   {/* 3. Tax Settings */}
@@ -1077,6 +1324,9 @@ const CreateSalesOrder = () => {
                           }}
                         >
                           <option value="" disabled>Select Tax Category...</option>
+                          {formData.tax_category && formData.tax_category !== "CREATE_NEW" && !taxCategories.some(t => (t.title || t.name || t.tax_category_name || t.id) === formData.tax_category) && (
+                            <option value={formData.tax_category}>{formData.tax_category}</option>
+                          )}
                           {taxCategories.map((item, index) => (
                             <option key={item.id || index} value={item.title || item.name || item.tax_category_name || item.id}>
                               {item.title || item.name || item.tax_category_name}
@@ -1096,20 +1346,23 @@ const CreateSalesOrder = () => {
                           value={formData.sales_taxes_template}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-sales-taxes-template");
+                              navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-orders/new" } });
                             } else {
                               handleChange(e);
                             }
                           }}
                         >
-                          <option value="" disabled>Select Template...</option>
+                          <option value="" disabled>Select Sales Taxes Template...</option>
+                          {formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template) && (
+                            <option value={formData.sales_taxes_template}>{formData.sales_taxes_template}</option>
+                          )}
                           {salesTaxesTemplates.map((item, index) => (
-                            <option key={item.id || index} value={item.name || item.id}>
-                              {item.name}
+                            <option key={item.id || index} value={item.title || item.name || item.id}>
+                              {item.title || item.name}
                             </option>
                           ))}
 
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Template</option>
+                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Sales Taxes Template</option>
                         </select>
                       </div>
 
@@ -1117,7 +1370,7 @@ const CreateSalesOrder = () => {
                   </div>
 
                   {/* 4. Item Details */}
-                  <div className="so-card">
+                  {/* <div className="so-card">
                     <div className="so-card-header">
                       <div className="so-section-badge">4</div>
                       <span className="so-card-title">Item Details</span>
@@ -1126,7 +1379,7 @@ const CreateSalesOrder = () => {
                       <table className="so-table">
                         <thead>
                           <tr>
-                            <th><input type="checkbox" /></th>
+                            <th><input type="checkbox"  disabled={isReadOnly} /></th>
                             <th>#</th>
                             <th>Item Code</th>
                             <th>Description</th>
@@ -1136,13 +1389,13 @@ const CreateSalesOrder = () => {
                             <th>Tax (%)</th>
                             <th>Discount (AED)</th>
                             <th>Total (AED)</th>
-                            <th></th>
+                            <th style={{ textAlign: "center" }}>⚙️</th>
                           </tr>
                         </thead>
                         <tbody>
                           {items.map((item, idx) => (
                             <tr key={item.id}>
-                              <td><input type="checkbox" /></td>
+                              <td><input type="checkbox"  disabled={isReadOnly} /></td>
                               <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
 
                               <td>
@@ -1194,7 +1447,12 @@ const CreateSalesOrder = () => {
                                 </div>
                               </td>
                               <td><div className="ro-cell green">AED {item.total.toFixed(2)}</div></td>
-                              <td><button type="button" className="del-btn" onClick={() => handleRemoveItemRow(item.id)}>✕</button></td>
+                              <td>
+                                <div style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center" }}>
+                                  <button type="button" onClick={() => openItemModal(idx)} style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "14px" }} title="Edit Item Details">✏️</button>
+                                  {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveItemRow(item.id)} title="Remove Item">✕</button>}
+                                </div>
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -1214,14 +1472,18 @@ const CreateSalesOrder = () => {
                     <div className="so-itemfooter">
                       <div className="so-fg">
                         <label className="so-label" style={{ textTransform: "none", fontSize: 12 }}>Total Quantity</label>
-                        <input className="so-input ro" value={formData.total_quantity} readOnly />
+                        <input className="so-input ro" value={formData.total_quantity} readOnly  disabled={isReadOnly} />
                       </div>
                       <div className="so-fg">
                         <label className="so-label" style={{ textTransform: "none", fontSize: 12 }}>Total (AED)</label>
-                        <input className="so-input ro" value={`AED ${formData.subtotal.toFixed(2)}`} readOnly />
+                        <input className="so-input ro" value={`AED ${formData.subtotal.toFixed(2)}`} readOnly  disabled={isReadOnly} />
                       </div>
                     </div>
-                  </div>
+                  </div> */}
+
+
+
+
 
 
 
@@ -1292,36 +1554,36 @@ const CreateSalesOrder = () => {
                               <td><input type="number" className="so-ti num" value={tax.tax_rate} onChange={e => handleTaxChange(tax.id, "tax_rate", parseFloat(e.target.value) || 0)} step="any" /></td>
                               <td><input type="number" className="so-ti num" value={tax.amount} onChange={e => handleTaxChange(tax.id, "amount", parseFloat(e.target.value) || 0)} step="any" /></td>
                               <td><div className="ro-cell">AED {tax.total.toFixed(2)}</div></td>
-                              <td><button type="button" className="del-btn" onClick={() => handleRemoveTaxRow(tax.id)}>✕</button></td>
+                              <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveTaxRow(tax.id)}>✕</button>}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                     <div className="so-table-actions">
-                      <button type="button" className="so-btn-ghost" onClick={handleAddTaxRow}>+ Add row</button>
+                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddTaxRow}>+ Add row</button>}
                     </div>
                     <hr className="so-divider" />
                     <div className="so-totals-row">
                       <div className="so-totals-panel">
                         <div>
                           <span className="so-sum-label">Total Taxes and Charges (AED)</span>
-                          <input className="so-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly />
+                          <input className="so-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
                         </div>
                         <hr className="so-divider" style={{ margin: "4px 0" }} />
                         <div>
                           <span className="so-sum-label">Net Total (AED)</span>
-                          <input className="so-sum-input" value={`AED ${formData.net_total.toFixed(2)}`} readOnly />
+                          <input className="so-sum-input" value={`AED ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                         </div>
                         <div>
                           <span className="so-sum-label">Grand Total (AED)</span>
-                          <input className="so-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly />
+                          <input className="so-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                         </div>
                         <div>
                           <span className="so-sum-label">Advance Paid</span>
                           <div style={{ position: "relative" }}>
                             <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>AED</span>
-                            <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} />
+                            <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
                           </div>
                         </div>
                       </div>
@@ -1412,7 +1674,7 @@ const CreateSalesOrder = () => {
                       <table className="so-table">
                         <thead>
                           <tr>
-                            <th style={{ width: 36 }}><input type="checkbox" /></th>
+                            <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
                             <th style={{ width: 44 }}>No.</th>
                             <th>Payment Term</th>
                             <th>Description</th>
@@ -1439,7 +1701,7 @@ const CreateSalesOrder = () => {
                             </tr>
                           ) : payment_schedule.map((row, idx) => (
                             <tr key={row.id}>
-                              <td><input type="checkbox" /></td>
+                              <td><input type="checkbox" disabled={isReadOnly} /></td>
                               <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
 
                               <td>
@@ -1462,14 +1724,14 @@ const CreateSalesOrder = () => {
                               <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} /></td>
                               <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
                               <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
-                              <td><button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button></td>
+                              <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                     <div style={{ marginTop: 12 }}>
-                      <button type="button" className="so-btn-ghost" onClick={handleAddPaymentRow}>Add Row</button>
+                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddPaymentRow}>Add Row</button>}
                     </div>
                   </div>
 
@@ -1570,8 +1832,7 @@ const CreateSalesOrder = () => {
                       </div>
                       <div
                         ref={tcEditorRef}
-                        contentEditable
-                        suppressContentEditableWarning
+                        contentEditable={!isReadOnly} suppressContentEditableWarning
                         onInput={e => setTcDetails(e.currentTarget.innerHTML)}
                         onKeyUp={updateTcFormats}
                         onMouseUp={updateTcFormats}
@@ -1590,86 +1851,142 @@ const CreateSalesOrder = () => {
 
               {/* ══ MORE INFO TAB ══ */}
               {activeSection === "More Info" && (
-                <div className="so-card">
-                  <div className="so-card-header">
-                    <div className="so-section-badge">9</div>
-                    <span className="so-card-title">Sales Team</span>
-                  </div>
+                <>
+                  <div className="so-card">
+                    <div className="so-card-header">
+                      <div className="so-section-badge">9</div>
+                      <span className="so-card-title">Sales Team</span>
+                    </div>
 
-                  <div className="so-table-wrap">
-                    <table className="so-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: 36 }}><input type="checkbox" /></th>
-                          <th style={{ width: 44 }}>No.</th>
-                          <th>Sales Person <span className="so-star">*</span></th>
-                          <th style={{ textAlign: "right" }}>Contribution (%)</th>
-                          <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
-                          <th style={{ textAlign: "right" }}>Commission Rate</th>
-                          <th style={{ textAlign: "right" }}>Incentives</th>
-                          <th style={{ width: 36 }}></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {salesTeam.length === 0 ? (
-                          <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
-                        ) : salesTeam.map((row, idx) => (
-                          <tr key={row.id}>
-                            <td><input type="checkbox" /></td>
-                            <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                            <td>
-                              <input
-                                className="so-ti"
-                                value={row.sales_person}
-                                onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
-                                placeholder="Select Sales Person..."
-                              />
-
-                            </td>
-
-                            <td>
-                              <input
-                                type="number"
-                                className="so-ti num"
-                                value={row.contribution}
-                                onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
-                              />
-                            </td>
-
-                            <td>
-                              <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                {row.contribution_net_total.toFixed(2)}
-                              </div>
-                            </td>
-
-                            <td>
-                              <input
-                                type="number"
-                                className="so-ti num"
-                                value={row.commission_rate}
-                                onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
-                              />
-                            </td>
-
-                            <td>
-                              <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                {row.incentives.toFixed(2)}
-                              </div>
-                            </td>
-
-                            <td>
-                              <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>
-                            </td>
+                    <div className="so-table-wrap">
+                      <table className="so-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
+                            <th style={{ width: 44 }}>No.</th>
+                            <th>Sales Person <span className="so-star">*</span></th>
+                            <th style={{ textAlign: "right" }}>Contribution (%)</th>
+                            <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
+                            <th style={{ textAlign: "right" }}>Commission Rate</th>
+                            <th style={{ textAlign: "right" }}>Incentives</th>
+                            <th style={{ width: 36 }}></th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {salesTeam.length === 0 ? (
+                            <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
+                          ) : salesTeam.map((row, idx) => (
+                            <tr key={row.id}>
+                              <td><input type="checkbox" disabled={isReadOnly} /></td>
+                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+
+                              <td>
+                                <input
+                                  className="so-ti"
+                                  value={row.sales_person}
+                                  onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
+                                  placeholder="Select Sales Person..."
+                                />
+
+                              </td>
+
+                              <td>
+                                <input
+                                  type="number"
+                                  className="so-ti num"
+                                  value={row.contribution}
+                                  onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
+                                />
+                              </td>
+
+                              <td>
+                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
+                                  {row.contribution_net_total.toFixed(2)}
+                                </div>
+                              </td>
+
+                              <td>
+                                <input
+                                  type="number"
+                                  className="so-ti num"
+                                  value={row.commission_rate}
+                                  onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
+                                />
+                              </td>
+
+                              <td>
+                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
+                                  {row.incentives.toFixed(2)}
+                                </div>
+                              </td>
+
+                              <td>
+                                {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div style={{ marginTop: 12 }}>
+                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
+                    </div>
                   </div>
-                  <div style={{ marginTop: 12 }}>
-                    <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>
+
+                  <div className="so-card">
+                    <div
+                      style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: isPrintSettingsOpen ? "16px" : "0" }}
+                      onClick={() => setIsPrintSettingsOpen(!isPrintSettingsOpen)}
+                    >
+                      <span style={{ fontSize: "14.5px", fontWeight: 700, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>Print Settings</span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isPrintSettingsOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </div>
+
+                    {isPrintSettingsOpen && (
+                      <div className="so-two-col">
+                        <div className="so-fg">
+                          <label className="so-label" style={{ textTransform: "none" }}>Letter Head</label>
+                          <select
+                            className="so-select"
+                            name="letter_head"
+                            value={formData.letter_head || ""}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                navigate("/letter-heads/new", { state: { returnTo: location.pathname } });
+                              } else {
+                                handleChange(e);
+                              }
+                            }}
+                          >
+                            <option value="">Select Letter Head...</option>
+                            {letterHeads.map((lh, idx) => (
+                              <option key={lh.id || idx} value={lh.letter_head_name || lh.name || lh.id}>
+                                {lh.letter_head_name || lh.name}
+                              </option>
+                            ))}
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Letter Head</option>
+                          </select>
+                        </div>
+
+                        <div className="so-fg so-span2" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
+                          <input
+                            type="checkbox"
+                            id="group_same_items"
+                            name="group_same_items"
+                            checked={formData.group_same_items || false}
+                            onChange={(e) => setFormData(prev => ({ ...prev, group_same_items: e.target.checked }))}
+                            style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#099268" }}
+                          />
+                          <label htmlFor="group_same_items" style={{ fontSize: 13, color: "#475569", cursor: "pointer", userSelect: "none", marginTop: 2 }}>
+                            Group same items
+                          </label>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
+                </>
               )}
 
               {/* Hidden file input for Attachments */}
@@ -1679,7 +1996,7 @@ const CreateSalesOrder = () => {
                 style={{ display: 'none' }}
                 multiple
                 onChange={handlePendingFileUpload}
-              />
+                disabled={isReadOnly} />
             </form>
           </main>
         </div>
@@ -1764,6 +2081,15 @@ const CreateSalesOrder = () => {
         </div>
       )}
 
+      {/*isItemModalOpen && selectedItemIndex !== null && (
+        <ItemDetailsModal
+          isOpen={isItemModalOpen}
+          onClose={() => setIsItemModalOpen(false)}
+          rowData={items[selectedItemIndex]}
+          rowIndex={selectedItemIndex}
+          onSave={handleSaveItemDetails}
+        />
+      )*/}
     </>
   );
 };

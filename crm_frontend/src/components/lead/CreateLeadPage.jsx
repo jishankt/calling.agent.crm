@@ -1138,7 +1138,9 @@ const INITIAL_FORM = {
   lastName: "",
   middleName: "",
   source: "",
+  date: null,
   nextFollowUp: null,
+  estimatedValue: "",
   requestType: "",
   leadCategory: "",
   email: "",
@@ -1195,7 +1197,9 @@ const INITIAL_LAYOUT = [
       { fieldname: "middleName", label: "Middle Name" },
       { fieldname: "lastName", label: "Last Name" },
       { fieldname: "source", label: "Source" },
+      { fieldname: "date", label: "Date" },
       { fieldname: "nextFollowUp", label: "Next Follow-Up" },
+      { fieldname: "estimatedValue", label: "Estimated Value" },
       { fieldname: "requestType", label: "Request Type" },
     ]
   },
@@ -2165,6 +2169,33 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             </select>
           </div>
         );
+      case "date":
+        return (
+          <div className="form-group" key="date">
+            <label>{label}</label>
+            <div className="date-picker-wrapper" style={{ position: 'relative' }}>
+              <DatePicker
+                selected={formData.date ? new Date(formData.date) : null}
+                onChange={(date) => handleChange("date", date)}
+                dateFormat="dd/MM/yyyy"
+                placeholderText="Select date..."
+                className="field-input"
+                isClearable
+                showPopperArrow={false}
+                onFocus={(e) => e.target.showPicker && e.target.showPicker()}
+                onClick={(e) => e.target.showPicker && e.target.showPicker()}
+              />
+              <CalendarIcon size={16} color="#94a3b8" style={{ position: 'absolute', right: '12px', top: '12px', pointerEvents: 'none' }} />
+            </div>
+          </div>
+        );
+      case "estimatedValue":
+        return (
+          <div className="form-group" key="estimatedValue">
+            <label>{label}</label>
+            <input type="number" value={formData.estimatedValue} onChange={(e) => handleChange("estimatedValue", e.target.value)} placeholder="0" />
+          </div>
+        );
       case "nextFollowUp":
         return (
           <div className="form-group" key="nextFollowUp">
@@ -3090,7 +3121,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         blog_subscriber: formData.blogSubscriber || false,
         custom_fields: {
           ...formData.custom_fields,
-          primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` : null
+          primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` : null,
+          estimated_value: formData.estimatedValue ? parseFloat(formData.estimatedValue) : null,
+          date: formData.date ? formData.date.toISOString() : null
         },
         currency: formData.currency || null,
       };

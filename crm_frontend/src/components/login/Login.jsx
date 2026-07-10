@@ -529,7 +529,7 @@ export default function Login() {
         <div className="login-left">
           <div className="brand-area">
             <div className="brand-logo">
-              <div className="logo-icon">K</div>
+              <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '72px' }} />
               <span className="brand-name">KyleCRM</span>
             </div>
             <div className="brand-tagline">Customer Relationship Platform</div>

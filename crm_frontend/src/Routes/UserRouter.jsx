@@ -149,6 +149,7 @@ import ItemTableModal from '../components/item/ItemTableModal'
 import SalesPersonForm from '../components/salesperson/SalesPersonForm'
 import SalesPersonList from '../components/salesperson/SalesPersonList'
 import FiscalYearForm from '../components/fiscalyear/FiscalYearForm'
+import SystemSettings from '../components/Settings/SystemSettings'
 
 // ... Keep all your existing imports exactly as they are ...
 
@@ -344,9 +345,10 @@ function UserRouter() {
         <Route path="/salesperson/new" element={<SalesPersonForm />} />
         <Route path="/salesperson" element={<SalesPersonList />} />
         <Route path="/fiscal-year/new" element={<FiscalYearForm />} />
+        <Route path="/system-settings" element={<SystemSettings />} />
       </Route>
     </Routes>
   );
 }
 
-export default UserRouter
+export default UserRouter 

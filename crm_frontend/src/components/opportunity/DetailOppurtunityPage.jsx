@@ -1324,7 +1324,7 @@ const toggleSidebarSection = (key) => {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
             </button>
            <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "24px", fontWeight: 700, color: "#0f172a", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}>
-  Opportunity Details
+  {formData.company || "Company Name"}
   <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 400, fontFamily: "'Inter', sans-serif", borderLeft: "1px solid #cbd5e1", paddingLeft: "10px" }}>
     {formData.title || formData.series}
   </span>
@@ -1937,7 +1937,7 @@ const toggleSidebarSection = (key) => {
                      {/* CORRECTED PARTY DROPDOWN - NOW AUTO-FILLS ALL FIELDS */}
 <div className="form-group" style={{ position: "relative" }}>
   <label>
-    {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Party / Lead Name'} 
+    {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Company Name'} 
     <span className="required-star"> *</span>
   </label>
   
@@ -2258,7 +2258,7 @@ const toggleSidebarSection = (key) => {
                       </div>
 
                       <div className="form-group" style={{ position: "relative" }}>
-                        <label>Sales Stage <span className="required-star">*</span></label>
+                        <label>Sales Stage</label>
                         <div onClick={() => setIsStageDropdownOpen(!isStageDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isStageDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.stage ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isStageDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
                           {formData.stage || "Select a stage..."}
                         </div>
@@ -2871,7 +2871,7 @@ const toggleSidebarSection = (key) => {
     </div>
     {!sidebarCollapsed.contact && (
       <div>
-        <EditableField label="Party / Lead Name" value={formData.leadName}
+        <EditableField label="Company Name" value={formData.leadName}
           onChange={v => handleChange({ target: { name: 'leadName', value: v } })} placeholder="Add name..." />
         <EditableField label="Company" value={formData.company}
           onChange={v => handleChange({ target: { name: 'company', value: v } })} placeholder="Add company..." />

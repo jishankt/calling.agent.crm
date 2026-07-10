@@ -575,7 +575,8 @@ const PAGES = [
   { title: "Project Type",path: "/project-types",icon: "PT",keywords: ["project", "type", "pt", "projecttype"]},
   {title: "Departments",path: "/departments",icon: "DP",keywords: ["department", "departments", "dept", "dp"]},
   {title: "Leave Block List",path: "/leave-block-lists",icon: "LBL",keywords: ["leave", "block", "list", "lbl", "leaveblocklist"]},
-  { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson", "salesperson list"] }
+  { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson", "salesperson list"] },
+  { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server", "email servers", "server", "servers"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -831,7 +832,7 @@ export default function Navbar() {
           {/* Left: Logo + Path */}
           <div className="navbar-left">
             <div className="navbar-logo" onClick={() => navigate("/dashboard")} style={{ marginRight: '16px' }}>
-              <div className="logo-icon">K</div>
+              <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '32px' }} />
               <span className="logo-text">KyleCRM</span>
             </div>
 

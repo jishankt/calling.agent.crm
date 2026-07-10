@@ -37,21 +37,41 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
             additional_discount_amount=order.additional_discount_amount,
             additional_discount_percent=order.additional_discount_percent,
             additional_discount_on=order.additional_discount_on,
-            coupon_code=order.coupon_code
+            coupon_code=order.coupon_code,
+            payment_terms=order.payment_terms,
+            delivery_terms=order.delivery_terms,
+            tc_name=order.tc_name,
+            tc_details=order.tc_details,
+            source=order.source,
+            campaign=order.campaign,
+            inter_company_order_reference=order.inter_company_order_reference,
+            company=order.company,
+            amended_from=order.amended_from,
+            sales_partner=order.sales_partner,
+            commission_rate=order.commission_rate,
+            total_commission=order.total_commission,
+            letter_head=order.letter_head,
+            group_same_items=order.group_same_items,
+            doc_status=order.doc_status
         )
         db.add(db_order)
         db.flush() 
         for item in order.items:
-            db_item = models.SalesOrderItem(
+            item_tax = getattr(item, 'tax', 0.0)
+            item_discount = getattr(item, 'discount', 0.0)
+            item_total = getattr(item, 'total', getattr(item, 'amount', 0.0))
+            db_item = models.ItemTableDetails(
                 sales_order_id=db_order.id, 
                 item_code=item.item_code,
-                item_name=item.item_name,
+                item_name=item.item_name or "",
+                delivery_date=order.delivery_date or order.current_date,
                 qty=item.qty,
                 rate=item.rate,
                 amount=item.amount,
-                tax=item.tax,
-                discount=item.discount,
-                total=item.total
+                tax=item_tax,
+                discount=item_discount,
+                total=item_total,
+                uom=getattr(item, 'uom', None) or "Nos"
             )
             db.add(db_item)
 
@@ -65,20 +85,37 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
                 total=tax.total
             )
             db.add(db_tax)
+            
+        for ps in order.payment_schedule:
+            db_ps = models.SalesOrderPaymentSchedule(
+                sales_order_id=db_order.id,
+                payment_term=ps.payment_term,
+                description=ps.description,
+                due_date=ps.due_date,
+                invoice_portion=ps.invoice_portion,
+                payment_amount=ps.payment_amount
+            )
+            db.add(db_ps)
+
+        for st in order.sales_team:
+            db_st = models.SalesOrderTeam(
+                sales_order_id=db_order.id,
+                sales_person=st.sales_person,
+                contribution=st.contribution,
+                contribution_net_total=st.contribution_net_total,
+                commission_rate=st.commission_rate,
+                incentives=st.incentives
+            )
+            db.add(db_st)
         
 
         db.commit()
-
-        tenant_schema = getattr(request.state, "schema_name", None)
-        if tenant_schema:
-            db.execute(text(f"SET search_path TO {tenant_schema}, public"))
-
-        db.refresh(db_order)
-        
         return {"message": "Sales order created successfully", "order_id": db_order.id}
 
     except Exception as e:
         db.rollback() 
+        with open("error_log.txt", "w") as f:
+            f.write(str(e))
         raise HTTPException(status_code=400, detail=f"Error creating sales order: {str(e)}")
 
 
@@ -100,7 +137,7 @@ async def upload_attachments(order_id: int, files: List[UploadFile] = File(...))
 # GET SO
 
 
-@router.get("/api/sales-orders/")
+@router.get("/api/sales-orders/", response_model=List[schemas.SalesOrder])
 def get_sales_orders(db: Session = Depends(get_db)):
     try:
         orders = db.query(models.SalesOrder).order_by(models.SalesOrder.id.desc()).all()
@@ -127,19 +164,31 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
         if not db_order:
             raise HTTPException(status_code=404, detail="Sales Order not found")
 
-        for key, value in order.dict(exclude={"items", "sales_taxes"}).items():
+        for key, value in order.dict(exclude={"items", "sales_taxes", "payment_schedule", "sales_team"}).items():
             setattr(db_order, key, value)
 
-        db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()
+        db.query(models.ItemTableDetails).filter(models.ItemTableDetails.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTax).filter(models.SalesOrderTax.sales_order_id == order_id).delete()
+        db.query(models.SalesOrderPaymentSchedule).filter(models.SalesOrderPaymentSchedule.sales_order_id == order_id).delete()
+        db.query(models.SalesOrderTeam).filter(models.SalesOrderTeam.sales_order_id == order_id).delete()
         db.flush()
 
         for item in order.items:
-            db_item = models.SalesOrderItem(
+            item_tax = getattr(item, 'tax', 0.0)
+            item_discount = getattr(item, 'discount', 0.0)
+            item_total = getattr(item, 'total', getattr(item, 'amount', 0.0))
+            db_item = models.ItemTableDetails(
                 sales_order_id=order_id, 
-                item_code=item.item_code, item_name=item.item_name,
-                qty=item.qty, rate=item.rate, amount=item.amount,
-                tax=item.tax, discount=item.discount, total=item.total
+                item_code=item.item_code,
+                item_name=item.item_name or "",
+                delivery_date=order.delivery_date or order.current_date,
+                qty=item.qty,
+                rate=item.rate,
+                amount=item.amount,
+                tax=item_tax,
+                discount=item_discount,
+                total=item_total,
+                uom=getattr(item, 'uom', None) or "Nos"
             )
             db.add(db_item)
 
@@ -151,6 +200,27 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
             )
             db.add(db_tax)
 
+        for ps in order.payment_schedule:
+            db_ps = models.SalesOrderPaymentSchedule(
+                sales_order_id=order_id,
+                payment_term=ps.payment_term,
+                description=ps.description,
+                due_date=ps.due_date,
+                invoice_portion=ps.invoice_portion,
+                payment_amount=ps.payment_amount
+            )
+            db.add(db_ps)
+
+        for st in order.sales_team:
+            db_st = models.SalesOrderTeam(
+                sales_order_id=order_id,
+                sales_person=st.sales_person,
+                contribution=st.contribution,
+                contribution_net_total=st.contribution_net_total,
+                commission_rate=st.commission_rate,
+                incentives=st.incentives
+            )
+            db.add(db_st)
         db.commit()
         return {"message": "Sales order updated successfully", "order_id": order_id}
 
@@ -168,8 +238,10 @@ def delete_sales_order(order_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Sales Order not found")
 
     try:
-        db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()
+        db.query(models.ItemTableDetails).filter(models.ItemTableDetails.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTax).filter(models.SalesOrderTax.sales_order_id == order_id).delete()
+        db.query(models.SalesOrderPaymentSchedule).filter(models.SalesOrderPaymentSchedule.sales_order_id == order_id).delete()
+        db.query(models.SalesOrderTeam).filter(models.SalesOrderTeam.sales_order_id == order_id).delete()
         
         db.delete(db_order)
         

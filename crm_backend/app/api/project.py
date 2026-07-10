@@ -53,7 +53,7 @@ async def create_project(payload: ProjectCreate, db: Session = Depends(get_db)):
             db.add(new_user)
             
         db.commit()
-        db.refresh(new_project)
+        # db.refresh(new_project) # Removed to avoid 'Could not refresh instance' error
         
         return {"status": "success", "project_id": new_project.id, "message": "Project fully configured."}
         

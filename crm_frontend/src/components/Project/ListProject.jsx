@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { API_BASE_URL } from "../../config";
 
 const ListProject = () => {
   const [projects, setProjects] = useState([]);
@@ -16,7 +15,7 @@ const ListProject = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/projects`);
+        const response = await fetch("http://localhost:8000/api/projects");
         if (!response.ok) {
           throw new Error("Failed to fetch projects");
         }

@@ -99,6 +99,11 @@ const CreateQuotation = () => {
   const [showPaymentTermModal, setShowPaymentTermModal] = useState(false);
   const [namingSeriesOptions, setNamingSeriesOptions] = useState([]);
 
+  // --- Terms and Conditions States ---
+  const [termsList, setTermsList] = useState([]);
+  const [showTermsMenu, setShowTermsMenu] = useState(false);
+  const [termsSearch, setTermsSearch] = useState('');
+
   // ---------- Header State ----------
   const [header, setHeader] = useState({
     series: 'SAL-QTN-.YYYY.-.#####',
@@ -367,8 +372,21 @@ const CreateQuotation = () => {
     }
   };
 
+  const fetchTerms = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get(`${API_BASE_URL}/terms`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setTermsList(response.data);
+    } catch (error) {
+      console.error('Error fetching terms:', error);
+    }
+  };
+
   // Call this also in the existing useEffect
   useEffect(() => {
+    fetchTerms();
     fetchCurrencies();
     fetchPriceLists();
     fetchTaxCategories();
@@ -386,7 +404,7 @@ const CreateQuotation = () => {
   useEffect(() => {
     const triggerTax = sessionStorage.getItem('triggerTaxAutofill');
     if (triggerTax && accountsList.length > 0 && taxCategoryList.length > 0) {
-       autoFillTaxesFromCategory(triggerTax);
+       autoFillTaxesFromTemplate(triggerTax);
        sessionStorage.removeItem('triggerTaxAutofill');
     }
   }, [accountsList, taxCategoryList]);
@@ -752,18 +770,18 @@ const CreateQuotation = () => {
     }
   }, [header.tax_category]);
 
-  const autoFillTaxesFromCategory = (categoryName) => {
-    if (!categoryName) return;
+  const autoFillTaxesFromTemplate = (templateName) => {
+    if (!templateName) return;
     const regex = /([a-zA-Z0-9\s]+)?\s*(\d+(?:\.\d+)?)\s*%/g;
     let matches = [];
     let match;
-    while ((match = regex.exec(categoryName)) !== null) {
-      const namePart = (match[1] || '').replace(/[+\s]+/g, ' ').trim() || categoryName;
+    while ((match = regex.exec(templateName)) !== null) {
+      const namePart = (match[1] || '').replace(/[+\s]+/g, ' ').trim() || templateName;
       const ratePart = parseFloat(match[2]);
       matches.push({ name: namePart, rate: ratePart });
     }
     if (matches.length === 0) {
-      matches.push({ name: categoryName, rate: 0 });
+      matches.push({ name: templateName, rate: 0 });
     }
     const netTotal = items.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
     const newTaxes = matches.map(m => {
@@ -794,8 +812,8 @@ const CreateQuotation = () => {
   const handleHeaderChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setHeader({ ...header, [e.target.name]: value });
-    if (e.target.name === 'tax_category') {
-      autoFillTaxesFromCategory(value);
+    if (e.target.name === 'tax_template') {
+      autoFillTaxesFromTemplate(value);
     }
   };
 
@@ -2353,9 +2371,53 @@ const CreateQuotation = () => {
                   <div className="form-section-card">
                     <SectionHeader number={2} title="Terms and Conditions" />
                     <div className="two-column-grid">
-                      <div className="form-group">
+                      <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowTermsMenu(false), 200)}>
                         <label>Terms</label>
-                        <input type="text" name="terms" value={termsData.terms} onChange={handleTermsChange} />
+                        <input
+                          type="text"
+                          value={(showTermsMenu ? termsSearch : termsData.terms) || ''}
+                          onChange={(e) => {
+                            setTermsSearch(e.target.value);
+                            setShowTermsMenu(true);
+                          }}
+                          onFocus={() => setShowTermsMenu(true)}
+                          placeholder="Search Terms..."
+                        />
+                        {showTermsMenu && (
+                          <div className="custom-dropdown-menu">
+                            {termsList
+                              .filter((t) => {
+                                const searchName = t.title || '';
+                                return searchName.toLowerCase().includes(termsSearch.toLowerCase());
+                              })
+                              .map((t) => (
+                                <div
+                                  key={t.id}
+                                  className="dropdown-item"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    handleTermsChange({ target: { name: 'terms', value: t.title } });
+                                    handleTermsChange({ target: { name: 'term_details', value: t.terms_and_conditions } });
+                                    setTermsSearch('');
+                                    setShowTermsMenu(false);
+                                  }}
+                                >
+                                  {t.title}
+                                </div>
+                              ))}
+                            <div
+                              className="dropdown-item"
+                              style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                window.open('/terms', '_blank');
+                                setShowTermsMenu(false);
+                              }}
+                            >
+                              + Create new Terms
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="form-group">

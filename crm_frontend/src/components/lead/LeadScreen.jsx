@@ -13,7 +13,8 @@ import {
   Camera,
   ArrowLeft,
   ArrowRight,
-  UploadCloud
+  UploadCloud,
+  LayoutDashboard, Info, Users, Link, Activity, GitBranch, History
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -168,6 +169,7 @@ const css = `
   .step-btn i, .step-btn svg {
     margin-right: 6px;
     font-size: 12px;
+    flex-shrink: 0;
   }
 
 /* Section toggle switch */
@@ -266,8 +268,8 @@ input:checked + .slider:before { transform: translateX(14px); }
   .tb-btn:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
   .tb-btn-icon {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
     border: 1px solid var(--border-color);
     border-radius: 10px;
     background: white;
@@ -281,7 +283,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   .tb-btn-icon:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
   .save-btn {
-    padding: 10px 28px;
+    padding: 8px 16px;
     background: var(--primary-color);
     color: white;
     border: none;
@@ -4001,33 +4003,47 @@ function InlineEditableField({
     <div
       onClick={() => setIsEditing(true)}
       style={{
-        cursor: 'text',
-        padding: '2px 6px',
-        minHeight: '24px',
+        cursor: 'pointer',
+        padding: '6px 10px',
+        height: '36px',
         borderRadius: '6px',
         display: 'flex',
         alignItems: 'center',
+        justifyContent: 'space-between',
         width: '100%',
         transition: 'all 0.2s ease',
-        backgroundColor: 'transparent',
-        border: '1px solid transparent',
+        backgroundColor: '#fff',
+        border: '1px solid #e2e8f0',
         color: '#1e293b',
         fontSize: '14px',
-        fontWeight: 400,
+        fontWeight: 500,
         boxSizing: 'border-box'
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = '#f0fdf4';
-        e.currentTarget.style.borderColor = '#bbf7d0';
+        e.currentTarget.style.borderColor = '#099268';
+        e.currentTarget.style.boxShadow = '0 0 0 1px #099268';
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundColor = 'transparent';
-        e.currentTarget.style.borderColor = 'transparent';
+        e.currentTarget.style.borderColor = '#e2e8f0';
+        e.currentTarget.style.boxShadow = 'none';
       }}
     >
-      <span style={{ color: value ? '#1e293b' : '#94a3b8' }}>
+      <span style={{ color: value ? '#1e293b' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {value || <span style={{ fontStyle: 'italic', color: '#94a3b8' }}>{placeholder}</span>}
       </span>
+      {options && (
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginLeft: '8px' }}>
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      )}
+      {type === 'date' && !options && (
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginLeft: '8px' }}>
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      )}
     </div>
   );
 }
@@ -4684,8 +4700,10 @@ export default function LeadScreen() {
   const [tagsLoading, setTagsLoading] = useState(false);
   const [showTagsDropdown, setShowTagsDropdown] = useState(false);
   const [showAssignedToDropdown, setShowAssignedToDropdown] = useState(false);
+  const [assignedToSearch, setAssignedToSearch] = useState('');
   const [newTagInput, setNewTagInput] = useState("");
   const tagsDropdownRef = useRef(null);
+  const notesTagsDropdownRef = useRef(null);
   const assignedToDropdownRef = useRef(null);
   const [showSendEmailModal, setShowSendEmailModal] = useState(false);
 
@@ -6001,7 +6019,9 @@ export default function LeadScreen() {
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (tagsDropdownRef.current && !tagsDropdownRef.current.contains(event.target)) {
+      const clickedInHeader = tagsDropdownRef.current && tagsDropdownRef.current.contains(event.target);
+      const clickedInNotes = notesTagsDropdownRef.current && notesTagsDropdownRef.current.contains(event.target);
+      if (!clickedInHeader && !clickedInNotes) {
         setShowTagsDropdown(false);
       }
       if (assignedToDropdownRef.current && !assignedToDropdownRef.current.contains(event.target)) {
@@ -6172,7 +6192,9 @@ export default function LeadScreen() {
         disabled: raw.disabled || false,
         unsubscribed: raw.unsubscribed || false,
         blogSubscriber: raw.blog_subscriber || false,
-        custom_fields: raw.custom_fields || {},  // <--- CHANGE THIS
+        custom_fields: raw.custom_fields || {},
+        estimatedValue: raw.custom_fields?.estimated_value || "",
+        date: raw.custom_fields?.date || "",
         mobileNo: parsedNumber,
         countryCode: raw.country_code || parsedCode || "+91",
         primaryContactNumber: raw.custom_fields?.primary_contact_number ? raw.custom_fields.primary_contact_number.split(" ").slice(1).join("").replace(/\D/g, '') || raw.custom_fields.primary_contact_number.replace(/\D/g, '') : "",
@@ -6344,6 +6366,7 @@ export default function LeadScreen() {
         image: form.image || null,
         custom_fields: {
           ...form.custom_fields,
+          estimated_value: form.estimatedValue ? parseFloat(form.estimatedValue) : null,
           primary_contact_number: form.primaryContactNumber
             ? (form.primaryContactCode || "+91") + " " + form.primaryContactNumber
             : null,
@@ -7592,14 +7615,14 @@ export default function LeadScreen() {
         {/* Card 1: Overview, Organization Info, Additional Info */}
         <div className="details-section">
           {/* Internal Horizontal Tabs - only shown when Overview is selected from left sidebar */}
-          {['overview', 'contact', 'address'].includes(activeTopTab) && (
+          {['overview', 'contact', 'address', 'connections'].includes(activeTopTab) && (
             <div style={{ display: 'flex', gap: '24px', borderBottom: '1px solid #e2e8f0', marginBottom: '16px', paddingBottom: '0' }}>
               <button
                 onClick={() => setActiveTopTab('overview')}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
-                  padding: '0 0 12px 0', borderBottom: activeTopTab === 'overview' ? '2px solid #3b82f6' : '2px solid transparent',
-                  color: activeTopTab === 'overview' ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
+                  padding: '0 0 12px 0', borderBottom: (activeTopTab === 'overview' || activeTopTab === 'connections') ? '2px solid #3b82f6' : '2px solid transparent',
+                  color: (activeTopTab === 'overview' || activeTopTab === 'connections') ? '#3b82f6' : '#64748b', transition: 'all 0.2s'
                 }}
               >
                 Overview
@@ -7626,7 +7649,7 @@ export default function LeadScreen() {
               </button>
             </div>
           )}
-          {activeTopTab === 'overview' && (
+          {(activeTopTab === 'overview' || activeTopTab === 'connections') && (
             <div className="details-grid">
               {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
               {renderField('status', 'Lead Status', form.status, 'select', STATUS_OPTIONS, true)}
@@ -7638,7 +7661,9 @@ export default function LeadScreen() {
               {renderField('jobTitle', 'Job Title', form.jobTitle)}
               {renderField('gender', 'Gender', form.gender, 'select', genderOptions)}
               {renderField('source', 'Source', form.source, 'select', sourceOptions)}
+              {renderField('date', 'Date', form.date, 'date')}
               {renderField('nextFollowUp', 'Next Follow-Up', form.nextFollowUp, 'date')}
+              {renderField('estimatedValue', 'Estimated Value', form.estimatedValue, 'number')}
             </div>
           )}
 
@@ -8497,12 +8522,12 @@ export default function LeadScreen() {
             <button className="menu-icon" onClick={() => navigate('/leadlist')}><ArrowLeft /></button>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span className="lead-title" style={{ margin: 0 }}>{fullName || "Lead"}</span>
+                <span className="lead-title" style={{ margin: 0 }}>{form.organizationName || fullName || "Lead"}</span>
                 {isDirty && <span className="not-saved-badge">Not Saved</span>}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: '#64748b', flexWrap: 'wrap', fontWeight: 500 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>{form.leadOwner || "Assigned To"}</span>
+                  <User size={14} style={{ flexShrink: 0 }} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>{fullName ? `${fullName} · ` : ""}{form.leadOwner || "Assigned To"}</span>
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <MapPin size={14} /> {form?.city || form?.country || "Location"}
@@ -8520,7 +8545,7 @@ export default function LeadScreen() {
               <div style={{ position: 'relative' }} ref={statusDropdownRef}>
                 <button
                   onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '10px', fontSize: '14px', fontWeight: 600, color: '#1e293b', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                   <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: form.status === 'Lead' ? '#099268' : form.status === 'Open' ? '#3b82f6' : form.status === 'Converted' ? '#10b981' : form.status === 'Do Not Contact' ? '#ef4444' : '#f59e0b' }} />
                   {form.status || "Lead"}
                   <ChevronDown size={16} color="#94a3b8" />
@@ -8761,7 +8786,7 @@ export default function LeadScreen() {
         {/* Lead Details Summary Row */}
         <div style={{ padding: '0px 32px 0px 32px', background: '#fff' }}>
           <div style={{
-            display: 'flex', gap: '80px', background: '#fff',
+            display: 'flex', justifyContent: 'space-between', background: '#fff',
             padding: '12px 24px', borderRadius: '16px', border: '1px solid #e2e8f0',
             flexWrap: 'wrap'
           }}>
@@ -8771,124 +8796,36 @@ export default function LeadScreen() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>VALUE</span>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                {form.estimatedValue ? new Intl.NumberFormat('en-US', { style: 'currency', currency: form.currency || 'USD', maximumFractionDigits: 0 }).format(form.estimatedValue).replace('€', '€ ') : '-'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>SOURCE</span>
               <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{form.source || '-'}</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative' }} ref={assignedToDropdownRef}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>ASSIGNED TO</span>
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAssignedToDropdown(!showAssignedToDropdown)}>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => setShowAddToDoModal(true)}>
                 <User size={14} color="#64748b" /> {form.assigned_to ? form.assigned_to.split('@')[0] : '-'}
               </span>
-              {showAssignedToDropdown && (
-                <div style={{
-                  position: 'absolute', top: '100%', left: 0, width: '220px', zIndex: 50,
-                  background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                  marginTop: '8px', padding: '8px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
-                }}>
-                  <div style={{ padding: '4px 8px', fontSize: '12px', fontWeight: 600, color: '#64748b', marginBottom: '4px' }}>Assign to</div>
-                  <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
-                    <div 
-                      style={{ padding: '8px', cursor: 'pointer', fontSize: '13px', borderRadius: '6px', background: !form.assigned_to ? '#eff6ff' : 'transparent', color: !form.assigned_to ? '#1e3a8a' : '#334155' }}
-                      onClick={() => { handleChange('assigned_to', null); setShowAssignedToDropdown(false); saveFormData({ ...form, assigned_to: null }); }}
-                    >
-                      - Unassigned -
-                    </div>
-                    {users.filter(u => u.email !== form.leadOwner).map(u => (
-                      <div 
-                        key={u.id}
-                        style={{ padding: '8px', cursor: 'pointer', fontSize: '13px', borderRadius: '6px', background: form.assigned_to === u.email ? '#eff6ff' : 'transparent', color: form.assigned_to === u.email ? '#1e3a8a' : '#334155' }}
-                        onClick={() => { handleChange('assigned_to', u.email); setShowAssignedToDropdown(false); saveFormData({ ...form, assigned_to: u.email }); }}
-                      >
-                        {u.email}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative' }} ref={tagsDropdownRef}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.5px', textTransform: 'uppercase' }}>TAGS</span>
               <div
-                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', cursor: 'pointer', alignItems: 'center', minHeight: '24px' }}
-                onClick={() => setShowTagsDropdown(!showTagsDropdown)}
+                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', minHeight: '24px' }}
               >
                 {tags && tags.length > 0 ? tags.map(tag => (
                   <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
                     {tag.tag_name || tag.name}
                   </span>
                 )) : (
-                  <span style={{ fontSize: '13px', color: '#94a3b8' }}>+ Add Tags</span>
+                  <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>-</span>
                 )}
               </div>
 
-              {showTagsDropdown && (
-                <div style={{
-                  position: 'absolute', top: '100%', left: 0, width: '280px', zIndex: 50,
-                  background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                  marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
-                }}>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                    {tags.length > 0 ? (
-                      tags.map(tag => (
-                        <div
-                          key={tag.id}
-                          style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '6px',
-                            padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
-                            fontSize: '12px', fontWeight: 500, color: '#334155'
-                          }}
-                        >
-                          {tag.tag_name || tag.name}
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
-                            style={{
-                              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                              display: 'flex', alignItems: 'center', color: '#94a3b8'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                            onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
-                          >
-                            <X size={12} />
-                          </button>
-                        </div>
-                      ))
-                    ) : (
-                      <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
-                        No tags added yet
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <input
-                      type="text"
-                      value={newTagInput}
-                      onChange={(e) => setNewTagInput(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
-                      placeholder="Add a tag..."
-                      style={{
-                        flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
-                        fontSize: '13px', outline: 'none'
-                      }}
-                      onFocus={(e) => e.target.style.borderColor = '#4361ee'}
-                      onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
-                    />
-                    <button
-                      onClick={handleAddTag}
-                      disabled={!newTagInput.trim()}
-                      style={{
-                        background: newTagInput.trim() ? '#4361ee' : '#e2e8f0',
-                        color: newTagInput.trim() ? '#fff' : '#94a3b8',
-                        border: 'none', borderRadius: '8px', padding: '0 12px',
-                        fontSize: '13px', fontWeight: 500, cursor: newTagInput.trim() ? 'pointer' : 'not-allowed',
-                        transition: 'all 0.2s'
-                      }}
-                    >
-                      Add
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -8897,7 +8834,7 @@ export default function LeadScreen() {
         <div className="body-wrap">
           <button
             className="sidebar-toggle-btn"
-            style={{ top: '20px', left: leftSidebarCollapsed ? '0px' : '308px', zIndex: 10, border: '1px solid #cbd5e1', background: '#fff' }}
+            style={{ top: '20px', left: leftSidebarCollapsed ? '60px' : '308px', zIndex: 10, border: '1px solid #cbd5e1', background: '#fff' }}
             onClick={() => setLeftSidebarCollapsed(p => !p)}
           >
             <ArrowLeft size={14} style={{ transform: leftSidebarCollapsed ? 'rotate(180deg)' : 'none' }} />
@@ -8907,69 +8844,74 @@ export default function LeadScreen() {
           <div
             className={`left-panel ${leftSidebarCollapsed ? 'collapsed' : ''}`}
             style={{
-              width: leftSidebarCollapsed ? '0px' : '320px',
+              width: leftSidebarCollapsed ? '72px' : '320px',
               background: '#f8fafc',
-              padding: leftSidebarCollapsed ? '0px' : '24px',
+              padding: leftSidebarCollapsed ? '24px 12px' : '24px',
               flexShrink: 0,
-              overflowY: leftSidebarCollapsed ? 'hidden' : 'auto',
-              borderRight: leftSidebarCollapsed ? 'none' : '1px solid #e2e8f0',
+              overflowY: 'auto',
+              borderRight: '1px solid #e2e8f0',
               transition: 'all 0.3s ease'
             }}
           >
 
             {/* Vertical Sub-Tabs */}
-            <div style={{ background: '#fff', borderRadius: '12px', padding: '16px 12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ background: '#fff', borderRadius: '12px', padding: leftSidebarCollapsed ? '16px 8px' : '16px 12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
               <button
                 type="button"
                 onClick={() => { setActiveTab('Details'); setActiveTopTab('overview'); }}
-                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'overview' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'overview' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'overview' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'overview' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'overview' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'overview' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
               >
-                Overview
+                <LayoutDashboard size={16} /> {!leftSidebarCollapsed && <span>Overview</span>}
               </button>
               <button
                 type="button"
                 onClick={() => { setActiveTab('Details'); setActiveTopTab('organization'); }}
-                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'organization' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'organization' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'organization' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'organization' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'organization' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'organization' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
               >
-                Organization Info
+                <Briefcase size={16} /> {!leftSidebarCollapsed && <span>Organization Info</span>}
               </button>
               <button
                 type="button"
                 onClick={() => { setActiveTab('Details'); setActiveTopTab('additional'); }}
-                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'additional' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'additional' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'additional' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'additional' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'additional' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'additional' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
               >
-                Additional Info
+                <Info size={16} /> {!leftSidebarCollapsed && <span>Additional Info</span>}
               </button>
               <button
                 type="button"
                 onClick={() => { setActiveTab('Details'); setActiveTopTab('team'); }}
-                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'team' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'team' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'team' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'team' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'team' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'team' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
               >
-                Team
+                <Users size={16} /> {!leftSidebarCollapsed && <span>Team</span>}
               </button>
               <button
                 type="button"
                 onClick={() => { setActiveTab('Details'); setActiveTopTab('email'); }}
-                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'email' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'email' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'email' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'email' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'email' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'email' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
               >
-                Email
+                <Mail size={16} /> {!leftSidebarCollapsed && <span>Email</span>}
               </button>
               <button
                 type="button"
                 onClick={() => { setActiveTab('Details'); setActiveTopTab('documents'); }}
-                style={{ textAlign: 'left', padding: '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'documents' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'documents' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'documents' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'documents' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'documents' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'documents' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
               >
-                Documents
+                <FileText size={16} /> {!leftSidebarCollapsed && <span>Documents</span>}
               </button>
 
               {/* Connections in left sidebar */}
               <div style={{ position: 'relative' }} ref={connectionsDropdownRef}>
                 <button
                   type="button"
-                  onClick={() => setShowConnectionsDropdown(!showConnectionsDropdown)}
-                  style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '8px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                  onClick={() => {
+                    setActiveTab('Details');
+                    setActiveTopTab('connections');
+                    setShowConnectionsDropdown(!showConnectionsDropdown);
+                  }}
+                  style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: activeTopTab === 'connections' ? '#f1f5f9' : 'transparent', color: activeTopTab === 'connections' ? '#0f172a' : '#64748b', fontWeight: activeTopTab === 'connections' ? 600 : 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
                 >
-                  <Share2 size={16} /><span>Connections</span>
+                  <Link size={16} />
+                  {!leftSidebarCollapsed && <span>Connections</span>}
                 </button>
                 {showConnectionsDropdown && (
                   <div style={{
@@ -9034,9 +8976,10 @@ export default function LeadScreen() {
               {/* Call log in left sidebar */}
               <button
                 type="button"
-                style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 16px', borderRadius: '8px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
+                style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px', padding: leftSidebarCollapsed ? '10px 0' : '6px 16px', borderRadius: '8px', border: 'none', background: 'transparent', color: '#64748b', fontWeight: 500, fontSize: '14px', cursor: 'pointer', transition: 'all 0.2s' }}
               >
-                <Phone size={16} /><span>Call log</span>
+                <Phone size={16} />
+                {!leftSidebarCollapsed && <span>Call log</span>}
               </button>
             </div>
 
@@ -9054,79 +8997,91 @@ export default function LeadScreen() {
               ];
 
               return (
-                <div style={{ background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px' }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>Pipeline</h3>
-                  <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '16px' }}>Move this lead forward</p>
+                <div style={{ background: '#fff', borderRadius: '12px', padding: leftSidebarCollapsed ? '20px 0' : '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: leftSidebarCollapsed ? '0' : '8px', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px' }}>
+                    <GitBranch size={18} />
+                    {!leftSidebarCollapsed && <span>Pipeline</span>}
+                  </h3>
+                  {!leftSidebarCollapsed && <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '16px' }}>Move this lead forward</p>}
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                    {stages.map((stage, idx) => {
-                      const isCompleted = idx < pipelineIndex;
-                      const isCurrent = idx === pipelineIndex;
+                  {!leftSidebarCollapsed && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      {stages.map((stage, idx) => {
+                        const isCompleted = idx < pipelineIndex;
+                        const isCurrent = idx === pipelineIndex;
 
-                      return (
-                        <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: isCompleted || isCurrent ? '#099268' : '#94a3b8' }}>
-                          {isCompleted ? (
-                            <CheckCircle size={16} />
-                          ) : isCurrent ? (
-                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #099268', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#099268' }}></div>
-                            </div>
-                          ) : (
-                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #cbd5e1' }}></div>
-                          )}
-                          <span style={{ fontSize: '14px', fontWeight: isCurrent ? 600 : 500, color: isCurrent ? '#1e293b' : 'inherit' }}>{stage}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        return (
+                          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: isCompleted || isCurrent ? '#099268' : '#94a3b8', width: '100%' }}>
+                            {isCompleted ? (
+                              <CheckCircle size={16} />
+                            ) : isCurrent ? (
+                              <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #099268', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#099268' }}></div>
+                              </div>
+                            ) : (
+                              <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid #cbd5e1' }}></div>
+                            )}
+                            <span style={{ fontWeight: isCurrent ? 600 : 500, fontSize: '14px', color: isCurrent ? '#1e293b' : 'inherit' }}>{stage}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })()}
 
-            <div style={{ background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>Recent activity</h3>
+            <div style={{ background: '#fff', borderRadius: '12px', padding: leftSidebarCollapsed ? '20px 0' : '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: leftSidebarCollapsed ? '0' : '16px', display: 'flex', alignItems: 'center', justifyContent: leftSidebarCollapsed ? 'center' : 'flex-start', gap: '8px' }}>
+                <History size={18} />
+                {!leftSidebarCollapsed && <span>Recent activity</span>}
+              </h3>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '300px', overflowY: 'auto', paddingRight: '4px' }}>
-                {activities.length > 0 ? activities.map((act, i) => {
-                  const initial = act.user_email ? act.user_email[0].toUpperCase() : 'U';
-                  const name = act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User');
+              {!leftSidebarCollapsed && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '300px', overflowY: 'auto', paddingRight: '4px' }}>
+                  {activities.length > 0 ? activities.map((act, i) => {
+                    const initial = act.user_email ? act.user_email[0].toUpperCase() : 'U';
+                    const name = act.user_email === currentUserEmail ? 'You' : (act.user_email?.split('@')[0] || 'User');
 
-                  let actionText = 'performed an action';
-                  if (act.action === 'CREATE') actionText = 'created this lead';
-                  else if (act.action === 'UPDATE') {
-                    if (act.details && act.details !== 'details') {
-                      actionText = `updated ${act.details}`;
-                    } else if (act.description && act.description !== 'last edited this' && act.description !== 'updated lead information') {
-                      actionText = act.description;
-                    } else {
-                      actionText = 'updated the lead details';
+                    let actionText = 'performed an action';
+                    if (act.action === 'CREATE') actionText = 'created this lead';
+                    else if (act.action === 'UPDATE') {
+                      if (act.details && act.details !== 'details') {
+                        actionText = `updated ${act.details}`;
+                      } else if (act.description && act.description !== 'last edited this' && act.description !== 'updated lead information') {
+                        actionText = act.description;
+                      } else {
+                        actionText = 'updated the lead details';
+                      }
                     }
-                  }
-                  else if (act.action === 'NOTE_ADDED') actionText = 'added a note';
-                  else if (act.action === 'EMAIL_SENT') actionText = 'sent an email';
-                  else if (act.action === 'CALL_LOGGED') actionText = 'logged a call';
-                  else if (act.action === 'STATUS_CHANGED') actionText = `updated status to ${act.details || act.description || 'New Status'}`;
-                  else if (act.action === 'DOCUMENT_UPLOAD') actionText = `uploaded a document: ${act.description || act.details || ''}`;
+                    else if (act.action === 'NOTE_ADDED') actionText = 'added a note';
+                    else if (act.action === 'EMAIL_SENT') actionText = 'sent an email';
+                    else if (act.action === 'CALL_LOGGED') actionText = 'logged a call';
+                    else if (act.action === 'STATUS_CHANGED') actionText = `updated status to ${act.details || act.description || 'New Status'}`;
+                    else if (act.action === 'DOCUMENT_UPLOAD') actionText = `uploaded a document: ${act.description || act.details || ''}`;
 
-                  return (
-                    <div key={i} style={{ display: 'flex', gap: '12px' }}>
-                      <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-                        {initial}
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '13px', color: '#1e293b' }}>
-                          <strong style={{ fontWeight: 600 }}>{name}</strong> {actionText}
+                    return (
+                      <div key={i} style={{ display: 'flex', gap: '12px', width: '100%' }}>
+                        <div style={{ width: '28px', height: '28px', flexShrink: 0, borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+                          {initial}
                         </div>
-                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                          {new Date(act.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        <div>
+                          <div style={{ fontSize: '13px', color: '#1e293b' }}>
+                            <strong style={{ fontWeight: 600 }}>{name}</strong> {actionText}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                            {new Date(act.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </div>
                         </div>
                       </div>
+                    );
+                  }) : (
+                    <div style={{ fontSize: '13px', color: '#94a3b8' }}>
+                      No recent activity found.
                     </div>
-                  );
-                }) : (
-                  <div style={{ fontSize: '13px', color: '#94a3b8' }}>No recent activity found.</div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -9157,7 +9112,7 @@ export default function LeadScreen() {
                   {s === 'Activities' && <Clock size={16} />}
                   {s === 'Notes' && <MessageSquare size={16} />}
                   {s === 'Connections' && <Share2 size={16} />}
-                  {s}
+                  {s === 'Notes' ? 'Notes & Tags' : s}
                 </button>
               ))}
             </div>
@@ -9720,28 +9675,106 @@ export default function LeadScreen() {
             {activeTab === 'Notes' && (
               <div style={{ padding: '20px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
 
-                {/* New Note Button Header - Only shows when there are notes */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '15px', width: '100%' }}>
-                  {!isAddingNote && notes.length > 0 && (
-                    <button
-                      onClick={() => { setShowAddNoteModal(true); setEditingNoteId(null); }}
-                      style={{
-                        background: 'none', border: 'none', color: '#6b7280',
-                        cursor: 'pointer', fontSize: '13px',
-                        display: 'flex', alignItems: 'center', gap: '6px',
-                        fontWeight: '500'
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <line x1="12" y1="5" x2="12" y2="19" />
-                        <line x1="5" y1="12" x2="19" y2="12" />
+                {/* Tags Section in Notes */}
+                <div style={{ marginBottom: '20px', background: '#fff', borderRadius: '8px', border: '1px solid #e2e6ea', position: 'relative', overflow: 'hidden' }} ref={notesTagsDropdownRef}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: '1px solid #e2e6ea', width: '100%' }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                        <line x1="7" y1="7" x2="7.01" y2="7" />
                       </svg>
-                      New Note
+                      Tags
+                    </span>
+                    <button
+                      onClick={() => setShowTagsDropdown(!showTagsDropdown)}
+                      style={{ background: 'none', border: 'none', color: '#4361ee', cursor: 'pointer', fontSize: '13px', fontWeight: 500 }}
+                    >
+                      + Add Tags
                     </button>
-                  )}
+                  </div>
+
+                  <div style={{ padding: '16px' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', minHeight: '28px', alignItems: 'center' }}>
+                      {tags && tags.length > 0 ? tags.map(tag => (
+                        <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
+                          {tag.tag_name || tag.name}
+                        </span>
+                      )) : (
+                        <span style={{ fontSize: '13px', color: '#94a3b8' }}>No tags added yet. Click Add Tags to add one.</span>
+                      )}
+                    </div>
+
+                    {showTagsDropdown && (
+                      <div style={{
+                        position: 'absolute', top: '100%', right: 0, width: '280px', zIndex: 150,
+                        background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                        marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+                      }}>
+                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                          {tags.length > 0 ? (
+                            tags.map(tag => (
+                              <div
+                                key={tag.id}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                  padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
+                                  fontSize: '12px', fontWeight: 500, color: '#334155'
+                                }}
+                              >
+                                {tag.tag_name || tag.name}
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
+                                  style={{
+                                    background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', color: '#94a3b8'
+                                  }}
+                                  onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                                  onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
+                                >
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
+                                  </svg>
+                                </button>
+                              </div>
+                            ))
+                          ) : (
+                            <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
+                              No tags added yet
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <input
+                            type="text"
+                            value={newTagInput}
+                            onChange={(e) => setNewTagInput(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
+                            placeholder="Add a tag..."
+                            style={{
+                              flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
+                              fontSize: '13px', outline: 'none'
+                            }}
+                            onFocus={(e) => e.target.style.borderColor = '#4361ee'}
+                            onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
+                          />
+                          <button
+                            onClick={handleAddTag}
+                            style={{
+                              padding: '8px 12px', background: '#099268', color: '#fff', border: 'none',
+                              borderRadius: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer'
+                            }}
+                          >
+                            Add
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* White Box */}
+                {/* Notes Section Container */}
                 <div style={{
                   width: '100%',
                   border: '1px solid #e2e6ea',
@@ -9749,6 +9782,33 @@ export default function LeadScreen() {
                   background: '#fff',
                   overflow: 'hidden'
                 }}>
+                  {/* Notes Header & New Note Button */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', borderBottom: '1px solid #e2e6ea', width: '100%' }}>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                      </svg>
+                      Notes
+                    </span>
+                    {!isAddingNote && notes.length > 0 && (
+                      <button
+                        onClick={() => { setShowAddNoteModal(true); setEditingNoteId(null); }}
+                        style={{
+                          background: 'none', border: 'none', color: '#4361ee',
+                          cursor: 'pointer', fontSize: '13px',
+                          display: 'flex', alignItems: 'center', gap: '6px',
+                          fontWeight: '500'
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <line x1="12" y1="5" x2="12" y2="19" />
+                          <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
+                        New Note
+                      </button>
+                    )}
+                  </div>
 
                   {/* When there are NO notes - Show clickable empty state */}
                   {notes.length === 0 && !isAddingNote && (
@@ -10725,6 +10785,9 @@ export default function LeadScreen() {
               if (response.ok) {
                 // Refresh tasks list
                 await fetchTasks();  // ΓåÉ ADD THIS LINE
+                if (todoData.assignedTo) {
+                  handleChange('assigned_to', todoData.assignedTo);
+                }
                 setShowAddToDoModal(false);
               } else {
                 const error = await response.json();

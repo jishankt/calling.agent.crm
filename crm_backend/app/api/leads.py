@@ -17,7 +17,7 @@ from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR, log_activity
-from app.mail_config import conf
+from app.mail_config import get_mail_config
 from fastapi_mail import FastMail, MessageSchema, MessageType
 
 router = APIRouter()
@@ -811,6 +811,7 @@ async def send_lead_email(
     )
 
     try:
+        conf = get_mail_config(db)
         fm = FastMail(conf)
         await fm.send_message(message)
     except Exception as e:

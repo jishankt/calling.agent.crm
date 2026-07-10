@@ -863,9 +863,9 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                     >
                       <td>
                         <div>
-                          <div style={{ fontWeight: 500 }}>{opp.name}</div>
+                          <div style={{ fontWeight: 500 }}>{opp.company}</div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{ fontSize: 11, color: '#64748b' }}>{opp.company}</span>
+                            <span style={{ fontSize: 11, color: '#64748b' }}>{opp.name}</span>
                             {opp.company_schema && (
                               <span style={{
                                 fontSize: '9px',
@@ -910,8 +910,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                 <div key={opp.id} className="opportunity-card" onClick={() => navigate(`/opportunity/${opp.id}`)}>
                   <div className="card-header">
                     <div className="card-title">
-                      <h3>{opp.name}</h3>
-                      <p>{opp.company} · {opp.leadName}</p>
+                      <h3>{opp.company}</h3>
+                      <p>{opp.name} · {opp.leadName}</p>
                     </div>
                     <div className="card-amount">{opp.amount}</div>
                   </div>
@@ -953,8 +953,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                   <div className="column-cards">
                     {stageOpps.map(opp => (
                       <div key={opp.id} className="kanban-card" onClick={() => navigate(`/opportunity/${opp.id}`)}>
-                        <div className="kanban-title">{opp.name}</div>
-                        <div className="kanban-company">{opp.company}</div>
+                        <div className="kanban-title">{opp.company}</div>
+                        <div className="kanban-company">{opp.name}</div>
                         <div className="kanban-amount">{opp.amount}</div>
                         <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>{opp.probability}%</div>
                       </div>

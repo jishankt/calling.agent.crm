@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Sidebar from "../Sidebar";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
@@ -15,7 +14,17 @@ const ListSalesOrder = () => {
 
   const fetchOrders = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/sales-orders/");
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      };
+
+      const response = await fetch("http://127.0.0.1:8000/api/sales-orders/", {
+        method: "GET",
+        headers: headers
+      });
+
       if (response.ok) {
         const data = await response.json();
         setOrders(data);
@@ -35,8 +44,12 @@ const ListSalesOrder = () => {
   if (!window.confirm(" Are you sure you want to delete this order ")) return;
 
   try {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
     const response = await fetch(`http://127.0.0.1:8000/api/sales-orders/${id}/`, {
       method: 'DELETE',
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
     });
 
     if (response.ok) {
@@ -55,17 +68,9 @@ const ListSalesOrder = () => {
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     
-    .so-root {
-      display: flex;
-      height: calc(100vh - 64px);
-      background: #f4f5fa;
-      overflow: hidden;
-      width: 100%;
-    }
-    
     .list-container {
-      flex: 1;
-      overflow-y: auto;
+      background: #f4f5fa;
+      min-height: 100vh;
       font-family: 'DM Sans', sans-serif;
       padding: 32px 40px;
     }
@@ -157,11 +162,9 @@ const ListSalesOrder = () => {
   return (
     <>
       <style>{listCss}</style>
-      <div className="so-root">
-        <Sidebar currentModule="orders" />
-        <div className="list-container">
-          {/* Header Section */}
-          <div className="page-header">
+      <div className="list-container">
+        {/* Header Section */}
+        <div className="page-header">
           <div>
             <h1 className="page-title">Sales Orders</h1>
             <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
@@ -233,9 +236,8 @@ const ListSalesOrder = () => {
           )}
         </div>
       </div>
-    </div>
-  </>
-);
+    </>
+  );
 };
 
 export default ListSalesOrder;

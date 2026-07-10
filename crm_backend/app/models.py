@@ -25,6 +25,9 @@ from sqlalchemy.orm import relationship
 from sqlalchemy import Column, Integer, String, Boolean, Float, Date, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from app.database import Base
+from sqlalchemy import Column, String, Float, Numeric, Date, DateTime, func
+from sqlalchemy.orm import relationship
+import uuid
 
 class User(Base):
     __tablename__ = "users"
@@ -163,9 +166,7 @@ class LeadTag(Base):
 
 # OPPORTUNITY
 
-from sqlalchemy import Column, String, Float, Numeric, Date, DateTime, func
-from sqlalchemy.orm import relationship
-import uuid
+
 
 class Opportunity(Base):
     __tablename__ = "opportunities"
@@ -2159,7 +2160,6 @@ from sqlalchemy.orm import relationship
 from app.database import Base
 
 
-
 class SalesOrder(Base):
     __tablename__ = "sales_orders"
 
@@ -2313,9 +2313,6 @@ class DBProjectUser(Base):
     project = relationship("DBProject", back_populates="users")
 
 
-
-
-
 # COST CENTER 
 
 
@@ -2331,7 +2328,6 @@ class CostCenter(Base):
     company = Column(String, nullable=False, default="KEPLER TECH LLC")
     isGroup = Column(Boolean, default=False)
     disabled = Column(Boolean, default=False)
-
 
 # PROJECT TEMPLATE
 
@@ -2378,7 +2374,6 @@ class TermsAndConditions(Base):
     company = Column(String, nullable=False, default="KEPLER TECH LLC")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
-
 
 
 # --- SALES TAXES TEMPLATE & RELATED MODELS ---
@@ -2718,3 +2713,20 @@ class FiscalYearCompanyDB(Base):
     company = Column(String, nullable=False)
 
     fiscal_year = relationship("FiscalYearDB", back_populates="companies")
+
+
+
+
+# SYSTEM SETTINGS MODEL
+
+class SystemSettings(Base):
+    __tablename__ = "system_settings"
+    __table_args__ = {"schema": "public"}
+
+    id = Column(Integer, primary_key=True, index=True)
+    sender_email = Column(String(255), nullable=False)
+    sender_name = Column(String(255), nullable=False)
+    smtp_server = Column(String(255), nullable=False)
+    smtp_port = Column(Integer, nullable=False)
+    smtp_username = Column(String(255), nullable=False)
+    smtp_password = Column(String(255), nullable=False)

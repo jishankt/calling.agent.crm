@@ -19,44 +19,79 @@ from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR, log_activity
-from app.mail_config import conf
+from app.mail_config import get_mail_config
 
 db_notes = []
 
 router = APIRouter()
+
 
 @router.get("/api/activities/{entity_type}/{entity_id}")
 def get_activities(
     entity_type: str, 
     entity_id: str, 
     limit: int = 50,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    db: Session = Depends(get_db)
 ):
     """Get activity log for a specific entity"""
-    from app.models import ActivityLog
     activities = db.query(ActivityLog).filter(
         ActivityLog.entity_type == entity_type,
         ActivityLog.entity_id == entity_id
     ).order_by(ActivityLog.created_at.desc()).limit(limit).all()
     
-    print(f"DEBUG: Fetched activities for {entity_type} {entity_id} in schema {getattr(db, 'active_schema', 'UNKNOWN')}:")
-    for act in activities:
-        print(f"  - {act.action} | {act.description}")
-    
+    # Convert to list of dicts for JSON serialization
     result = []
     for activity in activities:
         result.append({
-            "id": str(activity.id),
-            "entity_type": activity.entity_type,
-            "entity_id": str(activity.entity_id),
+            "id": activity.id,
+            "action": activity.action,
+            "description": activity.description,
+            "user_email": activity.user_email,
+            "created_at": (
+    activity.created_at.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+    if activity.created_at else None
+)
+        })
+    
+    return result
+
+
+
+@router.get("/api/activities/{entity_type}/{entity_id}")
+def get_activities(
+    entity_type: str, 
+    entity_id: str, 
+    limit: int = 50,
+    db: Session = Depends(get_db)
+):
+    """Get activity log for a specific entity"""
+    activities = db.query(ActivityLog).filter(
+        ActivityLog.entity_type == entity_type,
+        ActivityLog.entity_id == entity_id
+    ).order_by(ActivityLog.created_at.desc()).limit(limit).all()
+    
+    # Convert to list of dicts for JSON serialization
+    result = []
+    for activity in activities:
+        result.append({
+            "id": activity.id,
             "action": activity.action,
             "description": activity.description,
             "user_email": activity.user_email,
             "created_at": activity.created_at.isoformat() if activity.created_at else None
         })
-        
+    
     return result
+
+
+
+@router.get("/api/activities/{entity_type}/{entity_id}")
+def get_activities(entity_type: str, entity_id: str, db: Session = Depends(get_db)):
+    logs = db.query(ActivityLog).filter(
+        ActivityLog.entity_type == entity_type,
+        ActivityLog.entity_id == entity_id
+    ).order_by(ActivityLog.created_at.desc()).all()
+    return logs
 
 
 
@@ -214,6 +249,7 @@ def create_lead_task(
                     subtype=MessageType.html
                 )
                 
+                conf = get_mail_config(db)
                 fm = FastMail(conf)
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)
@@ -376,6 +412,7 @@ def create_lead_event(
     )
     # Send email notification in background
     if event_data.assigned_to:
+        conf = get_mail_config(db)
         def send_event_email_background():
             try:
                 import re
@@ -574,12 +611,14 @@ def delete_event(
         import threading
         import asyncio
         
+        # Fetch details before db session closes
+        assigner_email = current_user.get("email", "System")
+        assigner_user = db.query(User).filter(User.email == assigner_email).first()
+        assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
+        conf = get_mail_config(db)
+        
         def send_event_deletion_email_background():
             try:
-                assigner_email = current_user.get("email", "System")
-                assigner_user = db.query(User).filter(User.email == assigner_email).first()
-                assigner_name = f"{assigner_user.first_name} {assigner_user.last_name}".strip() if assigner_user else assigner_email
-                
                 event_link = f"http://localhost:5173/leads/{lead_id}"
                 
                 # Category badge color
@@ -773,6 +812,7 @@ def delete_task(
                     subtype=MessageType.html
                 )
                 
+                conf = get_mail_config(db)
                 fm = FastMail(conf)
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)

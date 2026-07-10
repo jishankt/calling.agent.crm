@@ -1316,7 +1316,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     }
     if (!formData.leadName) {
       setActiveTab("Details");
-      alert("Please select 'Party / Lead Name'");
+      alert("Please select 'Company Name'");
       return;
     }
     if (!formData.title) {
@@ -1332,11 +1332,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     if (!formData.closingDate) {
       setActiveTab("Details");
       alert("Please select 'Closing Date'");
-      return;
-    }
-    if (!formData.stage) {
-      setActiveTab("Details");
-      alert("Please select 'Sales Stage'");
       return;
     }
 
@@ -2037,7 +2032,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                           <div className="form-group dropdown-container-class" data-dropdown-id="party" style={{ position: "relative" }}>
                             <label>
-                              {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Party / Lead Name'}
+                              {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Company Name'}
                               <span className="required-star"> *</span>
                             </label>
 
@@ -2465,7 +2460,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           </div>
 
                           <div className="form-group dropdown-container-class" data-dropdown-id="stage" style={{ position: "relative" }}>
-                            <label>Sales Stage <span className="required-star">*</span></label>
+                            <label>Sales Stage</label>
                             <input
                               type="text"
                               value={isStageDropdownOpen ? stageSearchTerm : (formData.stage || "")}

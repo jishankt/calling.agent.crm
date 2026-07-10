@@ -214,7 +214,10 @@ const Sidebar = ({ currentModule }) => {
       <style>{sidebarStyles}</style>
       <div className="sidebar">
         <div className="sidebar-header">
-          <h1>KyleCRM</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+             <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '24px' }} />
+             <h1>KyleCRM</h1>
+          </div>
           <p>Sales Management Hub</p>
         </div>
         <div className="nav-items">

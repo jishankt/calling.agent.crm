@@ -1,7 +1,9 @@
 import React, { useState, useRef } from "react";
-import { API_BASE_URL } from "../../config";
+import { useNavigate, useLocation } from "react-router-dom";
 
 const CreateProject = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     series: "PROJ-.####",
     fromTemplate: "",
@@ -128,7 +130,7 @@ const CreateProject = () => {
     };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/create-project`, {
+      const response = await fetch("http://localhost:8000/api/create-project", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -140,7 +142,11 @@ const CreateProject = () => {
 
       if (response.ok) {
         alert("Project saved successfully into Database!");
-        window.location.href = "/projects"; 
+        if (location.state && location.state.returnTo) {
+          navigate(location.state.returnTo, { state: { newProject: formData.projectName } });
+        } else {
+          window.location.href = "/projects"; 
+        }
       } else {
         console.error("FastAPI Validation Error:", data);
         alert(`Failed to save project: ${JSON.stringify(data.detail)}`);

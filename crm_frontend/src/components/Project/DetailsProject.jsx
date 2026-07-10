@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { API_BASE_URL } from "../../config";
 
 const DetailProject = () => {
   const { id } = useParams();
@@ -52,7 +51,7 @@ const DetailProject = () => {
   useEffect(() => {
     const fetchProjectDetails = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/projects/${id}`);
+        const response = await fetch(`http://localhost:8000/api/projects/${id}`);
         if (!response.ok) throw new Error("Failed to fetch project details");
         
         const data = await response.json();
@@ -187,7 +186,7 @@ const DetailProject = () => {
     };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
+      const response = await fetch(`http://localhost:8000/api/projects/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import WarehouseModal from '../warehouse/WarehouseModal';
+import { API_BASE_URL } from '../../config';
 
 const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   const navigate = useNavigate();
@@ -14,7 +15,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
   useEffect(() => {
     if (isOpen) {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-      fetch("http://127.0.0.1:8000/api/items", {
+      fetch(`${API_BASE_URL}/items`, {
         method: "GET",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
       })
@@ -26,7 +27,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
         })
         .catch(err => console.error("Error fetching items:", err));
 
-      fetch("http://127.0.0.1:8000/api/warehouses", {
+      fetch(`${API_BASE_URL}/warehouses`, {
         method: "GET",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
       })
@@ -38,7 +39,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
         })
         .catch(err => console.error("Error fetching warehouses:", err));
 
-      fetch("http://127.0.0.1:8000/api/cost_centers", {
+      fetch(`${API_BASE_URL}/cost_centers`, {
         method: "GET",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
       })
@@ -50,7 +51,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
         })
         .catch(err => console.error("Error fetching cost centers:", err));
 
-      fetch("http://127.0.0.1:8000/api/projects", {
+      fetch(`${API_BASE_URL}/projects`, {
         method: "GET",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
       })
@@ -62,7 +63,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
         })
         .catch(err => console.error("Error fetching projects:", err));
 
-      fetch("http://127.0.0.1:8000/api/uom?limit=500", {
+      fetch(`${API_BASE_URL}/uom?limit=500`, {
         method: "GET",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
       })

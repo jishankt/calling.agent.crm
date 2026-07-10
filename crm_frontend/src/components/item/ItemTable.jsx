@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ItemTableModal from './ItemTableModal';
+import { API_BASE_URL } from '../../config';
 import "./ItemTable.css"
 
 const defaultItem = {
@@ -33,7 +34,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
 
   useEffect(() => {
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-    fetch("http://127.0.0.1:8000/api/items", {
+    fetch(`${API_BASE_URL}/items`, {
       method: "GET",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
     })

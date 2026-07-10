@@ -67,6 +67,13 @@ from app.api import leave_block_list
 from app.api import schema_reflection
 from app.api import item_modal
 
+from app.api import system_settings
+from app.api import fiscal_year
+from app.api import document_permissions, document_attachments
+from pydantic import BaseModel
+from typing import Optional, Dict, Any
+
+
 
 
 def get_utc_now():
@@ -269,7 +276,7 @@ def sync_user_to_master(db_user, action="create", company_name=None):
 
 from sqlalchemy.orm import Session
 from app import models
-from app.mail_config import conf
+# import removed
 # Get all genders
 from sqlalchemy.orm import Session
 
@@ -304,9 +311,8 @@ app.include_router(department.router)
 app.include_router(leave_block_list.router)
 app.include_router(schema_reflection.router)
 app.include_router(item_modal.router)
+
            
-from pydantic import BaseModel
-from typing import Optional, Dict, Any
 
 class CustomFieldCreate(BaseModel):
     doctype: str
@@ -334,12 +340,14 @@ app.include_router(address.router)
 app.include_router(contact.router)
 app.include_router(naming_series_setup.router)
 app.include_router(supplier_group.router)
-from app.api import document_permissions, document_attachments
+
 app.include_router(document_permissions.router)
 app.include_router(document_attachments.router)
 app.include_router(sales_person.router)
-from app.api import fiscal_year
+
 app.include_router(fiscal_year.router)
+
+app.include_router(system_settings.router)
 
 
 

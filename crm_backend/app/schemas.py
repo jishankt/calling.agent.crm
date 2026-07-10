@@ -264,7 +264,7 @@ class OpportunityBase(BaseModel):
     country: Optional[str] = None
 
     # 5. Additional Information
-    stage: str
+    stage: Optional[str] = None
     print_language: Optional[str] = None
     opportunity_date: Optional[date] = None
     tags: Optional[str] = None                  
@@ -3074,16 +3074,16 @@ class SupplierGroupListResponseSchema(BaseModel):
 
 
 class CostCenterBase(BaseModel):
-    cost_center_name: str
-    cost_center_number: Optional[str] = None
-    parent_cost_center_id: Optional[int] = None
-    company_id: str
-    is_group: bool = False
+    costCenterName: str
+    costCenterNumber: Optional[str] = None
+    parentCostCenter: Optional[str] = None
+    company: str = "KEPLER TECH LLC"
+    isGroup: bool = False
     disabled: bool = False
-
 # Schema for creating a new Cost Center
 class CostCenterCreate(CostCenterBase):
     pass
+
 
 # Schema for updating a Cost Center
 class CostCenterUpdate(BaseModel):
@@ -3226,7 +3226,6 @@ class ProjectCreate(BaseModel):
 
     class Config:
         populate_by_name = True
-
 
 
 
@@ -3671,6 +3670,29 @@ class FiscalYearCreate(FiscalYearBase):
 class FiscalYear(FiscalYearBase):
     id: int
     companies: List[FiscalYearCompany] = []
+
+    class Config:
+        from_attributes = True
+
+
+# SYSTEM SETTINGS SCHEMAS
+
+class SystemSettingsBase(BaseModel):
+    sender_email: str
+    sender_name: str
+    smtp_server: str
+    smtp_port: int
+    smtp_username: str
+    smtp_password: str
+
+class SystemSettingsCreate(SystemSettingsBase):
+    pass
+
+class SystemSettingsUpdate(SystemSettingsBase):
+    pass
+
+class SystemSettingsResponse(SystemSettingsBase):
+    id: int
 
     class Config:
         from_attributes = True

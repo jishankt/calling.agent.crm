@@ -1,5 +1,5 @@
 import re
-from app.mail_config import conf
+from app.mail_config import get_mail_config
 from fastapi_mail import FastMail
 from fastapi_mail import MessageType
 from fastapi_mail import MessageSchema
@@ -179,6 +179,7 @@ async def send_onboarding_otp(request: dict, db: Session = Depends(get_db)):
     )
 
     try:
+        conf = get_mail_config(db)
         fm = FastMail(conf)
         await fm.send_message(message)
         return {"status": "success", "message": "OTP sent to email"}
@@ -479,8 +480,9 @@ async def forgot_password(request: schemas.ForgotPasswordRequest, db: Session = 
         subtype=MessageType.html
     )
 
-    fm = FastMail(conf)
     try:
+        conf = get_mail_config(db)
+        fm = FastMail(conf)
         await fm.send_message(message)
         return {"detail": "Password reset link has been sent to your email."}
     except Exception as e:
