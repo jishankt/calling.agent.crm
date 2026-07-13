@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
+import CustomerModal from "../customer/CustomerModal";
+import CostCenterForm from "../CostCenter/CostCenterForm";
+import ModeOfPaymentDetail from "../modeOfPayment/ModeOfPaymentDetails";
 
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
@@ -71,6 +74,9 @@ const CreateSalesOrder = () => {
   const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
   const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState([]);
+  const [showCustomerModal, setShowCustomerModal] = useState(false);
+  const [showCostCenterModal, setShowCostCenterModal] = useState(false);
+  const [showModeOfPaymentModal, setShowModeOfPaymentModal] = useState(false);
 
   // Tags state
   const [tags, setTags] = useState([]);
@@ -196,6 +202,90 @@ const CreateSalesOrder = () => {
     return () => window.removeEventListener('beforeunload', clearData);
   }, []);
 
+  // Pre-fill from Quotation "Create → Sales Order"
+  useEffect(() => {
+    const prefillStr = sessionStorage.getItem('soPrefillData');
+    if (!prefillStr) return;
+    try {
+      const prefill = JSON.parse(prefillStr);
+      sessionStorage.removeItem('soPrefillData');
+
+      if (prefill.quotation && !prefill.customer) {
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        fetch(`${API_BASE_URL}/quotations/${prefill.quotation}`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.customer) {
+            if (data.quotation_to === 'Lead') {
+              fetch(`${API_BASE_URL}/leads/${data.customer}`, {
+                headers: { "Authorization": `Bearer ${token}` }
+              })
+              .then(res => res.json())
+              .then(leadData => {
+                const leadName = [leadData.first_name, leadData.last_name].filter(Boolean).join(" ") || leadData.company || data.customer;
+                setFormData(prev => ({ ...prev, customer: leadName }));
+              })
+              .catch(() => setFormData(prev => ({ ...prev, customer: data.customer })));
+            } else {
+              setFormData(prev => ({ ...prev, customer: data.customer }));
+            }
+          }
+        })
+        .catch(err => console.error("Error fetching quotation for prefill:", err));
+      }
+
+      setFormData(prev => ({
+        ...prev,
+        customer:               prefill.customer              || prev.customer,
+        currency:               prefill.currency              || prev.currency,
+        price_list:             prefill.price_list            || prev.price_list,
+        tax_category:           prefill.tax_category          || prev.tax_category,
+        sales_taxes_template:   prefill.sales_taxes_template  || prev.sales_taxes_template,
+        payment_terms:          prefill.payment_terms         || prev.payment_terms,
+        tc_name:                prefill.tc_name               || prev.tc_name,
+        tc_details:             prefill.tc_details            || prev.tc_details,
+      }));
+
+      if (Array.isArray(prefill.items) && prefill.items.length > 0) {
+        setItems(prefill.items.map(it => ({
+          id: Date.now() + Math.random(),
+          item_code:  it.item_code  || "",
+          item_name:  it.item_name  || "",
+          qty:        it.qty        || 0,
+          rate:       it.rate       || 0,
+          amount:     it.amount     || 0,
+          tax:        it.tax        || 0,
+          discount:   it.discount   || 0,
+          total:      it.total      || 0,
+          uom:        it.uom        || "",
+        })));
+      }
+
+      if (Array.isArray(prefill.sales_taxes) && prefill.sales_taxes.length > 0) {
+        setSalesTaxes(prefill.sales_taxes.map(tx => ({
+          id: Date.now() + Math.random(),
+          type:         tx.type         || "",
+          account_head: tx.account_head || "",
+          tax_rate:     tx.tax_rate     || 0,
+          amount:       tx.amount       || 0,
+          total:        tx.total        || 0,
+        })));
+      }
+
+      if (Array.isArray(prefill.payment_schedule) && prefill.payment_schedule.length > 0) {
+        setPaymentSchedule(prefill.payment_schedule);
+      }
+
+      if (prefill.tc_details) {
+        setTcDetails(prefill.tc_details);
+      }
+    } catch (e) {
+      console.error("Error reading soPrefillData:", e);
+    }
+  }, []);
+
   useEffect(() => {
     const fetchAllData = async () => {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -266,7 +356,7 @@ const CreateSalesOrder = () => {
           .catch(err => console.error("Error fetching terms:", err));
 
         // Fetch Cost Centers in React
-        fetch(`${API_BASE_URL}/listcc`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/cost-centers`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
             console.log("🔥 Cost Centers Data:", data);
@@ -1065,7 +1155,7 @@ const CreateSalesOrder = () => {
                           value={formData.customer}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-customer");
+                              setShowCustomerModal(true);
                             } else {
                               handleChange(e);
                             }
@@ -1073,6 +1163,9 @@ const CreateSalesOrder = () => {
                           required
                         >
                           <option value="" disabled>Select a customer...</option>
+                          {formData.customer && formData.customer !== "CREATE_NEW" && !customers.some(c => (c.customer_name || c.name || c.id) === formData.customer) && (
+                            <option value={formData.customer}>{formData.customer}</option>
+                          )}
                           {customers.map((cust, index) => (
                             <option key={cust.id || index} value={cust.customer_name || cust.name || cust.id}>
                               {cust.customer_name || cust.name}
@@ -1195,7 +1288,7 @@ const CreateSalesOrder = () => {
                           value={formData.cost_center}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/cost-centers/new", { state: { returnUrl: "/sales-orders/new" } });
+                              setShowCostCenterModal(true);
                             } else {
                               handleChange(e);
                             }
@@ -1273,7 +1366,7 @@ const CreateSalesOrder = () => {
                           value={formData.mode_of_payment}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-mop", { state: { returnUrl: "/sales-orders/new" } });
+                              setShowModeOfPaymentModal(true);
                             } else {
                               handleChange(e);
                             }
@@ -2090,6 +2183,50 @@ const CreateSalesOrder = () => {
           onSave={handleSaveItemDetails}
         />
       )*/}
+
+      <CustomerModal
+        isOpen={showCustomerModal}
+        onClose={() => setShowCustomerModal(false)}
+        isEditing={false}
+        onSuccess={(newCustomer) => {
+          setShowCustomerModal(false);
+          if (newCustomer) {
+            const customerIdOrName = newCustomer.customer_name || newCustomer.name || newCustomer.id;
+            setCustomers(prev => [...prev, newCustomer]);
+            setFormData(prev => ({ ...prev, customer: customerIdOrName }));
+          }
+        }}
+      />
+
+      {showCostCenterModal && (
+        <CostCenterForm
+          isModal={true}
+          onClose={() => setShowCostCenterModal(false)}
+          onSuccess={(newCostCenter) => {
+            setShowCostCenterModal(false);
+            if (newCostCenter) {
+              const ccName = newCostCenter.cost_center_name || newCostCenter.id;
+              setCostCenters(prev => [...prev, newCostCenter]);
+              setFormData(prev => ({ ...prev, cost_center: ccName }));
+            }
+          }}
+        />
+      )}
+
+      {showModeOfPaymentModal && (
+        <ModeOfPaymentDetail
+          isModal={true}
+          onClose={() => setShowModeOfPaymentModal(false)}
+          onSuccess={(newMode) => {
+            setShowModeOfPaymentModal(false);
+            if (newMode) {
+              const mopName = newMode.mode_name || newMode.id;
+              setPaymentModes(prev => [...prev, newMode]);
+              setFormData(prev => ({ ...prev, mode_of_payment: mopName }));
+            }
+          }}
+        />
+      )}
     </>
   );
 };

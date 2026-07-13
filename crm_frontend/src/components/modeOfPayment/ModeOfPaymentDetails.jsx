@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   CreditCard,
   ChevronLeft,
@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function ModeOfPaymentDetail() {
-  const { id } = useParams();
+export default function ModeOfPaymentDetail({ isModal = false, onClose, onSuccess }) {
+  const params = useParams();
+  const id = isModal ? 'new' : params.id;
   const navigate = useNavigate();
+  const location = useLocation();
   const [mode, setMode] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -103,7 +105,13 @@ export default function ModeOfPaymentDetail() {
   }, []);
 
   useEffect(() => {
-    fetchMode();
+    if (id !== 'new') {
+      fetchMode();
+    } else {
+      setIsEditing(true);
+      setMode({});
+      setLoading(false);
+    }
   }, [id]);
 
   const handleSave = async () => {
@@ -131,8 +139,12 @@ export default function ModeOfPaymentDetail() {
       });
 
     try {
-      const response = await fetch(`${API_BASE_URL}/mode-of-payment/${id}`, {
-        method: "PUT",
+      const isNew = id === 'new';
+      const url = isNew ? `${API_BASE_URL}/mode-of-payment` : `${API_BASE_URL}/mode-of-payment/${id}`;
+      const method = isNew ? "POST" : "PUT";
+      
+      const response = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
@@ -142,17 +154,26 @@ export default function ModeOfPaymentDetail() {
           type: editForm.type,
           description: editForm.description,
           is_active: editForm.is_active,
-          account_mappings: filteredMappings  // CHANGED: use account_mappings
+          account_mappings: filteredMappings
         })
       });
 
       if (response.ok) {
         const updated = await response.json();
         setMode(updated);
-        setSuccess("Mode of payment updated successfully");
+        setSuccess(isNew ? "Mode of payment created successfully" : "Mode of payment updated successfully");
+        if (isModal && onSuccess) {
+          onSuccess(updated);
+          return;
+        }
         setTimeout(() => {
           setIsEditing(false);
           setSuccess("");
+          if (location.state?.returnUrl) {
+            navigate(location.state.returnUrl, { state: { newModeOfPayment: updated.mode_name }, replace: true });
+          } else {
+            navigate("/mode-of-payment");
+          }
         }, 1500);
       } else {
         const errorData = await response.json();
@@ -168,15 +189,29 @@ export default function ModeOfPaymentDetail() {
 
   const handleCancel = () => {
     setIsEditing(false);
-    setEditForm({
-      mode_name: mode.mode_name || "",
-      type: mode.type || "",
-      description: mode.description || "",
-      is_active: mode.is_active !== undefined ? mode.is_active : true,
-      account_mappings: mode.account_mappings || [{ company_id: "", company_name: "", account_name: "" }]  // CHANGED
-    });
+    if (mode) {
+      setEditForm({
+        mode_name: mode.mode_name || "",
+        type: mode.type || "",
+        description: mode.description || "",
+        is_active: mode.is_active !== undefined ? mode.is_active : true,
+        account_mappings: mode.account_mappings || [{ company_id: "", company_name: "", account_name: "" }]
+      });
+    }
     setError("");
     setSuccess("");
+  };
+
+  const handleBack = () => {
+    if (isModal && onClose) {
+      onClose();
+      return;
+    }
+    if (location.state?.returnUrl) {
+      navigate(location.state.returnUrl, { replace: true });
+    } else {
+      navigate('/mode-of-payment');
+    }
   };
 
   const handleDelete = async () => {
@@ -242,7 +277,7 @@ export default function ModeOfPaymentDetail() {
   if (!mode) return null;
 
   return (
-    <div className="mode-detail-page">
+    <div className="mode-detail-page" style={isModal ? { position: 'fixed', inset: 0, zIndex: 1000 } : {}}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 

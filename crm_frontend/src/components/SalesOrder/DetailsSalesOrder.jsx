@@ -267,7 +267,7 @@ const DetailsSalesOrder = () => {
           .catch(err => console.error("Error fetching terms:", err));
 
         // Fetch Cost Centers in React
-        fetch(`${API_BASE_URL}/listcc`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/cost-centers`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
             console.log("🔥 Cost Centers Data:", data);

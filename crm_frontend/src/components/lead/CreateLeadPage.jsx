@@ -1258,11 +1258,11 @@ const INITIAL_LAYOUT = [
     label: "Additional Information",
     fields: [
       { fieldname: "campaignName", label: "Campaign Name" },
-      { fieldname: "printLanguage", label: "Print Language" },
+      { fieldname: "company", label: "Company" },
+      { fieldname: "empty", label: "" },
       { fieldname: "disabled", label: "Disabled" },
       { fieldname: "unsubscribed", label: "Unsubscribed" },
-      { fieldname: "blogSubscriber", label: "Blog Subscriber" },
-      { fieldname: "company", label: "Company" }
+      { fieldname: "blogSubscriber", label: "Blog Subscriber" }
     ]
   }
 ];
@@ -2180,7 +2180,6 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 dateFormat="dd/MM/yyyy"
                 placeholderText="Select date..."
                 className="field-input"
-                isClearable
                 showPopperArrow={false}
                 onFocus={(e) => e.target.showPicker && e.target.showPicker()}
                 onClick={(e) => e.target.showPicker && e.target.showPicker()}
@@ -2207,7 +2206,6 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 dateFormat="dd/MM/yyyy"
                 placeholderText="Select date..."
                 className="field-input"
-                isClearable
                 showPopperArrow={false}
                 onFocus={(e) => e.target.showPicker && e.target.showPicker()}
                 onClick={(e) => e.target.showPicker && e.target.showPicker()}
@@ -2614,8 +2612,10 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               selected={formData.qualifiedOn ? new Date(formData.qualifiedOn) : null}
               onChange={(date) => {
                 if (date) {
-                  const formattedDate = date.toISOString().split('T')[0];
-                  handleChange("qualifiedOn", formattedDate);
+                  const y = date.getFullYear();
+                  const m = String(date.getMonth() + 1).padStart(2, '0');
+                  const d = String(date.getDate()).padStart(2, '0');
+                  handleChange("qualifiedOn", `${y}-${m}-${d}`);
                 } else {
                   handleChange("qualifiedOn", null);
                 }
@@ -2624,7 +2624,6 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               placeholderText="Select date"
               className="searchable-input"
               wrapperClassName="searchable-wrapper"
-              isClearable
             />
           </div>
         );
@@ -2648,13 +2647,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             )}
           </div>
         );
-      case "printLanguage":
-        return (
-          <div className="form-group" key="printLanguage">
-            <label>{label}</label>
-            <input type="text" value={formData.printLanguage} onChange={(e) => handleChange("printLanguage", e.target.value)} />
-          </div>
-        );
+
       case "disabled":
         return (
           <div className="form-group" key="disabled" style={{
@@ -2766,6 +2759,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <input type="text" value={formData.company} onChange={(e) => handleChange("company", e.target.value)} />
           </div>
         );
+      case "empty":
+        return <div className="form-group" key="empty" style={{ minHeight: "44px" }}></div>;
       default:
         return null;
     }
@@ -3073,7 +3068,6 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         middle_name: formData.middleName || null,
         last_name: formData.lastName || null,
         source: formData.source,
-        next_follow_up: formData.nextFollowUp ? formData.nextFollowUp.toISOString() : null,
         request_type: formData.requestType,
         lead_category: formData.leadCategory || null,
         email: formData.email || null,
@@ -3105,10 +3099,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           (() => {
             try {
               const date = new Date(formData.qualifiedOn);
-              if (isNaN(date.getTime())) {
-                return null;
-              }
-              return date.toISOString().split('T')[0];
+              if (isNaN(date.getTime())) return null;
+              const y = date.getFullYear();
+              const m = String(date.getMonth() + 1).padStart(2, '0');
+              const d = String(date.getDate()).padStart(2, '0');
+              return `${y}-${m}-${d}`;
             } catch (e) {
               return null;
             }
@@ -3123,7 +3118,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           ...formData.custom_fields,
           primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` : null,
           estimated_value: formData.estimatedValue ? parseFloat(formData.estimatedValue) : null,
-          date: formData.date ? formData.date.toISOString() : null
+          date: formData.date ? `${formData.date.getFullYear()}-${String(formData.date.getMonth() + 1).padStart(2, '0')}-${String(formData.date.getDate()).padStart(2, '0')}` : null,
+          next_follow_up: formData.nextFollowUp ? `${formData.nextFollowUp.getFullYear()}-${String(formData.nextFollowUp.getMonth() + 1).padStart(2, '0')}-${String(formData.nextFollowUp.getDate()).padStart(2, '0')}` : null
         },
         currency: formData.currency || null,
       };

@@ -2489,20 +2489,7 @@ const toggleSidebarSection = (key) => {
                     </div>
                   </div>
 
-                  {/* Section 5: Additional Information */}
-                  <div className="form-section-card">
-                    <div className="section-title-wrapper">
-                      <div className="section-icon">5</div>
-                      <div className="section-title">Additional Information</div>
-                    </div>
-                    <div className="four-col-grid">
-                      <div className="form-group">
-                        <label>Print Language</label>
-                        <input type="text" name="printLanguage" value={formData.printLanguage} onChange={handleChange} placeholder="e.g. English" />
-                      </div>
-                    
-                    </div>
-                  </div>
+
                 </div>
               </div>
             </div>
@@ -2944,8 +2931,7 @@ const toggleSidebarSection = (key) => {
         <EditableField label="Pipeline" value={formData.pipeline}
           onChange={v => handleChange({ target: { name: 'pipeline', value: v } })}
           options={['Sales', 'Pre-Sales', 'Post-Sales']} />
-        <EditableField label="Print Language" value={formData.printLanguage}
-          onChange={v => handleChange({ target: { name: 'printLanguage', value: v } })} placeholder="English" />
+
         <EditableField label="Products" value={formData.products}
           onChange={v => handleChange({ target: { name: 'products', value: v } })} placeholder="Add products..." />
         <EditableField label="Notes" value={formData.notes}

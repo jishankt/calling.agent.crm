@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import ItemGroupCreate from "../item/ItemGroupCreate";
@@ -17,6 +17,7 @@ const css = `
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    line-height: 1.5;
   }
 
   /* ── ACTION BAR ── */
@@ -71,7 +72,7 @@ const css = `
     padding: 16px 20px;
   }
   .sp-card-title {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 600;
     color: #334155;
     margin-bottom: 12px;
@@ -94,13 +95,13 @@ const css = `
   /* ── FORM GROUP ── */
   .sp-form-group { display: flex; flex-direction: column; gap: 4px; }
   .sp-form-group label {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: #64748b;
   }
   .sp-form-group input,
   .sp-form-group select {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 400;
     color: #1e293b;
     border: 1px solid #e2e8f0;
@@ -148,7 +149,7 @@ const css = `
     border-bottom: 1px solid #e2e8f0;
   }
   .sp-table-header span {
-    font-size: 13px;
+    font-size: 18px;
     font-weight: 600;
     color: #334155;
   }
@@ -165,7 +166,7 @@ const css = `
   .sp-table thead tr { background: #f8fafc; }
   .sp-table th {
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: #475569;
     text-align: left;
@@ -174,6 +175,7 @@ const css = `
   .sp-table td {
     padding: 5px 8px;
     border-bottom: 1px solid #f1f5f9;
+    font-variant-numeric: tabular-nums;
   }
   .sp-table tr:last-child td { border-bottom: none; }
   .sp-table td input,
@@ -292,6 +294,7 @@ const GridTable = ({ title, data, columns, onAdd, onRemove, onChange }) => (
 /* ─────────────────────────── MAIN PAGE ─────────────────────── */
 const SalesPersonForm = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [formData, setFormData] = useState({
         sales_person_name: "",
@@ -345,7 +348,7 @@ const SalesPersonForm = () => {
                 const config = { headers: { Authorization: `Bearer ${token}` } };
 
                 const [ccRes, usersRes, spRes] = await Promise.all([
-                    axios.get(`${API_BASE_URL}/listcc`, config).catch(err => { console.error("CC Error", err); return { data: [] }; }),
+                    axios.get(`${API_BASE_URL}/cost-centers`, config).catch(err => { console.error("CC Error", err); return { data: [] }; }),
                     axios.get(`${API_BASE_URL}/users`, config).catch(err => { console.error("User Error", err); return { data: [] }; }),
                     axios.get(`${API_BASE_URL}/sales-persons/`, config).catch(err => { console.error("SP Error", err); return { data: [] }; })
                 ]);
@@ -359,12 +362,18 @@ const SalesPersonForm = () => {
         fetchData();
         fetchItemGroups();
         fetchFiscalYears();
+
+        if (location.state?.newCostCenter) {
+            setFormData(prev => ({ ...prev, cost_centre: location.state.newCostCenter }));
+            // Clear state to prevent loop on refresh
+            window.history.replaceState({}, '');
+        }
     }, []);
 
     const handleChange = e => {
         const { name, value, type, checked } = e.target;
         if (value === "create_new") {
-            if (name === "cost_centre") navigate("/cost-centers/new");
+            if (name === "cost_centre") navigate("/cost-centers/new", { state: { returnUrl: location.pathname } });
             if (name === "user_id") navigate("/users/create");
             if (name === "parent_sales_person_name") navigate("/salesperson/new");
             return;
@@ -469,7 +478,6 @@ const SalesPersonForm = () => {
                                     ))}
                                     <option value="create_new" style={{ fontWeight: "bold", color: "#2563eb" }}>+ Create New Sales Person</option>
                                 </select>
-                                <span style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>Select company name first.</span>
                             </div>
                             <div className="sp-form-group">
                                 <label>Cost Centre</label>
@@ -496,23 +504,6 @@ const SalesPersonForm = () => {
                                     onChange={handleChange}
                                 />
                             </div>
-                            <div className="sp-form-group"></div>
-                        </div>
-
-                        {/* Checkboxes vertically stacked */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
-                            <label className="sp-checkbox-row">
-                                <input type="checkbox" name="is_group" checked={formData.is_group} onChange={handleChange} />
-                                Is Group
-                            </label>
-                            <label className="sp-checkbox-row">
-                                <input type="checkbox" name="enabled" checked={formData.enabled} onChange={handleChange} />
-                                Enabled
-                            </label>
-                        </div>
-
-                        {/* User Field */}
-                        <div className="sp-grid-2" style={{ marginTop: 14 }}>
                             <div className="sp-form-group">
                                 <label>User</label>
                                 <select
@@ -529,6 +520,18 @@ const SalesPersonForm = () => {
                                     <option value="create_new" style={{ fontWeight: "bold", color: "#2563eb" }}>+ Create New User</option>
                                 </select>
                             </div>
+                        </div>
+
+                        {/* Checkboxes vertically stacked */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
+                            <label className="sp-checkbox-row">
+                                <input type="checkbox" name="is_group" checked={formData.is_group} onChange={handleChange} />
+                                Is Group
+                            </label>
+                            <label className="sp-checkbox-row">
+                                <input type="checkbox" name="enabled" checked={formData.enabled} onChange={handleChange} />
+                                Enabled
+                            </label>
                         </div>
                     </div>
 

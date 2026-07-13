@@ -3888,15 +3888,26 @@ function InlineEditableField({
   placeholder = "-",
   isRequired = false
 }) {
+  const formatDateValue = (val) => {
+    if (!val) return "";
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return val;
+    // Format using local time instead of UTC to avoid date shifting
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   const [isEditing, setIsEditing] = useState(false);
-  const [tempValue, setTempValue] = useState(value || "");
+  const [tempValue, setTempValue] = useState(type === 'date' ? formatDateValue(value) : (value || ""));
   const inputRef = useRef(null);
 
   useEffect(() => {
     if (!isEditing) {
-      setTempValue(value || "");
+      setTempValue(type === 'date' ? formatDateValue(value) : (value || ""));
     }
-  }, [value, isEditing]);
+  }, [value, isEditing, type]);
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -4029,7 +4040,7 @@ function InlineEditableField({
       }}
     >
       <span style={{ color: value ? '#1e293b' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {value || <span style={{ fontStyle: 'italic', color: '#94a3b8' }}>{placeholder}</span>}
+        {(type === 'date' ? formatDateValue(value) : value) || <span style={{ fontStyle: 'italic', color: '#94a3b8' }}>{placeholder}</span>}
       </span>
       {options && (
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginLeft: '8px' }}>
@@ -6159,7 +6170,7 @@ export default function LeadScreen() {
         lastName: raw.last_name || "",
         gender: raw.gender || "",
         status: raw.status || "Lead",
-        nextFollowUp: raw.next_follow_up || "",
+        nextFollowUp: (raw.custom_fields && raw.custom_fields.next_follow_up) || raw.next_follow_up || "",
         jobTitle: raw.job_title || "",
         leadOwner: raw.lead_owner || "",
         assigned_to: raw.assigned_to || "",
@@ -6331,7 +6342,6 @@ export default function LeadScreen() {
         last_name: form.lastName || null,
         gender: form.gender,
         status: form.status,
-        next_follow_up: form.nextFollowUp || null,
         job_title: form.jobTitle,
         lead_owner: form.leadOwner,
         assigned_to: form.assigned_to || null,
@@ -6367,6 +6377,8 @@ export default function LeadScreen() {
         custom_fields: {
           ...form.custom_fields,
           estimated_value: form.estimatedValue ? parseFloat(form.estimatedValue) : null,
+          next_follow_up: form.nextFollowUp || null,
+          date: form.date || null,
           primary_contact_number: form.primaryContactNumber
             ? (form.primaryContactCode || "+91") + " " + form.primaryContactNumber
             : null,
@@ -8068,13 +8080,18 @@ export default function LeadScreen() {
                                 <a href={`${API_BASE_URL}${att.url || ''}`} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
                                   <Download size={16} color="#64748b" style={{ cursor: 'pointer' }} />
                                 </a>
-                                <Trash2
-                                  size={16}
-                                  color="#ef4444"
-                                  style={{ cursor: 'pointer' }}
+                                <button
                                   onClick={() => handleDeleteAttachment(att.id)}
+                                  style={{
+                                    background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', color: '#cbd5e1', transition: 'color 0.2s'
+                                  }}
+                                  onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                                  onMouseLeave={(e) => e.currentTarget.style.color = '#cbd5e1'}
                                   title="Delete Document"
-                                />
+                                >
+                                  <Trash2 size={16} />
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -9676,7 +9693,7 @@ export default function LeadScreen() {
               <div style={{ padding: '20px', background: '#f8fafc', minHeight: '100%', width: '100%' }}>
 
                 {/* Tags Section in Notes */}
-                <div style={{ marginBottom: '20px', background: '#fff', borderRadius: '8px', border: '1px solid #e2e6ea', position: 'relative', overflow: 'hidden' }} ref={notesTagsDropdownRef}>
+                <div style={{ marginBottom: '20px', background: '#fff', borderRadius: '8px', border: '1px solid #e2e6ea', position: 'relative', overflow: 'visible' }} ref={notesTagsDropdownRef}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', borderBottom: '1px solid #e2e6ea', width: '100%' }}>
                     <span style={{ fontSize: '14px', fontWeight: 600, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -9685,12 +9702,82 @@ export default function LeadScreen() {
                       </svg>
                       Tags
                     </span>
-                    <button
-                      onClick={() => setShowTagsDropdown(!showTagsDropdown)}
-                      style={{ background: 'none', border: 'none', color: '#4361ee', cursor: 'pointer', fontSize: '13px', fontWeight: 500 }}
-                    >
-                      + Add Tags
-                    </button>
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => setShowTagsDropdown(!showTagsDropdown)}
+                        style={{ background: 'none', border: 'none', color: '#4361ee', cursor: 'pointer', fontSize: '13px', fontWeight: 500 }}
+                      >
+                        + Add Tags
+                      </button>
+
+                      {showTagsDropdown && (
+                        <div style={{
+                          position: 'absolute', top: '100%', right: 0, width: '280px', zIndex: 150,
+                          background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                          marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
+                        }}>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                            {tags.length > 0 ? (
+                              tags.map(tag => (
+                                <div
+                                  key={tag.id}
+                                  style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                    padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
+                                    fontSize: '12px', fontWeight: 500, color: '#334155'
+                                  }}
+                                >
+                                  {tag.tag_name || tag.name}
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
+                                    style={{
+                                      background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                                      display: 'flex', alignItems: 'center', color: '#94a3b8'
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                                    onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                      <line x1="18" y1="6" x2="6" y2="18" />
+                                      <line x1="6" y1="6" x2="18" y2="18" />
+                                    </svg>
+                                  </button>
+                                </div>
+                              ))
+                            ) : (
+                              <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
+                                No tags added yet
+                              </div>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <input
+                              type="text"
+                              value={newTagInput}
+                              onChange={(e) => setNewTagInput(e.target.value)}
+                              onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
+                              placeholder="Add a tag..."
+                              style={{
+                                flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
+                                fontSize: '13px', outline: 'none'
+                              }}
+                              onFocus={(e) => e.target.style.borderColor = '#4361ee'}
+                              onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
+                            />
+                            <button
+                              onClick={handleAddTag}
+                              style={{
+                                padding: '8px 12px', background: '#099268', color: '#fff', border: 'none',
+                                borderRadius: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer'
+                              }}
+                            >
+                              Add
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div style={{ padding: '16px' }}>
@@ -9703,74 +9790,6 @@ export default function LeadScreen() {
                         <span style={{ fontSize: '13px', color: '#94a3b8' }}>No tags added yet. Click Add Tags to add one.</span>
                       )}
                     </div>
-
-                    {showTagsDropdown && (
-                      <div style={{
-                        position: 'absolute', top: '100%', right: 0, width: '280px', zIndex: 150,
-                        background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                        marginTop: '8px', padding: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)'
-                      }}>
-                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                          {tags.length > 0 ? (
-                            tags.map(tag => (
-                              <div
-                                key={tag.id}
-                                style={{
-                                  display: 'inline-flex', alignItems: 'center', gap: '6px',
-                                  padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
-                                  fontSize: '12px', fontWeight: 500, color: '#334155'
-                                }}
-                              >
-                                {tag.tag_name || tag.name}
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
-                                  style={{
-                                    background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                    display: 'flex', alignItems: 'center', color: '#94a3b8'
-                                  }}
-                                  onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                                  onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
-                                >
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <line x1="18" y1="6" x2="6" y2="18" />
-                                    <line x1="6" y1="6" x2="18" y2="18" />
-                                  </svg>
-                                </button>
-                              </div>
-                            ))
-                          ) : (
-                            <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
-                              No tags added yet
-                            </div>
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <input
-                            type="text"
-                            value={newTagInput}
-                            onChange={(e) => setNewTagInput(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(); }}
-                            placeholder="Add a tag..."
-                            style={{
-                              flex: 1, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
-                              fontSize: '13px', outline: 'none'
-                            }}
-                            onFocus={(e) => e.target.style.borderColor = '#4361ee'}
-                            onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
-                          />
-                          <button
-                            onClick={handleAddTag}
-                            style={{
-                              padding: '8px 12px', background: '#099268', color: '#fff', border: 'none',
-                              borderRadius: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer'
-                            }}
-                          >
-                            Add
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ItemTableModal from './ItemTableModal';
 import { API_BASE_URL } from '../../config';
@@ -30,6 +30,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
   const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
   const [availableItems, setAvailableItems] = useState([]);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 300 });
+  const inputRefs = useRef({});
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -91,6 +93,24 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
       setInternalItems(items);
     }
   }, [items]);
+
+  // Keep dropdown anchored to input when user scrolls or resizes
+  useEffect(() => {
+    if (activeDropdownIndex === null) return;
+    const updatePos = () => {
+      const el = inputRefs.current[activeDropdownIndex];
+      if (el) {
+        const r = el.getBoundingClientRect();
+        setDropdownPos({ top: r.bottom + 2, left: r.left, width: Math.max(r.width, 300) });
+      }
+    };
+    window.addEventListener('scroll', updatePos, true);
+    window.addEventListener('resize', updatePos);
+    return () => {
+      window.removeEventListener('scroll', updatePos, true);
+      window.removeEventListener('resize', updatePos);
+    };
+  }, [activeDropdownIndex]);
 
   // Calculate totals whenever items change
   useEffect(() => {
@@ -232,12 +252,20 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                 <td style={{ position: 'relative' }}>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <input
+                      ref={el => inputRefs.current[index] = el}
                       type="text"
                       className="so-ti"
                       style={{ paddingRight: item.item_code ? '32px' : '9px' }}
                       placeholder="Search/Type Item..."
                       value={item.item_code}
-                      onFocus={() => setActiveDropdownIndex(index)}
+                      onFocus={() => {
+                        const el = inputRefs.current[index];
+                        if (el) {
+                          const r = el.getBoundingClientRect();
+                          setDropdownPos({ top: r.bottom + 2, left: r.left, width: Math.max(r.width, 300) });
+                        }
+                        setActiveDropdownIndex(index);
+                      }}
                       onBlur={() => setTimeout(() => setActiveDropdownIndex(null), 200)}
                       onChange={(e) => {
                         setActiveDropdownIndex(index);
@@ -245,7 +273,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                       }}
                     />
                     {item.item_code && (
-                      <div 
+                      <div
                         style={{ position: 'absolute', right: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', zIndex: 10, padding: '4px' }}
                         onMouseDown={() => navigate(`/items/${item.item_code}`)}
                         title="View Item Details"
@@ -260,28 +288,27 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                   </div>
                   {activeDropdownIndex === index && (
                     <div style={{
-                      position: 'absolute',
-                      top: '100%',
-                      left: 0,
-                      width: '280px',
-                      background: 'white',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '6px',
-                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-                      zIndex: 50,
-                      maxHeight: '220px',
+                      position: 'fixed',
+                      top: dropdownPos.top + 'px',
+                      left: dropdownPos.left + 'px',
+                      width: dropdownPos.width + 'px',
+                      background: '#ffffff',
+                      border: '1.5px solid #e2e8f0',
+                      borderRadius: '10px',
+                      boxShadow: '0 8px 24px rgba(15,14,30,0.13)',
+                      zIndex: 9999,
+                      maxHeight: '260px',
                       overflowY: 'auto',
-                      marginTop: '4px'
                     }}>
                       {availableItems
-                        .filter(opt => !item.item_code || 
-                          ((opt.item_code || opt.name || "").toLowerCase().includes(item.item_code.toLowerCase()) || 
-                           (opt.item_name || "").toLowerCase().includes(item.item_code.toLowerCase()))
+                        .filter(opt => !item.item_code ||
+                          ((opt.item_code || opt.name || "").toLowerCase().includes(item.item_code.toLowerCase()) ||
+                            (opt.item_name || "").toLowerCase().includes(item.item_code.toLowerCase()))
                         )
                         .map((opt, oIdx) => (
                           <div
                             key={opt.id || oIdx}
-                            style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid #f1f5f9', textAlign: 'left' }}
+                            style={{ padding: '12px 16px', cursor: 'pointer', fontSize: '13px', borderBottom: '1px solid #f1f5f9', textAlign: 'left', transition: 'background 0.12s' }}
                             onMouseDown={() => {
                               const val = opt.item_code || opt.name || opt.id;
                               handleItemChange(index, 'item_code', val);
@@ -295,12 +322,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
                             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                           >
-                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{opt.item_code || opt.name}</div>
-                            <div style={{ color: '#64748b', fontSize: '11px', marginTop: '2px' }}>{opt.item_name || ""}</div>
+                            <div style={{ fontWeight: 600, color: '#1e293b', fontSize: '13.5px' }}>{opt.item_code || opt.name}</div>
                           </div>
-                      ))}
+                        ))}
                       <div
-                        style={{ padding: '10px 12px', cursor: 'pointer', fontSize: '13px', color: '#099268', fontWeight: '600', textAlign: 'left' }}
+                        style={{ padding: '11px 16px', cursor: 'pointer', fontSize: '13px', color: '#099268', fontWeight: '600', textAlign: 'left', borderTop: '1px solid #e2e8f0', background: '#f0fdf8' }}
                         onMouseDown={() => {
                           if (onCreateNewItem) {
                             onCreateNewItem(index);
@@ -311,8 +337,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                           }
                           setActiveDropdownIndex(null);
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0fdf4'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#dcfce7'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#f0fdf8'}
                       >
                         + Create a new Item
                       </div>

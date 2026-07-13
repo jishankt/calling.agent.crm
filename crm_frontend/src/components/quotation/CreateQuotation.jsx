@@ -426,9 +426,10 @@ const CreateQuotation = () => {
       activeTab,
       selectedParty,
       quotationTo,
+      partySearch,
     };
     sessionStorage.setItem('quotationCreateFormState', JSON.stringify(state));
-  }, [header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, selectedParty, quotationTo]);
+  }, [header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, selectedParty, quotationTo, partySearch]);
 
   // Restore create form state on mount
   useEffect(() => {
@@ -448,6 +449,7 @@ const CreateQuotation = () => {
         if (parsed.activeTab) setActiveTab(parsed.activeTab);
         if (parsed.quotationTo) setQuotationTo(parsed.quotationTo);
         if (parsed.selectedParty) setSelectedParty(parsed.selectedParty);
+        if (parsed.partySearch !== undefined) setPartySearch(parsed.partySearch);
         
         const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
         if (newPriceList) {
@@ -552,9 +554,20 @@ const CreateQuotation = () => {
   useEffect(() => {
     const prefillDataStr = sessionStorage.getItem('quotationPrefillData');
     
+    // Check if we already have valid cached state for this opportunity/lead
+    const cached = sessionStorage.getItem('quotationCreateFormState');
+    let hasLoadedOpp = false;
+    let hasLoadedLead = false;
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (opportunityId && parsed.selectedParty === opportunityId && parsed.partySearch) hasLoadedOpp = true;
+        if (leadId && parsed.selectedParty === leadId && parsed.partySearch) hasLoadedLead = true;
+      } catch (e) {}
+    }
+    
     // Check opportunityId first, it has the most complete data fetch
-    if (opportunityId && sessionStorage.getItem('fetchedOpportunityId') !== opportunityId) {
-      sessionStorage.setItem('fetchedOpportunityId', opportunityId);
+    if (opportunityId && !hasLoadedOpp) {
       const fetchOpportunityData = async () => {
         try {
           const token = localStorage.getItem('access_token');
@@ -618,8 +631,7 @@ const CreateQuotation = () => {
       };
       fetchOpportunityData();
       sessionStorage.removeItem('quotationPrefillData'); // Clear it so it doesn't run again
-    } else if (leadId && sessionStorage.getItem('fetchedLeadId') !== leadId) {
-      sessionStorage.setItem('fetchedLeadId', leadId);
+    } else if (leadId && !hasLoadedLead) {
       const fetchLeadData = async () => {
         try {
           const token = localStorage.getItem('access_token');

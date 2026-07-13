@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Tag, CheckCircle2, ArrowLeft } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -411,8 +411,9 @@ const css = `
 // ==========================================================
 // MAIN COMPONENT
 // ==========================================================
-export default function CostCenterForm() {
+export default function CostCenterForm({ isModal = false, onClose, onSuccess }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const isEditing = !!id;
   const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -498,7 +499,7 @@ export default function CostCenterForm() {
 
   const fetchCostCenters = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/listcc`, {
+      const res = await fetch(`${API_BASE_URL}/cost-centers`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -578,16 +579,16 @@ export default function CostCenterForm() {
     setLoading(true);
     try {
       const url = isEditing
-        ? `${API_BASE_URL}/updatecc/${id}`
-        : `${API_BASE_URL}/createcc`;
+        ? `${API_BASE_URL}/cost-centers/${id}`
+        : `${API_BASE_URL}/cost-centers`;
       const method = isEditing ? "PUT" : "POST";
 
       const payload = {
-        costCenterName: formData.cost_center_name.trim(),
-        costCenterNumber: formData.cost_center_number?.trim() || null,
-        parentCostCenter: formData.parent_cost_center_id || null,
-        company: String(formData.company_id).trim() || "KEPLER TECH LLC",
-        isGroup: Boolean(formData.is_group),
+        cost_center_name: formData.cost_center_name.trim(),
+        cost_center_number: formData.cost_center_number?.trim() || null,
+        parent_cost_center_id: formData.parent_cost_center_id || null,
+        company_id: String(formData.company_id).trim() || "KEPLER TECH LLC",
+        is_group: Boolean(formData.is_group),
         disabled: Boolean(formData.disabled),
       };
 
@@ -602,8 +603,14 @@ export default function CostCenterForm() {
 
       if (res.ok) {
         const result = await res.json();
+        if (isModal && onSuccess) {
+          onSuccess(result);
+          return;
+        }
         const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
-        if (navigatingFromItem) {
+        if (location.state?.returnUrl) {
+          navigate(location.state.returnUrl, { state: { newCostCenter: result.cost_center_name }, replace: true });
+        } else if (navigatingFromItem) {
           sessionStorage.setItem("lastCreatedCostCenter", result.cost_center_name);
           const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
           navigate(returnPath, { replace: true });
@@ -629,14 +636,20 @@ export default function CostCenterForm() {
   return (
     <>
       <style>{css}</style>
-      <div className="cc-page">
+      <div className="cc-page" style={isModal ? { position: 'fixed', inset: 0, zIndex: 1000, background: '#f4f5fa', overflowY: 'auto' } : {}}>
 
         {/* Sticky Header */}
         <div className="cc-header">
           <div className="cc-header-left">
             <button className="cc-back-btn" onClick={() => {
+              if (isModal && onClose) {
+                onClose();
+                return;
+              }
               const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
-              if (navigatingFromItem) {
+              if (location.state?.returnUrl) {
+                navigate(location.state.returnUrl, { replace: true });
+              } else if (navigatingFromItem) {
                 const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
                 navigate(returnPath, { replace: true });
               }

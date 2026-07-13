@@ -307,6 +307,8 @@ const css = `
   .status-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    width: 130px;
     padding: 6px 12px;
     border-radius: 999px;
     font-size: 13px;

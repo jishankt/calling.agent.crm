@@ -15,12 +15,13 @@ const css = `
     background: #f4f5fa;
     font-family: 'Inter', sans-serif;
     overflow: hidden;
+    line-height: 1.5;
   }
 
   /* ── TOPBAR SELECT ── */
   .sl-topbar-select {
     padding: 6px 12px;
-    font-size: 13px;
+    font-size: 14px;
     font-family: 'Inter', sans-serif;
     color: #475569;
     background: #fff;
@@ -75,7 +76,7 @@ const css = `
   .sl-search-input {
     width: 100%;
     padding: 7px 10px 7px 32px;
-    font-size: 13px;
+    font-size: 14px;
     font-family: 'Inter', sans-serif;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
@@ -89,7 +90,7 @@ const css = `
   .sl-btn-icon {
     display: flex; align-items: center; gap: 5px;
     padding: 6px 12px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: #475569;
     border: 1px solid #e2e8f0;
@@ -103,7 +104,7 @@ const css = `
   .sl-btn-add {
     display: flex; align-items: center; gap: 6px;
     padding: 7px 14px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: #fff;
     background: #1e293b;
@@ -156,7 +157,7 @@ const css = `
   table.sl-table thead tr { background: #f8fafc; }
   table.sl-table th {
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: #475569;
     text-align: left;
@@ -172,6 +173,7 @@ const css = `
     color: #334155;
     border-bottom: 1px solid #f1f5f9;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
   table.sl-table tr:last-child td { border-bottom: none; }
   table.sl-table tbody tr:hover { background: #f8fafc; cursor: pointer; }
@@ -222,12 +224,29 @@ const css = `
     font-size: 13px;
   }
 
-  /* Loading */
   .sl-loading {
     padding: 40px;
     text-align: center;
     color: #94a3b8;
     font-size: 13px;
+  }
+
+  /* Delete Button */
+  .sl-btn-delete {
+    background: none;
+    border: none;
+    color: #cbd5e1;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .sl-btn-delete:hover {
+    color: #ef4444;
+    background: #fee2e2;
   }
 `;
 
@@ -281,6 +300,20 @@ const SalesPersonList = () => {
   const SortIcon = ({ field }) => {
     if (sortField !== field) return <span style={{ color: "#cbd5e1", fontSize: 10 }}> ↕</span>;
     return <span style={{ color: "#099268", fontSize: 10 }}>{sortDir === "asc" ? " ↑" : " ↓"}</span>;
+  };
+
+  const handleDelete = (id, e) => {
+    e.stopPropagation();
+    if (window.confirm("Are you sure you want to delete this sales person?")) {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      axios.delete(`${API_BASE_URL}/sales-persons/${id}`, config)
+        .then(() => setPersons(prev => prev.filter(p => p.id !== id)))
+        .catch(err => {
+          console.error("Error deleting sales person:", err);
+          alert("Failed to delete sales person. Please try again.");
+        });
+    }
   };
 
   return (
@@ -419,6 +452,7 @@ const SalesPersonList = () => {
                       <th className="sortable" onClick={() => toggleSort("commission_rate")}>
                         Commission % <SortIcon field="commission_rate" />
                       </th>
+                      <th style={{ width: 60, textAlign: "center" }}></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -460,6 +494,18 @@ const SalesPersonList = () => {
                         </td>
                         <td style={{ fontVariantNumeric: "tabular-nums", color: "#475569" }}>
                           {person.commission_rate ?? 0}%
+                        </td>
+                        <td onClick={e => e.stopPropagation()} style={{ textAlign: "center" }}>
+                          <button 
+                            className="sl-btn-delete"
+                            onClick={(e) => handleDelete(person.id, e)}
+                            title="Delete"
+                          >
+                            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                              <path d="M3 6h18" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                          </button>
                         </td>
                       </tr>
                     ))}

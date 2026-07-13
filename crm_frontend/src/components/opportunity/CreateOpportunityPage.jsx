@@ -9,6 +9,8 @@ import SalesStageModal from "../salesStage/SalesStageModal"
 import AddressModal from "../addressList/AddressModal";
 import CreateUserModal from "../user/CreateUserModal";
 import ItemTable from "../item/ItemTable";
+import AddToDoModal from "../lead/AddToDoModal";
+import ShareModal from "../lead/ShareModal";
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -473,6 +475,37 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const [showAddToDoModal, setShowAddToDoModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+
+  const [showTagsDropdown, setShowTagsDropdown] = useState(false);
+  const [tags, setTags] = useState([]);
+  const [newTagInput, setNewTagInput] = useState("");
+
+  const handleAddTag = () => {
+    if (!newTagInput.trim()) return;
+    const newTag = { id: Date.now().toString(), tag_name: newTagInput.trim() };
+    setTags(prev => [...prev, newTag]);
+    setFormData(prev => {
+      const currentTags = prev.tags ? prev.tags.split(',').map(t => t.trim()) : [];
+      if (!currentTags.includes(newTag.tag_name)) {
+        return { ...prev, tags: [...currentTags, newTag.tag_name].join(', ') };
+      }
+      return prev;
+    });
+    setNewTagInput("");
+  };
+
+  const handleRemoveTag = (tagId) => {
+    const tagToRemove = tags.find(t => t.id === tagId);
+    if (!tagToRemove) return;
+    setTags(prev => prev.filter(t => t.id !== tagId));
+    setFormData(prev => {
+      const currentTags = prev.tags ? prev.tags.split(',').map(t => t.trim()) : [];
+      return { ...prev, tags: currentTags.filter(t => t !== tagToRemove.tag_name).join(', ') };
+    });
+  };
+
   // ഫോം സ്റ്റേറ്റ് ഡിക്ലയർ ചെയ്തതിന് ശേഷം താഴെ ഈ വരി ചേർക്കുക
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState(() => {
@@ -515,6 +548,13 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     };
   });
 
+  useEffect(() => {
+    if (formData.tags && tags.length === 0) {
+      const tagsArray = formData.tags.split(',').map((t, idx) => ({ id: idx.toString(), tag_name: t.trim() })).filter(t => t.tag_name);
+      setTags(tagsArray);
+    }
+  }, []);
+
   // ഫോമിൽ എന്ത് മാറ്റം വന്നാലും അത് അപ്പപ്പോൾ sessionStorage-ൽ സേവ് ചെയ്യാൻ
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -537,6 +577,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         setIsAddressDropdownOpen(false);
         setIsSeriesDropdownOpen(false);
         setIsDropdownOpen(false);
+        setShowTagsDropdown(false);
       } else {
         const activeId = dropdownContainer.getAttribute('data-dropdown-id');
         if (activeId !== 'oppType') setIsOppTypeDropdownOpen(false);
@@ -553,6 +594,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         if (activeId !== 'address') setIsAddressDropdownOpen(false);
         if (activeId !== 'series') setIsSeriesDropdownOpen(false);
         if (activeId !== 'source') setIsDropdownOpen(false);
+        if (activeId !== 'tagsDropdown') setShowTagsDropdown(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -1775,7 +1817,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                       </span>
                       <button type="button" className="meta-add" onClick={(e) => {
                         e.stopPropagation();
-                        // Assigned to action
+                        setShowAddToDoModal(true);
                       }}>
                         <Plus size={16} />
                       </button>
@@ -1816,14 +1858,100 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   </div>
 
                   {/* Tags */}
-                  <div className="meta-row">
-                    <div className="meta-row-left">
-                      <Tag size={18} />
-                      <span>Tags</span>
+                  {/* Tags */}
+                  <div className="meta-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div className="meta-row-left">
+                        <Tag size={18} />
+                        <span>Tags</span>
+                      </div>
+                      <div className="dropdown-container-class" data-dropdown-id="tagsDropdown" style={{ position: 'relative' }}>
+                        <button type="button" className="meta-add" onClick={() => setShowTagsDropdown(!showTagsDropdown)}>
+                          <Plus size={16} />
+                        </button>
+
+                        {showTagsDropdown && (
+                          <div style={{
+                            position: 'absolute', top: '100%', right: '-16px', width: '220px', zIndex: 150,
+                            background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
+                            marginTop: '8px', padding: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                            cursor: 'default'
+                          }} onClick={(e) => e.stopPropagation()}>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+                              {tags.length > 0 ? (
+                                tags.map(tag => (
+                                  <div
+                                    key={tag.id}
+                                    style={{
+                                      display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                      padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
+                                      fontSize: '12px', fontWeight: 500, color: '#334155'
+                                    }}
+                                  >
+                                    {tag.tag_name || tag.name}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
+                                      style={{
+                                        background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                                        display: 'flex', alignItems: 'center', color: '#94a3b8'
+                                      }}
+                                      onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                                      onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
+                                    >
+                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                ))
+                              ) : (
+                                <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
+                                  No tags added yet
+                                </div>
+                              )}
+                            </div>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <input
+                                type="text"
+                                value={newTagInput}
+                                onChange={(e) => setNewTagInput(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
+                                placeholder="Add a tag..."
+                                style={{
+                                  flex: 1, minWidth: 0, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
+                                  fontSize: '13px', outline: 'none'
+                                }}
+                                onFocus={(e) => e.target.style.borderColor = '#4361ee'}
+                                onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
+                              />
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); handleAddTag(); }}
+                                style={{
+                                  padding: '8px 12px', background: '#099268', color: '#fff', border: 'none',
+                                  borderRadius: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer'
+                                }}
+                              >
+                                Add
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <button type="button" className="meta-add">
-                      <Plus size={16} />
-                    </button>
+
+                    {tags.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+                        {tags.map(tag => (
+                          <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
+                            {tag.tag_name || tag.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Share */}
@@ -1832,7 +1960,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                       <Share2 size={18} />
                       <span>Share</span>
                     </div>
-                    <button type="button" className="meta-add">
+                    <button type="button" className="meta-add" onClick={() => setShowShareModal(true)}>
                       <Plus size={16} />
                     </button>
                   </div>
@@ -3142,23 +3270,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                         </div>
                       </div>
 
-                      {/* Section 5: Additional Information */}
-                      <div className="form-section-card">
-                        <div className="section-title-wrapper">
-                          <div className="section-icon">5</div>
-                          <div className="section-title">Additional Information</div>
-                        </div>
-                        <div className="four-col-grid">
-
-                          <div className="form-group">
-                            <label>Print Language</label>
-                            <input type="text" name="printLanguage" value={formData.printLanguage} onChange={handleChange} placeholder="e.g. English" />
-                          </div>
-
-
-                        </div>
-                      </div>
-
 
                     </div>
                   </div>
@@ -4218,6 +4329,24 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           setShowCustomizeModal(false);
         }}
       />
+
+      {showAddToDoModal && (
+        <AddToDoModal
+          onClose={() => setShowAddToDoModal(false)}
+          onSubmit={(data) => {
+            setFormData(prev => ({ ...prev, assignedTo: data.assignedTo }));
+            setShowAddToDoModal(false);
+          }}
+        />
+      )}
+
+      {showShareModal && (
+        <ShareModal
+          onClose={() => setShowShareModal(false)}
+          entityType="Opportunity"
+          entityId={pageInitialData?.id || ""}
+        />
+      )}
 
     </>
   );
