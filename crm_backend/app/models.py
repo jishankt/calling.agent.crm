@@ -2187,6 +2187,23 @@ class SalesOrder(Base):
     additional_discount_percent = Column(Float, default=0.0)
     additional_discount_on = Column(String)
     coupon_code = Column(String)
+    
+    # Missing Columns
+    payment_terms = Column(String)
+    delivery_terms = Column(String)
+    tc_name = Column(String)
+    tc_details = Column(String)
+    source = Column(String)
+    campaign = Column(String)
+    inter_company_order_reference = Column(String)
+    company = Column(String)
+    amended_from = Column(String)
+    sales_partner = Column(String)
+    commission_rate = Column(Float, default=0.0)
+    total_commission = Column(Float, default=0.0)
+    letter_head = Column(String)
+    group_same_items = Column(Boolean, default=False)
+    doc_status = Column(String, default="Draft")
 
     items = relationship(
         "SalesOrderItem",
@@ -2196,6 +2213,18 @@ class SalesOrder(Base):
 
     sales_taxes = relationship(
         "SalesOrderTax",
+        back_populates="sales_order",
+        cascade="all, delete-orphan"
+    )
+
+    payment_schedules = relationship(
+        "SalesOrderPaymentSchedule",
+        back_populates="sales_order",
+        cascade="all, delete-orphan"
+    )
+
+    sales_team = relationship(
+        "SalesOrderTeam",
         back_populates="sales_order",
         cascade="all, delete-orphan"
     )
@@ -2251,6 +2280,32 @@ class SalesOrderTax(Base):
         return self.tax_type
 
 
+class SalesOrderPaymentSchedule(Base):
+    __tablename__ = "sales_order_payment_schedules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sales_order_id = Column(Integer, ForeignKey("sales_orders.id", ondelete="CASCADE"))
+    payment_term = Column(String)
+    description = Column(String, nullable=True)
+    due_date = Column(Date, nullable=True)
+    invoice_portion = Column(String, nullable=True)
+    payment_amount = Column(Float)
+
+    sales_order = relationship("SalesOrder", back_populates="payment_schedules")
+
+
+class SalesOrderTeam(Base):
+    __tablename__ = "sales_order_teams"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sales_order_id = Column(Integer, ForeignKey("sales_orders.id", ondelete="CASCADE"))
+    sales_person = Column(String)
+    contribution = Column(Float, default=0.0)
+    contribution_net_total = Column(Float, default=0.0)
+    commission_rate = Column(Float, default=0.0)
+    incentives = Column(Float, default=0.0)
+
+    sales_order = relationship("SalesOrder", back_populates="sales_team")
 
 
 # PROJECT MODEL

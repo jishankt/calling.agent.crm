@@ -1,59 +1,6 @@
-Traceback (most recent call last):
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
-    self.dialect.do_execute(
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
-    cursor.execute(statement, parameters)
-psycopg2.errors.UndefinedColumn: column leads.primary_contact_number does not exist
-LINE 1: ..., leads.primary_contact AS leads_primary_contact, leads.prim...
-                                                             ^
+(psycopg2.errors.ForeignKeyViolation) insert or update on table "sales_order_teams" violates foreign key constraint "sales_order_teams_sales_order_id_fkey"
+DETAIL:  Key (sales_order_id)=(3) is not present in table "sales_orders".
 
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/leads.py", line 327, in get_leads
-    leads = query.order_by(models.Lead.created_at.desc()).all()
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
-    return self._iter().all()  # type: ignore
-           ^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
-    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
-                                                  ^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
-    return self._execute_internal(
-           ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
-    result: Result[Any] = compile_state_cls.orm_execute_statement(
-                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
-    result = conn.execute(
-             ^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
-    return meth(
-           ^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
-    return connection._execute_clauseelement(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
-    ret = self._execute_context(
-          ^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
-    return self._exec_single_context(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
-    self._handle_dbapi_exception(
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
-    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
-    self.dialect.do_execute(
-  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
-    cursor.execute(statement, parameters)
-sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column leads.primary_contact_number does not exist
-LINE 1: ..., leads.primary_contact AS leads_primary_contact, leads.prim...
-                                                             ^
-
-[SQL: SELECT leads.id AS leads_id, leads.series AS leads_series, leads.salutation AS leads_salutation, leads.first_name AS leads_first_name, leads.middle_name AS leads_middle_name, leads.last_name AS leads_last_name, leads.full_name AS leads_full_name, leads.gender AS leads_gender, leads.status AS leads_status, leads.job_title AS leads_job_title, leads.lead_owner AS leads_lead_owner, leads.assigned_to AS leads_assigned_to, leads.lead_type AS leads_lead_type, leads.request_type AS leads_request_type, leads.source AS leads_source, leads.lead_category AS leads_lead_category, leads.disposition AS leads_disposition, leads.email AS leads_email, leads.mobile_no AS leads_mobile_no, leads.phone AS leads_phone, leads.phone_ext AS leads_phone_ext, leads.whatsapp AS leads_whatsapp, leads.website AS leads_website, leads.primary_contact AS leads_primary_contact, leads.primary_contact_number AS leads_primary_contact_number, leads.image AS leads_image, leads.organization_name AS leads_organization_name, leads.annual_revenue AS leads_annual_revenue, leads.territory AS leads_territory, leads.no_of_employees AS leads_no_of_employees, leads.industry AS leads_industry, leads.fax AS leads_fax, leads.market_segment AS leads_market_segment, leads.currency AS leads_currency, leads.address_line_1 AS leads_address_line_1, leads.address_line_2 AS leads_address_line_2, leads.landmark AS leads_landmark, leads.city AS leads_city, leads.state_province AS leads_state_province, leads.country AS leads_country, leads.postal_code AS leads_postal_code, leads.address_type AS leads_address_type, leads.qualification_status AS leads_qualification_status, leads.qualified_by AS leads_qualified_by, leads.qualified_on AS leads_qualified_on, leads.company AS leads_company, leads.campaign_name AS leads_campaign_name, leads.print_language AS leads_print_language, leads.disabled AS leads_disabled, leads.unsubscribed AS leads_unsubscribed, leads.blog_subscriber AS leads_blog_subscriber, leads.created_at AS leads_created_at, leads.updated_at AS leads_updated_at, leads.custom_fields AS leads_custom_fields 
-FROM leads ORDER BY leads.created_at DESC]
-(Background on this error at: https://sqlalche.me/e/20/f405)
-422 VALIDATION ERROR:\n[{'type': 'int_parsing', 'loc': ('path', 'tax_category_id'), 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'new'}]\nNone\n422 VALIDATION ERROR:\n[{'type': 'int_parsing', 'loc': ('path', 'tax_category_id'), 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'new'}]\nNone\n422 VALIDATION ERROR:\n[{'type': 'int_parsing', 'loc': ('path', 'tax_category_id'), 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'new'}]\nNone\n422 VALIDATION ERROR:\n[{'type': 'int_parsing', 'loc': ('path', 'tax_category_id'), 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'new'}]\nNone\n
+[SQL: INSERT INTO sales_order_teams (sales_order_id, sales_person, contribution, contribution_net_total, commission_rate, incentives) VALUES (%(sales_order_id)s, %(sales_person)s, %(contribution)s, %(contribution_net_total)s, %(commission_rate)s, %(incentives)s) RETURNING sales_order_teams.id]
+[parameters: {'sales_order_id': 3, 'sales_person': '', 'contribution': 100.0, 'contribution_net_total': 0.0, 'commission_rate': 0.0, 'incentives': 0.0}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)

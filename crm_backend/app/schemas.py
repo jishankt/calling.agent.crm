@@ -3074,11 +3074,11 @@ class SupplierGroupListResponseSchema(BaseModel):
 
 
 class CostCenterBase(BaseModel):
-    costCenterName: str
-    costCenterNumber: Optional[str] = None
-    parentCostCenter: Optional[str] = None
-    company: str = "KEPLER TECH LLC"
-    isGroup: bool = False
+    cost_center_name: str
+    cost_center_number: Optional[str] = None
+    parent_cost_center_id: Optional[int] = None
+    company_id: str 
+    is_group: bool = False
     disabled: bool = False
 # Schema for creating a new Cost Center
 class CostCenterCreate(CostCenterBase):
@@ -3130,6 +3130,13 @@ class TaxSchema(BaseModel):
     amount: float
     total: float
 
+class SalesTeamSchema(BaseModel):
+    sales_person: str
+    contribution: float = 0.0
+    contribution_net_total: float = 0.0
+    commission_rate: float = 0.0
+    incentives: float = 0.0
+
 # --- Main Form Schema ---
 class SalesOrderCreate(BaseModel):
     customer: str
@@ -3157,9 +3164,30 @@ class SalesOrderCreate(BaseModel):
     additional_discount_on: str
     coupon_code: Optional[str] = None
     
+    # Missing optional fields
+    payment_terms: Optional[str] = None
+    delivery_terms: Optional[str] = None
+    tc_name: Optional[str] = None
+    tc_details: Optional[str] = None
+    source: Optional[str] = None
+    campaign: Optional[str] = None
+    inter_company_order_reference: Optional[str] = None
+    company: Optional[str] = None
+    amended_from: Optional[str] = None
+    sales_partner: Optional[str] = None
+    commission_rate: Optional[float] = 0.0
+    total_commission: Optional[float] = 0.0
+    letter_head: Optional[str] = None
+    group_same_items: Optional[bool] = False
+    doc_status: Optional[str] = "Draft"
+    
     # Nested Arrays
     items: List[ItemSchema]
     sales_taxes: List[TaxSchema]
+    sales_team: Optional[List[SalesTeamSchema]] = []
+    payment_schedule: Optional[List[PaymentScheduleSchema]] = []
+    tags: Optional[List[str]] = []
+    assigned_to: Optional[str] = None
 
 
 class SalesOrder(SalesOrderCreate):
