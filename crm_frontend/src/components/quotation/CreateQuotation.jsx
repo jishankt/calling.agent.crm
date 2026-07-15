@@ -56,6 +56,7 @@ const CreateQuotation = () => {
   const [addressOptions, setAddressOptions] = useState([]);
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const hasPrefilledAddresses = useRef(false);
 
 
   useEffect(() => {
@@ -79,7 +80,23 @@ const CreateQuotation = () => {
             )) ||
             (opportunityId && String(l.link_name) === String(opportunityId))
           ));
-          setAddresses(linkedAddresses);
+          
+          setAddresses(prev => {
+            if (hasPrefilledAddresses.current) {
+               // Merge with prefilled instead of overwriting, or just ignore if linkedAddresses is empty
+               const merged = [...prev];
+               linkedAddresses.forEach(la => {
+                 if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+                   merged.push(la);
+                 }
+               });
+               // After first merge, we can turn off the flag so future manual changes overwrite normally,
+               // but actually, we only want to preserve prefill on the initial load.
+               hasPrefilledAddresses.current = false;
+               return merged;
+            }
+            return linkedAddresses;
+          });
         } catch (err) {
           console.error("Error fetching linked addresses:", err);
         }
@@ -668,7 +685,9 @@ const CreateQuotation = () => {
             const companyName = (prefillData && prefillData.party)
               ? prefillData.party
               : (oppData.lead_name || oppData.company || '');
-            const partyId = oppData.lead_id || '';
+            
+            // Try oppData.lead_id, fallback to prefillData.lead_id or party string if needed
+            const partyId = oppData.lead_id || (prefillData ? prefillData.lead_id : '');
             const oppFrom = oppData.opportunity_from === 'Lead' ? 'Lead' : 'Customer';
 
             if (partyId) {
@@ -677,9 +696,9 @@ const CreateQuotation = () => {
               setPartySearch(companyName);
               setHeader(prev => ({ ...prev, customer: partyId, currency: oppData.currency || prev.currency, quotation_to: oppFrom }));
             } else {
-              setQuotationTo('Customer');
+              setQuotationTo(oppFrom); // Default to oppFrom instead of hardcoded 'Customer'
               setPartySearch(companyName);
-              setHeader(prev => ({ ...prev, currency: oppData.currency || prev.currency, quotation_to: 'Customer' }));
+              setHeader(prev => ({ ...prev, currency: oppData.currency || prev.currency, quotation_to: oppFrom }));
             }
 
             setMoreInfoData(prev => ({
@@ -714,6 +733,7 @@ const CreateQuotation = () => {
               ? prefillData.addresses
               : (oppData.addresses || []);
             if (addressesToUse.length > 0) {
+              hasPrefilledAddresses.current = true;
               setAddresses(addressesToUse);
             }
           }

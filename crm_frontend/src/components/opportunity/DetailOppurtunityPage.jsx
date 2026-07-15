@@ -382,6 +382,7 @@ const defaultFormState = {
   title: '',
   opportunityFrom: '', 
   leadName: '',
+  leadId: '',
   status: 'Open', 
   visitId: '', 
   company: '',
@@ -767,6 +768,7 @@ const toggleSidebarSection = (key) => {
             title: initialData.title || '',
             opportunityFrom: initialData.opportunity_from || '',
             leadName: initialData.lead_name || '',
+            leadId: initialData.lead_id || initialData.party_id || '',
             status: initialData.status || 'Open',
             visitId: initialData.visit_id || '',
             company: initialData.company || '',
@@ -1429,6 +1431,20 @@ const toggleSidebarSection = (key) => {
                     <div 
                       onClick={() => {
                         setIsTopCreateMenuOpen(false);
+                        const quotationData = {
+                          opportunity_id: id,
+                          lead_id: formData.opportunityFrom === 'Lead' ? formData.leadId : null,
+                          party: formData.opportunityFrom === 'Lead' ? formData.leadId : (formData.leadName || formData.company),
+                          customer_name: formData.leadName || formData.company,
+                          company: formData.company,
+                          email: formData.contactEmail,
+                          phone: formData.contactPhone,
+                          currency: formData.currency || 'USD',
+                          territory: formData.territory || '',
+                          sales_person: formData.assignedTo || '',
+                          addresses: addresses || []
+                        };
+                        sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                         sessionStorage.removeItem('quotationCreateFormState');
                         sessionStorage.removeItem('fetchedOpportunityId');
                         navigate(`/quotations/new?opportunity_id=${id}`);
@@ -2727,15 +2743,16 @@ const toggleSidebarSection = (key) => {
                   e.stopPropagation();
                   const quotationData = {
                     opportunity_id: id,
-                    lead_id: formData.opportunityFrom === 'Lead' ? (formData.leadName || formData.company) : null,
-                    party: formData.leadName || formData.company,
+                    lead_id: formData.opportunityFrom === 'Lead' ? formData.leadId : null,
+                    party: formData.opportunityFrom === 'Lead' ? formData.leadId : (formData.leadName || formData.company),
                     customer_name: formData.leadName || formData.company,
                     company: formData.company,
                     email: formData.contactEmail,
                     phone: formData.contactPhone,
                     currency: formData.currency || 'USD',
                     territory: formData.territory || '',
-                    sales_person: formData.assignedTo || ''
+                    sales_person: formData.assignedTo || '',
+                    addresses: addresses || []
                   };
                   sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                   sessionStorage.removeItem('quotationCreateFormState');

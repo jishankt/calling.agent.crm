@@ -1127,8 +1127,11 @@ const QuotationDetail = () => {
                           setShowLeadAlert(true);
                           return;
                         }
+                        const partyObj = partyList.find(p => String(p.id) === String(header.customer));
+                        const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || partyObj.name || header.customer) : header.customer;
+
                         sessionStorage.setItem('soPrefillData', JSON.stringify({
-                          customer: header.quotation_to === 'Customer' ? header.customer : "",
+                          customer: header.quotation_to === 'Customer' ? partyName : "",
                           currency: header.currency,
                           price_list: header.price_list,
                           tax_category: header.tax_category,
@@ -1140,6 +1143,7 @@ const QuotationDetail = () => {
                           tc_name: termsData.terms,
                           tc_details: termsData.term_details,
                           quotation: id,
+                          addresses: addresses,
                         }));
                         navigate('/sales-orders/new');
                       }}

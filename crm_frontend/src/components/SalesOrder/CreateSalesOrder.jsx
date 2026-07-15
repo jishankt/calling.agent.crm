@@ -10,6 +10,7 @@ const CreateSalesOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [activeSection, setActiveSection] = useState("details");
+  const hasPrefilledAddresses = useRef(false);
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
@@ -33,8 +34,40 @@ const CreateSalesOrder = () => {
   });
 
   const [items, setItems] = useState(() => {
+    let savedItems = null;
     const saved = sessionStorage.getItem('soItemsData');
-    return saved ? JSON.parse(saved) : [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
+    if (saved) {
+      try {
+        savedItems = JSON.parse(saved);
+      } catch (e) {}
+    }
+    if (!savedItems) {
+      savedItems = [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
+    }
+
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+    if (createdItemStr && rowIndexStr !== null) {
+      try {
+        const createdItem = JSON.parse(createdItemStr);
+        const rowIndex = parseInt(rowIndexStr, 10);
+        if (savedItems[rowIndex]) {
+          savedItems[rowIndex] = {
+            ...savedItems[rowIndex],
+            item_code: createdItem.item_code || createdItem.name || createdItem.id,
+            item_name: createdItem.item_name || createdItem.name || "",
+            description: createdItem.description || createdItem.item_name || createdItem.name || "",
+            uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
+            rate: createdItem.standard_rate || createdItem.rate || createdItem.price_list_rate || 0
+          };
+          savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
+        }
+      } catch (e) {}
+      sessionStorage.removeItem('itemTableCreatedItem');
+      sessionStorage.removeItem('itemTableRowIndex');
+    }
+
+    return savedItems;
   });
   const [sales_taxes, setSalesTaxes] = useState(() => {
     const saved = sessionStorage.getItem('soSalesTaxesData');
@@ -186,11 +219,22 @@ const CreateSalesOrder = () => {
           const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
 
           const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => 
-            (l.link_doctype === 'Customer' && (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.customer))) || 
-            (prefillQuotationId && String(l.link_name) === String(prefillQuotationId)) ||
-            (prefillPartyId && String(l.link_name) === String(prefillPartyId))
+            (l.link_doctype === 'Customer' && (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.customer)))
           ));
-          if (linkedAddresses.length > 0) setAddresses(linkedAddresses);
+          
+          setAddresses(prev => {
+            if (hasPrefilledAddresses.current) {
+              const merged = [...prev];
+              linkedAddresses.forEach(la => {
+                if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+                  merged.push(la);
+                }
+              });
+              hasPrefilledAddresses.current = false;
+              return merged;
+            }
+            return linkedAddresses;
+          });
         } catch (err) {
           console.error("Error fetching linked addresses:", err);
         }
@@ -308,33 +352,6 @@ const CreateSalesOrder = () => {
       updated = true;
     }
 
-    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
-    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
-    if (createdItemStr && rowIndexStr !== null) {
-      try {
-        const createdItem = JSON.parse(createdItemStr);
-        const rowIndex = parseInt(rowIndexStr, 10);
-        setItems(prev => {
-          const newItems = [...prev];
-          if (newItems[rowIndex]) {
-            newItems[rowIndex] = {
-              ...newItems[rowIndex],
-              item_code: createdItem.item_code || createdItem.name || createdItem.id,
-              item_name: createdItem.item_name || createdItem.name || "",
-              description: createdItem.description || createdItem.item_name || createdItem.name || "",
-              uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
-              rate: createdItem.standard_rate || createdItem.rate || createdItem.price_list_rate || 0
-            };
-            newItems[rowIndex].amount = newItems[rowIndex].qty * newItems[rowIndex].rate;
-          }
-          return newItems;
-        });
-      } catch(e) {}
-      sessionStorage.removeItem('itemTableCreatedItem');
-      sessionStorage.removeItem('itemTableRowIndex');
-      // No need to navigate for items since it doesn't use location.state here, but updating `updated` is fine
-    }
-
     if (updated) {
       navigate(location.pathname, { replace: true, state: nextState });
     }
@@ -359,6 +376,7 @@ const CreateSalesOrder = () => {
       sessionStorage.removeItem('soPrefillData');
       if (prefill.quotation) setPrefillQuotationId(prefill.quotation);
       if (prefill.addresses && prefill.addresses.length > 0) {
+        hasPrefilledAddresses.current = true;
         setAddresses(prefill.addresses);
       }
 

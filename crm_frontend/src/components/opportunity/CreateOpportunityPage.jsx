@@ -594,7 +594,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         if (activeId !== 'address') setIsAddressDropdownOpen(false);
         if (activeId !== 'series') setIsSeriesDropdownOpen(false);
         if (activeId !== 'source') setIsDropdownOpen(false);
-        if (activeId !== 'tagsDropdown') setShowTagsDropdown(false);
+        if (activeId !== 'tagsDropdown') {
+          setShowTagsDropdown(false);
+        }
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -722,7 +724,53 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [activeTab, setActiveTab] = useState(() => {
     return sessionStorage.getItem('itemTableCreatedItem') ? "Items" : "Details";
   });
-  const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
+  const [items, setItems] = useState(() => {
+    let savedItems = null;
+    const savedItemsStr = sessionStorage.getItem('oppItemsData');
+    if (savedItemsStr) {
+      try {
+        savedItems = JSON.parse(savedItemsStr);
+      } catch (e) {}
+    }
+    if (!savedItems) {
+      savedItems = [{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }];
+    }
+
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+    if (createdItemStr && rowIndexStr !== null) {
+      try {
+        const createdItem = JSON.parse(createdItemStr);
+        const rowIndex = parseInt(rowIndexStr, 10);
+        if (savedItems[rowIndex]) {
+          savedItems[rowIndex] = {
+            ...savedItems[rowIndex],
+            item_code: createdItem.item_code || createdItem.name || createdItem.id,
+            item_name: createdItem.item_name || createdItem.name || "",
+            description: createdItem.description || createdItem.item_name || createdItem.name || "",
+            uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
+            rate: createdItem.standard_rate || createdItem.rate || createdItem.price_list_rate || 0
+          };
+          savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
+        }
+      } catch (e) {}
+      sessionStorage.removeItem('itemTableCreatedItem');
+      sessionStorage.removeItem('itemTableRowIndex');
+    }
+
+    return savedItems;
+  });
+
+  const launchItemCreationForm = (rowIndex) => {
+    sessionStorage.setItem('itemTableRowIndex', rowIndex);
+    sessionStorage.setItem('oppFormData', JSON.stringify(formData));
+    sessionStorage.setItem('oppItemsData', JSON.stringify(items));
+    sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+    navigate('/create-item');
+  };
+
+
+
 
 
   // Item States
@@ -3415,7 +3463,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                 {/* ── ITEMS TAB CONTENT ── */}
                 {activeTab === "Items" && (
                   <div className="modal-body">
-                    <ItemTable items={items} setItems={setItems} />
+                    <ItemTable items={items} setItems={setItems} onCreateNewItem={launchItemCreationForm} />
 
 
 
