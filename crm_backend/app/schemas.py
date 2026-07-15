@@ -2584,6 +2584,8 @@ class QuotationCreate(BaseModel):
     price_list: Optional[str] = None
     exchange_rate: Optional[float] = 1.0
     ignore_pricing_rule: bool = False
+    
+    addresses: Optional[List[dict]] = None
 
     # Nested JSON Objects
     totals: TotalsSchema
@@ -3164,6 +3166,21 @@ class SalesOrderCreate(BaseModel):
     additional_discount_on: str
     coupon_code: Optional[str] = None
     
+
+
+    # Address and Contact fields
+    customer_address: Optional[str] = None
+    contact_person: Optional[str] = None
+    territory: Optional[str] = None
+    shipping_address_name: Optional[str] = None
+    dispatch_address_name: Optional[str] = None
+    customer_gstin: Optional[str] = None
+    company_address_name: Optional[str] = None
+    company_contact_person: Optional[str] = None
+    company_trn: Optional[str] = None
+    company_address_display: Optional[str] = None
+
+    
     # Missing optional fields
     payment_terms: Optional[str] = None
     delivery_terms: Optional[str] = None
@@ -3180,6 +3197,9 @@ class SalesOrderCreate(BaseModel):
     letter_head: Optional[str] = None
     group_same_items: Optional[bool] = False
     doc_status: Optional[str] = "Draft"
+
+
+
     
     # Nested Arrays
     items: List[ItemSchema]
@@ -3306,7 +3326,7 @@ from typing import Optional
 class TermsBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     terms_and_conditions: str = Field(..., min_length=1)
-    company: str = Field(default="KEPLER TECH LLC", max_length=255)
+    company: str = Field(default="", max_length=255)
 
 class TermsCreate(TermsBase):
     pass
@@ -3490,7 +3510,7 @@ class LeaveBlockListAllowedResponse(LeaveBlockListAllowedBase):
 class LeaveBlockListBase(BaseModel):
     leave_block_list_name: str
     leave_type: Optional[str] = None
-    company: str = "KEPLER TECH LLC"
+    company: str = ""
     applies_to_company: bool = False
 
 class LeaveBlockListCreate(LeaveBlockListBase):

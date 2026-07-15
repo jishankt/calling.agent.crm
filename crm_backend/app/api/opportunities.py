@@ -48,6 +48,16 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
         if opportunity.addresses:
             for addr_payload in opportunity.addresses:
                 addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+                
+                if addr_id:
+                    if str(addr_id).startswith("lead_addr_") or str(addr_id).startswith("temp_"):
+                        addr_id = None
+                    else:
+                        # Verify it actually exists in DB
+                        existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                        if not existing_addr:
+                            addr_id = None
+
                 if not addr_id:
                     db_address = models.Address(
                         address_title=addr_payload.get('address_title') or opportunity.company,
@@ -157,6 +167,16 @@ async def update_opportunity(
         
         for addr_payload in opp_update.addresses:
             addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+            
+            if addr_id:
+                if str(addr_id).startswith("lead_addr_") or str(addr_id).startswith("temp_"):
+                    addr_id = None
+                else:
+                    # Verify it actually exists in DB
+                    existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                    if not existing_addr:
+                        addr_id = None
+
             if not addr_id:
                 db_address = models.Address(
                     address_title=addr_payload.get('address_title') or opp_update.company,
@@ -314,8 +334,32 @@ def get_opportunity(opp_id: str, db: Session = Depends(get_db)):
     opportunity = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
     if not opportunity:
         raise HTTPException(status_code=404, detail="Opportunity not found")
-        
+    
+    # Build address list from AddressLink table
+    address_links = (
+        db.query(models.AddressLink)
+        .filter(
+            models.AddressLink.link_doctype == "Opportunity",
+            models.AddressLink.link_name == opp_id
+        )
+        .all()
+    )
+    address_list = []
+    for link in address_links:
+        addr = db.query(models.Address).filter(models.Address.id == link.address_id).first()
+        if addr:
+            address_list.append(schemas.OpportunityAddressResponse(
+                id=addr.id,
+                address_title=addr.address_title,
+                city=addr.city,
+                country=addr.country,
+                address_type=addr.address_type,
+                is_primary_address=getattr(addr, 'is_primary_address', False),
+                is_shipping_address=getattr(addr, 'is_shipping_address', False),
+            ))
+    
     resp_opp = schemas.OpportunityResponse.model_validate(opportunity)
+    resp_opp.addresses = address_list
     return resp_opp
 
 # ==================== OPPORTUNITY TYPE ENDPOINTS ====================

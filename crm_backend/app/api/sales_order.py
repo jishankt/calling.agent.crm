@@ -136,15 +136,13 @@ async def upload_attachments(order_id: int, files: List[UploadFile] = File(...))
 
 # GET SO
 
-
-@router.get("/api/sales-orders/", response_model=List[schemas.SalesOrder])
+@router.get("/api/sales-orders/", response_model=list[schemas.SalesOrder])
 def get_sales_orders(db: Session = Depends(get_db)):
     try:
         orders = db.query(models.SalesOrder).order_by(models.SalesOrder.id.desc()).all()
         return orders
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching sales orders: {str(e)}")
-
 
 
 # GET A SPECIFIC ORDER

@@ -20,7 +20,7 @@ const CreateProject = () => {
     salesOrder: "",
     estimatedCost: "",
     defaultCostCenter: "",
-    company: "KEPLER TECH LLC",
+    company: "",
     collectProgress: false,
     holidayList: "",
     frequencyToCollectProgress: "Hourly",
@@ -142,6 +142,7 @@ const CreateProject = () => {
 
       if (response.ok) {
         alert("Project saved successfully into Database!");
+        sessionStorage.setItem('newlyCreatedProject', formData.projectName);
         if (location.state && location.state.returnTo) {
           navigate(location.state.returnTo, { state: { newProject: formData.projectName } });
         } else {

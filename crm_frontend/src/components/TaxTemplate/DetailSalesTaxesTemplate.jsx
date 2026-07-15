@@ -40,7 +40,7 @@ const DetailSalesTaxesTemplate = () => {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates/${id}/`, {
+      const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates/${id}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       const data = response.data;
@@ -102,8 +102,8 @@ const DetailSalesTaxesTemplate = () => {
         ...form,
         taxes: taxes
       };
-      const response = await axios.put(`${API_BASE_URL}/sales-taxes-templates/${id}/`, payload, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      const response = await axios.put(`${API_BASE_URL}/sales-taxes-templates/${id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` }
       });
       setTemplate(response.data);
       setIsDirty(false);

@@ -545,7 +545,9 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                 sessionStorage.removeItem('navigatingFromPriceListModal');
                 sessionStorage.removeItem('priceListModalIsOpen');
 
-                onSubmit(await response.json());
+                const responseData = await response.json();
+                responseData.price_list_name = formData.price_list_name;
+                onSubmit(responseData);
                 if (!isEditing) setFormData(INITIAL_FORM);
                 onClose();
             } else {

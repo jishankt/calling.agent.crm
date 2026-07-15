@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL, MEDIA_URL } from "../../config";
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -51,6 +51,56 @@ const QuotationDetail = () => {
   const [currencyList, setCurrencyList] = useState([]);
   const [showCurrencyMenu, setShowCurrencyMenu] = useState(false);
   const [currencySearch, setCurrencySearch] = useState('');
+  // ---------- Addresses ----------
+  const [addresses, setAddresses] = useState([]);
+  const [addressSearchQuery, setAddressSearchQuery] = useState('');
+  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+  const [addressOptions, setAddressOptions] = useState([]);
+  const [addressLoading, setAddressLoading] = useState(false);
+  const [showAddressModal, setShowAddressModal] = useState(false);
+
+  const fetchAddresses = async () => {
+    setAddressLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (response.ok) {
+        const data = await response.json();
+        setAddressOptions(Array.isArray(data) ? data : (data.data || []));
+      }
+    } catch (err) { console.error("Error fetching addresses:", err); }
+    finally { setAddressLoading(false); }
+  };
+
+  const filteredSearchOptions = addressOptions.filter(addr =>
+    (addr.address_title || '').toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
+    (addr.city || '').toLowerCase().includes(addressSearchQuery.toLowerCase())
+  );
+
+  const selectExistingAddressRow = (selectedAddr) => {
+    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
+      setAddresses(prev => [...prev, {
+        address_id: selectedAddr.id,
+        address_title: selectedAddr.address_title,
+        city: selectedAddr.city,
+        country: selectedAddr.country,
+        address_type: "Office",
+        is_primary_address: false,
+        is_shipping_address: false
+      }]);
+    }
+    setAddressSearchQuery('');
+    setShowAddressDropdown(false);
+  };
+
+  const updateAddressField = (index, field, value) => {
+    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+  };
+
+  const launchDirectAddressCreationForm = () => {
+    setShowAddressDropdown(false);
+    navigate("/addresses/new");
+  };
   const [priceListOptions, setPriceListOptions] = useState([]);
   const [showPriceListMenu, setShowPriceListMenu] = useState(false);
   const [priceListSearch, setPriceListSearch] = useState('');
@@ -522,6 +572,63 @@ const QuotationDetail = () => {
     }
   }, [id]);
 
+  const isFirstPartyLoad = useRef(true);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (isFirstPartyLoad.current) {
+      isFirstPartyLoad.current = false;
+      return; // Skip the automatic fetch immediately after initial data load
+    }
+
+    if (selectedParty || moreInfoData?.opportunity) {
+      const fetchLinkedAddresses = async () => {
+        try {
+          const token = localStorage.getItem('access_token');
+          const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+          const allAddrs = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data.data || []);
+          const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
+          const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || '') : '';
+          const partyObjNameStr = partyObj ? partyObj.name : ''; // e.g. CUST-2026-00005
+          const partyObjCustomerNameStr = partyObj ? (partyObj.customer_name || partyObj.lead_name || partyObj.full_name) : ''; // e.g. customer5
+
+          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => {
+            const lDoctype = String(l.link_doctype || "").toLowerCase();
+            const lName = String(l.link_name || "").toLowerCase();
+            const lTitle = String(l.link_title || "").toLowerCase();
+            
+            const qTo = String(quotationTo || "").toLowerCase();
+            const qId = String(id || "").toLowerCase();
+            const qSeries = String(header?.series || "").toLowerCase();
+            const oppId = String(moreInfoData?.opportunity || "").toLowerCase();
+            const pId = String(selectedParty || "").toLowerCase();
+            const pName = String(partyName || "").toLowerCase();
+            const pObjNameStr = String(partyObjNameStr || "").toLowerCase();
+            const pObjCustStr = String(partyObjCustomerNameStr || "").toLowerCase();
+
+            return (
+              (lDoctype === "quotation" && (lName === qId || lTitle === qSeries)) ||
+              (oppId && lDoctype === "opportunity" && (lName === oppId || lTitle === oppId)) ||
+              (lDoctype === qTo && (
+                (pId && (lName === pId || lTitle === pId)) ||
+                (pName && (lName === pName || lTitle === pName)) ||
+                (pObjNameStr && (lName === pObjNameStr || lTitle === pObjNameStr)) ||
+                (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
+              ))
+            );
+          }));
+          setAddresses(linkedAddresses);
+        } catch (err) {
+          console.error("Error fetching linked addresses:", err);
+        }
+      };
+      fetchLinkedAddresses();
+    } else {
+      setAddresses([]);
+    }
+  }, [selectedParty, moreInfoData?.opportunity, isLoading, partyList, quotationTo]);
+
   // ---------- Handlers ----------
   const handleHeaderChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -654,7 +761,7 @@ const QuotationDetail = () => {
     if (finalHeader.valid_till === "") finalHeader.valid_till = null;
     if (finalHeader.date === "") finalHeader.date = null;
 
-    const finalData = { ...finalHeader, items: cleanedItems, taxes: cleanedTaxes, totals, termsData, paymentSchedules: cleanedPaymentSchedules, moreInfoData, customer: selectedParty };
+    const finalData = { ...finalHeader, items: cleanedItems, taxes: cleanedTaxes, totals, termsData, paymentSchedules: cleanedPaymentSchedules, moreInfoData, customer: selectedParty, addresses: addresses };
     try {
       const token = localStorage.getItem('access_token');
       await axios.put(`${API_BASE_URL}/quotations/${id}`, finalData, {
@@ -1015,6 +1122,10 @@ const QuotationDetail = () => {
                     <div
                       style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                       onMouseDown={() => {
+                        if (header.quotation_to === 'Lead') {
+                          alert('Please change Quotation To from Lead to Customer before creating a Sales Order.');
+                          return;
+                        }
                         sessionStorage.setItem('soPrefillData', JSON.stringify({
                           customer: header.quotation_to === 'Customer' ? header.customer : "",
                           currency: header.currency,
@@ -1227,6 +1338,104 @@ const QuotationDetail = () => {
                           </div>
                         </div>
                       </div>
+
+                      {/* Address Section */}
+                  <div className="form-section-card">
+                    <div className="section-title-wrapper">
+                      <div className="section-number">2</div>
+                      <h3 className="section-title">Dynamic Mapped Office Locations</h3>
+                    </div>
+
+                    <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                      <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                      <input
+                        type="text"
+                        className="search-as-you-type-input-box"
+                        placeholder="🔍 Search address title or city locations..."
+                        value={addressSearchQuery}
+                        onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                        onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                        onChange={(e) => setAddressSearchQuery(e.target.value)}
+                        style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                      />
+
+                      {showAddressDropdown && (
+                        <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                          {filteredSearchOptions.length > 0 ? (
+                            filteredSearchOptions.map(mAddr => (
+                              <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                          )}
+                          <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                            ➕  Create New Address Node Inline ➡️
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {addresses.length === 0 ? (
+                      <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                        No physical address nodes mapped to this quotation yet. Use the search input box above to generate records layout.
+                      </div>
+                    ) : (
+                      <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                        {addresses.map((addr, idx) => (
+                          <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                            <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                              <h4 
+                                className="card-index-header-title hover:text-blue-600 transition-colors" 
+                                style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                              >
+                                Linked Corporate Address Card #{idx + 1}
+                              </h4>
+                              <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                            </div>
+                            <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                              <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                              <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                              <div className="input-field-element mt-2">
+                                <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#64748b", marginBottom: "6px" }}>Address Link Usage Role Type *</label>
+                                <select
+                                  value={addr.address_type || "Office"}
+                                  onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}
+                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px", background: "#fff" }}
+                                >
+                                  <option value="Billing">Billing</option>
+                                  <option value="Shipping">Shipping</option>
+                                  <option value="Office">Office</option>
+                                  <option value="Personal">Personal</option>
+                                  <option value="Plant">Plant</option>
+                                  <option value="Postal">Postal</option>
+                                  <option value="Shop">Shop</option>
+                                  <option value="Subsidiary">Subsidiary</option>
+                                  <option value="Warehouse">Warehouse</option>
+                                  <option value="Current">Current</option>
+                                  <option value="Permanent">Permanent</option>
+                                  <option value="Other">Other</option>
+                                </select>
+                              </div>
+                              <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                  Primary Global Node
+                                </label>
+                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                  Routing/Shipping Site
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                       {/* Currency & Price List Section */}
                       <div className="form-section-card">

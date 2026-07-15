@@ -63,3 +63,50 @@ def get_tax_template_details(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Template not found")
         
     return template
+
+@router.put("/api/sales-taxes-templates/{id}")
+def update_tax_template(id: int, data: schemas.SalesTaxesTemplateCreate, db: Session = Depends(get_db)):
+    try:
+        db_template = db.query(models.SalesTaxesTemplate).filter(models.SalesTaxesTemplate.id == id).first()
+        if not db_template:
+            raise HTTPException(status_code=404, detail="Template not found")
+            
+        db_template.title = data.title
+        db_template.company = data.company
+        db_template.is_default = data.is_default
+        db_template.disabled = data.disabled
+        db_template.is_inter_state = data.is_inter_state
+        db_template.tax_category = data.tax_category
+        
+        # Delete old taxes and insert new ones
+        db.query(models.SalesTaxesTemplateDetail).filter(models.SalesTaxesTemplateDetail.template_id == id).delete()
+        
+        for tax in data.taxes:
+            db_tax = models.SalesTaxesTemplateDetail(
+                template_id=id,
+                type=tax.type,
+                account_head=tax.account_head,
+                tax_rate=tax.tax_rate,
+                amount=tax.amount,
+                total=tax.total
+            )
+            db.add(db_tax)
+            
+        db.commit()
+        db.refresh(db_template)
+        return db_template
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.delete("/api/sales-taxes-templates/{id}", status_code=204)
+def delete_tax_template(id: int, db: Session = Depends(get_db)):
+    try:
+        db_template = db.query(models.SalesTaxesTemplate).filter(models.SalesTaxesTemplate.id == id).first()
+        if not db_template:
+            raise HTTPException(status_code=404, detail="Template not found")
+        db.delete(db_template)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))

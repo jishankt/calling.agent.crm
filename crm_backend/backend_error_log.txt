@@ -1,0 +1,200 @@
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\sales_order.py", line 143, in get_sales_orders
+    orders = db.query(models.SalesOrder).order_by(models.SalesOrder.id.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+[SQL: SELECT sales_orders.id AS sales_orders_id, sales_orders.customer AS sales_orders_customer, sales_orders.delivery_date AS sales_orders_delivery_date, sales_orders.order_type AS sales_orders_order_type, sales_orders."current_date" AS sales_orders_current_date, sales_orders.series AS sales_orders_series, sales_orders.cost_center AS sales_orders_cost_center, sales_orders.project AS sales_orders_project, sales_orders.currency AS sales_orders_currency, sales_orders.price_list AS sales_orders_price_list, sales_orders.mode_of_payment AS sales_orders_mode_of_payment, sales_orders.tax_category AS sales_orders_tax_category, sales_orders.sales_taxes_template AS sales_orders_sales_taxes_template, sales_orders.total_quantity AS sales_orders_total_quantity, sales_orders.subtotal AS sales_orders_subtotal, sales_orders.total_taxes AS sales_orders_total_taxes, sales_orders.net_total AS sales_orders_net_total, sales_orders.grand_total AS sales_orders_grand_total, sales_orders.advance_paid AS sales_orders_advance_paid, sales_orders.additional_discount_amount AS sales_orders_additional_discount_amount, sales_orders.additional_discount_percent AS sales_orders_additional_discount_percent, sales_orders.additional_discount_on AS sales_orders_additional_discount_on, sales_orders.coupon_code AS sales_orders_coupon_code, sales_orders.payment_terms AS sales_orders_payment_terms, sales_orders.delivery_terms AS sales_orders_delivery_terms, sales_orders.tc_name AS sales_orders_tc_name, sales_orders.tc_details AS sales_orders_tc_details, sales_orders.source AS sales_orders_source, sales_orders.campaign AS sales_orders_campaign, sales_orders.inter_company_order_reference AS sales_orders_inter_company_order_reference, sales_orders.company AS sales_orders_company, sales_orders.amended_from AS sales_orders_amended_from, sales_orders.sales_partner AS sales_orders_sales_partner, sales_orders.commission_rate AS sales_orders_commission_rate, sales_orders.total_commission AS sales_orders_total_commission, sales_orders.letter_head AS sales_orders_letter_head, sales_orders.group_same_items AS sales_orders_group_same_items, sales_orders.doc_status AS sales_orders_doc_status, sales_orders.customer_address AS sales_orders_customer_address, sales_orders.contact_person AS sales_orders_contact_person, sales_orders.territory AS sales_orders_territory, sales_orders.shipping_address_name AS sales_orders_shipping_address_name, sales_orders.dispatch_address_name AS sales_orders_dispatch_address_name, sales_orders.customer_gstin AS sales_orders_customer_gstin, sales_orders.company_address_name AS sales_orders_company_address_name, sales_orders.company_contact_person AS sales_orders_company_contact_person, sales_orders.company_trn AS sales_orders_company_trn, sales_orders.company_address_display AS sales_orders_company_address_display 
+FROM sales_orders ORDER BY sales_orders.id DESC]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+HEADERS: Headers({'host': '127.0.0.1:8000', 'connection': 'keep-alive', 'sec-ch-ua-platform': '"Windows"', 'authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzcmFkaGFkYXMyMDA0QGdtYWlsLmNvbSIsImVtYWlsIjoic3JhZGhhZGFzMjAwNEBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW5pc3RyYXRvciIsInVzZXJfaWQiOjEsImNvbXBhbnlfbmFtZSI6ImNvbXBhbnkxIiwiY29tcGFueV9pZCI6IjQwZTQ3NmEzLTFhY2YtNDAwZi04YjYzLTIwYjA0ZDE1MmJlZCIsInRyaWFsX2VuZHNfYXQiOiIyMDI2LTA3LTIwVDEzOjM3OjEzLjg0MzgwNSswNTozMCIsImhhc19wYXNzd29yZCI6dHJ1ZSwiZXhwIjoxNzg0MTA1NzgxfQ.N4CIZNtbM3yTIbDNWIercrfRMAwUnEFPOJF1I8v_m7M', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36', 'sec-ch-ua': '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"', 'content-type': 'application/json', 'sec-ch-ua-mobile': '?0', 'accept': '*/*', 'origin': 'http://localhost:5173', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty', 'referer': 'http://localhost:5173/', 'accept-encoding': 'gzip, deflate, br, zstd', 'accept-language': 'en-US,en;q=0.9,ml;q=0.8'})
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\sales_order.py", line 143, in get_sales_orders
+    orders = db.query(models.SalesOrder).order_by(models.SalesOrder.id.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+[SQL: SELECT sales_orders.id AS sales_orders_id, sales_orders.customer AS sales_orders_customer, sales_orders.delivery_date AS sales_orders_delivery_date, sales_orders.order_type AS sales_orders_order_type, sales_orders."current_date" AS sales_orders_current_date, sales_orders.series AS sales_orders_series, sales_orders.cost_center AS sales_orders_cost_center, sales_orders.project AS sales_orders_project, sales_orders.currency AS sales_orders_currency, sales_orders.price_list AS sales_orders_price_list, sales_orders.mode_of_payment AS sales_orders_mode_of_payment, sales_orders.tax_category AS sales_orders_tax_category, sales_orders.sales_taxes_template AS sales_orders_sales_taxes_template, sales_orders.total_quantity AS sales_orders_total_quantity, sales_orders.subtotal AS sales_orders_subtotal, sales_orders.total_taxes AS sales_orders_total_taxes, sales_orders.net_total AS sales_orders_net_total, sales_orders.grand_total AS sales_orders_grand_total, sales_orders.advance_paid AS sales_orders_advance_paid, sales_orders.additional_discount_amount AS sales_orders_additional_discount_amount, sales_orders.additional_discount_percent AS sales_orders_additional_discount_percent, sales_orders.additional_discount_on AS sales_orders_additional_discount_on, sales_orders.coupon_code AS sales_orders_coupon_code, sales_orders.payment_terms AS sales_orders_payment_terms, sales_orders.delivery_terms AS sales_orders_delivery_terms, sales_orders.tc_name AS sales_orders_tc_name, sales_orders.tc_details AS sales_orders_tc_details, sales_orders.source AS sales_orders_source, sales_orders.campaign AS sales_orders_campaign, sales_orders.inter_company_order_reference AS sales_orders_inter_company_order_reference, sales_orders.company AS sales_orders_company, sales_orders.amended_from AS sales_orders_amended_from, sales_orders.sales_partner AS sales_orders_sales_partner, sales_orders.commission_rate AS sales_orders_commission_rate, sales_orders.total_commission AS sales_orders_total_commission, sales_orders.letter_head AS sales_orders_letter_head, sales_orders.group_same_items AS sales_orders_group_same_items, sales_orders.doc_status AS sales_orders_doc_status, sales_orders.customer_address AS sales_orders_customer_address, sales_orders.contact_person AS sales_orders_contact_person, sales_orders.territory AS sales_orders_territory, sales_orders.shipping_address_name AS sales_orders_shipping_address_name, sales_orders.dispatch_address_name AS sales_orders_dispatch_address_name, sales_orders.customer_gstin AS sales_orders_customer_gstin, sales_orders.company_address_name AS sales_orders_company_address_name, sales_orders.company_contact_person AS sales_orders_company_contact_person, sales_orders.company_trn AS sales_orders_company_trn, sales_orders.company_address_display AS sales_orders_company_address_display 
+FROM sales_orders ORDER BY sales_orders.id DESC]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+HEADERS: Headers({'host': '127.0.0.1:8000', 'connection': 'keep-alive', 'sec-ch-ua-platform': '"Windows"', 'authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzcmFkaGFkYXMyMDA0QGdtYWlsLmNvbSIsImVtYWlsIjoic3JhZGhhZGFzMjAwNEBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW5pc3RyYXRvciIsInVzZXJfaWQiOjEsImNvbXBhbnlfbmFtZSI6ImNvbXBhbnkxIiwiY29tcGFueV9pZCI6IjQwZTQ3NmEzLTFhY2YtNDAwZi04YjYzLTIwYjA0ZDE1MmJlZCIsInRyaWFsX2VuZHNfYXQiOiIyMDI2LTA3LTIwVDEzOjM3OjEzLjg0MzgwNSswNTozMCIsImhhc19wYXNzd29yZCI6dHJ1ZSwiZXhwIjoxNzg0MTA1NzgxfQ.N4CIZNtbM3yTIbDNWIercrfRMAwUnEFPOJF1I8v_m7M', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36', 'sec-ch-ua': '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"', 'content-type': 'application/json', 'sec-ch-ua-mobile': '?0', 'accept': '*/*', 'origin': 'http://localhost:5173', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty', 'referer': 'http://localhost:5173/', 'accept-encoding': 'gzip, deflate, br, zstd', 'accept-language': 'en-US,en;q=0.9,ml;q=0.8'})
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\sales_order.py", line 143, in get_sales_orders
+    orders = db.query(models.SalesOrder).order_by(models.SalesOrder.id.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+[SQL: SELECT sales_orders.id AS sales_orders_id, sales_orders.customer AS sales_orders_customer, sales_orders.delivery_date AS sales_orders_delivery_date, sales_orders.order_type AS sales_orders_order_type, sales_orders."current_date" AS sales_orders_current_date, sales_orders.series AS sales_orders_series, sales_orders.cost_center AS sales_orders_cost_center, sales_orders.project AS sales_orders_project, sales_orders.currency AS sales_orders_currency, sales_orders.price_list AS sales_orders_price_list, sales_orders.mode_of_payment AS sales_orders_mode_of_payment, sales_orders.tax_category AS sales_orders_tax_category, sales_orders.sales_taxes_template AS sales_orders_sales_taxes_template, sales_orders.total_quantity AS sales_orders_total_quantity, sales_orders.subtotal AS sales_orders_subtotal, sales_orders.total_taxes AS sales_orders_total_taxes, sales_orders.net_total AS sales_orders_net_total, sales_orders.grand_total AS sales_orders_grand_total, sales_orders.advance_paid AS sales_orders_advance_paid, sales_orders.additional_discount_amount AS sales_orders_additional_discount_amount, sales_orders.additional_discount_percent AS sales_orders_additional_discount_percent, sales_orders.additional_discount_on AS sales_orders_additional_discount_on, sales_orders.coupon_code AS sales_orders_coupon_code, sales_orders.payment_terms AS sales_orders_payment_terms, sales_orders.delivery_terms AS sales_orders_delivery_terms, sales_orders.tc_name AS sales_orders_tc_name, sales_orders.tc_details AS sales_orders_tc_details, sales_orders.source AS sales_orders_source, sales_orders.campaign AS sales_orders_campaign, sales_orders.inter_company_order_reference AS sales_orders_inter_company_order_reference, sales_orders.company AS sales_orders_company, sales_orders.amended_from AS sales_orders_amended_from, sales_orders.sales_partner AS sales_orders_sales_partner, sales_orders.commission_rate AS sales_orders_commission_rate, sales_orders.total_commission AS sales_orders_total_commission, sales_orders.letter_head AS sales_orders_letter_head, sales_orders.group_same_items AS sales_orders_group_same_items, sales_orders.doc_status AS sales_orders_doc_status, sales_orders.customer_address AS sales_orders_customer_address, sales_orders.contact_person AS sales_orders_contact_person, sales_orders.territory AS sales_orders_territory, sales_orders.shipping_address_name AS sales_orders_shipping_address_name, sales_orders.dispatch_address_name AS sales_orders_dispatch_address_name, sales_orders.customer_gstin AS sales_orders_customer_gstin, sales_orders.company_address_name AS sales_orders_company_address_name, sales_orders.company_contact_person AS sales_orders_company_contact_person, sales_orders.company_trn AS sales_orders_company_trn, sales_orders.company_address_display AS sales_orders_company_address_display 
+FROM sales_orders ORDER BY sales_orders.id DESC]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+HEADERS: Headers({'host': '127.0.0.1:8000', 'connection': 'keep-alive', 'sec-ch-ua-platform': '"Windows"', 'authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzcmFkaGFkYXMyMDA0QGdtYWlsLmNvbSIsImVtYWlsIjoic3JhZGhhZGFzMjAwNEBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW5pc3RyYXRvciIsInVzZXJfaWQiOjEsImNvbXBhbnlfbmFtZSI6ImNvbXBhbnkxIiwiY29tcGFueV9pZCI6IjQwZTQ3NmEzLTFhY2YtNDAwZi04YjYzLTIwYjA0ZDE1MmJlZCIsInRyaWFsX2VuZHNfYXQiOiIyMDI2LTA3LTIwVDEzOjM3OjEzLjg0MzgwNSswNTozMCIsImhhc19wYXNzd29yZCI6dHJ1ZSwiZXhwIjoxNzg0MTA1NzgxfQ.N4CIZNtbM3yTIbDNWIercrfRMAwUnEFPOJF1I8v_m7M', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36', 'sec-ch-ua': '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"', 'content-type': 'application/json', 'sec-ch-ua-mobile': '?0', 'accept': '*/*', 'origin': 'http://localhost:5173', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty', 'referer': 'http://localhost:5173/', 'accept-encoding': 'gzip, deflate, br, zstd', 'accept-language': 'en-US,en;q=0.9,ml;q=0.8'})
+Traceback (most recent call last):
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\sradh\OneDrive\Desktop\CRM\crm-test\crm_backend\app\api\sales_order.py", line 143, in get_sales_orders
+    orders = db.query(models.SalesOrder).order_by(models.SalesOrder.id.desc()).all()
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2673, in all
+    return self._iter().all()  # type: ignore
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\query.py", line 2827, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2362, in execute
+    return self._execute_internal(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\session.py", line 2247, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\orm\context.py", line 305, in orm_execute_statement
+    result = conn.execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1418, in execute
+    return meth(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\sradh\AppData\Local\Programs\Python\Python310\lib\site-packages\sqlalchemy\engine\default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_orders.customer_address does not exist
+LINE 1: ...les_orders.doc_status AS sales_orders_doc_status, sales_orde...
+                                                             ^
+
+[SQL: SELECT sales_orders.id AS sales_orders_id, sales_orders.customer AS sales_orders_customer, sales_orders.delivery_date AS sales_orders_delivery_date, sales_orders.order_type AS sales_orders_order_type, sales_orders."current_date" AS sales_orders_current_date, sales_orders.series AS sales_orders_series, sales_orders.cost_center AS sales_orders_cost_center, sales_orders.project AS sales_orders_project, sales_orders.currency AS sales_orders_currency, sales_orders.price_list AS sales_orders_price_list, sales_orders.mode_of_payment AS sales_orders_mode_of_payment, sales_orders.tax_category AS sales_orders_tax_category, sales_orders.sales_taxes_template AS sales_orders_sales_taxes_template, sales_orders.total_quantity AS sales_orders_total_quantity, sales_orders.subtotal AS sales_orders_subtotal, sales_orders.total_taxes AS sales_orders_total_taxes, sales_orders.net_total AS sales_orders_net_total, sales_orders.grand_total AS sales_orders_grand_total, sales_orders.advance_paid AS sales_orders_advance_paid, sales_orders.additional_discount_amount AS sales_orders_additional_discount_amount, sales_orders.additional_discount_percent AS sales_orders_additional_discount_percent, sales_orders.additional_discount_on AS sales_orders_additional_discount_on, sales_orders.coupon_code AS sales_orders_coupon_code, sales_orders.payment_terms AS sales_orders_payment_terms, sales_orders.delivery_terms AS sales_orders_delivery_terms, sales_orders.tc_name AS sales_orders_tc_name, sales_orders.tc_details AS sales_orders_tc_details, sales_orders.source AS sales_orders_source, sales_orders.campaign AS sales_orders_campaign, sales_orders.inter_company_order_reference AS sales_orders_inter_company_order_reference, sales_orders.company AS sales_orders_company, sales_orders.amended_from AS sales_orders_amended_from, sales_orders.sales_partner AS sales_orders_sales_partner, sales_orders.commission_rate AS sales_orders_commission_rate, sales_orders.total_commission AS sales_orders_total_commission, sales_orders.letter_head AS sales_orders_letter_head, sales_orders.group_same_items AS sales_orders_group_same_items, sales_orders.doc_status AS sales_orders_doc_status, sales_orders.customer_address AS sales_orders_customer_address, sales_orders.contact_person AS sales_orders_contact_person, sales_orders.territory AS sales_orders_territory, sales_orders.shipping_address_name AS sales_orders_shipping_address_name, sales_orders.dispatch_address_name AS sales_orders_dispatch_address_name, sales_orders.customer_gstin AS sales_orders_customer_gstin, sales_orders.company_address_name AS sales_orders_company_address_name, sales_orders.company_contact_person AS sales_orders_company_contact_person, sales_orders.company_trn AS sales_orders_company_trn, sales_orders.company_address_display AS sales_orders_company_address_display 
+FROM sales_orders ORDER BY sales_orders.id DESC]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+HEADERS: Headers({'host': '127.0.0.1:8000', 'connection': 'keep-alive', 'sec-ch-ua-platform': '"Windows"', 'authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzcmFkaGFkYXMyMDA0QGdtYWlsLmNvbSIsImVtYWlsIjoic3JhZGhhZGFzMjAwNEBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW5pc3RyYXRvciIsInVzZXJfaWQiOjEsImNvbXBhbnlfbmFtZSI6ImNvbXBhbnkxIiwiY29tcGFueV9pZCI6IjQwZTQ3NmEzLTFhY2YtNDAwZi04YjYzLTIwYjA0ZDE1MmJlZCIsInRyaWFsX2VuZHNfYXQiOiIyMDI2LTA3LTIwVDEzOjM3OjEzLjg0MzgwNSswNTozMCIsImhhc19wYXNzd29yZCI6dHJ1ZSwiZXhwIjoxNzg0MTA1NzgxfQ.N4CIZNtbM3yTIbDNWIercrfRMAwUnEFPOJF1I8v_m7M', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36', 'sec-ch-ua': '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"', 'content-type': 'application/json', 'sec-ch-ua-mobile': '?0', 'accept': '*/*', 'origin': 'http://localhost:5173', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty', 'referer': 'http://localhost:5173/', 'accept-encoding': 'gzip, deflate, br, zstd', 'accept-language': 'en-US,en;q=0.9,ml;q=0.8'})

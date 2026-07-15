@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import Sidebar from "../Sidebar";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
@@ -40,39 +41,50 @@ const ListSalesOrder = () => {
   };
 
   const deleteOrder = async (e, id) => {
-  e.stopPropagation(); 
-  if (!window.confirm(" Are you sure you want to delete this order ")) return;
+    e.stopPropagation();
+    if (!window.confirm(" Are you sure you want to delete this order ")) return;
 
-  try {
-    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-    const response = await fetch(`http://127.0.0.1:8000/api/sales-orders/${id}/`, {
-      method: 'DELETE',
-      headers: {
-        "Authorization": `Bearer ${token}`
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`http://127.0.0.1:8000/api/sales-orders/${id}/`, {
+        method: 'DELETE',
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        setOrders(orders.filter(order => order.id !== id));
+      } else {
+        alert("Failed to delete the order");
       }
-    });
-
-    if (response.ok) {
-      setOrders(orders.filter(order => order.id !== id));
-    } else {
-      alert("Failed to delete the order");
+    } catch (err) {
+      console.error(err);
+      alert("Network error.");
     }
-  } catch (err) {
-    console.error(err);
-    alert("Network error.");
-  }
-};
+  };
 
   // ---------- Styles ----------
   const listCss = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     
-    .list-container {
+    .app-container {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
       background: #f4f5fa;
-      min-height: 100vh;
+    }
+
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .list-container {
       font-family: 'DM Sans', sans-serif;
       padding: 32px 40px;
+      min-height: 100%;
     }
 
     .page-header {
@@ -151,6 +163,10 @@ const ListSalesOrder = () => {
       background: #e0f2fe;
       color: #0284c7;
     }
+    .status-draft { background: #f1f5f9; color: #475569; }
+    .status-completed { background: #dcfce7; color: #166534; }
+    .status-pending { background: #fef9c3; color: #854d0e; }
+    .status-cancelled { background: #fee2e2; color: #991b1b; }
 
     .empty-state {
       padding: 60px 20px;
@@ -162,78 +178,87 @@ const ListSalesOrder = () => {
   return (
     <>
       <style>{listCss}</style>
-      <div className="list-container">
-        {/* Header Section */}
-        <div className="page-header">
-          <div>
-            <h1 className="page-title">Sales Orders</h1>
-            <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-              Manage and view all your sales orders.
-            </p>
-          </div>
-          <button
-            className="btn-primary"
-            onClick={() => navigate("/sales-orders/new")}
-          >
-            + Create New Order
-          </button>
-        </div>
+      <div className="app-container">
+        <Sidebar currentModule="orders" />
+        <div className="main-content">
+          <div className="list-container">
+            {/* Header Section */}
+            <div className="page-header">
+              <div>
+                <h1 className="page-title">Sales Orders</h1>
+                <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
+                  Manage and view all your sales orders.
+                </p>
+              </div>
+              <button
+                className="btn-primary"
+                onClick={() => navigate("/sales-orders/new")}
+              >
+                + Create New Order
+              </button>
+            </div>
 
-        {/* Table Section */}
-        <div className="table-card">
-          {loading ? (
-            <div className="empty-state">Loading orders...</div>
-          ) : error ? (
-            <div className="empty-state" style={{ color: "#ef4444" }}>
-              {error}
-            </div>
-          ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Order ID</th>
-                    <th>Customer</th>
-                    <th>Date</th>
-                    <th>Order Type</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: "right" }}>Grand Total</th>
-                    <th style={{ textAlign: "center" }}>Actions</th> 
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.length === 0 ? (
-                    <tr>
-                      <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
-                        No sales orders found. Create one to get started!
-                      </td>
-                    </tr>
-                  ) : (
-                    orders.map((order) => (
-                      <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: "pointer" }}>
-                        <td>{order.series || `SO-${order.id}`}</td>
-                        <td>{order.customer}</td>
-                        <td>{order.current_date}</td>
-                        <td>{order.order_type || "N/A"}</td>
-                        <td><span className="status-badge">Completed</span></td>
-                        <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
-                          {order.currency} {Number(order.grand_total).toFixed(2)}
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <button 
-                            onClick={(e) => deleteOrder(e, order.id)}
-                            style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
-                          >
-                            Delete
-                          </button>
-                        </td>
+            {/* Table Section */}
+            <div className="table-card">
+              {loading ? (
+                <div className="empty-state">Loading orders...</div>
+              ) : error ? (
+                <div className="empty-state" style={{ color: "#ef4444" }}>
+                  {error}
+                </div>
+              ) : (
+                <div style={{ overflowX: "auto" }}>
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Order Type</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: "right" }}>Grand Total</th>
+                        <th style={{ textAlign: "center" }}>Actions</th>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody>
+                      {orders.length === 0 ? (
+                        <tr>
+                          <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                            No sales orders found. Create one to get started!
+                          </td>
+                        </tr>
+                      ) : (
+                        orders.map((order) => (
+                          <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: "pointer" }}>
+                            <td>{order.series || `SO-${order.id}`}</td>
+                            <td>{order.customer}</td>
+                            <td>{order.current_date}</td>
+                            <td>{order.order_type || "N/A"}</td>
+                            <td>
+                              <span className={`status-badge status-${(order.doc_status || 'Draft').toLowerCase().replace(' ', '-')}`}>
+                                {order.doc_status || 'Draft'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
+                              {order.currency} {Number(order.grand_total).toFixed(2)}
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <button
+                                onClick={(e) => deleteOrder(e, order.id)}
+                                style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
     </>

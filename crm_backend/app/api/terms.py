@@ -16,7 +16,7 @@ def create_term(term: schemas.TermsCreate, db: Session = Depends(get_db)):
         # Strip whitespace from inputs
         title = term.title.strip()
         content = term.terms_and_conditions.strip()
-        company = term.company if hasattr(term, 'company') and term.company else "KEPLER TECH LLC"
+        company = term.company if hasattr(term, 'company') and term.company else ""
         
         # Validate input
         if not title:

@@ -719,7 +719,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [isCurrencyAdvSearchOpen, setIsCurrencyAdvSearchOpen] = useState(false);
   const [currencyAdvSearchTerm, setCurrencyAdvSearchTerm] = useState("");
 
-  const [activeTab, setActiveTab] = useState("Details");
+  const [activeTab, setActiveTab] = useState(() => {
+    return sessionStorage.getItem('itemTableCreatedItem') ? "Items" : "Details";
+  });
   const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
 
 
@@ -745,9 +747,53 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [addressLoading, setAddressLoading] = useState(false);
 
   // Dynamic Mapped Office Locations States
-  const [addresses, setAddresses] = useState(initialData?.addresses || []);
+  const [addresses, setAddresses] = useState(() => {
+    if (pageInitialData?.addresses && pageInitialData.addresses.length > 0) return pageInitialData.addresses;
+    if (pageInitialData?.opportunity_from === 'Lead' || pageInitialData?.opportunityFrom === 'Lead') {
+      if (pageInitialData.addressLine1 || pageInitialData.city) {
+        return [{
+          id: Date.now(),
+          address_id: "lead_addr_" + Date.now(),
+          address_title: pageInitialData.party || pageInitialData.leadName || 'Lead Address',
+          address_line_1: pageInitialData.addressLine1 || '',
+          address_line_2: pageInitialData.addressLine2 || '',
+          city: pageInitialData.city || '',
+          state: pageInitialData.stateProvince || '',
+          country: pageInitialData.country || '',
+          address_type: pageInitialData.addressType || 'Office',
+          is_primary_address: true,
+          is_shipping_address: false
+        }];
+      }
+    }
+    return [];
+  });
   const [addressSearchQuery, setAddressSearchQuery] = useState('');
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+
+  // Auto-fetch mapped address for Lead
+  useEffect(() => {
+    if (formData.opportunityFrom === 'Lead' && (formData.party || formData.leadName || formData.lead_id)) {
+      const fetchLinkedAddresses = async () => {
+        try {
+          const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+          const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+          const data = await addrRes.json();
+          const allAddrs = Array.isArray(data) ? data : (data.data || []);
+          
+          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => 
+            l.link_doctype === 'Lead' && (String(l.link_name) === String(formData.party) || String(l.link_name) === String(formData.leadName) || String(l.link_name) === String(formData.lead_id))
+          ));
+          if (linkedAddresses.length > 0) {
+            setAddresses(prev => prev.length === 0 ? linkedAddresses : prev);
+          }
+        } catch (err) {
+          console.error("Error fetching linked addresses for Lead:", err);
+        }
+      };
+      fetchLinkedAddresses();
+    }
+  }, [formData.opportunityFrom, formData.party, formData.leadName, formData.lead_id]);
 
   // Series Dropdown States
   const [seriesOptions, setSeriesOptions] = useState([]);
@@ -976,7 +1022,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         // പേര് മാത്രം എടുക്കുന്നു
         const territoriesList = rawTerritories.map(t => t.name || t.territory_name || t);
         setTerritoryOptions(territoriesList);
-        
+
         // പുതിയ Territory ക്രിയേറ്റ് ചെയ്ത് വന്നതാണെങ്കിൽ അത് തനിയെ ഫിൽ ചെയ്യാൻ
         const newlyCreatedTerritory = sessionStorage.getItem('newlyCreatedTerritory');
         if (newlyCreatedTerritory) {
@@ -1695,7 +1741,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <div
                             onClick={() => {
                               setIsTopCreateMenuOpen(false);
-                              const quotationData = { opportunity_id: id, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '' };
+                              const quotationData = { opportunity_id: pageInitialData?.id, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '', addresses: addresses || [] };
                               sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                               navigate(`/quotations/new`);
                             }}
@@ -2579,8 +2625,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                                 {/* Footer Actions */}
                                 <div style={{ background: "#ffffff", borderTop: "1px solid #e2e8f0", flexShrink: 0 }}>
-                                 
-                                
+
+
                                 </div>
 
                               </div>
@@ -3183,7 +3229,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                       >
                                         <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new Country
                                       </div> */}
-                                  
+
                                 </div>
 
                               </div>
@@ -3253,7 +3299,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                   >
                                     <span style={{ fontSize: "16px", fontWeight: "bold" }}>+</span> Create a new State/Province
                                   </div>
-                                
+
                                 </div>
 
                               </div>
@@ -3278,33 +3324,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                 {/* ── CONTACTS TAB CONTENT ── */}
                 {activeTab === "Address" && (
                   <div className="modal-body">
-                    <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column" }}>
-
-                      {/* Primary Contact Section */}
-                      <div style={{ padding: "20px 24px" }}>
-                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: "0 0 20px 0" }}>Primary Contact</h3>
-
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "24px", alignItems: "start" }}>
-
-                          {/* Column 1 */}
-
-
-
-
-
-
-                          {/* Column 3 */}
-                          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-
-                          </div>
-
-                        </div>
-                      </div>
-
-
-
-                      {/* Dynamic Mapped Office Locations block replacing the old dropdown */}
-                      <div className="workspace-data-card" style={{ marginTop: '20px' }}>
+                    <div>  {/* Dynamic Mapped Office Locations block replacing the old dropdown */}
+                      <div className="workspace-data-card" style={{ marginTop: '0px' }}>
                         <h3 className="card-group-title">Dynamic Mapped Office Locations</h3>
 
                         <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
@@ -3348,7 +3369,13 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             {addresses.map((addr, idx) => (
                               <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
                                 <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                                  <h4 className="card-index-header-title" style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>Linked Corporate Address Card #{idx + 1}</h4>
+                                  <h4
+                                    className="card-index-header-title hover:text-blue-600 transition-colors"
+                                    style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                    onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                                  >
+                                    Linked Corporate Address Card #{idx + 1}
+                                  </h4>
                                   <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
                                 </div>
                                 <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
@@ -4351,3 +4378,6 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     </>
   );
 }
+
+
+

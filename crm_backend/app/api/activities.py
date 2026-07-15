@@ -48,50 +48,14 @@ def get_activities(
             "description": activity.description,
             "user_email": activity.user_email,
             "created_at": (
-    activity.created_at.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
-    if activity.created_at else None
-)
+                activity.created_at.isoformat()
+                if activity.created_at else None
+            )
         })
     
     return result
 
 
-
-@router.get("/api/activities/{entity_type}/{entity_id}")
-def get_activities(
-    entity_type: str, 
-    entity_id: str, 
-    limit: int = 50,
-    db: Session = Depends(get_db)
-):
-    """Get activity log for a specific entity"""
-    activities = db.query(ActivityLog).filter(
-        ActivityLog.entity_type == entity_type,
-        ActivityLog.entity_id == entity_id
-    ).order_by(ActivityLog.created_at.desc()).limit(limit).all()
-    
-    # Convert to list of dicts for JSON serialization
-    result = []
-    for activity in activities:
-        result.append({
-            "id": activity.id,
-            "action": activity.action,
-            "description": activity.description,
-            "user_email": activity.user_email,
-            "created_at": activity.created_at.isoformat() if activity.created_at else None
-        })
-    
-    return result
-
-
-
-@router.get("/api/activities/{entity_type}/{entity_id}")
-def get_activities(entity_type: str, entity_id: str, db: Session = Depends(get_db)):
-    logs = db.query(ActivityLog).filter(
-        ActivityLog.entity_type == entity_type,
-        ActivityLog.entity_id == entity_id
-    ).order_by(ActivityLog.created_at.desc()).all()
-    return logs
 
 
 

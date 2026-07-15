@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeft, 
-  CheckCircle2, 
-  Tag, 
-  User, 
-  Paperclip, 
-  Plus, 
-  Share2, 
-  Heart, 
-  MessageSquare, 
-  ChevronDown, 
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Tag,
+  User,
+  Paperclip,
+  Plus,
+  Share2,
+  Heart,
+  MessageSquare,
+  ChevronDown,
   X
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
@@ -289,7 +289,7 @@ export default function CostCenterDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-  
+
   const [costCenter, setCostCenter] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
@@ -473,7 +473,7 @@ export default function CostCenterDetail() {
     <>
       <style>{pageCss}</style>
       <div className="cc-page-container">
-        
+
         {/* HEADER */}
         <div className="cc-page-header">
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -559,7 +559,7 @@ export default function CostCenterDetail() {
 
         {/* BODY WRAPPER */}
         <div style={{ display: 'flex', flex: 1, minHeight: '0' }}>
-          
+
           {/* LEFT SIDEBAR */}
           <div className="cc-left-panel">
             <div className="cc-avatar-box">
@@ -654,7 +654,7 @@ export default function CostCenterDetail() {
 
           {/* MAIN CONTENT AREA */}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', height: 'calc(100vh - 64px)' }}>
-            
+
             <div className="cc-page-body">
               {activeTab === "Details" ? (
                 <div>
@@ -665,15 +665,15 @@ export default function CostCenterDetail() {
                       <div className="cc-section-title">Cost Center Details</div>
                     </div>
                     <div className="cc-grid-2col">
-                      
+
                       {/* Cost Center Name */}
                       <div className="cc-form-group">
                         <label>Cost Center Name <span className="cc-required-star">*</span></label>
                         {editingField === 'cost_center_name' ? (
-                          <input 
+                          <input
                             ref={inputRef}
                             className="cc-input"
-                            value={formData.cost_center_name} 
+                            value={formData.cost_center_name}
                             onChange={(e) => handleFieldChange(e, 'cost_center_name')}
                             onBlur={() => handleFieldBlur('cost_center_name')}
                             onKeyDown={(e) => handleFieldKeyDown(e, 'cost_center_name')}
@@ -681,7 +681,7 @@ export default function CostCenterDetail() {
                             autoFocus
                           />
                         ) : (
-                          <div 
+                          <div
                             style={{ padding: '10px 0', fontSize: '15px', fontWeight: 500, color: '#0f172a', cursor: 'pointer' }}
                             onClick={() => handleFieldClick('cost_center_name')}
                           >
@@ -694,10 +694,10 @@ export default function CostCenterDetail() {
                       <div className="cc-form-group">
                         <label>Cost Center Number</label>
                         {editingField === 'cost_center_number' ? (
-                          <input 
+                          <input
                             ref={inputRef}
                             className="cc-input"
-                            value={formData.cost_center_number} 
+                            value={formData.cost_center_number}
                             onChange={(e) => handleFieldChange(e, 'cost_center_number')}
                             onBlur={() => handleFieldBlur('cost_center_number')}
                             onKeyDown={(e) => handleFieldKeyDown(e, 'cost_center_number')}
@@ -705,7 +705,7 @@ export default function CostCenterDetail() {
                             autoFocus
                           />
                         ) : (
-                          <div 
+                          <div
                             style={{ padding: '10px 0', fontSize: '15px', color: '#64748b', cursor: 'pointer' }}
                             onClick={() => handleFieldClick('cost_center_number')}
                           >
@@ -739,7 +739,7 @@ export default function CostCenterDetail() {
                             </label>
                           </div>
                         ) : (
-                          <div 
+                          <div
                             style={{ display: 'flex', gap: '16px', paddingTop: '4px', cursor: 'pointer' }}
                             onClick={() => handleFieldClick('is_group')}
                           >

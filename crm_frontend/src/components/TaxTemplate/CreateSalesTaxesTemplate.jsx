@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 
 const CreateSalesTaxesTemplate = () => {
   // Header State
   const [template, setTemplate] = useState({
     title: '',
-    company: 'KEPLER TECH LLC',
+    company: '',
     is_default: false,
     disabled: false,
     is_inter_state: false,
@@ -33,6 +33,7 @@ const CreateSalesTaxesTemplate = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
 
   // --- Fetch Companies ---
   useEffect(() => {
@@ -98,7 +99,12 @@ const CreateSalesTaxesTemplate = () => {
       });
       
       alert("Template saved successfully!");
-      navigate('/sales-taxes-templates');
+      if (location.state?.returnUrl) {
+        sessionStorage.setItem('newlyCreatedSalesTaxesTemplate', finalData.title || response.data?.title || response.data?.name || '');
+        navigate(location.state.returnUrl);
+      } else {
+        navigate('/sales-taxes-templates');
+      }
     } catch (error) {
       console.error("Error saving template:", error);
       setError(error.response?.data?.detail || "Failed to save template. Please check the console.");

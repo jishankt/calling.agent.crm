@@ -14,19 +14,38 @@ const DetailsSalesOrder = () => {
 
   const [formData, setFormData] = useState(() => {
     const saved = sessionStorage.getItem('soFormData');
+    let initial = null;
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) { console.error(e); }
+      try { initial = JSON.parse(saved); } catch (e) { console.error(e); }
     }
-    return {
-      customer: "", delivery_date: "", order_type: "", current_date: new Date().toISOString().split("T")[0],
-      series: "", cost_center: "", project: "", currency: "AED", price_list: "", tax_category: "",
-      sales_taxes_template: "", total_quantity: 0, subtotal: 0, total_taxes: 0, net_total: 0,
-      grand_total: 0, advance_paid: 0, additional_discount_amount: 0, additional_discount_percent: 0,
-      additional_discount_on: "Grand Total", coupon_code: "", payment_terms: "", delivery_terms: "",
-      tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
-      company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
-      letter_head: "Kepler Tech LLC", group_same_items: false,
-    };
+    if (!initial) {
+      initial = {
+        customer: "", delivery_date: "", order_type: "", current_date: new Date().toISOString().split("T")[0],
+        series: "", cost_center: "", project: "", currency: "AED", price_list: "", tax_category: "",
+        sales_taxes_template: "", total_quantity: 0, subtotal: 0, total_taxes: 0, net_total: 0,
+        grand_total: 0, advance_paid: 0, additional_discount_amount: 0, additional_discount_percent: 0,
+        additional_discount_on: "Grand Total", coupon_code: "", payment_terms: "", delivery_terms: "",
+        tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
+        company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
+        letter_head: "", group_same_items: false,
+      };
+    }
+
+    if (location.state) {
+      if (location.state.newProject) initial.project = location.state.newProject;
+      if (location.state.newCostCenter) initial.cost_center = location.state.newCostCenter;
+      if (location.state.newModeOfPayment) initial.mode_of_payment = location.state.newModeOfPayment;
+      if (location.state.newTaxCategory) initial.tax_category = location.state.newTaxCategory;
+      if (location.state.newSalesTaxesTemplate) initial.sales_taxes_template = location.state.newSalesTaxesTemplate;
+    }
+
+    const taxCat = sessionStorage.getItem('newlyCreatedTaxCategory');
+    if (taxCat) {
+      initial.tax_category = taxCat;
+      sessionStorage.removeItem('newlyCreatedTaxCategory');
+    }
+
+    return initial;
   });
 
   const [items, setItems] = useState([{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }]);
@@ -60,8 +79,8 @@ const DetailsSalesOrder = () => {
   const [orderId, setOrderId] = useState(null);
   const justSaved = useRef(false);
 
-  const [docStatus, setDocStatus] = useState("Draft");
-  const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+  const [docStatus, setDocStatus] = useState(0);
+  const isReadOnly = String(docStatus) === "Submitted" || String(docStatus) === "Cancelled";
 
   // Sidebar Feature States
   const [assignedTo, setAssignedTo] = useState("");       // assigned user email
@@ -129,6 +148,61 @@ const DetailsSalesOrder = () => {
     { id: Date.now(), sales_person: "", contribution: 100, contribution_net_total: 0, commission_rate: 0, incentives: 0 }
   ]);
 
+
+  // --- Address & Contact States ---
+  const [customerAddresses, setCustomerAddresses] = useState([]);
+
+  // ---------- Addresses ----------
+  const [addresses, setAddresses] = useState([]);
+  const [addressSearchQuery, setAddressSearchQuery] = useState('');
+  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+  const [addressOptions, setAddressOptions] = useState([]);
+  const [addressLoading, setAddressLoading] = useState(false);
+  const [showAddressModal, setShowAddressModal] = useState(false);
+
+  const fetchAddresses = async () => {
+    setAddressLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (response.ok) {
+        const data = await response.json();
+        setAddressOptions(Array.isArray(data) ? data : (data.data || []));
+      }
+    } catch (err) { console.error("Error fetching addresses:", err); }
+    finally { setAddressLoading(false); }
+  };
+
+  const filteredSearchOptions = addressOptions.filter(addr =>
+    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
+    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
+  );
+
+  const selectExistingAddressRow = (selectedAddr) => {
+    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
+      setAddresses(prev => [...prev, {
+        address_id: selectedAddr.id,
+        address_title: selectedAddr.address_title,
+        city: selectedAddr.city,
+        country: selectedAddr.country,
+        address_type: "Office",
+        is_primary_address: false,
+        is_shipping_address: false
+      }]);
+    }
+    setAddressSearchQuery('');
+    setShowAddressDropdown(false);
+  };
+
+  const updateAddressField = (index, field, value) => {
+    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+  };
+
+  const launchDirectAddressCreationForm = () => {
+    setShowAddressDropdown(false);
+    navigate("/addresses/new");
+  };
+
   const handleAddSalesTeamRow = () => {
     setSalesTeam([...salesTeam, { id: Date.now(), sales_person: "", contribution: 0, contribution_net_total: 0, commission_rate: 0, incentives: 0 }]);
   };
@@ -160,36 +234,31 @@ const DetailsSalesOrder = () => {
       const nextState = { ...location.state };
 
       if (nextState.newProject) {
-        setFormData(prev => ({ ...prev, project: nextState.newProject }));
         delete nextState.newProject;
         updated = true;
       }
       if (nextState.newCostCenter) {
-        setFormData(prev => ({ ...prev, cost_center: nextState.newCostCenter }));
         delete nextState.newCostCenter;
         updated = true;
       }
       if (nextState.newModeOfPayment) {
-        setFormData(prev => ({ ...prev, mode_of_payment: nextState.newModeOfPayment }));
         delete nextState.newModeOfPayment;
         updated = true;
       }
       if (nextState.newTaxCategory) {
-        setFormData(prev => ({ ...prev, tax_category: nextState.newTaxCategory }));
         delete nextState.newTaxCategory;
         updated = true;
       }
       if (nextState.newSalesTaxesTemplate) {
-        setFormData(prev => ({ ...prev, sales_taxes_template: nextState.newSalesTaxesTemplate }));
         delete nextState.newSalesTaxesTemplate;
         updated = true;
       }
 
       if (updated) {
-        window.history.replaceState(nextState, document.title);
+        navigate(location.pathname, { replace: true, state: nextState });
       }
     }
-  }, [location.state]);
+  }, [location.state, navigate]);
 
   useEffect(() => {
     const clearData = () => sessionStorage.removeItem('soFormData');
@@ -206,6 +275,16 @@ const DetailsSalesOrder = () => {
       };
 
       try {
+
+        // Fetch Territories
+        fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => {
+            if (Array.isArray(data)) setTerritories(data);
+            else if (data && Array.isArray(data.data)) setTerritories(data.data);
+            else setTerritories([]);
+          })
+          .catch(err => console.error("Error fetching territories:", err));
 
         // Fetch Users for Assigned To owner search (matching CreateOpportunityPage pattern)
         fetch(`${API_BASE_URL}/users`, { method: "GET", headers })
@@ -333,7 +412,9 @@ const DetailsSalesOrder = () => {
           .then(res => res.ok ? res.json() : {})
           .then(data => {
             if (data && data.series_list) {
-              const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+              const seriesArray = data.series_list.split('\n')
+                .map(s => s.trim())
+                .filter(s => s && !s.toLowerCase().includes('projec'));
               setSeriesOptions(seriesArray);
               setFormData(prev => ({ ...prev, series: prev.series || seriesArray[0] || "" }));
             } else {
@@ -434,22 +515,28 @@ const DetailsSalesOrder = () => {
           });
 
           if (data.items && data.items.length > 0) {
-             setItems(data.items.map(item => ({...item, id: item.id || Date.now() + Math.random()})));
+            setItems(data.items.map(item => ({ ...item, id: item.id || Date.now() + Math.random() })));
           }
           if (data.sales_taxes && data.sales_taxes.length > 0) {
-             setSalesTaxes(data.sales_taxes.map(tax => ({...tax, id: tax.id || Date.now() + Math.random()})));
+            setSalesTaxes(data.sales_taxes.map(tax => ({ ...tax, id: tax.id || Date.now() + Math.random() })));
           }
           if (data.payment_schedule && data.payment_schedule.length > 0) {
-            setPaymentSchedule(data.payment_schedule.map(p => ({...p, id: p.id || Date.now() + Math.random()})));
+            setPaymentSchedule(data.payment_schedule.map(p => ({ ...p, id: p.id || Date.now() + Math.random() })));
           }
           if (data.sales_team && data.sales_team.length > 0) {
-            setSalesTeam(data.sales_team.map(st => ({...st, id: st.id || Date.now() + Math.random()})));
+            setSalesTeam(data.sales_team.map(st => ({ ...st, id: st.id || Date.now() + Math.random() })));
           }
           if (data.tc_details) setTcDetails(data.tc_details);
           if (data.assigned_to) setAssignedTo(data.assigned_to);
           if (data.tags) setTags(Array.isArray(data.tags) ? data.tags : [data.tags]);
-          if (data.doc_status) setDocStatus(data.doc_status);
-          
+          if (data.doc_status) {
+            let statusStr = data.doc_status;
+            if (String(statusStr) === "0") statusStr = "Draft";
+            if (String(statusStr) === "1") statusStr = "Submitted";
+            if (String(statusStr) === "2") statusStr = "Cancelled";
+            setDocStatus(statusStr);
+          }
+
           setOrderId(data.id || data.name);
           setIsSaved(true);
           setIsDirty(false);
@@ -458,9 +545,9 @@ const DetailsSalesOrder = () => {
         console.error("Error loading order details:", err);
       }
     };
-    
+
     if (id) {
-        fetchOrderDetails();
+      fetchOrderDetails();
     }
   }, [id]);
 
@@ -740,7 +827,7 @@ const DetailsSalesOrder = () => {
   const handleAmendDocument = () => {
     setFormData(prev => ({ ...prev, amended_from: orderId }));
     setOrderId(null);
-    setDocStatus("Draft");
+    setDocStatus(0);
     setIsSaved(false);
     setIsDirty(true);
   };
@@ -753,6 +840,7 @@ const DetailsSalesOrder = () => {
 
   const navLinks = [
     { key: "details", label: "Details" },
+    { key: "Address & Contact", label: "Address" },
     { key: "terms", label: "Terms" },
     { key: "More Info", label: "More Info" }
   ];
@@ -902,11 +990,8 @@ const DetailsSalesOrder = () => {
           </div>
 
           <div className="so-topbar-right">
-            <button type="button" className="so-btn so-btn-secondary" onClick={() => window.history.back()}>
-              Cancel
-            </button>
 
-            {docStatus === "Draft" && !isSaved && (
+            {String(docStatus) === "Draft" && !isSaved && (
               <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
                   <polyline points="20 6 9 17 4 12" />
@@ -915,7 +1000,7 @@ const DetailsSalesOrder = () => {
               </button>
             )}
 
-            {docStatus === "Draft" && isSaved && isDirty && (
+            {String(docStatus) === "Draft" && isSaved && isDirty && (
               <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
                   <path d="M21 2v6h-6" />
@@ -926,7 +1011,7 @@ const DetailsSalesOrder = () => {
               </button>
             )}
 
-            {docStatus === "Draft" && isSaved && !isDirty && (
+            {String(docStatus) === "Draft" && isSaved && !isDirty && (
               <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
                   <polyline points="20 6 9 17 4 12" />
@@ -935,20 +1020,19 @@ const DetailsSalesOrder = () => {
               </button>
             )}
 
-            {docStatus === "Submitted" && (
+            {String(docStatus) === "Submitted" && (
               <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
                 Cancel Document
               </button>
             )}
 
-            {docStatus === "Cancelled" && (
+            {String(docStatus) === "Cancelled" && (
               <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
                 Amend
               </button>
             )}
 
             <button type="button" className="so-btn-icon">⋮</button>
-            <button type="button" className="so-btn-icon" onClick={() => window.history.back()}>✕</button>
           </div>
 
 
@@ -1208,7 +1292,6 @@ const DetailsSalesOrder = () => {
                             position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
                             border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
                           }}>
-                            projec
                             <div style={{ maxHeight: "160px", overflowY: "auto" }}>
                               {(Array.isArray(seriesOptions) ? seriesOptions : [])
                                 .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
@@ -1715,364 +1798,478 @@ const DetailsSalesOrder = () => {
                 </>
               )}
 
-              {/* ══ TERMS TAB ══ */}
-              {activeSection === "terms" && (
-                <div className="so-card">
-                  <div className="so-card-header">
-                    <div className="so-section-badge">8</div>
-                    <span className="so-card-title">Terms</span>
-                  </div>
-
-                  {/* Payment Terms */}
-                  <div style={{ marginBottom: 28 }}>
-                    <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
-
-                    <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                      <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                        Payment Terms Template
-                      </label>
-                      <select
-                        className="so-select"
-                        name="payment_terms"
-                        value={formData.payment_terms}
-                        onChange={(e) => {
-                          if (e.target.value === "CREATE_NEW") {
-                            navigate("/create-payment-terms-template");
-                          } else {
-                            handleChange(e);
-                          }
-                        }}
-                      >
-                        <option value="" disabled>Select Template...</option>
-                        {paymentTermTemplates.map((item, index) => (
-                          <option key={item.id || index} value={item.template_name || item.name || item.id}>
-                            {item.template_name || item.name}
-                          </option>
-                        ))}
-
-                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Template</option>
-                      </select>
-                    </div>
-
-                    <p style={{ fontSize: 12.5, color: "#64748b", fontWeight: 500, marginBottom: 8 }}>Payment Schedule</p>
-                    <div className="so-table-wrap">
-                      <table className="so-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
-                            <th style={{ width: 44 }}>No.</th>
-                            <th>Payment Term</th>
-                            <th>Description</th>
-                            <th>Due Date <span style={{ color: "#ef4444" }}>*</span></th>
-                            <th style={{ textAlign: "right" }}>Invoice Portion</th>
-                            <th style={{ textAlign: "right" }}>Payment Amount <span style={{ color: "#ef4444" }}>*</span></th>
-                            <th style={{ width: 36 }}></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {payment_schedule.length === 0 ? (
-                            <tr>
-                              <td colSpan={8}>
-                                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "32px 0", gap: 10 }}>
-                                  <svg width="38" height="38" viewBox="0 0 38 38" fill="none" style={{ opacity: 0.25 }}>
-                                    <rect x="6" y="4" width="26" height="30" rx="3" stroke="#64748b" strokeWidth="2" />
-                                    <line x1="11" y1="12" x2="27" y2="12" stroke="#64748b" strokeWidth="1.5" />
-                                    <line x1="11" y1="17" x2="27" y2="17" stroke="#64748b" strokeWidth="1.5" />
-                                    <line x1="11" y1="22" x2="20" y2="22" stroke="#64748b" strokeWidth="1.5" />
-                                  </svg>
-                                  <span style={{ fontSize: 13, color: "#94a3b8", fontWeight: 500 }}>No Data</span>
-                                </div>
-                              </td>
-                            </tr>
-                          ) : payment_schedule.map((row, idx) => (
-                            <tr key={row.id}>
-                              <td><input type="checkbox" disabled={isReadOnly} /></td>
-                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                              <td>
-                                <select
-                                  className="so-ti"
-                                  value={row.payment_term}
-                                  onChange={e => handlePaymentRowChange(row.id, "payment_term", e.target.value)}
-                                >
-                                  <option value="" disabled>Select Term</option>
-                                  {paymentTermsList.map((term, tIdx) => (
-                                    <option key={term.id || tIdx} value={term.id}>
-                                      {term.term_name || term.name || "No Name"}
-                                    </option>
-                                  ))}
-                                  <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Payment Term</option>
-                                </select>
-                              </td>
-
-                              <td><input className="so-ti" value={row.description} onChange={e => handlePaymentRowChange(row.id, "description", e.target.value)} placeholder="Description" /></td>
-                              <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} /></td>
-                              <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
-                              <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
-                              <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div style={{ marginTop: 12 }}>
-                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddPaymentRow}>Add Row</button>}
-                    </div>
-                  </div>
-
-                  <hr className="so-divider" />
-
-                  {/* Terms & Conditions */}
-                  <div>
-                    <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Terms &amp; Conditions</p>
-                    <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                      <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>Terms</label>
-                      <select
-                        className="so-select"
-                        name="tc_name"
-                        value={formData.tc_name}
-                        onChange={(e) => {
-                          if (e.target.value === "CREATE_NEW") {
-                            navigate("/terms/new");
-                          } else {
-                            handleChange(e);
-                            const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === e.target.value);
-                            if (selectedTerm && selectedTerm.terms_and_conditions) {
-                              setTcDetails(selectedTerm.terms_and_conditions);
-                              if (tcEditorRef.current) {
-                                tcEditorRef.current.innerHTML = selectedTerm.terms_and_conditions;
-                              }
-                            }
-                          }
-                        }}
-                      >
-                        <option value="" disabled>Select Terms...</option>
-                        {termsList.map((term) => (
-                          <option key={term.id} value={term.title}>
-                            {term.title}
-                          </option>
-                        ))}
-                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Terms and Conditions</option>
-                      </select>
-                    </div>
-                    <div className="so-fg">
-                      <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 8, display: "block" }}>
-                        Terms and Conditions Details
-                      </label>
-                      <div style={{ border: "1px solid #cbd5e1", borderRadius: "7px 7px 0 0", background: "#f8fafc", padding: "6px 10px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0" }}>
-                        <select style={{ height: 26, fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 4, background: "#fff", color: "#475569", padding: "0 6px", cursor: "pointer", outline: "none" }}
-                          onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }} defaultValue="p">
-                          <option value="p">Normal</option>
-                          <option value="h1">Heading 1</option>
-                          <option value="h2">Heading 2</option>
-                          <option value="h3">Heading 3</option>
-                        </select>
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "bold", icon: "B", style: { fontWeight: 700 }, title: "Bold" },
-                          { cmd: "italic", icon: "I", style: { fontStyle: "italic" }, title: "Italic" },
-                          { cmd: "underline", icon: "U", style: { textDecoration: "underline" }, title: "Underline" },
-                          { cmd: "strikeThrough", icon: "S", style: { textDecoration: "line-through" }, title: "Strikethrough" },
-                        ].map(({ cmd, icon, style, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); execTcFormat(cmd); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "#e0f2fe" : "transparent", color: tcActiveFormats[cmd] ? "#0284c7" : "#475569", cursor: "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
-                            {icon}
-                          </button>
-                        ))}
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
-                          { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
-                        ].map(({ cmd, icon, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {icon}
-                          </button>
-                        ))}
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "outdent", icon: "←", title: "Outdent" },
-                          { cmd: "indent", icon: "→", title: "Indent" },
-                        ].map(({ cmd, icon, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {icon}
-                          </button>
-                        ))}
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
-                          { cmd: "justifyCenter", icon: "↔", title: "Center" },
-                          { cmd: "justifyRight", icon: "➡", title: "Align Right" },
-                        ].map(({ cmd, icon, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {icon}
-                          </button>
-                        ))}
-                      </div>
-                      <div
-                        ref={tcEditorRef}
-                        contentEditable={!isReadOnly} suppressContentEditableWarning
-                        onInput={e => setTcDetails(e.currentTarget.innerHTML)}
-                        onKeyUp={updateTcFormats}
-                        onMouseUp={updateTcFormats}
-                        style={{ minHeight: 200, border: "1px solid #cbd5e1", borderTop: "none", borderRadius: "0 0 7px 7px", padding: "12px 14px", fontSize: 13.5, fontFamily: "'DM Sans', sans-serif", color: "#1e293b", background: "#ffffff", outline: "none", lineHeight: 1.7, cursor: "text" }}
-                        onFocus={e => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(9,146,104,0.08)"; }}
-                        onBlur={e => { e.currentTarget.style.borderColor = "#cbd5e1"; e.currentTarget.style.boxShadow = "none"; }}
-                      />
-                    </div>
-                  </div>
 
 
 
-
-                </div>
-              )}
-
-              {/* ══ MORE INFO TAB ══ */}
-              {activeSection === "More Info" && (
-                <>
+              {/* ══ ADDRESS & CONTACT TAB ══ */}
+              {
+                activeSection === "Address & Contact" && (
                   <div className="so-card">
                     <div className="so-card-header">
-                      <div className="so-section-badge">9</div>
-                      <span className="so-card-title">Sales Team</span>
+                      <div className="so-section-badge">7</div>
+                      <span className="so-card-title">Address</span>
+                    </div>
+                    <div className="section-title-wrapper">
+                      <h3 className="section-title">Dynamic Mapped Office Locations</h3>
                     </div>
 
-                    <div className="so-table-wrap">
-                      <table className="so-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
-                            <th style={{ width: 44 }}>No.</th>
-                            <th>Sales Person <span className="so-star">*</span></th>
-                            <th style={{ textAlign: "right" }}>Contribution (%)</th>
-                            <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
-                            <th style={{ textAlign: "right" }}>Commission Rate</th>
-                            <th style={{ textAlign: "right" }}>Incentives</th>
-                            <th style={{ width: 36 }}></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {salesTeam.length === 0 ? (
-                            <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
-                          ) : salesTeam.map((row, idx) => (
-                            <tr key={row.id}>
-                              <td><input type="checkbox" disabled={isReadOnly} /></td>
-                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+                    <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                      <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                      <input
+                        type="text"
+                        className="search-as-you-type-input-box"
+                        placeholder="🔍 Search address title or city locations..."
+                        value={addressSearchQuery}
+                        onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                        onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                        onChange={(e) => setAddressSearchQuery(e.target.value)}
+                        style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                      />
 
-                              <td>
-                                <input
-                                  className="so-ti"
-                                  value={row.sales_person}
-                                  onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
-                                  placeholder="Select Sales Person..."
-                                />
-
-                              </td>
-
-                              <td>
-                                <input
-                                  type="number"
-                                  className="so-ti num"
-                                  value={row.contribution}
-                                  onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
-                                />
-                              </td>
-
-                              <td>
-                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                  {row.contribution_net_total.toFixed(2)}
-                                </div>
-                              </td>
-
-                              <td>
-                                <input
-                                  type="number"
-                                  className="so-ti num"
-                                  value={row.commission_rate}
-                                  onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
-                                />
-                              </td>
-
-                              <td>
-                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                  {row.incentives.toFixed(2)}
-                                </div>
-                              </td>
-
-                              <td>
-                                {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div style={{ marginTop: 12 }}>
-                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
-                    </div>
-                  </div>
-
-                  <div className="so-card">
-                    <div
-                      style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: isPrintSettingsOpen ? "16px" : "0" }}
-                      onClick={() => setIsPrintSettingsOpen(!isPrintSettingsOpen)}
-                    >
-                      <span style={{ fontSize: "14.5px", fontWeight: 700, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>Print Settings</span>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isPrintSettingsOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                      </svg>
-                    </div>
-
-                    {isPrintSettingsOpen && (
-                      <div className="so-two-col">
-                        <div className="so-fg">
-                          <label className="so-label" style={{ textTransform: "none" }}>Letter Head</label>
-                          <select
-                            className="so-select"
-                            name="letter_head"
-                            value={formData.letter_head || ""}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/letter-heads/new", { state: { returnTo: location.pathname } });
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                          >
-                            <option value="">Select Letter Head...</option>
-                            {letterHeads.map((lh, idx) => (
-                              <option key={lh.id || idx} value={lh.letter_head_name || lh.name || lh.id}>
-                                {lh.letter_head_name || lh.name}
-                              </option>
-                            ))}
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Letter Head</option>
-                          </select>
+                      {showAddressDropdown && (
+                        <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                          {filteredSearchOptions.length > 0 ? (
+                            filteredSearchOptions.map(mAddr => (
+                              <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                          )}
+                          <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                            ➕  Create New Address Node Inline ➡️
+                          </div>
                         </div>
+                      )}
+                    </div>
 
-                        <div className="so-fg so-span2" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
-                          <input
-                            type="checkbox"
-                            id="group_same_items"
-                            name="group_same_items"
-                            checked={formData.group_same_items || false}
-                            onChange={(e) => setFormData(prev => ({ ...prev, group_same_items: e.target.checked }))}
-                            style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#099268" }}
-                          />
-                          <label htmlFor="group_same_items" style={{ fontSize: 13, color: "#475569", cursor: "pointer", userSelect: "none", marginTop: 2 }}>
-                            Group same items
-                          </label>
-                        </div>
+                    {addresses.length === 0 ? (
+                      <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                        No physical address nodes mapped to this sales order yet. Use the search input box above to generate records layout.
+                      </div>
+                    ) : (
+                      <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                        {addresses.map((addr, idx) => (
+                          <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                            <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                              <h4
+                                className="card-index-header-title hover:text-blue-600 transition-colors"
+                                style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                              >
+                                Linked Corporate Address Card #{idx + 1}
+                              </h4>
+                              <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                            </div>
+                            <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                              <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                              <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                              <div className="input-field-element mt-2">
+                                <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#64748b", marginBottom: "6px" }}>Address Link Usage Role Type *</label>
+                                <select
+                                  value={addr.address_type || "Office"}
+                                  onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}
+                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px", background: "#fff" }}
+                                >
+                                  <option value="Billing">Billing</option>
+                                  <option value="Shipping">Shipping</option>
+                                  <option value="Office">Office</option>
+                                  <option value="Personal">Personal</option>
+                                  <option value="Plant">Plant</option>
+                                  <option value="Postal">Postal</option>
+                                  <option value="Shop">Shop</option>
+                                  <option value="Subsidiary">Subsidiary</option>
+                                  <option value="Warehouse">Warehouse</option>
+                                  <option value="Current">Current</option>
+                                  <option value="Permanent">Permanent</option>
+                                  <option value="Other">Other</option>
+                                </select>
+                              </div>
+                              <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                  Primary Global Node
+                                </label>
+                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                  Routing/Shipping Site
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
+
                   </div>
-                </>
-              )}
+                )
+              }
+
+
+              {/* ══ TERMS TAB ══ */}
+              {
+                activeSection === "terms" && (
+                  <div className="so-card">
+                    <div className="so-card-header">
+                      <div className="so-section-badge">8</div>
+                      <span className="so-card-title">Terms</span>
+                    </div>
+
+                    {/* Payment Terms */}
+                    <div style={{ marginBottom: 28 }}>
+                      <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
+
+                      <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
+                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
+                          Payment Terms Template
+                        </label>
+                        <select
+                          className="so-select"
+                          name="payment_terms"
+                          value={formData.payment_terms}
+                          onChange={(e) => {
+                            if (e.target.value === "CREATE_NEW") {
+                              navigate("/create-payment-terms-template");
+                            } else {
+                              handleChange(e);
+                            }
+                          }}
+                        >
+                          <option value="" disabled>Select Template...</option>
+                          {paymentTermTemplates.map((item, index) => (
+                            <option key={item.id || index} value={item.template_name || item.name || item.id}>
+                              {item.template_name || item.name}
+                            </option>
+                          ))}
+
+                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Template</option>
+                        </select>
+                      </div>
+
+                      <p style={{ fontSize: 12.5, color: "#64748b", fontWeight: 500, marginBottom: 8 }}>Payment Schedule</p>
+                      <div className="so-table-wrap">
+                        <table className="so-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
+                              <th style={{ width: 44 }}>No.</th>
+                              <th>Payment Term</th>
+                              <th>Description</th>
+                              <th>Due Date <span style={{ color: "#ef4444" }}>*</span></th>
+                              <th style={{ textAlign: "right" }}>Invoice Portion</th>
+                              <th style={{ textAlign: "right" }}>Payment Amount <span style={{ color: "#ef4444" }}>*</span></th>
+                              <th style={{ width: 36 }}></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {payment_schedule.length === 0 ? (
+                              <tr>
+                                <td colSpan={8}>
+                                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "32px 0", gap: 10 }}>
+                                    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" style={{ opacity: 0.25 }}>
+                                      <rect x="6" y="4" width="26" height="30" rx="3" stroke="#64748b" strokeWidth="2" />
+                                      <line x1="11" y1="12" x2="27" y2="12" stroke="#64748b" strokeWidth="1.5" />
+                                      <line x1="11" y1="17" x2="27" y2="17" stroke="#64748b" strokeWidth="1.5" />
+                                      <line x1="11" y1="22" x2="20" y2="22" stroke="#64748b" strokeWidth="1.5" />
+                                    </svg>
+                                    <span style={{ fontSize: 13, color: "#94a3b8", fontWeight: 500 }}>No Data</span>
+                                  </div>
+                                </td>
+                              </tr>
+                            ) : payment_schedule.map((row, idx) => (
+                              <tr key={row.id}>
+                                <td><input type="checkbox" disabled={isReadOnly} /></td>
+                                <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+
+                                <td>
+                                  <select
+                                    className="so-ti"
+                                    value={row.payment_term}
+                                    onChange={e => handlePaymentRowChange(row.id, "payment_term", e.target.value)}
+                                  >
+                                    <option value="" disabled>Select Term</option>
+                                    {paymentTermsList.map((term, tIdx) => (
+                                      <option key={term.id || tIdx} value={term.id}>
+                                        {term.term_name || term.name || "No Name"}
+                                      </option>
+                                    ))}
+                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Payment Term</option>
+                                  </select>
+                                </td>
+
+                                <td><input className="so-ti" value={row.description} onChange={e => handlePaymentRowChange(row.id, "description", e.target.value)} placeholder="Description" /></td>
+                                <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} /></td>
+                                <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
+                                <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
+                                <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div style={{ marginTop: 12 }}>
+                        {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddPaymentRow}>Add Row</button>}
+                      </div>
+                    </div>
+
+                    <hr className="so-divider" />
+
+                    {/* Terms & Conditions */}
+                    <div>
+                      <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Terms &amp; Conditions</p>
+                      <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
+                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>Terms</label>
+                        <select
+                          className="so-select"
+                          name="tc_name"
+                          value={formData.tc_name}
+                          onChange={(e) => {
+                            if (e.target.value === "CREATE_NEW") {
+                              navigate("/terms/new");
+                            } else {
+                              handleChange(e);
+                              const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === e.target.value);
+                              if (selectedTerm && selectedTerm.terms_and_conditions) {
+                                setTcDetails(selectedTerm.terms_and_conditions);
+                                if (tcEditorRef.current) {
+                                  tcEditorRef.current.innerHTML = selectedTerm.terms_and_conditions;
+                                }
+                              }
+                            }
+                          }}
+                        >
+                          <option value="" disabled>Select Terms...</option>
+                          {termsList.map((term) => (
+                            <option key={term.id} value={term.title}>
+                              {term.title}
+                            </option>
+                          ))}
+                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Terms and Conditions</option>
+                        </select>
+                      </div>
+                      <div className="so-fg">
+                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 8, display: "block" }}>
+                          Terms and Conditions Details
+                        </label>
+                        <div style={{ border: "1px solid #cbd5e1", borderRadius: "7px 7px 0 0", background: "#f8fafc", padding: "6px 10px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0" }}>
+                          <select style={{ height: 26, fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 4, background: "#fff", color: "#475569", padding: "0 6px", cursor: "pointer", outline: "none" }}
+                            onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }} defaultValue="p">
+                            <option value="p">Normal</option>
+                            <option value="h1">Heading 1</option>
+                            <option value="h2">Heading 2</option>
+                            <option value="h3">Heading 3</option>
+                          </select>
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "bold", icon: "B", style: { fontWeight: 700 }, title: "Bold" },
+                            { cmd: "italic", icon: "I", style: { fontStyle: "italic" }, title: "Italic" },
+                            { cmd: "underline", icon: "U", style: { textDecoration: "underline" }, title: "Underline" },
+                            { cmd: "strikeThrough", icon: "S", style: { textDecoration: "line-through" }, title: "Strikethrough" },
+                          ].map(({ cmd, icon, style, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); execTcFormat(cmd); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "#e0f2fe" : "transparent", color: tcActiveFormats[cmd] ? "#0284c7" : "#475569", cursor: "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
+                              {icon}
+                            </button>
+                          ))}
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
+                            { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
+                          ].map(({ cmd, icon, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              {icon}
+                            </button>
+                          ))}
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "outdent", icon: "←", title: "Outdent" },
+                            { cmd: "indent", icon: "→", title: "Indent" },
+                          ].map(({ cmd, icon, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              {icon}
+                            </button>
+                          ))}
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
+                            { cmd: "justifyCenter", icon: "↔", title: "Center" },
+                            { cmd: "justifyRight", icon: "➡", title: "Align Right" },
+                          ].map(({ cmd, icon, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              {icon}
+                            </button>
+                          ))}
+                        </div>
+                        <div
+                          ref={tcEditorRef}
+                          contentEditable={!isReadOnly} suppressContentEditableWarning
+                          onInput={e => setTcDetails(e.currentTarget.innerHTML)}
+                          onKeyUp={updateTcFormats}
+                          onMouseUp={updateTcFormats}
+                          style={{ minHeight: 200, border: "1px solid #cbd5e1", borderTop: "none", borderRadius: "0 0 7px 7px", padding: "12px 14px", fontSize: 13.5, fontFamily: "'DM Sans', sans-serif", color: "#1e293b", background: "#ffffff", outline: "none", lineHeight: 1.7, cursor: "text" }}
+                          onFocus={e => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(9,146,104,0.08)"; }}
+                          onBlur={e => { e.currentTarget.style.borderColor = "#cbd5e1"; e.currentTarget.style.boxShadow = "none"; }}
+                        />
+                      </div>
+                    </div>
+
+
+
+
+                  </div>
+                )
+              }
+
+              {/* ══ MORE INFO TAB ══ */}
+              {
+                activeSection === "More Info" && (
+                  <>
+                    <div className="so-card">
+                      <div className="so-card-header">
+                        <div className="so-section-badge">9</div>
+                        <span className="so-card-title">Sales Team</span>
+                      </div>
+
+                      <div className="so-table-wrap">
+                        <table className="so-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
+                              <th style={{ width: 44 }}>No.</th>
+                              <th>Sales Person <span className="so-star">*</span></th>
+                              <th style={{ textAlign: "right" }}>Contribution (%)</th>
+                              <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
+                              <th style={{ textAlign: "right" }}>Commission Rate</th>
+                              <th style={{ textAlign: "right" }}>Incentives</th>
+                              <th style={{ width: 36 }}></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {salesTeam.length === 0 ? (
+                              <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
+                            ) : salesTeam.map((row, idx) => (
+                              <tr key={row.id}>
+                                <td><input type="checkbox" disabled={isReadOnly} /></td>
+                                <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+
+                                <td>
+                                  <input
+                                    className="so-ti"
+                                    value={row.sales_person}
+                                    onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
+                                    placeholder="Select Sales Person..."
+                                  />
+
+                                </td>
+
+                                <td>
+                                  <input
+                                    type="number"
+                                    className="so-ti num"
+                                    value={row.contribution}
+                                    onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
+                                  />
+                                </td>
+
+                                <td>
+                                  <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
+                                    {row.contribution_net_total.toFixed(2)}
+                                  </div>
+                                </td>
+
+                                <td>
+                                  <input
+                                    type="number"
+                                    className="so-ti num"
+                                    value={row.commission_rate}
+                                    onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
+                                  />
+                                </td>
+
+                                <td>
+                                  <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
+                                    {row.incentives.toFixed(2)}
+                                  </div>
+                                </td>
+
+                                <td>
+                                  {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div style={{ marginTop: 12 }}>
+                        {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
+                      </div>
+                    </div>
+
+                    <div className="so-card">
+                      <div
+                        style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: isPrintSettingsOpen ? "16px" : "0" }}
+                        onClick={() => setIsPrintSettingsOpen(!isPrintSettingsOpen)}
+                      >
+                        <span style={{ fontSize: "14.5px", fontWeight: 700, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>Print Settings</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isPrintSettingsOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                          <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                      </div>
+
+                      {isPrintSettingsOpen && (
+                        <div className="so-two-col">
+                          <div className="so-fg">
+                            <label className="so-label" style={{ textTransform: "none" }}>Letter Head</label>
+                            <select
+                              className="so-select"
+                              name="letter_head"
+                              value={formData.letter_head || ""}
+                              onChange={(e) => {
+                                if (e.target.value === "CREATE_NEW") {
+                                  navigate("/letter-heads/new", { state: { returnTo: location.pathname } });
+                                } else {
+                                  handleChange(e);
+                                }
+                              }}
+                            >
+                              <option value="">Select Letter Head...</option>
+                              {letterHeads.map((lh, idx) => (
+                                <option key={lh.id || idx} value={lh.letter_head_name || lh.name || lh.id}>
+                                  {lh.letter_head_name || lh.name}
+                                </option>
+                              ))}
+                              <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Letter Head</option>
+                            </select>
+                          </div>
+
+                          <div className="so-fg so-span2" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
+                            <input
+                              type="checkbox"
+                              id="group_same_items"
+                              name="group_same_items"
+                              checked={formData.group_same_items || false}
+                              onChange={(e) => setFormData(prev => ({ ...prev, group_same_items: e.target.checked }))}
+                              style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#099268" }}
+                            />
+                            <label htmlFor="group_same_items" style={{ fontSize: 13, color: "#475569", cursor: "pointer", userSelect: "none", marginTop: 2 }}>
+                              Group same items
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )
+              }
 
               {/* Hidden file input for Attachments */}
               <input
@@ -2082,89 +2279,91 @@ const DetailsSalesOrder = () => {
                 multiple
                 onChange={handlePendingFileUpload}
                 disabled={isReadOnly} />
-            </form>
-          </main>
-        </div>
+            </form >
+          </main >
+        </div >
 
 
-      </div>
+      </div >
 
       {/* ── Owner / Assigned To Advanced Search Modal ── */}
-      {isOwnerAdvSearchOpen && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100 }}>
-          <div style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Assigned To
-              </h3>
-              <button type="button" onClick={() => { setIsOwnerAdvSearchOpen(false); setOwnerAdvSearchTerm(""); }}
-                style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter users by name or email..."
-                value={ownerAdvSearchTerm}
-                onChange={(e) => setOwnerAdvSearchTerm(e.target.value)}
-                autoFocus
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px", fontFamily: "'DM Sans', sans-serif" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "320px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ownerOptions
-                    .filter(opt =>
+      {
+        isOwnerAdvSearchOpen && (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100 }}>
+            <div style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
+                  Advanced Search: Assigned To
+                </h3>
+                <button type="button" onClick={() => { setIsOwnerAdvSearchOpen(false); setOwnerAdvSearchTerm(""); }}
+                  style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
+                  ×
+                </button>
+              </div>
+              <div style={{ marginBottom: "16px" }}>
+                <input
+                  type="text"
+                  placeholder="Type to filter users by name or email..."
+                  value={ownerAdvSearchTerm}
+                  onChange={(e) => setOwnerAdvSearchTerm(e.target.value)}
+                  autoFocus
+                  style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px", fontFamily: "'DM Sans', sans-serif" }}
+                />
+              </div>
+              <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "320px" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                  <thead>
+                    <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                      <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
+                      <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
+                      <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ownerOptions
+                      .filter(opt =>
+                        (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
+                        (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
+                      )
+                      .map((opt, idx) => (
+                        <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                          <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
+                          <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name}</td>
+                          <td style={{ padding: "12px 16px", textAlign: "right" }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAssignedTo(opt.email);
+                                setAssignedToName(opt.name || opt.email.split('@')[0]);
+                                setIsOwnerAdvSearchOpen(false);
+                                setOwnerAdvSearchTerm("");
+                              }}
+                              style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
+                              onMouseEnter={(e) => e.target.style.background = "#087f5b"}
+                              onMouseLeave={(e) => e.target.style.background = "#099268"}
+                            >
+                              Select
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    {ownerOptions.filter(opt =>
                       (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
                       (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                    )
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAssignedTo(opt.email);
-                              setAssignedToName(opt.name || opt.email.split('@')[0]);
-                              setIsOwnerAdvSearchOpen(false);
-                              setOwnerAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"}
-                            onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {ownerOptions.filter(opt =>
-                    (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
-                    (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                  ).length === 0 && (
-                      <tr>
-                        <td colSpan="3" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                          No users match your search.
-                        </td>
-                      </tr>
-                    )}
-                </tbody>
-              </table>
+                    ).length === 0 && (
+                        <tr>
+                          <td colSpan="3" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
+                            No users match your search.
+                          </td>
+                        </tr>
+                      )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
       {/*isItemModalOpen && selectedItemIndex !== null && (
         <ItemDetailsModal

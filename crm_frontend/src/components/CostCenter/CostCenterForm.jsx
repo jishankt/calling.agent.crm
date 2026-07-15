@@ -175,10 +175,10 @@ function SearchableSelect({
             </div>
           )}
         </div>
-        
+
         {/* ✅ INFO BUTTON REMOVED COMPLETELY HERE */}
         {/* The canNavigate prop controls this. If false, the button never renders. */}
-        
+
       </div>
     </div>
   );
@@ -587,7 +587,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
         cost_center_name: formData.cost_center_name.trim(),
         cost_center_number: formData.cost_center_number?.trim() || null,
         parent_cost_center_id: formData.parent_cost_center_id || null,
-        company_id: String(formData.company_id).trim() || "KEPLER TECH LLC",
+        company_id: String(formData.company_id).trim() || "",
         is_group: Boolean(formData.is_group),
         disabled: Boolean(formData.disabled),
       };

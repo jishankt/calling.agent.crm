@@ -5,7 +5,7 @@ const CreateDepartment = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     department_name: '',
-    company: 'KEPLER TECH LLC',
+    company: '',
     parent_department: '',
     is_group: false,
     disabled: false,

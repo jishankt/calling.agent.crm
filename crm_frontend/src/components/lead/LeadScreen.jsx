@@ -6590,7 +6590,15 @@ export default function LeadScreen() {
       contactPerson: partyName,
       // Add these for better mapping
       market_segment: form?.marketSegment,  // Alternative field name
-      organization_name: form?.organizationName  // For company fallback
+      organization_name: form?.organizationName,  // For company fallback
+      // Address fields from Lead
+      addressLine1: form?.addressLine1,
+      addressLine2: form?.addressLine2,
+      addressType: form?.addressType || "Office",
+      city: form?.city,
+      stateProvince: form?.stateProvince,
+      country: form?.country,
+      postalCode: form?.postalCode,
     };
 
     console.log("Converting lead with data:", opportunityData);

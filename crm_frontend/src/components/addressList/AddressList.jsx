@@ -37,7 +37,7 @@ export default function AddressList({ currentModule, onModuleChange }) {
   useEffect(() => {
     const shouldOpenModal = sessionStorage.getItem('addressModalIsOpen') === 'true';
     const navigatingBack = sessionStorage.getItem('navigatingFromAddressModal') === 'true';
-    
+
     if (shouldOpenModal && navigatingBack) {
       setShowCreateModal(true);
       sessionStorage.removeItem('addressModalIsOpen');
@@ -53,13 +53,13 @@ export default function AddressList({ currentModule, onModuleChange }) {
     try {
       let url = `${API_BASE_URL}/addresses?`;
       const params = new URLSearchParams();
-      
+
       if (filterType !== "all") params.append("address_type", filterType);
       if (filterDisabled === "active") params.append("disabled", "false");
       if (filterDisabled === "inactive") params.append("disabled", "true");
-      
+
       url += params.toString();
-      
+
       const response = await fetch(url, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -100,12 +100,12 @@ export default function AddressList({ currentModule, onModuleChange }) {
     }
   };
 
-const handleRowClick = (id) => {
-  navigate(`/address/${id}`);  // singular, matches the route
-};
+  const handleRowClick = (id) => {
+    navigate(`/address/${id}`);  // singular, matches the route
+  };
 
   const getAddressTypeIcon = (type) => {
-    switch(type?.toLowerCase()) {
+    switch (type?.toLowerCase()) {
       case 'billing': return <Building2 size={14} />;
       case 'shipping': return <Truck size={14} />;
       case 'office': return <Building2 size={14} />;
@@ -115,11 +115,11 @@ const handleRowClick = (id) => {
     }
   };
 
-  const filteredAddresses = addresses.filter(address => 
-    (address.address_title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-     address.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-     address.address_line1?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-     address.postal_code?.toLowerCase().includes(searchTerm.toLowerCase()))
+  const filteredAddresses = addresses.filter(address =>
+  (address.address_title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    address.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    address.address_line1?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    address.postal_code?.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const addressTypes = [
@@ -140,7 +140,7 @@ const handleRowClick = (id) => {
   };
 
   // Truck icon is missing, let's add it at the top of imports
-  const Truck = ({ size, className }) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>;
+  const Truck = ({ size, className }) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>;
 
   return (
     <>
@@ -483,9 +483,9 @@ const handleRowClick = (id) => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              
+
               <div className="filter-group">
-                <select 
+                <select
                   className="filter-select"
                   value={filterType}
                   onChange={(e) => setFilterType(e.target.value)}
@@ -495,17 +495,17 @@ const handleRowClick = (id) => {
                   ))}
                 </select>
               </div>
-              
+
               <div className="status-filter">
-                <div 
+                <div
                   className={`status-option ${filterDisabled === 'active' ? 'active' : ''}`}
                   onClick={() => setFilterDisabled('active')}
                 >Active</div>
-                <div 
+                <div
                   className={`status-option ${filterDisabled === 'inactive' ? 'active' : ''}`}
                   onClick={() => setFilterDisabled('inactive')}
                 >Inactive</div>
-                <div 
+                <div
                   className={`status-option ${filterDisabled === 'all' ? 'active' : ''}`}
                   onClick={() => setFilterDisabled('all')}
                 >All</div>

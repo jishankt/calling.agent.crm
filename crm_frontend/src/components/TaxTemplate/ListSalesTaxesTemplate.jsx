@@ -27,7 +27,7 @@ const ListSalesTaxesTemplate = ({ currentModule }) => {
     setError(null);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates/`, {
+      const response = await axios.get(`${API_BASE_URL}/sales-taxes-templates`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       setTemplates(response.data);
@@ -392,6 +392,31 @@ const ListSalesTaxesTemplate = ({ currentModule }) => {
     </svg>
   );
 
+  const DeleteIcon = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+      <line x1="10" y1="11" x2="10" y2="17"></line>
+      <line x1="14" y1="11" x2="14" y2="17"></line>
+    </svg>
+  );
+
+  const handleDelete = async (e, id) => {
+    e.stopPropagation();
+    if (window.confirm("Are you sure you want to delete this template?")) {
+      try {
+        const token = localStorage.getItem('access_token');
+        await axios.delete(`${API_BASE_URL}/sales-taxes-templates/${id}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        fetchTemplates();
+      } catch (err) {
+        console.error("Error deleting template:", err);
+        alert(err.response?.data?.detail || "Failed to delete template");
+      }
+    }
+  };
+
   return (
     <>
       <style>{styles}</style>
@@ -516,10 +541,18 @@ const ListSalesTaxesTemplate = ({ currentModule }) => {
                         </td>
                         <td>{template.company}</td>
                         <td>{template.id}</td>
-                        <td className="table-meta" style={{ textAlign: 'right' }}>
+                        <td className="table-meta" style={{ textAlign: 'right', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
                           <span className="time-elapsed" style={{ fontSize: '12px', color: 'var(--gray-500)' }}>
                             {template.updated_at ? new Date(template.updated_at).toLocaleDateString() : 'N/A'}
                           </span>
+                          <button 
+                            className="icon-btn delete-btn" 
+                            onClick={(e) => handleDelete(e, template.id)} 
+                            title="Delete"
+                            style={{ color: '#ef4444', border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px' }}
+                          >
+                            <DeleteIcon />
+                          </button>
                         </td>
                       </tr>
                     ))

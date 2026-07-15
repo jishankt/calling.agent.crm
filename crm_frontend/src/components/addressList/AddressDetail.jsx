@@ -409,7 +409,13 @@ export default function AddressDetail() {
       <div className="main-content">
         <div className="topbar">
           <div className="topbar-left">
-            <button className="icon-btn" onClick={() => navigate('/addresses')}>
+            <button className="icon-btn" onClick={() => {
+              if (window.history.state && window.history.state.idx > 0) {
+                navigate(-1);
+              } else {
+                navigate('/addresses');
+              }
+            }}>
               <ChevronLeft size={18} />
             </button>
             <span className="page-title">{address.address_title || 'Address'}</span>
@@ -424,10 +430,10 @@ export default function AddressDetail() {
                 <Trash2 size={18} /> Delete
               </button>
             )}
-            
+
 
             {permissionsLoaded && canWrite && (
-                
+
               <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
                 <Edit3 size={18} /> Edit
               </button>

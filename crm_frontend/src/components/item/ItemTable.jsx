@@ -49,43 +49,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
       .catch(err => console.error("Error fetching items:", err));
   }, []);
 
-  // Handle return from full page item creation
-  useEffect(() => {
-    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
-    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
-
-    if (createdItemStr && rowIndexStr !== null) {
-      try {
-        const createdItem = JSON.parse(createdItemStr);
-        const rowIndex = parseInt(rowIndexStr, 10);
-
-        setAvailableItems(prev => {
-          if (!prev.find(i => (i.id === createdItem.id || i.item_code === createdItem.item_code))) {
-            return [...prev, createdItem];
-          }
-          return prev;
-        });
-
-        setInternalItems(prev => {
-          const newItems = [...prev];
-          if (newItems[rowIndex]) {
-            newItems[rowIndex] = {
-              ...newItems[rowIndex],
-              item_code: createdItem.item_code || createdItem.name || createdItem.id,
-              item_name: createdItem.item_name || createdItem.name || "",
-              rate: createdItem.standard_rate || createdItem.rate || createdItem.price_list_rate || 0
-            };
-          }
-          return newItems;
-        });
-      } catch (e) {
-        console.error("Error parsing itemTableCreatedItem", e);
-      } finally {
-        sessionStorage.removeItem('itemTableCreatedItem');
-        sessionStorage.removeItem('itemTableRowIndex');
-      }
-    }
-  }, []);
+  // Handle return from full page item creation has been moved to parent component (e.g. CreateSalesOrder)
 
   // Sync internal state with props if they change externally
   useEffect(() => {

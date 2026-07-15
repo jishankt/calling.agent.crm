@@ -6,7 +6,7 @@ const CreateLeaveBlockList = () => {
   const [formData, setFormData] = useState({
     leave_block_list_name: '',
     leave_type: '',
-    company: 'KEPLER TECH LLC',
+    company: '',
     applies_to_company: false,
     leave_block_list_dates: [],
     leave_block_list_allowed: []

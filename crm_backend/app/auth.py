@@ -1013,7 +1013,7 @@ def setup_tenant_database(db: Session, schema_name: str):
                 cost_center_number VARCHAR,
                 parent_cost_center VARCHAR NOT NULL,
                 company_id VARCHAR REFERENCES {schema_name}.companies(id),
-                company VARCHAR NOT NULL DEFAULT 'KEPLER TECH LLC',
+                company VARCHAR NOT NULL DEFAULT '',
                 is_group BOOLEAN DEFAULT FALSE,
                 disabled BOOLEAN DEFAULT FALSE,
                 
@@ -1035,7 +1035,7 @@ def setup_tenant_database(db: Session, schema_name: str):
                 
                 -- Standard Tenant Tracking Fields (from your pattern)
                 company_id VARCHAR REFERENCES {schema_name}.companies(id),
-                company VARCHAR NOT NULL DEFAULT 'KEPLER TECH LLC',
+                company VARCHAR NOT NULL DEFAULT '',
                 
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE
@@ -1073,7 +1073,7 @@ def setup_tenant_database(db: Session, schema_name: str):
                 
                 -- Standard Tenant Tracking Fields
                 company_id VARCHAR REFERENCES {schema_name}.companies(id),
-                company VARCHAR NOT NULL DEFAULT 'KEPLER TECH LLC',
+                company VARCHAR NOT NULL DEFAULT '',
                 
                 -- Audit Fields
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

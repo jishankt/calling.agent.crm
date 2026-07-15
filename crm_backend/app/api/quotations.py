@@ -126,6 +126,42 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             )
             db.add(db_schedule)
 
+        if data.addresses:
+            for addr_payload in data.addresses:
+                addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+                
+                if addr_id:
+                    if str(addr_id).startswith("lead_addr_") or str(addr_id).startswith("temp_"):
+                        addr_id = None
+                    else:
+                        existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                        if not existing_addr:
+                            addr_id = None
+
+                if not addr_id:
+                    db_address = models.Address(
+                        address_title=addr_payload.get('address_title') or f"Address for {db_quotation.series}",
+                        address_type=addr_payload.get('address_type'),
+                        address_line1=addr_payload.get('address_line1', ''),
+                        address_line2=addr_payload.get('address_line2'),
+                        city=addr_payload.get('city', ''),
+                        state=addr_payload.get('state', ''),
+                        country=addr_payload.get('country', 'India'),
+                        is_primary_address=addr_payload.get('is_primary_address', False),
+                        is_shipping_address=addr_payload.get('is_shipping_address', False)
+                    )
+                    db.add(db_address)
+                    db.flush()
+                    addr_id = db_address.id
+                
+                db_link = models.AddressLink(
+                    address_id=addr_id,
+                    link_doctype="Quotation",
+                    link_name=db_quotation.id,
+                    link_title=db_quotation.series
+                )
+                db.add(db_link)
+
         db.commit()
 
         return {"message": "Quotation saved successfully", "quotation_id": db_quotation.id}
@@ -272,6 +308,47 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
                 due_date=due_date_val, invoice_portion=schedule.invoice_portion,
                 payment_amount=schedule.payment_amount
             ))
+
+        db.query(models.AddressLink).filter(
+            models.AddressLink.link_doctype == "Quotation",
+            models.AddressLink.link_name == quotation_id
+        ).delete()
+
+        if data.addresses:
+            for addr_payload in data.addresses:
+                addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+                
+                if addr_id:
+                    if str(addr_id).startswith("lead_addr_") or str(addr_id).startswith("temp_"):
+                        addr_id = None
+                    else:
+                        existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                        if not existing_addr:
+                            addr_id = None
+
+                if not addr_id:
+                    db_address = models.Address(
+                        address_title=addr_payload.get('address_title') or f"Address for {db_quotation.series}",
+                        address_type=addr_payload.get('address_type'),
+                        address_line1=addr_payload.get('address_line1', ''),
+                        address_line2=addr_payload.get('address_line2'),
+                        city=addr_payload.get('city', ''),
+                        state=addr_payload.get('state', ''),
+                        country=addr_payload.get('country', 'India'),
+                        is_primary_address=addr_payload.get('is_primary_address', False),
+                        is_shipping_address=addr_payload.get('is_shipping_address', False)
+                    )
+                    db.add(db_address)
+                    db.flush()
+                    addr_id = db_address.id
+                
+                db_link = models.AddressLink(
+                    address_id=addr_id,
+                    link_doctype="Quotation",
+                    link_name=db_quotation.id,
+                    link_title=db_quotation.series
+                )
+                db.add(db_link)
 
         db.commit()
         return {"message": "Quotation updated successfully", "quotation_id": db_quotation.id}

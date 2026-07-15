@@ -2205,6 +2205,18 @@ class SalesOrder(Base):
     group_same_items = Column(Boolean, default=False)
     doc_status = Column(String, default="Draft")
 
+    # Address and Contact fields
+    customer_address = Column(String, nullable=True)
+    contact_person = Column(String, nullable=True)
+    territory = Column(String, nullable=True)
+    shipping_address_name = Column(String, nullable=True)
+    dispatch_address_name = Column(String, nullable=True)
+    customer_gstin = Column(String, nullable=True)
+    company_address_name = Column(String, nullable=True)
+    company_contact_person = Column(String, nullable=True)
+    company_trn = Column(String, nullable=True)
+    company_address_display = Column(Text, nullable=True)
+
     items = relationship(
         "SalesOrderItem",
         back_populates="sales_order",
@@ -2380,7 +2392,7 @@ class CostCenter(Base):
     costCenterName = Column(String, index=True, nullable=False)
     costCenterNumber = Column(String, unique=True, index=True, nullable=True)
     parentCostCenter = Column(String, nullable=True)
-    company = Column(String, nullable=False, default="KEPLER TECH LLC")
+    company = Column(String, nullable=False, default="")
     isGroup = Column(Boolean, default=False)
     disabled = Column(Boolean, default=False)
 
@@ -2426,7 +2438,7 @@ class TermsAndConditions(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(255), nullable=False)
     terms_and_conditions = Column(Text, nullable=False) 
-    company = Column(String, nullable=False, default="KEPLER TECH LLC")
+    company = Column(String, nullable=False, default="")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
@@ -2560,7 +2572,7 @@ class LeaveBlockList(Base):
     id = Column(Integer, primary_key=True, index=True)
     leave_block_list_name = Column(String, nullable=False)
     leave_type = Column(String, nullable=True)
-    company = Column(String, nullable=False, default="KEPLER TECH LLC")
+    company = Column(String, nullable=False, default="")
     applies_to_company = Column(Boolean, default=False)
 
     # Relationships

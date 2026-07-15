@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import CustomerModal from "../customer/CustomerModal";
+import AddressModal from "../addressList/AddressModal";
 import CostCenterForm from "../CostCenter/CostCenterForm";
 import ModeOfPaymentDetail from "../modeOfPayment/ModeOfPaymentDetails";
 
@@ -27,13 +28,22 @@ const CreateSalesOrder = () => {
       additional_discount_on: "Grand Total", coupon_code: "", payment_terms: "", delivery_terms: "",
       tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
       company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
-      letter_head: "Kepler Tech LLC", group_same_items: false,
+      letter_head: "", group_same_items: false,
     };
   });
 
-  const [items, setItems] = useState([{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }]);
-  const [sales_taxes, setSalesTaxes] = useState([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
-  const [payment_schedule, setPaymentSchedule] = useState([]);
+  const [items, setItems] = useState(() => {
+    const saved = sessionStorage.getItem('soItemsData');
+    return saved ? JSON.parse(saved) : [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
+  });
+  const [sales_taxes, setSalesTaxes] = useState(() => {
+    const saved = sessionStorage.getItem('soSalesTaxesData');
+    return saved ? JSON.parse(saved) : [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
+  });
+  const [payment_schedule, setPaymentSchedule] = useState(() => {
+    const saved = sessionStorage.getItem('soPaymentScheduleData');
+    return saved ? JSON.parse(saved) : [];
+  });
   const [tcDetails, setTcDetails] = useState("");
   const [tcActiveFormats, setTcActiveFormats] = useState({ bold: false, italic: false, underline: false });
   const tcEditorRef = useRef(null);
@@ -152,52 +162,191 @@ const CreateSalesOrder = () => {
 
 
 
+  // ---------- Addresses ----------
+  const [addresses, setAddresses] = useState([]);
+  const [addressSearchQuery, setAddressSearchQuery] = useState('');
+  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+  const [addressOptions, setAddressOptions] = useState([]);
+  const [addressLoading, setAddressLoading] = useState(false);
+  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [prefillQuotationId, setPrefillQuotationId] = useState(null);
+  const [prefillPartyId, setPrefillPartyId] = useState(null);
+
+  // Auto-fetch addresses when customer is selected or prefilled
+  useEffect(() => {
+    if (formData.customer || prefillQuotationId) {
+      const fetchLinkedAddresses = async () => {
+        try {
+          const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+          const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+          const allAddrs = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data.data || []);
+          
+          // Try to resolve the customer ID from the local customers list, as formData.customer might be just the name
+          const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
+          const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
+
+          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => 
+            (l.link_doctype === 'Customer' && (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.customer))) || 
+            (prefillQuotationId && String(l.link_name) === String(prefillQuotationId)) ||
+            (prefillPartyId && String(l.link_name) === String(prefillPartyId))
+          ));
+          if (linkedAddresses.length > 0) setAddresses(linkedAddresses);
+        } catch (err) {
+          console.error("Error fetching linked addresses:", err);
+        }
+      };
+      fetchLinkedAddresses();
+    }
+  }, [formData.customer, prefillQuotationId, customers, prefillPartyId]);
+
+  const fetchAddresses = async () => {
+    setAddressLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (response.ok) {
+        const data = await response.json();
+        setAddressOptions(Array.isArray(data) ? data : (data.data || []));
+      }
+    } catch (err) { console.error("Error fetching addresses:", err); }
+    finally { setAddressLoading(false); }
+  };
+
+  const filteredSearchOptions = addressOptions.filter(addr =>
+    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
+    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
+  );
+
+  const selectExistingAddressRow = (selectedAddr) => {
+    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
+      setAddresses(prev => [...prev, {
+        address_id: selectedAddr.id,
+        address_title: selectedAddr.address_title,
+        city: selectedAddr.city,
+        country: selectedAddr.country,
+        address_type: "Office",
+        is_primary_address: false,
+        is_shipping_address: false
+      }]);
+    }
+    setAddressSearchQuery('');
+    setShowAddressDropdown(false);
+  };
+
+  const updateAddressField = (index, field, value) => {
+    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+  };
+
+  const launchDirectAddressCreationForm = () => {
+    setShowAddressDropdown(false);
+    navigate("/addresses/new");
+  };
+  const [customerContacts, setCustomerContacts] = useState([]);
+  const [isAddressLoading, setIsAddressLoading] = useState(false);
+  const [territories, setTerritories] = useState([]);
+
   // Fetch all required data on component mount
 
   // SessionStorage Persistence & Return State Handling
   useEffect(() => {
     sessionStorage.setItem('soFormData', JSON.stringify(formData));
-  }, [formData]);
+    sessionStorage.setItem('soItemsData', JSON.stringify(items));
+    sessionStorage.setItem('soSalesTaxesData', JSON.stringify(sales_taxes));
+    sessionStorage.setItem('soPaymentScheduleData', JSON.stringify(payment_schedule));
+  }, [formData, items, sales_taxes, payment_schedule]);
 
   useEffect(() => {
-    if (location.state) {
-      let updated = false;
-      const nextState = { ...location.state };
+    let updated = false;
+    const nextState = location.state ? { ...location.state } : {};
 
-      if (nextState.newProject) {
-        setFormData(prev => ({ ...prev, project: nextState.newProject }));
-        delete nextState.newProject;
-        updated = true;
-      }
-      if (nextState.newCostCenter) {
-        setFormData(prev => ({ ...prev, cost_center: nextState.newCostCenter }));
-        delete nextState.newCostCenter;
-        updated = true;
-      }
-      if (nextState.newModeOfPayment) {
-        setFormData(prev => ({ ...prev, mode_of_payment: nextState.newModeOfPayment }));
-        delete nextState.newModeOfPayment;
-        updated = true;
-      }
-      if (nextState.newTaxCategory) {
-        setFormData(prev => ({ ...prev, tax_category: nextState.newTaxCategory }));
-        delete nextState.newTaxCategory;
-        updated = true;
-      }
-      if (nextState.newSalesTaxesTemplate) {
-        setFormData(prev => ({ ...prev, sales_taxes_template: nextState.newSalesTaxesTemplate }));
-        delete nextState.newSalesTaxesTemplate;
-        updated = true;
-      }
-
-      if (updated) {
-        window.history.replaceState(nextState, document.title);
-      }
+    if (nextState.newProject) {
+      setFormData(prev => ({ ...prev, project: nextState.newProject }));
+      delete nextState.newProject;
+      updated = true;
     }
-  }, [location.state]);
+    if (nextState.newCostCenter) {
+      setFormData(prev => ({ ...prev, cost_center: nextState.newCostCenter }));
+      delete nextState.newCostCenter;
+      updated = true;
+    }
+    if (nextState.newModeOfPayment) {
+      setFormData(prev => ({ ...prev, mode_of_payment: nextState.newModeOfPayment }));
+      delete nextState.newModeOfPayment;
+      updated = true;
+    }
+    
+    // Check location.state first, then fallback to sessionStorage
+    const newTaxCat = nextState.newTaxCategory || sessionStorage.getItem('newlyCreatedTaxCategory');
+    if (newTaxCat) {
+      setFormData(prev => ({ ...prev, tax_category: newTaxCat }));
+      delete nextState.newTaxCategory;
+      sessionStorage.removeItem('newlyCreatedTaxCategory');
+      updated = true;
+    }
+    
+    const newSalesTaxTpl = nextState.newSalesTaxesTemplate || sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+    if (newSalesTaxTpl) {
+      setFormData(prev => ({ ...prev, sales_taxes_template: newSalesTaxTpl }));
+      delete nextState.newSalesTaxesTemplate;
+      sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+      updated = true;
+    }
+
+    const newProject = nextState.newProject || sessionStorage.getItem('newlyCreatedProject');
+    if (newProject) {
+      setFormData(prev => ({ ...prev, project: newProject }));
+      delete nextState.newProject;
+      sessionStorage.removeItem('newlyCreatedProject');
+      updated = true;
+    }
+
+    const newPriceList = nextState.newPriceList || sessionStorage.getItem('newlyCreatedPriceList');
+    if (newPriceList) {
+      setFormData(prev => ({ ...prev, price_list: newPriceList }));
+      delete nextState.newPriceList;
+      sessionStorage.removeItem('newlyCreatedPriceList');
+      updated = true;
+    }
+
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+    if (createdItemStr && rowIndexStr !== null) {
+      try {
+        const createdItem = JSON.parse(createdItemStr);
+        const rowIndex = parseInt(rowIndexStr, 10);
+        setItems(prev => {
+          const newItems = [...prev];
+          if (newItems[rowIndex]) {
+            newItems[rowIndex] = {
+              ...newItems[rowIndex],
+              item_code: createdItem.item_code || createdItem.name || createdItem.id,
+              item_name: createdItem.item_name || createdItem.name || "",
+              description: createdItem.description || createdItem.item_name || createdItem.name || "",
+              uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
+              rate: createdItem.standard_rate || createdItem.rate || createdItem.price_list_rate || 0
+            };
+            newItems[rowIndex].amount = newItems[rowIndex].qty * newItems[rowIndex].rate;
+          }
+          return newItems;
+        });
+      } catch(e) {}
+      sessionStorage.removeItem('itemTableCreatedItem');
+      sessionStorage.removeItem('itemTableRowIndex');
+      // No need to navigate for items since it doesn't use location.state here, but updating `updated` is fine
+    }
+
+    if (updated) {
+      navigate(location.pathname, { replace: true, state: nextState });
+    }
+  }, [location.state, location.pathname, navigate]);
 
   useEffect(() => {
-    const clearData = () => sessionStorage.removeItem('soFormData');
+    const clearData = () => {
+      sessionStorage.removeItem('soFormData');
+      sessionStorage.removeItem('soItemsData');
+      sessionStorage.removeItem('soSalesTaxesData');
+      sessionStorage.removeItem('soPaymentScheduleData');
+    };
     window.addEventListener('beforeunload', clearData);
     return () => window.removeEventListener('beforeunload', clearData);
   }, []);
@@ -205,72 +354,76 @@ const CreateSalesOrder = () => {
   // Pre-fill from Quotation "Create → Sales Order"
   useEffect(() => {
     const prefillStr = sessionStorage.getItem('soPrefillData');
-    if (!prefillStr) return;
-    try {
+    if (!prefillStr) return;      try {
       const prefill = JSON.parse(prefillStr);
       sessionStorage.removeItem('soPrefillData');
+      if (prefill.quotation) setPrefillQuotationId(prefill.quotation);
+      if (prefill.addresses && prefill.addresses.length > 0) {
+        setAddresses(prefill.addresses);
+      }
 
       if (prefill.quotation && !prefill.customer) {
         const token = localStorage.getItem("access_token") || localStorage.getItem("token");
         fetch(`${API_BASE_URL}/quotations/${prefill.quotation}`, {
           headers: { "Authorization": `Bearer ${token}` }
         })
-        .then(res => res.json())
-        .then(data => {
-          if (data && data.customer) {
-            if (data.quotation_to === 'Lead') {
-              fetch(`${API_BASE_URL}/leads/${data.customer}`, {
-                headers: { "Authorization": `Bearer ${token}` }
-              })
-              .then(res => res.json())
-              .then(leadData => {
-                const leadName = [leadData.first_name, leadData.last_name].filter(Boolean).join(" ") || leadData.company || data.customer;
-                setFormData(prev => ({ ...prev, customer: leadName }));
-              })
-              .catch(() => setFormData(prev => ({ ...prev, customer: data.customer })));
-            } else {
-              setFormData(prev => ({ ...prev, customer: data.customer }));
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.customer) {
+              setPrefillPartyId(data.customer);
+              if (data.quotation_to === 'Lead') {
+                fetch(`${API_BASE_URL}/leads/${data.customer}`, {
+                  headers: { "Authorization": `Bearer ${token}` }
+                })
+                  .then(res => res.json())
+                  .then(leadData => {
+                    const leadName = [leadData.first_name, leadData.last_name].filter(Boolean).join(" ") || leadData.company || data.customer;
+                    setFormData(prev => ({ ...prev, customer: leadName }));
+                  })
+                  .catch(() => setFormData(prev => ({ ...prev, customer: data.customer })));
+              } else {
+                setFormData(prev => ({ ...prev, customer: data.customer }));
+              }
             }
-          }
-        })
-        .catch(err => console.error("Error fetching quotation for prefill:", err));
+          })
+          .catch(err => console.error("Error fetching quotation for prefill:", err));
       }
 
       setFormData(prev => ({
         ...prev,
-        customer:               prefill.customer              || prev.customer,
-        currency:               prefill.currency              || prev.currency,
-        price_list:             prefill.price_list            || prev.price_list,
-        tax_category:           prefill.tax_category          || prev.tax_category,
-        sales_taxes_template:   prefill.sales_taxes_template  || prev.sales_taxes_template,
-        payment_terms:          prefill.payment_terms         || prev.payment_terms,
-        tc_name:                prefill.tc_name               || prev.tc_name,
-        tc_details:             prefill.tc_details            || prev.tc_details,
+        customer: prefill.customer || prev.customer,
+        currency: prefill.currency || prev.currency,
+        price_list: prefill.price_list || prev.price_list,
+        tax_category: prefill.tax_category || prev.tax_category,
+        sales_taxes_template: prefill.sales_taxes_template || prev.sales_taxes_template,
+        payment_terms: prefill.payment_terms || prev.payment_terms,
+        tc_name: prefill.tc_name || prev.tc_name,
+        tc_details: prefill.tc_details || prev.tc_details,
       }));
 
       if (Array.isArray(prefill.items) && prefill.items.length > 0) {
         setItems(prefill.items.map(it => ({
           id: Date.now() + Math.random(),
-          item_code:  it.item_code  || "",
-          item_name:  it.item_name  || "",
-          qty:        it.qty        || 0,
-          rate:       it.rate       || 0,
-          amount:     it.amount     || 0,
-          tax:        it.tax        || 0,
-          discount:   it.discount   || 0,
-          total:      it.total      || 0,
-          uom:        it.uom        || "",
+          item_code: it.item_code || "",
+          item_name: it.item_name || "",
+          qty: it.qty || 0,
+          rate: it.rate || 0,
+          amount: it.amount || 0,
+          tax: it.tax || 0,
+          discount: it.discount || 0,
+          total: it.total || 0,
+          uom: it.uom || "",
         })));
       }
 
       if (Array.isArray(prefill.sales_taxes) && prefill.sales_taxes.length > 0) {
         setSalesTaxes(prefill.sales_taxes.map(tx => ({
           id: Date.now() + Math.random(),
-          type:         tx.type         || "",
+          type: tx.type || "",
           account_head: tx.account_head || "",
-          tax_rate:     tx.tax_rate     || 0,
-          amount:       tx.amount       || 0,
-          total:        tx.total        || 0,
+          tax_rate: tx.tax_rate || 0,
+          amount: tx.amount || 0,
+          total: tx.total || 0,
         })));
       }
 
@@ -295,6 +448,16 @@ const CreateSalesOrder = () => {
       };
 
       try {
+
+        // Fetch Territories
+        fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => {
+            if (Array.isArray(data)) setTerritories(data);
+            else if (data && Array.isArray(data.data)) setTerritories(data.data);
+            else setTerritories([]);
+          })
+          .catch(err => console.error("Error fetching territories:", err));
 
         // Fetch Users for Assigned To owner search (matching CreateOpportunityPage pattern)
         fetch(`${API_BASE_URL}/users`, { method: "GET", headers })
@@ -598,9 +761,19 @@ const CreateSalesOrder = () => {
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
 
+    // Determine address logic dynamically
+    const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+    const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+    const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+    const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+    const finalDispatchAddress = finalCustomerAddress; // Default to primary
+
     // 1. Add the new fields to the payload
     const payload = {
       ...formData,
+      customer_address: finalCustomerAddress,
+      shipping_address_name: finalShippingAddress,
+      dispatch_address_name: finalDispatchAddress,
       delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
       items,
       sales_taxes,
@@ -758,6 +931,7 @@ const CreateSalesOrder = () => {
 
   const navLinks = [
     { key: "details", label: "Details" },
+    { key: "Address & Contact", label: "Address" },
     { key: "terms", label: "Terms" },
     { key: "More Info", label: "More Info" }
   ];
@@ -1271,6 +1445,9 @@ const CreateSalesOrder = () => {
                           }}
                         >
                           <option value="" disabled>Select Project...</option>
+                          {formData.project && formData.project !== "CREATE_NEW" && !projects.some(p => (p.project_name || p.name || p.id) === formData.project) && (
+                            <option value={formData.project}>{formData.project}</option>
+                          )}
                           {projects.map((item, index) => (
                             <option key={item.id || index} value={item.project_name || item.name || item.id}>
                               {item.project_name || item.name}
@@ -1347,6 +1524,9 @@ const CreateSalesOrder = () => {
                           }}
                         >
                           <option value="" disabled>Select Price List...</option>
+                          {formData.price_list && formData.price_list !== "CREATE_NEW" && !priceLists.some(p => (p.name || p.price_list_name || p.id) === formData.price_list) && (
+                            <option value={formData.price_list}>{formData.price_list}</option>
+                          )}
                           {priceLists.map((item, index) => (
                             <option key={item.id || index} value={item.name || item.price_list_name || item.id}>
                               {item.name || item.price_list_name}
@@ -1461,125 +1641,6 @@ const CreateSalesOrder = () => {
 
                     </div>
                   </div>
-
-                  {/* 4. Item Details */}
-                  {/* <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">4</div>
-                      <span className="so-card-title">Item Details</span>
-                    </div>
-                    <div className="so-table-wrap">
-                      <table className="so-table">
-                        <thead>
-                          <tr>
-                            <th><input type="checkbox"  disabled={isReadOnly} /></th>
-                            <th>#</th>
-                            <th>Item Code</th>
-                            <th>Description</th>
-                            <th>Qty *</th>
-                            <th>Rate (AED)</th>
-                            <th>Amount (AED)</th>
-                            <th>Tax (%)</th>
-                            <th>Discount (AED)</th>
-                            <th>Total (AED)</th>
-                            <th style={{ textAlign: "center" }}>⚙️</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {items.map((item, idx) => (
-                            <tr key={item.id}>
-                              <td><input type="checkbox"  disabled={isReadOnly} /></td>
-                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                              <td>
-                                <select
-                                  className="so-ti"
-                                  value={item.item_code}
-                                  onChange={e => {
-                                    const val = e.target.value;
-                                    if (val === "CREATE_NEW") {
-                                      navigate("/create-item");
-                                    } else {
-                                      handleItemChange(item.id, "item_code", val);
-
-                                      const selectedItem = availableItems.find(i => (i.item_code || i.name || i.id).toString() === val);
-                                      if (selectedItem) {
-                                        handleItemChange(item.id, "item_name", selectedItem.item_name || selectedItem.name || "");
-
-
-                                      }
-                                    }
-                                  }}
-                                >
-                                  <option value="" disabled>Select Item</option>
-                                  {(Array.isArray(availableItems) ? availableItems : []).map((opt, oIdx) => (
-                                    <option key={opt.id || oIdx} value={opt.item_code || opt.name || opt.id}>
-                                      {opt.item_code || opt.name}
-                                    </option>
-                                  ))}
-
-                                  <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Item</option>
-                                </select>
-                              </td>
-
-
-                              <td><input className="so-ti" value={item.item_name} onChange={e => handleItemChange(item.id, "item_name", e.target.value)} placeholder="Description" /></td>
-                              <td><input type="number" className="so-ti num" value={item.qty} onChange={e => handleItemChange(item.id, "qty", parseFloat(e.target.value) || 0)} /></td>
-                              <td>
-                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                  <span style={{ fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" }}>AED</span>
-                                  <input type="number" className="so-ti num" value={item.rate} onChange={e => handleItemChange(item.id, "rate", parseFloat(e.target.value) || 0)} />
-                                </div>
-                              </td>
-                              <td><div className="ro-cell">AED {item.amount.toFixed(2)}</div></td>
-                              <td><input type="number" className="so-ti num" value={item.tax} onChange={e => handleItemChange(item.id, "tax", parseFloat(e.target.value) || 0)} placeholder="%" /></td>
-                              <td>
-                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                  <span style={{ fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" }}>AED</span>
-                                  <input type="number" className="so-ti num" value={item.discount} onChange={e => handleItemChange(item.id, "discount", parseFloat(e.target.value) || 0)} />
-                                </div>
-                              </td>
-                              <td><div className="ro-cell green">AED {item.total.toFixed(2)}</div></td>
-                              <td>
-                                <div style={{ display: "flex", gap: "8px", justifyContent: "center", alignItems: "center" }}>
-                                  <button type="button" onClick={() => openItemModal(idx)} style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: "14px" }} title="Edit Item Details">✏️</button>
-                                  {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveItemRow(item.id)} title="Remove Item">✕</button>}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="so-table-actions">
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" className="so-btn-ghost" onClick={handleAddItemRow}>+ Add row</button>
-                        <button type="button" className="so-btn-ghost">+ Add multiple</button>
-                      </div>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" className="so-btn-ghost">Download</button>
-                        <button type="button" className="so-btn-ghost">Upload</button>
-                      </div>
-                    </div>
-                    <hr className="so-divider" />
-                    <div className="so-itemfooter">
-                      <div className="so-fg">
-                        <label className="so-label" style={{ textTransform: "none", fontSize: 12 }}>Total Quantity</label>
-                        <input className="so-input ro" value={formData.total_quantity} readOnly  disabled={isReadOnly} />
-                      </div>
-                      <div className="so-fg">
-                        <label className="so-label" style={{ textTransform: "none", fontSize: 12 }}>Total (AED)</label>
-                        <input className="so-input ro" value={`AED ${formData.subtotal.toFixed(2)}`} readOnly  disabled={isReadOnly} />
-                      </div>
-                    </div>
-                  </div> */}
-
-
-
-
-
-
-
 
                   {/* 5. Sales Taxes and Charges */}
                   <div className="so-card">
@@ -1721,6 +1782,110 @@ const CreateSalesOrder = () => {
                   </div>
 
                 </>
+              )}
+
+              {/* ══ ADDRESS & CONTACT TAB ══ */}
+              {activeSection === "Address & Contact" && (
+                <div className="so-card">
+                  <div className="so-card-header">
+                    <div className="so-section-badge">7</div>
+                    <span className="so-card-title">Address</span>
+                  </div>
+                  <div className="section-title-wrapper">
+                    <h3 className="section-title">Dynamic Mapped Office Locations</h3>
+                  </div>
+
+                  <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                    <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                    <input
+                      type="text"
+                      className="search-as-you-type-input-box"
+                      placeholder="🔍 Search address title or city locations..."
+                      value={addressSearchQuery}
+                      onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                      onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                      onChange={(e) => setAddressSearchQuery(e.target.value)}
+                      style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                    />
+
+                    {showAddressDropdown && (
+                      <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                        {filteredSearchOptions.length > 0 ? (
+                          filteredSearchOptions.map(mAddr => (
+                            <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                              <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                              <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                        )}
+                        <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                          ➕  Create New Address Node Inline ➡️
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {addresses.length === 0 ? (
+                    <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                      No physical address nodes mapped to this sales order yet. Use the search input box above to generate records layout.
+                    </div>
+                  ) : (
+                    <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                      {addresses.map((addr, idx) => (
+                        <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                          <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                            <h4 
+                              className="card-index-header-title hover:text-blue-600 transition-colors" 
+                              style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                              onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                            >
+                              Linked Corporate Address Card #{idx + 1}
+                            </h4>
+                            <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                          </div>
+                          <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                            <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                            <div className="input-field-element mt-2">
+                              <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#64748b", marginBottom: "6px" }}>Address Link Usage Role Type *</label>
+                              <select
+                                value={addr.address_type || "Office"}
+                                onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}
+                                style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px", background: "#fff" }}
+                              >
+                                <option value="Billing">Billing</option>
+                                <option value="Shipping">Shipping</option>
+                                <option value="Office">Office</option>
+                                <option value="Personal">Personal</option>
+                                <option value="Plant">Plant</option>
+                                <option value="Postal">Postal</option>
+                                <option value="Shop">Shop</option>
+                                <option value="Subsidiary">Subsidiary</option>
+                                <option value="Warehouse">Warehouse</option>
+                                <option value="Current">Current</option>
+                                <option value="Permanent">Permanent</option>
+                                <option value="Other">Other</option>
+                              </select>
+                            </div>
+                            <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                              <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                Primary Global Node
+                              </label>
+                              <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                Routing/Shipping Site
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                </div>
               )}
 
               {/* ══ TERMS TAB ══ */}
@@ -2224,6 +2389,16 @@ const CreateSalesOrder = () => {
               setPaymentModes(prev => [...prev, newMode]);
               setFormData(prev => ({ ...prev, mode_of_payment: mopName }));
             }
+          }}
+        />
+      )}
+      {showAddressModal && (
+        <AddressModal
+          isOpen={showAddressModal}
+          onClose={() => setShowAddressModal(false)}
+          onSuccess={(newAddr) => {
+            fetchAddresses();
+            setShowAddressModal(false);
           }}
         />
       )}
