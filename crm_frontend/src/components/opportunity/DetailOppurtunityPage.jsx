@@ -2668,6 +2668,7 @@ const toggleSidebarSection = (key) => {
                   e.stopPropagation();
                   const quotationData = {
                     opportunity_id: id,
+                    lead_id: formData.opportunityFrom === 'Lead' ? (formData.leadName || formData.company) : null,
                     party: formData.leadName || formData.company,
                     customer_name: formData.leadName || formData.company,
                     company: formData.company,

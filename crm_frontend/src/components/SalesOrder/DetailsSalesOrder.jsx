@@ -185,9 +185,9 @@ const DetailsSalesOrder = () => {
         address_title: selectedAddr.address_title,
         city: selectedAddr.city,
         country: selectedAddr.country,
-        address_type: "Office",
-        is_primary_address: false,
-        is_shipping_address: false
+        address_type: selectedAddr.address_type || "Office",
+        is_primary_address: selectedAddr.is_primary_address || false,
+        is_shipping_address: selectedAddr.is_shipping_address || false
       }]);
     }
     setAddressSearchQuery('');
@@ -1866,27 +1866,7 @@ const DetailsSalesOrder = () => {
                             <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
                               <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
                               <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                              <div className="input-field-element mt-2">
-                                <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#64748b", marginBottom: "6px" }}>Address Link Usage Role Type *</label>
-                                <select
-                                  value={addr.address_type || "Office"}
-                                  onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px", background: "#fff" }}
-                                >
-                                  <option value="Billing">Billing</option>
-                                  <option value="Shipping">Shipping</option>
-                                  <option value="Office">Office</option>
-                                  <option value="Personal">Personal</option>
-                                  <option value="Plant">Plant</option>
-                                  <option value="Postal">Postal</option>
-                                  <option value="Shop">Shop</option>
-                                  <option value="Subsidiary">Subsidiary</option>
-                                  <option value="Warehouse">Warehouse</option>
-                                  <option value="Current">Current</option>
-                                  <option value="Permanent">Permanent</option>
-                                  <option value="Other">Other</option>
-                                </select>
-                              </div>
+                              <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
                               <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
                                 <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
                                   <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />

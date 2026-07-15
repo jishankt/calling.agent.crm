@@ -137,6 +137,13 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
                         existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
                         if not existing_addr:
                             addr_id = None
+                        else:
+                            if 'address_type' in addr_payload:
+                                existing_addr.address_type = addr_payload['address_type']
+                            if 'is_primary_address' in addr_payload:
+                                existing_addr.is_primary_address = addr_payload['is_primary_address']
+                            if 'is_shipping_address' in addr_payload:
+                                existing_addr.is_shipping_address = addr_payload['is_shipping_address']
 
                 if not addr_id:
                     db_address = models.Address(
@@ -325,6 +332,13 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
                         existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
                         if not existing_addr:
                             addr_id = None
+                        else:
+                            if 'address_type' in addr_payload:
+                                existing_addr.address_type = addr_payload['address_type']
+                            if 'is_primary_address' in addr_payload:
+                                existing_addr.is_primary_address = addr_payload['is_primary_address']
+                            if 'is_shipping_address' in addr_payload:
+                                existing_addr.is_shipping_address = addr_payload['is_shipping_address']
 
                 if not addr_id:
                     db_address = models.Address(

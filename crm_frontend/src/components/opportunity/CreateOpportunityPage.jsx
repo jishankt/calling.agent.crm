@@ -1741,7 +1741,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <div
                             onClick={() => {
                               setIsTopCreateMenuOpen(false);
-                              const quotationData = { opportunity_id: pageInitialData?.id, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '', addresses: addresses || [] };
+                              const quotationData = { opportunity_id: pageInitialData?.id, lead_id: formData.opportunityFrom === 'Lead' ? (formData.leadName || formData.company) : null, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '', addresses: addresses || [] };
                               sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                               navigate(`/quotations/new`);
                             }}

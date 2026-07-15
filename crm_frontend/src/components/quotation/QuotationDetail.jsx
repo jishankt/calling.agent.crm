@@ -84,9 +84,9 @@ const QuotationDetail = () => {
         address_title: selectedAddr.address_title,
         city: selectedAddr.city,
         country: selectedAddr.country,
-        address_type: "Office",
-        is_primary_address: false,
-        is_shipping_address: false
+        address_type: selectedAddr.address_type || "Office",
+        is_primary_address: selectedAddr.is_primary_address || false,
+        is_shipping_address: selectedAddr.is_shipping_address || false
       }]);
     }
     setAddressSearchQuery('');
@@ -108,6 +108,7 @@ const QuotationDetail = () => {
   const [modalSearchTerm, setModalSearchTerm] = useState('');
   const [showAdvancedPriceListSearch, setShowAdvancedPriceListSearch] = useState(false);
   const [modalPriceListSearchTerm, setModalPriceListSearchTerm] = useState('');
+  const [showLeadAlert, setShowLeadAlert] = useState(false);
 
   // --- Tax Category States ---
   const [taxCategoryList, setTaxCategoryList] = useState([]);
@@ -1123,7 +1124,7 @@ const QuotationDetail = () => {
                       style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                       onMouseDown={() => {
                         if (header.quotation_to === 'Lead') {
-                          alert('Please change Quotation To from Lead to Customer before creating a Sales Order.');
+                          setShowLeadAlert(true);
                           return;
                         }
                         sessionStorage.setItem('soPrefillData', JSON.stringify({
@@ -1399,27 +1400,7 @@ const QuotationDetail = () => {
                             <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
                               <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
                               <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                              <div className="input-field-element mt-2">
-                                <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#64748b", marginBottom: "6px" }}>Address Link Usage Role Type *</label>
-                                <select
-                                  value={addr.address_type || "Office"}
-                                  onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}
-                                  style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px", background: "#fff" }}
-                                >
-                                  <option value="Billing">Billing</option>
-                                  <option value="Shipping">Shipping</option>
-                                  <option value="Office">Office</option>
-                                  <option value="Personal">Personal</option>
-                                  <option value="Plant">Plant</option>
-                                  <option value="Postal">Postal</option>
-                                  <option value="Shop">Shop</option>
-                                  <option value="Subsidiary">Subsidiary</option>
-                                  <option value="Warehouse">Warehouse</option>
-                                  <option value="Current">Current</option>
-                                  <option value="Permanent">Permanent</option>
-                                  <option value="Other">Other</option>
-                                </select>
-                              </div>
+                              <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
                               <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
                                 <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
                                   <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
@@ -2377,6 +2358,38 @@ const QuotationDetail = () => {
           onClose={() => setShowCustomizeModal(false)}
           doctype="Quotation"
         />
+      )}
+      
+      {showLeadAlert && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, 
+          backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 99999,
+          display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: '60px'
+        }}>
+          <div style={{
+            backgroundColor: '#fff', borderRadius: '12px', padding: '24px', width: '380px', 
+            boxShadow: '0 4px 20px rgba(0,0,0,0.15)', fontFamily: 'system-ui, -apple-system, sans-serif'
+          }}>
+            <div style={{ fontSize: '15px', fontWeight: 600, color: '#333', marginBottom: '16px' }}>
+              {window.location.host} says
+            </div>
+            <div style={{ fontSize: '14px', color: '#444', marginBottom: '24px', lineHeight: '1.5' }}>
+              Please change Quotation To from Lead to Customer before creating a Sales Order.
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button 
+                onClick={() => setShowLeadAlert(false)}
+                style={{
+                  backgroundColor: '#0d6efd', color: '#fff', border: 'none', 
+                  borderRadius: '20px', padding: '8px 24px', fontSize: '14px', 
+                  fontWeight: 600, cursor: 'pointer'
+                }}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
