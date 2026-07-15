@@ -824,9 +824,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         address_title: selectedAddr.address_title,
         city: selectedAddr.city,
         country: selectedAddr.country,
-        address_type: "Office",
-        is_primary_address: false,
-        is_shipping_address: false
+        address_type: selectedAddr.address_type || "Office",
+        is_primary_address: selectedAddr.is_primary_address || false,
+        is_shipping_address: selectedAddr.is_shipping_address || false
       }]);
     }
     setAddressSearchQuery('');
@@ -3381,19 +3381,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                 <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
                                   <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
                                   <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                                  <div className="input-field-element mt-2">
-                                    <label style={{ display: "block", fontSize: "12px", fontWeight: 500, color: "#64748b", marginBottom: "6px" }}>Address Link Usage Role Type *</label>
-                                    <select
-                                      value={addr.address_type || "Office"}
-                                      onChange={(e) => updateAddressField(idx, 'address_type', e.target.value)}
-                                      style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px", background: "#fff" }}
-                                    >
-                                      <option value="Office">Office Hub</option>
-                                      <option value="Billing">Billing Head</option>
-                                      <option value="Shipping">Shipping Dock</option>
-                                      <option value="Warehouse">Warehouse Yard</option>
-                                    </select>
-                                  </div>
+                                  <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
                                 </div>
                                 <div className="card-checkbox-toggles-row" style={{ display: "flex", gap: "16px", padding: "12px 16px", background: "#f8fafc", borderTop: "1px solid #e2e8f0", fontSize: "12px", color: "#475569" }}>
                                   <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>

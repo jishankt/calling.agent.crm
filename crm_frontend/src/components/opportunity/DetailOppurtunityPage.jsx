@@ -8,6 +8,7 @@ import { User, Paperclip, Plus, Tag, Share2, Heart, MessageSquare,
          Image as ImageIcon, FileText, FileSpreadsheet, X, ChevronDown, 
          ChevronRight, Link as LinkIcon, Globe, Mail, Phone } from "lucide-react";
 import ItemTable from "../item/ItemTable";
+import AddressModal from "../addressList/AddressModal";
 
 const pageCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -493,8 +494,11 @@ export default function DetailOpportunityPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   
-  // Items state
   const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
+  const [addresses, setAddresses] = useState([]);
+  const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+  const [addressSearchQuery, setAddressSearchQuery] = useState('');
+  const [showAddressModal, setShowAddressModal] = useState(false);
   const [itemsFullData, setItemsFullData] = useState([]);
   const [itemsOptions, setItemsOptions] = useState([]);
   const [activeItemRowId, setActiveItemRowId] = useState(null);
@@ -685,8 +689,8 @@ const toggleSidebarSection = (key) => {
         });
         if (response.ok) {
           const data = await response.json();
-          // API റെസ്പോൺസ് ലിസ്റ്റ് ആയിട്ടാണെങ്കിൽ അത് സെറ്റ് ചെയ്യുന്നു
-          setAddressOptions(Array.isArray(data) ? data.map(item => item.address_title || item.address_line1 || item.name) : []);
+          // Store the full objects for the new UI mapping component
+          setAddressOptions(data.data || data);
         }
       } catch (err) { console.error("Error fetching addresses:", err); }
       finally { setAddressLoading(false); }
@@ -755,6 +759,8 @@ const toggleSidebarSection = (key) => {
           const primaryContactObj = parsePhoneNumber(initialData.primary_contact_number);
           const alternativeObj = parsePhoneNumber(initialData.alternative_number);
           const whatsappObj = parsePhoneNumber(initialData.whatsapp);
+
+          setAddresses(initialData.addresses || []);
 
           setFormData({
             series: initialData.series || 'CRM-OPP-.YYYY.-',
@@ -1228,6 +1234,36 @@ const toggleSidebarSection = (key) => {
 
 
 
+  const filteredSearchOptions = addressOptions.filter(addr =>
+    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
+    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
+  );
+
+  const selectExistingAddressRow = (selectedAddr) => {
+    if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
+      setAddresses(prev => [...prev, {
+        address_id: selectedAddr.id,
+        address_title: selectedAddr.address_title,
+        city: selectedAddr.city,
+        country: selectedAddr.country,
+        address_type: selectedAddr.address_type || "Office",
+        is_primary_address: selectedAddr.is_primary_address || false,
+        is_shipping_address: selectedAddr.is_shipping_address || false
+      }]);
+    }
+    setAddressSearchQuery('');
+    setShowAddressDropdown(false);
+  };
+
+  const updateAddressField = (index, field, value) => {
+    setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+  };
+
+  const launchDirectAddressCreationForm = () => {
+    setShowAddressDropdown(false);
+    setShowAddressModal(true);
+  };
+
   const handleUpdate = async (e) => {
     e.preventDefault();
     setIsSaving(true);
@@ -1273,6 +1309,7 @@ const toggleSidebarSection = (key) => {
         country: formData.country,
         territory: formData.territory,
         print_language: formData.printLanguage,
+        addresses: addresses.length > 0 ? addresses : [],
         address: formData.address,
         products: formData.products,
         tags: formData.tags,
@@ -2499,7 +2536,7 @@ const toggleSidebarSection = (key) => {
         ) : activeTab === "Address" ? (
           <div className="page-body">
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px", display: "flex", flexDirection: "column", padding: "20px 24px" }}>
-              <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: "0 0 20px 0" }}>Primary Contact</h3>
+              <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: "0 0 20px 0" }}>Address</h3>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "24px", alignItems: "start" }}>
                 
                
@@ -2507,53 +2544,75 @@ const toggleSidebarSection = (key) => {
               </div>
 
 
-              <div className="form-group" style={{ position: "relative" }}>
-  <label>Address</label>
-  <div 
-    onClick={() => setIsAddressDropdownOpen(!isAddressDropdownOpen)}
-    style={{
-      height: "44px", padding: "0 16px", border: `1px solid ${isAddressDropdownOpen ? "#099268" : "#cbd5e1"}`,
-      borderRadius: "8px", fontSize: "14px", color: formData.address ? "#1e293b" : "#94a3b8",
-      background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-      boxShadow: isAddressDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-    }}
-  >
-    {formData.address || "Select or enter address..."}
-  </div>
+                        <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                          <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                          <input
+                            type="text"
+                            className="search-as-you-type-input-box"
+                            placeholder="🔍 Search address title or city locations..."
+                            value={addressSearchQuery}
+                            onFocus={() => setShowAddressDropdown(true)}
+                            onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                            onChange={(e) => setAddressSearchQuery(e.target.value)}
+                            style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                          />
 
-  {isAddressDropdownOpen && (
-    <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden" }}>
-      <div style={{ padding: "8px" }}>
-        <input 
-          type="text" placeholder="Search..." value={addressSearchTerm} onChange={(e) => setAddressSearchTerm(e.target.value)}
-          style={{ width: "100%", height: "36px", padding: "0 12px", border: "1px solid #e2e8f0", borderRadius: "6px", fontSize: "13px", outline: "none" }}
-        />
-      </div>
-      <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-        {addressOptions.filter(addr => addr?.toLowerCase().includes(addressSearchTerm.toLowerCase())).map((addr, index) => (
-          <div key={index} 
-            onClick={() => { setFormData(prev => ({ ...prev, address: addr })); setIsAddressDropdownOpen(false); setAddressSearchTerm(""); }}
-            style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-            onMouseEnter={(e) => e.target.style.background = "#f8fafc"} onMouseLeave={(e) => e.target.style.background = "transparent"}
-          >
-            {addr}
-          </div>
-        ))}
-      </div>
-      <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-        <div onClick={() => { setIsAddressDropdownOpen(false); navigate('/addresses/new'); }}
-          style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", borderBottom: "1px solid #e2e8f0" }}>
-          + Create a new Address
-        </div>
-        <div onClick={() => { setIsAddressDropdownOpen(false); setIsAddressAdvSearchOpen(true); }}
-          style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer" }}>
-          Advanced Search
-        </div>
-      </div>
-    </div>
-  )}
-</div>
+                          {showAddressDropdown && (
+                            <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                              {filteredSearchOptions.length > 0 ? (
+                                filteredSearchOptions.map(mAddr => (
+                                  <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                    <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                    <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                                  </div>
+                                ))
+                              ) : (
+                                <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                              )}
+                              <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                                ✨ ➕ Create New Address Node Inline ↗
+                              </div>
+                            </div>
+                          )}
+                        </div>
 
+                        {addresses.length === 0 ? (
+                          <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                            No physical address nodes mapped to this opportunity yet. Use the search input box above to generate records layout.
+                          </div>
+                        ) : (
+                          <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                            {addresses.map((addr, idx) => (
+                              <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                                <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                                  <h4
+                                    className="card-index-header-title hover:text-blue-600 transition-colors"
+                                    style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                    onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                                  >
+                                    Linked Corporate Address Card #{idx + 1}
+                                  </h4>
+                                  <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                                </div>
+                                <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                                  <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                                  <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                                  <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
+                                </div>
+                                <div className="card-checkbox-toggles-row" style={{ display: "flex", gap: "16px", padding: "12px 16px", background: "#f8fafc", borderTop: "1px solid #e2e8f0", fontSize: "12px", color: "#475569" }}>
+                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                                    <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                    Primary Billing
+                                  </label>
+                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                                    <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                    Preferred Shipping
+                                  </label>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
             </div>
           </div>
         ) : activeTab === "Items" ? (
@@ -3436,6 +3495,33 @@ const toggleSidebarSection = (key) => {
         />
       )}
 
+
+              {showAddressModal && (
+                <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}>
+                  <AddressModal
+                    isOpen={showAddressModal}
+                    onClose={() => setShowAddressModal(false)}
+                    onSubmit={(newAddress) => {
+                      if (newAddress) {
+                        setAddressOptions(prev => [...prev, newAddress]);
+                        selectExistingAddressRow(newAddress);
+                      }
+                      const fetchAddresses = async () => {
+                        try {
+                          const token = localStorage.getItem('access_token');
+                          const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/addresses`, { headers: { 'Authorization': `Bearer ${token}` } });
+                          if (response.ok) {
+                            const data = await response.json();
+                            setAddressOptions(data.data || data);
+                          }
+                        } catch (e) {}
+                      };
+                      fetchAddresses();
+                      setShowAddressModal(false);
+                    }}
+                  />
+                </div>
+              )}
 
       <CustomizeFormModal
         isOpen={isCustomizeMode}
