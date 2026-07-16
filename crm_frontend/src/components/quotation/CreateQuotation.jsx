@@ -57,21 +57,86 @@ const CreateQuotation = () => {
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
   const hasPrefilledAddresses = useRef(false);
-
+  // Tracks whether the user manually changed "Quotation To" (Lead ↔ Customer).
+  // When true, the address filter ignores the original opportunity-linked addresses
+  // and only shows the newly selected party's own linked addresses.
+  const userSwitchedPartyType = useRef(false);
 
   useEffect(() => {
-    if (selectedParty || opportunityId) {
-      const fetchLinkedAddresses = async () => {
-        try {
-          const token = localStorage.getItem('access_token');
-          const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
-          const allAddrs = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data.data || []);
-          const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
-          const partyNameStr = partyObj ? (partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || '') : '';
-          const partyObjNameStr = partyObj ? partyObj.name : '';
-          const partyObjCustomerNameStr = partyObj ? (partyObj.customer_name || partyObj.lead_name || partyObj.full_name) : '';
+    if (!selectedParty && !opportunityId) {
+      setAddresses([]);
+      return;
+    }
 
-          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l =>
+    const fetchAddressesForParty = async () => {
+      try {
+        const token = localStorage.getItem('access_token');
+
+        // ── CUSTOMER: fetch from dedicated CustomerAddress table ──
+        if (quotationTo === 'Customer' && selectedParty) {
+          const res = await fetch(`${API_BASE_URL}/customers/${selectedParty}/addresses`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const custAddrs = await res.json();
+            // Map CustomerAddress fields → address row format used by the form
+            const mapped = (custAddrs || []).map(a => ({
+              id: a.id,
+              address_id: a.id,
+              address_title: a.address_title || '',
+              address_type: a.address_type || 'Billing',
+              city: a.city || '',
+              state: a.state || '',
+              country: a.country || 'India',
+              address_line1: a.street || a.building_name || '',
+              address_line2: a.area || '',
+              is_primary_address: a.is_primary_address || false,
+              is_shipping_address: a.is_shipping_address || false,
+              is_billing_address: a.is_billing_address || false,
+              postal_code: a.postal_code || '',
+            }));
+            // After a manual switch, always replace (never merge old lead data)
+            setAddresses(prev => {
+              if (hasPrefilledAddresses.current) {
+                hasPrefilledAddresses.current = false;
+              }
+              return mapped;
+            });
+          } else {
+            setAddresses([]);
+          }
+          return;
+        }
+
+        // ── LEAD / OPPORTUNITY PREFILL: use generic address pool ──
+        const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const allAddrs = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data.data || []);
+        const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
+        const partyNameStr = partyObj
+          ? (partyObj.customer_name || partyObj.full_name ||
+             (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') ||
+             partyObj.lead_name || partyObj.name || '')
+          : '';
+        const partyObjNameStr = partyObj ? partyObj.name : '';
+        const partyObjCustomerNameStr = partyObj
+          ? (partyObj.customer_name || partyObj.lead_name || partyObj.full_name)
+          : '';
+
+        const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => {
+          if (userSwitchedPartyType.current) {
+            if (!selectedParty) return false; // If they switched but haven't selected a party, don't show the old lead addresses
+            // User manually switched — strictly only the new party's addresses
+            return l.link_doctype === quotationTo && (
+              String(l.link_name) === String(selectedParty) ||
+              (partyNameStr && String(l.link_name) === String(partyNameStr)) ||
+              (partyObjNameStr && String(l.link_name) === String(partyObjNameStr)) ||
+              (partyObjCustomerNameStr && String(l.link_name) === String(partyObjCustomerNameStr))
+            );
+          }
+          // Original prefill state — include party-linked OR opportunity-linked
+          return (
             (l.link_doctype === quotationTo && (
               String(l.link_name) === String(selectedParty) ||
               (partyNameStr && String(l.link_name) === String(partyNameStr)) ||
@@ -79,32 +144,28 @@ const CreateQuotation = () => {
               (partyObjCustomerNameStr && String(l.link_name) === String(partyObjCustomerNameStr))
             )) ||
             (opportunityId && String(l.link_name) === String(opportunityId))
-          ));
-          
-          setAddresses(prev => {
-            if (hasPrefilledAddresses.current) {
-               // Merge with prefilled instead of overwriting, or just ignore if linkedAddresses is empty
-               const merged = [...prev];
-               linkedAddresses.forEach(la => {
-                 if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
-                   merged.push(la);
-                 }
-               });
-               // After first merge, we can turn off the flag so future manual changes overwrite normally,
-               // but actually, we only want to preserve prefill on the initial load.
-               hasPrefilledAddresses.current = false;
-               return merged;
-            }
-            return linkedAddresses;
-          });
-        } catch (err) {
-          console.error("Error fetching linked addresses:", err);
-        }
-      };
-      fetchLinkedAddresses();
-    } else {
-      setAddresses([]);
-    }
+          );
+        }));
+
+        setAddresses(prev => {
+          if (hasPrefilledAddresses.current) {
+            const merged = [...prev];
+            linkedAddresses.forEach(la => {
+              if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+                merged.push(la);
+              }
+            });
+            hasPrefilledAddresses.current = false;
+            return merged;
+          }
+          return linkedAddresses;
+        });
+      } catch (err) {
+        console.error('Error fetching addresses for party:', err);
+      }
+    };
+
+    fetchAddressesForParty();
   }, [selectedParty, opportunityId, partyList, quotationTo]);
 
   const fetchAddresses = async () => {
@@ -669,6 +730,49 @@ const CreateQuotation = () => {
 
     // Check opportunityId first, it has the most complete data fetch
     if (opportunityId && !hasLoadedOpp) {
+      // ── STEP 1: IMMEDIATE PREFILL from sessionStorage (synchronous, before async call) ──
+      // This ensures the form shows the correct party type & name instantly without
+      // waiting for the async opportunity API fetch to complete.
+      if (prefillDataStr) {
+        try {
+          const prefillData = JSON.parse(prefillDataStr);
+          const isLead = !!(prefillData.lead_id);
+          // Use customer_name for display (party holds the lead ID, not name)
+          const displayName = prefillData.customer_name || prefillData.leadName || '';
+
+          if (isLead) {
+            setQuotationTo('Lead');
+            setSelectedParty(String(prefillData.lead_id));
+            setPartySearch(displayName);
+            setHeader(prev => ({
+              ...prev,
+              customer: String(prefillData.lead_id),
+              currency: prefillData.currency || prev.currency,
+              quotation_to: 'Lead',
+            }));
+          } else {
+            setQuotationTo('Customer');
+            setPartySearch(displayName);
+            setHeader(prev => ({
+              ...prev,
+              currency: prefillData.currency || prev.currency,
+              quotation_to: 'Customer',
+            }));
+          }
+
+          if (prefillData.territory) setMoreInfoData(prev => ({ ...prev, territory: prefillData.territory }));
+          setMoreInfoData(prev => ({ ...prev, opportunity: opportunityId }));
+
+          if (prefillData.addresses && prefillData.addresses.length > 0) {
+            hasPrefilledAddresses.current = true;
+            setAddresses(prefillData.addresses);
+          }
+        } catch (e) {
+          console.error("Failed to apply immediate prefill:", e);
+        }
+      }
+
+      // ── STEP 2: Async fetch to supplement/refine with full opportunity API data ──
       const fetchOpportunityData = async () => {
         try {
           const token = localStorage.getItem('access_token');
@@ -682,21 +786,26 @@ const CreateQuotation = () => {
               try { prefillData = JSON.parse(prefillDataStr); } catch (e) { }
             }
 
-            const companyName = (prefillData && prefillData.party)
-              ? prefillData.party
-              : (oppData.lead_name || oppData.company || '');
+            // Use customer_name for display (not party, which is the lead ID)
+            const companyName = prefillData?.customer_name
+              || oppData.lead_name
+              || oppData.company
+              || '';
             
-            // Try oppData.lead_id, fallback to prefillData.lead_id or party string if needed
+            // Try oppData.lead_id, fallback to prefillData.lead_id
             const partyId = oppData.lead_id || (prefillData ? prefillData.lead_id : '');
-            const oppFrom = oppData.opportunity_from === 'Lead' ? 'Lead' : 'Customer';
+            // Determine type: use both API field and prefillData.lead_id as signals
+            const oppFrom = (oppData.opportunity_from === 'Lead' || (prefillData && prefillData.lead_id))
+              ? 'Lead'
+              : 'Customer';
 
             if (partyId) {
               setQuotationTo(oppFrom);
-              setSelectedParty(partyId);
+              setSelectedParty(String(partyId));
               setPartySearch(companyName);
-              setHeader(prev => ({ ...prev, customer: partyId, currency: oppData.currency || prev.currency, quotation_to: oppFrom }));
+              setHeader(prev => ({ ...prev, customer: String(partyId), currency: oppData.currency || prev.currency, quotation_to: oppFrom }));
             } else {
-              setQuotationTo(oppFrom); // Default to oppFrom instead of hardcoded 'Customer'
+              setQuotationTo(oppFrom);
               setPartySearch(companyName);
               setHeader(prev => ({ ...prev, currency: oppData.currency || prev.currency, quotation_to: oppFrom }));
             }
@@ -707,7 +816,6 @@ const CreateQuotation = () => {
               territory: oppData.territory || prev.territory,
               source: oppData.source || prev.source,
             }));
-
 
             const itemsToUse = (prefillData && prefillData.items && prefillData.items.length > 0)
               ? prefillData.items
@@ -728,13 +836,15 @@ const CreateQuotation = () => {
               })));
             }
 
-            // Prefill addresses from opportunity
-            const addressesToUse = (prefillData && prefillData.addresses && prefillData.addresses.length > 0)
-              ? prefillData.addresses
-              : (oppData.addresses || []);
-            if (addressesToUse.length > 0) {
-              hasPrefilledAddresses.current = true;
-              setAddresses(addressesToUse);
+            // Prefill addresses from opportunity (only if not already set by immediate prefill)
+            if (!hasPrefilledAddresses.current) {
+              const addressesToUse = (prefillData && prefillData.addresses && prefillData.addresses.length > 0)
+                ? prefillData.addresses
+                : (oppData.addresses || []);
+              if (addressesToUse.length > 0) {
+                hasPrefilledAddresses.current = true;
+                setAddresses(addressesToUse);
+              }
             }
           }
         } catch (error) {
@@ -758,9 +868,12 @@ const CreateQuotation = () => {
               try { prefillData = JSON.parse(prefillDataStr); } catch (e) { }
             }
 
-            const partyName = (prefillData && prefillData.party)
-              ? prefillData.party
-              : (leadData.full_name || leadData.first_name || leadData.organization_name || leadData.company_name || 'Unknown Lead');
+            const partyName = leadData.full_name
+              || leadData.first_name
+              || leadData.organization_name
+              || leadData.company_name
+              || (prefillData && prefillData.customer_name)
+              || 'Unknown Lead';
 
             setQuotationTo('Lead');
             setSelectedParty(leadId);
@@ -822,7 +935,8 @@ const CreateQuotation = () => {
           customer: prefillData.lead_id || prefillData.party || prev.customer,
         }));
         setSelectedParty(prefillData.lead_id || prefillData.party || '');
-        setPartySearch(prefillData.party || '');
+        // Use customer_name for display (party may be the lead ID)
+        setPartySearch(prefillData.customer_name || prefillData.party || '');
 
         if (prefillData.items && prefillData.items.length > 0) {
           setItems(prefillData.items.map(item => ({
@@ -1701,6 +1815,12 @@ const CreateQuotation = () => {
                               const val = e.target.value;
                               setQuotationTo(val);
                               setSelectedParty('');
+                              setPartySearch('');
+                              setAddresses([]);
+                              // Mark that the user manually switched party type so the
+                              // address filter no longer includes old opportunity addresses
+                              userSwitchedPartyType.current = true;
+                              hasPrefilledAddresses.current = false;
                               setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
                             }}
                           >

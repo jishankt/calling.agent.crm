@@ -58,6 +58,7 @@ const QuotationDetail = () => {
   const [addressOptions, setAddressOptions] = useState([]);
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressModal, setShowAddressModal] = useState(false);
+  const userSwitchedPartyType = useRef(false);
 
   const fetchAddresses = async () => {
     setAddressLoading(true);
@@ -475,7 +476,7 @@ const QuotationDetail = () => {
     try {
       const token = localStorage.getItem('access_token');
       const response = await axios.get(`${API_BASE_URL}/uom/`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       setUomList(response.data);
     } catch (error) {
@@ -487,7 +488,7 @@ const QuotationDetail = () => {
     try {
       const token = localStorage.getItem('access_token');
       const response = await axios.get(`${API_BASE_URL}/warehouses/`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
       setWarehouseList(response.data);
     } catch (error) {
@@ -587,6 +588,37 @@ const QuotationDetail = () => {
       const fetchLinkedAddresses = async () => {
         try {
           const token = localStorage.getItem('access_token');
+
+          // ── CUSTOMER: fetch from dedicated CustomerAddress table ──
+          if (quotationTo === 'Customer' && selectedParty) {
+            const res = await fetch(`${API_BASE_URL}/customers/${selectedParty}/addresses`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+              const custAddrs = await res.json();
+              const mapped = (custAddrs || []).map(a => ({
+                id: a.id,
+                address_id: a.id,
+                address_title: a.address_title || '',
+                address_type: a.address_type || 'Billing',
+                city: a.city || '',
+                state: a.state || '',
+                country: a.country || 'India',
+                address_line1: a.street || a.building_name || '',
+                address_line2: a.area || '',
+                is_primary_address: a.is_primary_address || false,
+                is_shipping_address: a.is_shipping_address || false,
+                is_billing_address: a.is_billing_address || false,
+                postal_code: a.postal_code || '',
+              }));
+              setAddresses(mapped);
+            } else {
+              setAddresses([]);
+            }
+            return;
+          }
+
+          // ── LEAD / OPPORTUNITY PREFILL: use generic address pool ──
           const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
           const allAddrs = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data.data || []);
           const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
@@ -607,6 +639,16 @@ const QuotationDetail = () => {
             const pName = String(partyName || "").toLowerCase();
             const pObjNameStr = String(partyObjNameStr || "").toLowerCase();
             const pObjCustStr = String(partyObjCustomerNameStr || "").toLowerCase();
+
+            if (userSwitchedPartyType.current) {
+              if (!selectedParty) return false;
+              return (lDoctype === qTo && (
+                (pId && (lName === pId || lTitle === pId)) ||
+                (pName && (lName === pName || lTitle === pName)) ||
+                (pObjNameStr && (lName === pObjNameStr || lTitle === pObjNameStr)) ||
+                (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
+              ));
+            }
 
             return (
               (lDoctype === "quotation" && (lName === qId || lTitle === qSeries)) ||
@@ -1238,6 +1280,9 @@ const QuotationDetail = () => {
                                 const val = e.target.value;
                                 setQuotationTo(val);
                                 setSelectedParty('');
+                                setPartySearch('');
+                                setAddresses([]);
+                                userSwitchedPartyType.current = true;
                                 setHeader(prev => ({ ...prev, customer: '', quotation_to: val }));
                               }}
                             >
