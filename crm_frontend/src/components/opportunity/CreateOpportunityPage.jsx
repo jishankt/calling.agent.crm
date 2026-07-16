@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "../../config";
+﻿import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -1268,6 +1268,52 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   }, []);
 
 
+
+  // Auto-fetch addresses when leadName changes
+  useEffect(() => {
+    if (formData.opportunityFrom === 'Lead' && formData.leadName) {
+      const fetchLinkedAddresses = async () => {
+        try {
+          const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+          
+          const addrRes = await fetch('http://localhost:8000/api/addresses?limit=500', {
+            headers: { Authorization: Bearer  + token }
+          });
+          if (!addrRes.ok) return;
+          const addrData = await addrRes.json();
+          const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
+          
+          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => 
+            l.link_doctype === 'Lead' && (
+              String(l.link_name) === String(formData.leadName) || 
+              String(l.link_title) === String(formData.leadName)
+            )
+          ));
+          
+          const mapped = linkedAddresses.map(a => ({
+            id: a.id,
+            address_id: a.id,
+            address_title: a.address_title || '',
+            address_type: a.address_type || 'Billing',
+            city: a.city || '',
+            state: a.state || '',
+            country: a.country || 'India',
+            address_line1: a.street || a.building_name || '',
+            address_line2: a.area || '',
+            is_primary_address: a.is_primary_address || false,
+            is_shipping_address: a.is_shipping_address || false,
+            is_billing_address: a.is_billing_address || false,
+            postal_code: a.postal_code || '',
+          }));
+          
+          setAddresses(mapped);
+        } catch (err) {
+          console.error("Error fetching linked addresses:", err);
+        }
+      };
+      fetchLinkedAddresses();
+    }
+  }, [formData.opportunityFrom, formData.leadName]);
 
   const fetchOppTypes = async () => {
     try {
@@ -4414,6 +4460,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     </>
   );
 }
+
+
 
 
 
