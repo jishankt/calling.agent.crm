@@ -80,6 +80,7 @@ const CreateSalesOrder = () => {
   const [tcDetails, setTcDetails] = useState("");
   const [tcActiveFormats, setTcActiveFormats] = useState({ bold: false, italic: false, underline: false });
   const tcEditorRef = useRef(null);
+  const projectRef = useRef(null);
   const API_BASE_URL = "http://127.0.0.1:8000/api";
 
   // State variables for fetched data
@@ -211,30 +212,50 @@ const CreateSalesOrder = () => {
       const fetchLinkedAddresses = async () => {
         try {
           const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-          const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
-          const allAddrs = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data.data || []);
           
           // Try to resolve the customer ID from the local customers list, as formData.customer might be just the name
           const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
           const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
 
-          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => 
-            (l.link_doctype === 'Customer' && (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.customer)))
-          ));
-          
-          setAddresses(prev => {
-            if (hasPrefilledAddresses.current) {
-              const merged = [...prev];
-              linkedAddresses.forEach(la => {
-                if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
-                  merged.push(la);
+          if (customerIdToFetch) {
+            const res = await fetch(`${API_BASE_URL}/customers/${customerIdToFetch}/addresses`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+              const custAddrs = await res.json();
+              const mapped = (custAddrs || []).map(a => ({
+                id: a.id,
+                address_id: a.id,
+                address_title: a.address_title || '',
+                address_type: a.address_type || 'Billing',
+                city: a.city || '',
+                state: a.state || '',
+                country: a.country || 'India',
+                address_line1: a.street || a.building_name || '',
+                address_line2: a.area || '',
+                is_primary_address: a.is_primary_address || false,
+                is_shipping_address: a.is_shipping_address || false,
+                is_billing_address: a.is_billing_address || false,
+                postal_code: a.postal_code || '',
+              }));
+
+              setAddresses(prev => {
+                if (hasPrefilledAddresses.current) {
+                  const merged = [...prev];
+                  mapped.forEach(la => {
+                    if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+                      merged.push(la);
+                    }
+                  });
+                  hasPrefilledAddresses.current = false;
+                  return merged;
                 }
+                return mapped;
               });
-              hasPrefilledAddresses.current = false;
-              return merged;
+            } else {
+              setAddresses([]);
             }
-            return linkedAddresses;
-          });
+          }
         } catch (err) {
           console.error("Error fetching linked addresses:", err);
         }
@@ -303,11 +324,7 @@ const CreateSalesOrder = () => {
     let updated = false;
     const nextState = location.state ? { ...location.state } : {};
 
-    if (nextState.newProject) {
-      setFormData(prev => ({ ...prev, project: nextState.newProject }));
-      delete nextState.newProject;
-      updated = true;
-    }
+
     if (nextState.newCostCenter) {
       setFormData(prev => ({ ...prev, cost_center: nextState.newCostCenter }));
       delete nextState.newCostCenter;
@@ -342,6 +359,12 @@ const CreateSalesOrder = () => {
       delete nextState.newProject;
       sessionStorage.removeItem('newlyCreatedProject');
       updated = true;
+      setTimeout(() => {
+        if (projectRef.current) {
+          projectRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          projectRef.current.focus({ preventScroll: true });
+        }
+      }, 500);
     }
 
     const newPriceList = nextState.newPriceList || sessionStorage.getItem('newlyCreatedPriceList');
@@ -1453,6 +1476,7 @@ const CreateSalesOrder = () => {
                         <select
                           className="so-select"
                           name="project"
+                          ref={projectRef}
                           value={formData.project}
                           onChange={(e) => {
                             if (e.target.value === "CREATE_NEW") {

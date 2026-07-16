@@ -14,7 +14,7 @@ import {
   ArrowLeft,
   ArrowRight,
   UploadCloud,
-  LayoutDashboard, Info, Users, Link, Activity, GitBranch, History
+  LayoutDashboard, Info, Users, Link, Activity, GitBranch, History, GripVertical, Settings, Check
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -4416,7 +4416,7 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-                        <span style={{ color: '#cbd5e1', fontSize: '14px', fontWeight: 700, cursor: 'grab' }}>Γá┐</span>
+                        <span style={{ cursor: 'grab', display: 'flex', alignItems: 'center' }}><GripVertical size={14} color="#cbd5e1" /></span>
                         {isEditingThis ? (
                           <input
                             type="text"
@@ -4447,12 +4447,12 @@ function SidebarFormBuilderModal({ isOpen, onClose, initialLayout, onSave, custo
                       <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
                         {!isEditingThis && (
                           <button type="button" onClick={() => startEditLabel(sectionIdx, fieldIdx, field.label)}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', padding: '4px' }}
-                            title="Rename">Γ£Å∩╕Å</button>
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', color: '#64748b' }}
+                            title="Rename"><Pencil size={14} /></button>
                         )}
                         <button type="button" onClick={() => handleDeleteField(sectionIdx, fieldIdx, field)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '13px', padding: '4px' }}
-                          title="Remove from sidebar">≡ƒùæ∩╕Å</button>
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center', color: '#64748b' }}
+                          title="Remove from sidebar"><Trash2 size={14} /></button>
                       </div>
                     </div>
                   );
@@ -8435,7 +8435,7 @@ export default function LeadScreen() {
             paddingBottom: "4px"
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ cursor: "grab", color: "#adb5bd", fontSize: "12px", fontWeight: "bold" }}>Γá┐</span>
+              <span style={{ cursor: "grab", display: "flex", alignItems: "center" }}><GripVertical size={12} color="#adb5bd" /></span>
               <span style={{ fontSize: "10px", fontWeight: 600, color: "#868e96" }}>
                 {field.is_custom ? "Custom Field" : "Core Field"}
               </span>
@@ -8447,7 +8447,7 @@ export default function LeadScreen() {
                   onClick={saveLabelEdit}
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
                 >
-                  Γ£à
+                  <Check size={14} color="#099268" />
                 </button>
               ) : (
                 <button
@@ -8456,7 +8456,7 @@ export default function LeadScreen() {
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
                   title="Rename field label"
                 >
-                  Γ£Å∩╕Å
+                  <Pencil size={14} color="#495057" />
                 </button>
               )}
               {field.is_custom && (
@@ -8488,7 +8488,7 @@ export default function LeadScreen() {
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "11px" }}
                   title="Delete custom field"
                 >
-                  ≡ƒùæ∩╕Å
+                  <Trash2 size={14} color="#495057" />
                 </button>
               )}
             </div>
@@ -9171,7 +9171,7 @@ export default function LeadScreen() {
             gap: "6px"
           }}
         >
-          <span>ΓÜÖ∩╕Å</span>
+          <span><Settings size={14} /></span>
           {isCustomizeMode ? "Exit Customise Mode" : "Customise Form"}
         </button>
         {isCustomizeMode && (

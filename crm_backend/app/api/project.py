@@ -193,3 +193,23 @@ async def update_project(project_id: int, payload: ProjectCreate, db: Session = 
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
             detail=f"Update failed: {str(e)}"
         )
+@router.delete("/api/projects/{project_id}", status_code=status.HTTP_200_OK)
+async def delete_project(project_id: int, db: Session = Depends(get_db)):
+    try:
+        project = db.query(DBProject).filter(DBProject.id == project_id).first()
+        if not project:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Project with ID {project_id} not found"
+            )
+            
+        db.query(DBProjectUser).filter(DBProjectUser.project_id == project_id).delete()
+        db.delete(project)
+        db.commit()
+        return {"status": "success", "message": "Project deleted successfully."}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Delete failed: {str(e)}"
+        )

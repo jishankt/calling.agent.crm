@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 
 const ListProject = () => {
   const [projects, setProjects] = useState([]);
@@ -30,6 +31,48 @@ const ListProject = () => {
 
     fetchProjects();
   }, []);
+
+  const [selectedProjects, setSelectedProjects] = useState(new Set());
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedProjects(new Set(filteredProjects.map(p => p.id)));
+    } else {
+      setSelectedProjects(new Set());
+    }
+  };
+
+  const handleSelectOne = (e, id) => {
+    e.stopPropagation();
+    const newSet = new Set(selectedProjects);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedProjects(newSet);
+  };
+
+  const handleDelete = async (e, id) => {
+    e.stopPropagation();
+    if (window.confirm("Are you sure you want to delete this project?")) {
+      try {
+        const response = await fetch(`http://localhost:8000/api/projects/${id}`, {
+          method: "DELETE",
+        });
+        if (response.ok) {
+          setProjects(prev => prev.filter(p => p.id !== id));
+          const newSet = new Set(selectedProjects);
+          newSet.delete(id);
+          setSelectedProjects(newSet);
+        } else {
+          alert("Failed to delete project");
+        }
+      } catch (err) {
+        alert("Error deleting project");
+      }
+    }
+  };
 
   // Filter and Search Logic
   const filteredProjects = projects.filter((project) => {
@@ -357,6 +400,14 @@ const ListProject = () => {
               <table className="proj-table">
                 <thead>
                   <tr>
+                    <th style={{ width: '40px', textAlign: 'center' }}>
+                      <input 
+                        type="checkbox" 
+                        onChange={handleSelectAll}
+                        checked={filteredProjects.length > 0 && selectedProjects.size === filteredProjects.length}
+                        style={{ cursor: 'pointer' }}
+                      />
+                    </th>
                     <th>Series</th>
                     <th>Project Name</th>
                     <th>Status</th>
@@ -364,6 +415,7 @@ const ListProject = () => {
                     <th>Expected Start Date</th>
                     <th>Company</th>
                     <th>Users</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -373,6 +425,14 @@ const ListProject = () => {
                       className="clickable-row" 
                       onClick={() => navigate(`/projects/${project.id}`)}
                     >
+                      <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                        <input 
+                          type="checkbox" 
+                          checked={selectedProjects.has(project.id)}
+                          onChange={(e) => handleSelectOne(e, project.id)}
+                          style={{ cursor: 'pointer' }}
+                        />
+                      </td>
                       <td style={{ fontWeight: 500, color: '#475569' }}>{project.series || "-"}</td>
                       <td style={{ fontWeight: 600 }}>{project.project_name}</td>
                       <td>
@@ -391,6 +451,20 @@ const ListProject = () => {
                         {project.users && project.users.length > 0 
                           ? `${project.users.length} User(s)` 
                           : "None"}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button 
+                          onClick={(e) => handleDelete(e, project.id)}
+                          style={{
+                            background: 'none', border: 'none', cursor: 'pointer',
+                            color: '#cbd5e1', display: 'inline-flex', alignItems: 'center'
+                          }}
+                          title="Delete Project"
+                          onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
+                          onMouseLeave={e => e.currentTarget.style.color = '#cbd5e1'}
+                        >
+                          <Trash2 size={16} />
+                        </button>
                       </td>
                     </tr>
                   ))}

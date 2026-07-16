@@ -173,6 +173,73 @@ const DetailsSalesOrder = () => {
     finally { setAddressLoading(false); }
   };
 
+  // Auto-fetch addresses when customer is selected or order is loaded
+  useEffect(() => {
+    if (formData.customer) {
+      const fetchLinkedAddresses = async () => {
+        try {
+          const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+          
+          const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
+          const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
+
+          if (customerIdToFetch) {
+            const res = await fetch(`${API_BASE_URL}/customers/${customerIdToFetch}/addresses`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            
+            if (res.ok) {
+              const custAddrs = await res.json();
+              const mapped = (custAddrs || []).map(a => ({
+                id: a.id,
+                address_id: a.id,
+                address_title: a.address_title || '',
+                address_type: a.address_type || 'Billing',
+                city: a.city || '',
+                state: a.state || '',
+                country: a.country || 'India',
+                address_line1: a.street || a.building_name || '',
+                address_line2: a.area || '',
+                is_primary_address: a.is_primary_address || false,
+                is_shipping_address: a.is_shipping_address || false,
+                is_billing_address: a.is_billing_address || false,
+                postal_code: a.postal_code || '',
+              }));
+
+              let soMapped = [];
+              if (id) {
+                const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+                if (addrRes.ok) {
+                   const addrData = await addrRes.json();
+                   const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
+                   soMapped = allAddrs.filter(a => a.links && a.links.some(l => 
+                     l.link_doctype === 'Sales Order' && (String(l.link_name) === String(id) || String(l.link_title) === String(formData.series))
+                   ));
+                }
+              }
+
+              setAddresses(prev => {
+                const combined = [...mapped];
+                soMapped.forEach(soAddr => {
+                  if (!combined.find(c => c.id === soAddr.id || c.address_title === soAddr.address_title)) {
+                    combined.push(soAddr);
+                  }
+                });
+                // We overwrite because this runs initially or when customer changes
+                return combined; 
+              });
+            } else {
+              setAddresses([]);
+            }
+          }
+        } catch (err) {
+          console.error("Error fetching linked addresses:", err);
+        }
+      };
+      fetchLinkedAddresses();
+    }
+  }, [formData.customer, customers, id, formData.series]);
+
   const filteredSearchOptions = addressOptions.filter(addr =>
     addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
     addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
