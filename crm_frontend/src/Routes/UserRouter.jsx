@@ -151,7 +151,9 @@ import SalesPersonDetail from '../components/salesperson/SalesPersonDetail'
 import SalesPersonList from '../components/salesperson/SalesPersonList'
 import FiscalYearForm from '../components/fiscalyear/FiscalYearForm'
 import SystemSettings from '../components/Settings/SystemSettings'
-
+import CreateSalesInvoice from '../components/salesInvoice/CreateSalesInvoice'
+import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice'
+import DetailsSalesInvoice from '../components/salesInvoice/DetailsSalesInvoice'
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -268,10 +270,10 @@ function UserRouter() {
         <Route path="/addresses/new" element={<AddressModal isOpen={true} onClose={() => window.history.back()} />} />
         <Route path="/supplier-list" element={<SupplierList />} />
         <Route path="/create-supplier-group" element={<SupplierGroup />} />
-        <Route path="/supplier-details/:id" element={<SupplierDeatails/>}/>
-        <Route path="/naming-series" element={<NamingSeries/>}/>
-        <Route path="/supplier-group-list" element={<SupplierGroupList/>}/>
-        <Route path="/supplier-group-list/:id" element={<SupplierGroupDetailsPage/>}/>
+        <Route path="/supplier-details/:id" element={<SupplierDeatails />} />
+        <Route path="/naming-series" element={<NamingSeries />} />
+        <Route path="/supplier-group-list" element={<SupplierGroupList />} />
+        <Route path="/supplier-group-list/:id" element={<SupplierGroupDetailsPage />} />
         <Route path="/addresses" element={<AddressList />} />
         <Route path="/addresses/:id" element={<AddressDetail />} />
         <Route path="/contact-list/:id" element={<ContactDetailsPage />} />
@@ -321,8 +323,8 @@ function UserRouter() {
 
         <Route path="/print/:doctype/:id" element={<UniversalPrintView />} />
         <Route path="/print-format" element={<PrintFormatSetup />} />
-        <Route path="/print-format-list" element={<PrintFormatList/>} />
-        <Route path="/print-format/edit/:id" element={<PrintFormatEdit/>} />
+        <Route path="/print-format-list" element={<PrintFormatList />} />
+        <Route path="/print-format/edit/:id" element={<PrintFormatEdit />} />
 
         {/* Project Type Routes */}
         <Route path="/project-types/new" element={<CreateProjectType />} />
@@ -341,13 +343,17 @@ function UserRouter() {
         <Route path="/leave-block-lists/:id" element={<DetailLeaveBlockList />} />
 
         <Route path="/item-details" element={<ItemTable />} />
-        <Route path="/item-table-details" element={<ItemTableModal/>} />
+        <Route path="/item-table-details" element={<ItemTableModal />} />
 
         <Route path="/salesperson/new" element={<SalesPersonForm />} />
         <Route path="/salesperson/:id" element={<SalesPersonDetail />} />
         <Route path="/salesperson" element={<SalesPersonList />} />
         <Route path="/fiscal-year/new" element={<FiscalYearForm />} />
         <Route path="/system-settings" element={<SystemSettings />} />
+
+        <Route path="/sales-invoices/new" element={<CreateSalesInvoice />} />
+        <Route path="/sales-invoices" element={<ListSalesInvoice />} />
+        <Route path="/sales-invoices/:id" element={<DetailsSalesInvoice />} />
       </Route>
     </Routes>
   );

@@ -72,7 +72,7 @@ from app.api import fiscal_year
 from app.api import document_permissions, document_attachments
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
-
+from app.api import sales_invoice
 
 
 
@@ -311,7 +311,7 @@ app.include_router(department.router)
 app.include_router(leave_block_list.router)
 app.include_router(schema_reflection.router)
 app.include_router(item_modal.router)
-
+app.include_router(sales_invoice.router)
            
 
 class CustomFieldCreate(BaseModel):

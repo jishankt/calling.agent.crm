@@ -2610,9 +2610,15 @@ class ItemTableDetails(Base):
         ForeignKey("sales_orders.id", ondelete="CASCADE"), 
         nullable=True
     )
+    sales_invoice_id = Column(
+        Integer, 
+        ForeignKey("sales_invoices.id", ondelete="CASCADE"), 
+        nullable=True
+    )
     
-    # Relationship to parent SalesOrder
+    # Relationship to parent SalesOrder and SalesInvoice
     sales_order = relationship("SalesOrder")
+    sales_invoice = relationship("SalesInvoice")
 
     # --- Basic Fields ---
     qty = Column(Float, default=0.0) # Note: Consider removing this or 'quantity' below to avoid duplicates
@@ -2797,3 +2803,112 @@ class SystemSettings(Base):
     smtp_port = Column(Integer, nullable=False)
     smtp_username = Column(String(255), nullable=False)
     smtp_password = Column(String(255), nullable=False)
+
+# SALES INVOICE MODEL
+
+class SalesInvoice(Base):
+    __tablename__ = 'sales_invoices'
+    id = Column(Integer, primary_key=True, index=True)
+    doc_status = Column(String, default="Draft")
+    customer = Column(String, index=True, nullable=False)
+    date = Column(Date, nullable=False)
+    posting_time = Column(String)
+    company_tax_id = Column(String)
+    edit_posting_date = Column(Boolean, default=False)
+    payment_due_date = Column(Date)
+    against_issue = Column(String)
+    include_payment_pos = Column(Boolean, default=False)
+    is_return = Column(Boolean, default=False)
+    is_rate_adjustment = Column(Boolean, default=False)
+    discount_approval = Column(String)
+    series = Column(String)
+    cost_center = Column(String)
+    project = Column(String)
+    scan_barcode = Column(String)
+    update_stock = Column(Boolean, default=False)
+    total_quantity = Column(Float, default=0.0)
+    total_aed = Column(Float, default=0.0)
+    tax_category = Column(String)
+    shipping_rule = Column(String)
+    incoterm = Column(String)
+    sales_taxes_template = Column(String)
+    delivery_charges = Column(Float, default=0.0)
+    total_taxes = Column(Float, default=0.0)
+    grand_total = Column(Float, default=0.0)
+    rounding_adjustment = Column(Float, default=0.0)
+    use_default_cost_center = Column(Boolean, default=False)
+    rounded_total = Column(Float, default=0.0)
+    total_advance = Column(Float, default=0.0)
+    outstanding_amount = Column(Float, default=0.0)
+    apply_additional_discount_on = Column(String)
+    additional_discount_percentage = Column(Float, default=0.0)
+    is_cash_or_non_trade = Column(Boolean, default=False)
+    additional_discount_amount = Column(Float, default=0.0)
+    payment_terms = Column(String)
+    tc_name = Column(String)
+    letter_head = Column(String)
+    group_same_items = Column(Boolean, default=False)
+    customer_address = Column(String)
+    contact_person = Column(String)
+    territory = Column(String)
+    shipping_address_name = Column(String)
+    dispatch_address_name = Column(String)
+    customer_gstin = Column(String)
+    company_address_name = Column(String)
+    company_contact_person = Column(String)
+    company_trn = Column(String)
+    company_address_display = Column(Text)
+
+    items = relationship('ItemTableDetails', back_populates='sales_invoice', cascade='all, delete')
+    sales_taxes = relationship('SalesInvoiceTax', back_populates='sales_invoice', cascade='all, delete-orphan')
+    payment_schedule = relationship('SalesInvoicePaymentSchedule', back_populates='sales_invoice', cascade='all, delete-orphan')
+    sales_team = relationship('SalesInvoiceTeam', back_populates='sales_invoice', cascade='all, delete-orphan')
+    advances = relationship('SalesInvoiceAdvance', back_populates='sales_invoice', cascade='all, delete-orphan')
+
+class SalesInvoicePaymentSchedule(Base):
+    __tablename__ = 'sales_invoice_payment_schedules'
+    id = Column(Integer, primary_key=True, index=True)
+    sales_invoice_id = Column(Integer, ForeignKey('sales_invoices.id', ondelete='CASCADE'))
+    payment_term = Column(String)
+    description = Column(String)
+    due_date = Column(Date)
+    invoice_portion = Column(Float, default=0.0)
+    payment_amount = Column(Float, default=0.0)
+    sales_invoice = relationship('SalesInvoice', back_populates='payment_schedule')
+
+class SalesInvoiceTeam(Base):
+    __tablename__ = 'sales_invoice_team'
+    id = Column(Integer, primary_key=True, index=True)
+    sales_invoice_id = Column(Integer, ForeignKey('sales_invoices.id', ondelete='CASCADE'))
+    sales_person = Column(String)
+    contribution = Column(Float, default=0.0)
+    contribution_net_total = Column(Float, default=0.0)
+    commission_rate = Column(Float, default=0.0)
+    incentives = Column(Float, default=0.0)
+    sales_invoice = relationship('SalesInvoice', back_populates='sales_team')
+
+class SalesInvoiceTax(Base):
+    __tablename__ = 'sales_invoice_taxes'
+    id = Column(Integer, primary_key=True, index=True)
+    sales_invoice_id = Column(Integer, ForeignKey('sales_invoices.id', ondelete='CASCADE'))
+    tax_type = Column(String)
+    account_head = Column(String)
+    tax_rate = Column(Float)
+    amount = Column(Float)
+    total = Column(Float)
+    sales_invoice = relationship('SalesInvoice', back_populates='sales_taxes')
+
+    @property
+    def type(self):
+        return self.tax_type
+
+class SalesInvoiceAdvance(Base):
+    __tablename__ = 'sales_invoice_advances'
+    id = Column(Integer, primary_key=True, index=True)
+    sales_invoice_id = Column(Integer, ForeignKey('sales_invoices.id', ondelete='CASCADE'))
+    reference_name = Column(String)
+    remarks = Column(String)
+    advance_amount = Column(Float, default=0.0)
+    allocated_amount = Column(Float, default=0.0)
+    difference_posting_date = Column(Date)
+    sales_invoice = relationship('SalesInvoice', back_populates='advances')

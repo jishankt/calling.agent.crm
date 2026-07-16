@@ -506,7 +506,7 @@
 
 //     try {
 //       const token = localStorage.getItem("token");
-      
+
 //       // 1. Reliably extract the user_id straight from the JWT
 //       const decodedToken = JSON.parse(atob(token.split(".")[1]));
 //       const realUserId = decodedToken.user_id;
@@ -527,7 +527,7 @@
 //         },
 //         { headers: { Authorization: `Bearer ${token}` } }
 //       );
-      
+
 //       setShowPasswordModal(false);
 //     } catch (err) {
 //       console.error(err);
@@ -636,7 +636,7 @@
 //           <div className="password-modal">
 //             <h2>Secure your account</h2>
 //             <p>You are using a default password. Please create a new secure password to continue.</p>
-            
+
 //             <form onSubmit={handlePasswordSubmit}>
 //               <div className="form-group">
 //                 <label>New Password</label>
@@ -648,7 +648,7 @@
 //                   required
 //                 />
 //               </div>
-              
+
 //               <div className="form-group">
 //                 <label>Confirm Password</label>
 //                 <input 
@@ -681,11 +681,11 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import Sidebar from "../Sidebar";
-import { 
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  PieChart, Pie, Cell 
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell
 } from 'recharts';
-import { 
+import {
   Users, Briefcase, DollarSign, Check, ChevronDown
 } from 'lucide-react';
 
@@ -1127,7 +1127,7 @@ export default function Dashboard() {
       const decodedToken = JSON.parse(atob(token.split(".")[1]));
       const realUserId = decodedToken.user_id;
       await axios.post(
-        `${API_BASE_URL}/users/${realUserId}/change-password`, 
+        `${API_BASE_URL}/users/${realUserId}/change-password`,
         { current_password: "defaultPassword123", new_password: newPassword, logout_all_devices: false },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -1139,7 +1139,7 @@ export default function Dashboard() {
     }
   };
   const activeDeals = stats?.opportunities || 0;
-  
+
   // Line Chart Data (Scales with your actual API)
   const salesData = Array.from({ length: 6 }, (_, i) => ({
     name: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'][i],
@@ -1148,7 +1148,7 @@ export default function Dashboard() {
 
   // 🛑 PIE CHART DATA: Uses a visual fallback (120/80/70/50 scale) if activeDeals is 0.
   const pieData = (() => {
-    const scale = activeDeals === 0 ? 320 : activeDeals; 
+    const scale = activeDeals === 0 ? 320 : activeDeals;
     const newCount = Math.round(scale * 0.375);
     const qualifiedCount = Math.round(scale * 0.25);
     const proposalCount = Math.round(scale * 0.21875);
@@ -1186,7 +1186,7 @@ export default function Dashboard() {
     <div className="app-container">
       <style>{styles}</style>
       <Sidebar currentModule="dashboard" />
-      
+
       <div className="crm-dashboard">
         <div className="dashboard-header">
           <h2>Dashboard</h2>
@@ -1231,13 +1231,13 @@ export default function Dashboard() {
                 <AreaChart data={salesData}>
                   <defs>
                     <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15}/>
-                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0.0}/>
+                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{fontSize: 12, fill: '#94a3b8'}} axisLine={false} tickLine={false} dy={10} />
-                  <YAxis tick={{fontSize: 12, fill: '#94a3b8'}} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} dy={10} />
+                  <YAxis tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                   <Tooltip />
                   <Area type="monotone" dataKey="value" stroke="#2563eb" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" dot={{ fill: '#2563eb', r: 4, strokeWidth: 2, stroke: 'white' }} activeDot={{ r: 6 }} />
                 </AreaChart>
@@ -1251,17 +1251,17 @@ export default function Dashboard() {
               <h4>Deals Status</h4>
             </div>
             <div className="donut-container">
-              
+
               <div className="donut-chart-box">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie 
-                      data={pieData} 
-                      cx="50%" 
-                      cy="50%" 
-                      innerRadius={55} 
-                      outerRadius={75} 
-                      paddingAngle={5} 
+                    <Pie
+                      data={pieData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={55}
+                      outerRadius={75}
+                      paddingAngle={5}
                       dataKey="value"
                     >
                       {pieData.map((entry, index) => (
@@ -1314,10 +1314,10 @@ export default function Dashboard() {
             <tbody>
               {displayDeals.map((deal, idx) => {
                 const badgeStyle = getStageBadgeStyle(deal.stage);
-                const formattedValue = typeof deal.deal_value === 'number' 
-                  ? `$${deal.deal_value.toLocaleString()}` 
+                const formattedValue = typeof deal.deal_value === 'number'
+                  ? `$${deal.deal_value.toLocaleString()}`
                   : deal.deal_value || "$0";
-                
+
                 // Format closing date if it exists
                 let formattedDate = "—";
                 if (deal.closing_date) {

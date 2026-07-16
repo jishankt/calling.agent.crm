@@ -52,7 +52,7 @@ const SetupLoader = () => {
                     position: 'absolute', inset: 0, borderRadius: '50%',
                     border: '2px dashed rgba(255,255,255,0.12)'
                 }} />
-                
+
                 {/* Spinning arc */}
                 <motion.div
                     animate={{ rotate: 360 }}
@@ -64,13 +64,13 @@ const SetupLoader = () => {
                         borderRightColor: 'rgba(118,75,162,0.4)',
                     }}
                 />
-                
+
                 {/* Nodes - Aligned using pure angular math */}
                 {SETUP_NODES.map((n, i) => {
                     // 0° (Top), 120° (Bottom Right), 240° (Bottom Left)
                     const angle = i * 120;
                     // Pushes nodes exactly to the edge of the 220px container
-                    const radius = 110; 
+                    const radius = 110;
 
                     return (
                         <div
@@ -278,6 +278,7 @@ const Onboarding = () => {
         setLoading(true);
         try {
             const payload = {
+                email: email,
                 user_id: user_id,
                 company_name: formData.companyName || "",
                 location: formData.location || "",

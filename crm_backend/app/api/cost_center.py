@@ -52,6 +52,7 @@ def list_cost_centers(db: Session = Depends(get_db)):
     Fetches all cost centers to populate the list table.
     """
     try:
+        print("DEBUG: Active Schema in list_cost_centers:", getattr(db, 'active_schema', 'public'))
         ccs = db.query(models.CostCenter).all()
         return [to_response_dict(cc) for cc in ccs]
     except Exception as e:

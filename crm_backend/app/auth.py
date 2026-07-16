@@ -1080,3 +1080,107 @@ def setup_tenant_database(db: Session, schema_name: str):
                 updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             );
         """))
+
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_invoices (
+                id SERIAL PRIMARY KEY,
+                doc_status VARCHAR(255) DEFAULT 'Draft',
+                customer VARCHAR(255) NOT NULL,
+                date DATE NOT NULL,
+                posting_time VARCHAR(50),
+                company_tax_id VARCHAR(100),
+                edit_posting_date BOOLEAN DEFAULT FALSE,
+                payment_due_date DATE,
+                against_issue VARCHAR(255),
+                include_payment_pos BOOLEAN DEFAULT FALSE,
+                is_return BOOLEAN DEFAULT FALSE,
+                is_rate_adjustment BOOLEAN DEFAULT FALSE,
+                discount_approval VARCHAR(255),
+                series VARCHAR(100),
+                cost_center VARCHAR(255),
+                project VARCHAR(255),
+                scan_barcode VARCHAR(255),
+                update_stock BOOLEAN DEFAULT FALSE,
+                total_quantity NUMERIC(15, 6) DEFAULT 0.0,
+                total_aed NUMERIC(15, 6) DEFAULT 0.0,
+                tax_category VARCHAR(100),
+                shipping_rule VARCHAR(255),
+                incoterm VARCHAR(255),
+                sales_taxes_template VARCHAR(255),
+                delivery_charges NUMERIC(15, 6) DEFAULT 0.0,
+                total_taxes NUMERIC(15, 6) DEFAULT 0.0,
+                grand_total NUMERIC(15, 6) DEFAULT 0.0,
+                rounding_adjustment NUMERIC(15, 6) DEFAULT 0.0,
+                use_default_cost_center BOOLEAN DEFAULT FALSE,
+                rounded_total NUMERIC(15, 6) DEFAULT 0.0,
+                total_advance NUMERIC(15, 6) DEFAULT 0.0,
+                outstanding_amount NUMERIC(15, 6) DEFAULT 0.0,
+                apply_additional_discount_on VARCHAR(100),
+                additional_discount_percentage NUMERIC(15, 6) DEFAULT 0.0,
+                is_cash_or_non_trade BOOLEAN DEFAULT FALSE,
+                additional_discount_amount NUMERIC(15, 6) DEFAULT 0.0,
+                payment_terms TEXT,
+                tc_name VARCHAR(255),
+                letter_head VARCHAR(255),
+                group_same_items BOOLEAN DEFAULT FALSE,
+                customer_address VARCHAR(255),
+                contact_person VARCHAR(255),
+                territory VARCHAR(255),
+                shipping_address_name VARCHAR(255),
+                dispatch_address_name VARCHAR(255),
+                customer_gstin VARCHAR(100),
+                company_address_name VARCHAR(255),
+                company_contact_person VARCHAR(255),
+                company_trn VARCHAR(100),
+                company_address_display TEXT
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_invoice_payment_schedules (
+                id SERIAL PRIMARY KEY,
+                sales_invoice_id INTEGER REFERENCES {schema_name}.sales_invoices(id) ON DELETE CASCADE,
+                payment_term VARCHAR(255),
+                description TEXT,
+                due_date DATE,
+                invoice_portion NUMERIC(15, 6) DEFAULT 0.0,
+                payment_amount NUMERIC(15, 6) DEFAULT 0.0
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_invoice_team (
+                id SERIAL PRIMARY KEY,
+                sales_invoice_id INTEGER REFERENCES {schema_name}.sales_invoices(id) ON DELETE CASCADE,
+                sales_person VARCHAR(255),
+                contribution NUMERIC(15, 6) DEFAULT 0.0,
+                contribution_net_total NUMERIC(15, 6) DEFAULT 0.0,
+                commission_rate NUMERIC(15, 6) DEFAULT 0.0,
+                incentives NUMERIC(15, 6) DEFAULT 0.0
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_invoice_taxes (
+                id SERIAL PRIMARY KEY,
+                sales_invoice_id INTEGER REFERENCES {schema_name}.sales_invoices(id) ON DELETE CASCADE,
+                tax_type VARCHAR(255),
+                account_head VARCHAR(255),
+                tax_rate NUMERIC(15, 6),
+                amount NUMERIC(15, 6),
+                total NUMERIC(15, 6)
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_invoice_advances (
+                id SERIAL PRIMARY KEY,
+                sales_invoice_id INTEGER REFERENCES {schema_name}.sales_invoices(id) ON DELETE CASCADE,
+                reference_name VARCHAR(255),
+                remarks TEXT,
+                advance_amount NUMERIC(15, 6) DEFAULT 0.0,
+                allocated_amount NUMERIC(15, 6) DEFAULT 0.0,
+                difference_posting_date DATE
+            );
+        """))

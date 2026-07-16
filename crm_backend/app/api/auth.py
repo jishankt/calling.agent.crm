@@ -33,6 +33,27 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
+import time
+
+class MockRedis:
+    def __init__(self):
+        self.store = {}
+    def setex(self, key, time_seconds, value):
+        self.store[key] = {'value': value, 'expiry': time.time() + time_seconds}
+    def get(self, key):
+        if key in self.store:
+            item = self.store[key]
+            if time.time() < item['expiry']:
+                return item['value']
+            else:
+                del self.store[key]
+        return None
+    def delete(self, key):
+        if key in self.store:
+            del self.store[key]
+
+# Using in-memory dict instead of Redis server to avoid connection issues on Windows
+redis_client = MockRedis()
 
 @router.post("/api/auth/initial-signup")
 def initial_signup(data: schemas.EmailCheckRequest, db: Session = Depends(get_db)):
@@ -40,32 +61,12 @@ def initial_signup(data: schemas.EmailCheckRequest, db: Session = Depends(get_db
     if existing_user:
         return {"status": "exists", "user_id": existing_user.id}
     
-    new_user = User(
-        email=data.email,
-        hashed_password="",
-        first_name="Admin",
-        last_name="",
-        mobile="",
-        role="admin",  
-        employee_type="Administrator"
-    )
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-
-    schema_name = f"comp_{new_user.id}"
-    
-    setup_success = setup_tenant_database(db, schema_name)
-    
-    if setup_success:
-        return {
-            "status": "created", 
-            "user_id": new_user.id, 
-            "role": "admin",
-            "workspace": schema_name
-        }
-    else:
-        return {"status": "error", "message": "Could not create workspace"}
+    # Just return success, do NOT create the user in the database yet.
+    # The actual user creation is deferred to complete_onboarding.
+    return {
+        "status": "success", 
+        "message": "Email is available. Proceed to OTP verification."
+    }
 
 
 @router.post("/api/auth/google")
@@ -138,37 +139,34 @@ async def send_onboarding_otp(request: dict, db: Session = Depends(get_db)):
         
     user = db.query(User).filter(User.email == email).first()
     
-    if not user:
-        user = User(
-            email=email,
-            first_name="User",
-            last_name="",
-            mobile="",
-            role="admin",
-            employee_type="Administrator",
-            hashed_password=""
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
+    if user and user.company_name:
+        return {"status": "exists", "message": "User already exists. Please login."}
 
     otp_code = str(random.randint(100000, 999999))
     
-    user.temp_password = otp_code
-    db.commit()
+    # Store OTP in Redis with 10 minutes expiration
+    redis_client.setex(f"otp:{email}", 600, otp_code)
 
     logger.info(f"\n\n\033[92m{'='*40}\033[0m")
     logger.info(f"\033[92m MAGIC OTP FOR {email} : {otp_code} \033[0m")
     logger.info(f"\033[92m{'='*40}\033[0m\n\n")
 
     html = f"""
-    <div style="font-family: Arial, sans-serif; padding: 20px; text-align: center;">
-        <h2>Welcome to KyleCRM!</h2>
-        <p>Your email verification code is:</p>
-        <h1 style="color: #667eea; letter-spacing: 5px; background: #f4f5f7; padding: 15px; border-radius: 8px;">{otp_code}</h1>
-        <p>Please enter this code in the onboarding screen to complete your signup.</p>
-        <p style="color: #888; font-size: 12px; margin-top: 30px;">This code will expire soon. Please do not share it with anyone.</p>
-    </div>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #ffffff;">
+        <div style="font-family: Arial, sans-serif; padding: 20px; text-align: center;">
+            <h2>Welcome to KyleCRM!</h2>
+            <p>Your email verification code is:</p>
+            <h1 style="color: #667eea; letter-spacing: 5px; background: #f4f5f7; padding: 15px; border-radius: 8px;">{otp_code}</h1>
+            <p>Please enter this code in the onboarding screen to complete your signup.</p>
+            <p style="color: #888; font-size: 12px; margin-top: 30px;">This code will expire soon. Please do not share it with anyone.</p>
+        </div>
+    </body>
+    </html>
     """
 
     message = MessageSchema(
@@ -181,10 +179,13 @@ async def send_onboarding_otp(request: dict, db: Session = Depends(get_db)):
     try:
         conf = get_mail_config(db)
         fm = FastMail(conf)
+        logger.info(f"Attempting to send email to {email} using {conf.MAIL_SERVER}...")
         await fm.send_message(message)
+        logger.info(f"✅ EMAIL SUCCESSFULLY ACCEPTED BY {conf.MAIL_SERVER} AND SENT TO {email}")
         return {"status": "success", "message": "OTP sent to email"}
     except Exception as e:
-        logger.error(f"\n\033[91m Failed to send email: {str(e)} \033[0m\n")
+        import traceback
+        logger.error(f"\n\033[91m Failed to send email: {str(e)} \n {traceback.format_exc()} \033[0m\n")
         return {"status": "success", "message": "Email failed, but OTP logged in terminal for testing"}
 
 
@@ -196,14 +197,14 @@ async def verify_onboarding_otp(request: dict, db: Session = Depends(get_db)):
     if not email or not otp_entered:
         raise HTTPException(status_code=400, detail="Email and OTP are required")
         
-    user = db.query(User).filter(User.email == email).first()
+    stored_otp = redis_client.get(f"otp:{email}")
     
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found. Please start onboarding again.")
+    if not stored_otp:
+        raise HTTPException(status_code=404, detail="OTP expired or not found. Please resend.")
     
-    if user.temp_password == otp_entered:
-        user.temp_password = None 
-        db.commit()
+    if stored_otp == otp_entered:
+        redis_client.delete(f"otp:{email}")
+        redis_client.setex(f"verified:{email}", 3600, "true") # 1 hour expiry for completion
         logger.info(f"\033[92m Email verified successfully for {email} \033[0m")
         return {"status": "success", "message": "Email verified successfully"}
     
@@ -213,30 +214,44 @@ async def verify_onboarding_otp(request: dict, db: Session = Depends(get_db)):
 
 @router.put("/api/auth/complete-onboarding")
 def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.id == data.user_id).first()
-    
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    verified = redis_client.get(f"verified:{data.email}")
+    if not verified:
+        raise HTTPException(status_code=403, detail="Email not verified. Please complete OTP verification first.")
+        
+    user = db.query(models.User).filter(models.User.email == data.email).first()
+    if user and user.company_name:
+        raise HTTPException(status_code=400, detail="User already onboarded")
 
     try:
         trial_end_date = datetime.now(timezone.utc) + timedelta(days=14)
 
-        user.country = data.location
-        user.current_workflow = data.current_workflow
-        user.team_structure = data.team_structure
-        user.mobile = data.mobile
-        user.position = data.position
-        user.designation = data.designation
-        user.primary_goal = data.primary_goal
-        
-        user.first_name = data.first_name
-        user.last_name = data.last_name
-        user.employee_type = data.employee_type
-        user.role = "Administrator"
-        user.trial_ends_at = trial_end_date 
-        
-        if data.password:
-            user.hashed_password = get_password_hash(data.password)
+        if not user:
+            user = models.User(
+                email=data.email,
+                first_name=data.first_name,
+                last_name=data.last_name,
+                mobile=data.mobile,
+                country=data.location,
+                current_workflow=data.current_workflow,
+                team_structure=data.team_structure,
+                position=data.position,
+                designation=data.designation,
+                primary_goal=data.primary_goal,
+                employee_type=data.employee_type,
+                role="Administrator",
+                trial_ends_at=trial_end_date,
+                hashed_password=get_password_hash(data.password) if data.password else ""
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+
+            # Create tenant schema now
+            schema_name = f"comp_{user.id}"
+            setup_success = setup_tenant_database(db, schema_name)
+            db.execute(text("SET search_path TO public"))
+            if not setup_success:
+                raise HTTPException(status_code=500, detail="Could not create workspace")
 
         # ---------------------------------------------------------
         # 1. Automatic Company Creation in Master DB (public)
@@ -296,9 +311,10 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                     industry=data.industry,
                     business_model=data.business_model,
                     company_website=data.company_website,
-                    owner_id=user.id
+                    owner_id=None # Set later to avoid circular dependency
                 )
                 db.add(tenant_company)
+                db.flush()
 
             tenant_user = db.query(models.User).filter(models.User.id == user.id).first()
             if not tenant_user:
@@ -322,6 +338,10 @@ def complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends(
                     trial_ends_at=trial_end_date 
                 )
                 db.add(tenant_user)
+                db.flush()
+                
+            if not tenant_co and tenant_user:
+                tenant_company.owner_id = tenant_user.id
                 
             db.commit() 
             # ... (Sequence reset logic) ...
@@ -479,10 +499,9 @@ async def forgot_password(request: schemas.ForgotPasswordRequest, db: Session = 
         body=html,
         subtype=MessageType.html
     )
-
+    conf = get_mail_config(db)
+    fm = FastMail(conf)
     try:
-        conf = get_mail_config(db)
-        fm = FastMail(conf)
         await fm.send_message(message)
         return {"detail": "Password reset link has been sent to your email."}
     except Exception as e:

@@ -1122,9 +1122,6 @@ const CreateSalesOrder = () => {
           </div>
 
           <div className="so-topbar-right">
-            <button type="button" className="so-btn so-btn-secondary" onClick={() => window.history.back()}>
-              Cancel
-            </button>
 
             {docStatus === "Draft" && !isSaved && (
               <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
@@ -1168,7 +1165,6 @@ const CreateSalesOrder = () => {
             )}
 
             <button type="button" className="so-btn-icon">⋮</button>
-            <button type="button" className="so-btn-icon" onClick={() => window.history.back()}>✕</button>
           </div>
 
 

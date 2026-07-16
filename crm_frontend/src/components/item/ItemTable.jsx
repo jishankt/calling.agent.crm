@@ -35,6 +35,53 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    if (createdItemStr) {
+      try {
+        const createdItem = JSON.parse(createdItemStr);
+        const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+        if (rowIndexStr !== null) {
+          const rowIndex = parseInt(rowIndexStr, 10);
+          const currentItems = items || internalItems;
+          const newItems = [...currentItems];
+          if (rowIndex >= 0 && rowIndex < newItems.length) {
+            const rate = createdItem.standard_rate || 0;
+            const qty = newItems[rowIndex].qty || 0;
+            const tax = newItems[rowIndex].tax || 0;
+            const discount = newItems[rowIndex].discount || 0;
+            const amount = qty * rate;
+            const taxAmount = amount * (tax / 100);
+            const total = amount + taxAmount - discount;
+
+            newItems[rowIndex] = {
+              ...newItems[rowIndex],
+              item_code: createdItem.item_code || createdItem.id || "",
+              item_name: createdItem.item_name || createdItem.name || "",
+              description: createdItem.description || "",
+              item_group: createdItem.item_group || "",
+              uom: createdItem.stock_uom || "Nos",
+              rate: rate,
+              amount: amount.toFixed(2),
+              total: total.toFixed(2)
+            };
+            
+            // Force React to recognize the state change
+            setTimeout(() => {
+              setInternalItems([...newItems]);
+              if (setItems) setItems([...newItems]);
+            }, 0);
+          }
+        }
+      } catch (err) {
+        console.error("Error parsing itemTableCreatedItem:", err);
+      }
+      sessionStorage.removeItem('itemTableCreatedItem');
+      sessionStorage.removeItem('itemTableReturnUrl');
+      sessionStorage.removeItem('itemTableRowIndex');
+    }
+  }, [items, setItems]);
+
+  useEffect(() => {
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
     fetch(`${API_BASE_URL}/items`, {
       method: "GET",

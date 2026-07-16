@@ -1,0 +1,200 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from sqlalchemy import exc
+from typing import List, Optional
+from app import models, schemas
+from app.database import get_db
+from app.utils import log_activity
+import logging
+import datetime
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/sales-invoices", tags=["Sales Invoices"])
+
+@router.post("/", response_model=schemas.SalesInvoice)
+def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session = Depends(get_db)):
+    try:
+        # Separate related fields from main invoice data
+        invoice_data = sales_invoice.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances'})
+        
+        # Handle empty strings that should be null for Date/Float fields if necessary
+        if invoice_data.get('date') == '': invoice_data['date'] = None
+        if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
+        
+        db_invoice = models.SalesInvoice(**invoice_data)
+        db.add(db_invoice)
+        db.flush() # To get db_invoice.id
+
+        # Items
+        for item in sales_invoice.items:
+            item_data = item.model_dump()
+            if 'conversion_factor' in item_data:
+                item_data['uom_conversion_factor'] = item_data.pop('conversion_factor')
+            if 'warehouse' in item_data:
+                item_data['delivery_warehouse'] = item_data.pop('warehouse')
+            if 'delivery_date' not in item_data or item_data['delivery_date'] is None:
+                item_data['delivery_date'] = invoice_data.get('date') or datetime.date.today()
+            if 'item_name' not in item_data or item_data['item_name'] is None:
+                item_data['item_name'] = ""
+            if 'uom' not in item_data or item_data['uom'] is None:
+                item_data['uom'] = ""
+                
+            db_item = models.ItemTableDetails(**item_data, sales_invoice_id=db_invoice.id)
+            db.add(db_item)
+
+        # Taxes
+        for tax in sales_invoice.sales_taxes:
+            tax_data = tax.model_dump()
+            if 'type' in tax_data:
+                tax_data['tax_type'] = tax_data.pop('type')
+            db_tax = models.SalesInvoiceTax(**tax_data, sales_invoice_id=db_invoice.id)
+            db.add(db_tax)
+
+        # Payment Schedule
+        for schedule in sales_invoice.payment_schedule:
+            schedule_data = schedule.model_dump()
+            db_schedule = models.SalesInvoicePaymentSchedule(**schedule_data, sales_invoice_id=db_invoice.id)
+            db.add(db_schedule)
+
+        # Sales Team
+        for team in sales_invoice.sales_team:
+            team_data = team.model_dump()
+            db_team = models.SalesInvoiceTeam(**team_data, sales_invoice_id=db_invoice.id)
+            db.add(db_team)
+
+        # Advances
+        for advance in sales_invoice.advances:
+            advance_data = advance.model_dump()
+            db_advance = models.SalesInvoiceAdvance(**advance_data, sales_invoice_id=db_invoice.id)
+            db.add(db_advance)
+
+        db.commit()
+        
+        # Log creation activity
+        log_activity(
+            db=db,
+            entity_type="SalesInvoice",
+            entity_id=str(db_invoice.id),
+            action="Created",
+            description="You created this",
+            user_email="Administrator"
+        )
+        
+        return db_invoice
+    
+    except exc.SQLAlchemyError as e:
+        db.rollback()
+        logger.error(f"Database error while creating SalesInvoice: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Unexpected error while creating SalesInvoice: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {str(e)}")
+
+@router.get("/", response_model=List[schemas.SalesInvoice])
+def read_sales_invoices(
+    skip: int = 0, 
+    limit: int = 100, 
+    sales_order_id: Optional[int] = Query(None),
+    db: Session = Depends(get_db)
+):
+    query = db.query(models.SalesInvoice)
+    if sales_order_id:
+        query = query.join(models.ItemTableDetails).filter(models.ItemTableDetails.sales_order_id == sales_order_id)
+    return query.offset(skip).limit(limit).all()
+
+@router.get("/{invoice_id}", response_model=schemas.SalesInvoice)
+def read_sales_invoice(invoice_id: int, db: Session = Depends(get_db)):
+    invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
+    if invoice is None:
+        raise HTTPException(status_code=404, detail="Sales Invoice not found")
+    return invoice
+
+@router.delete("/{invoice_id}")
+def delete_sales_invoice(invoice_id: int, db: Session = Depends(get_db)):
+    invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
+    if invoice is None:
+        raise HTTPException(status_code=404, detail="Sales Invoice not found")
+    db.delete(invoice)
+    db.commit()
+    return {"message": "Sales Invoice deleted successfully"}
+
+@router.put("/{invoice_id}", response_model=schemas.SalesInvoice)
+def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, db: Session = Depends(get_db)):
+    try:
+        db_invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
+        if not db_invoice:
+            raise HTTPException(status_code=404, detail="Sales Invoice not found")
+
+        # Track changes and update main fields
+        invoice_data = payload.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances'})
+        if invoice_data.get('date') == '': invoice_data['date'] = None
+        if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
+        
+        changes = []
+        for key, value in invoice_data.items():
+            old_value = getattr(db_invoice, key, None)
+            old_str = str(old_value) if old_value is not None else ""
+            new_str = str(value) if value is not None else ""
+            if old_str != new_str:
+                changes.append(f"{key.replace('_', ' ').title()} from '{old_str}' to '{new_str}'")
+            setattr(db_invoice, key, value)
+            
+        desc = ""
+        if changes:
+            desc = "You changed the value of " + ", ".join(changes)
+        # Delete existing children
+        db.query(models.ItemTableDetails).filter(models.ItemTableDetails.sales_invoice_id == invoice_id).delete()
+        db.query(models.SalesInvoiceTax).filter(models.SalesInvoiceTax.sales_invoice_id == invoice_id).delete()
+        db.query(models.SalesInvoicePaymentSchedule).filter(models.SalesInvoicePaymentSchedule.sales_invoice_id == invoice_id).delete()
+        db.query(models.SalesInvoiceTeam).filter(models.SalesInvoiceTeam.sales_invoice_id == invoice_id).delete()
+        db.query(models.SalesInvoiceAdvance).filter(models.SalesInvoiceAdvance.sales_invoice_id == invoice_id).delete()
+        
+        # Insert new children
+        for item in payload.items:
+            item_data = item.model_dump()
+            if 'conversion_factor' in item_data:
+                item_data['uom_conversion_factor'] = item_data.pop('conversion_factor')
+            if 'warehouse' in item_data:
+                item_data['delivery_warehouse'] = item_data.pop('warehouse')
+            if 'delivery_date' not in item_data or item_data['delivery_date'] is None:
+                item_data['delivery_date'] = invoice_data.get('date') or datetime.date.today()
+            if 'item_name' not in item_data or item_data['item_name'] is None:
+                item_data['item_name'] = ""
+            if 'uom' not in item_data or item_data['uom'] is None:
+                item_data['uom'] = ""
+            db.add(models.ItemTableDetails(**item_data, sales_invoice_id=db_invoice.id))
+            
+        for tax in payload.sales_taxes:
+            tax_data = tax.model_dump()
+            if 'type' in tax_data:
+                tax_data['tax_type'] = tax_data.pop('type')
+            db.add(models.SalesInvoiceTax(**tax_data, sales_invoice_id=db_invoice.id))
+            
+        for schedule in payload.payment_schedule:
+            db.add(models.SalesInvoicePaymentSchedule(**schedule.model_dump(), sales_invoice_id=db_invoice.id))
+            
+        for team in payload.sales_team:
+            db.add(models.SalesInvoiceTeam(**team.model_dump(), sales_invoice_id=db_invoice.id))
+            
+        for advance in payload.advances:
+            db.add(models.SalesInvoiceAdvance(**advance.model_dump(), sales_invoice_id=db_invoice.id))
+
+        db.commit()
+        
+        if desc:
+            log_activity(db, "SalesInvoice", str(invoice_id), "Updated", desc, "Administrator")
+            
+        return db_invoice
+        
+    except HTTPException:
+        raise
+    except exc.SQLAlchemyError as e:
+        db.rollback()
+        logger.error(f"Database error while updating SalesInvoice: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Unexpected error while updating SalesInvoice: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {str(e)}")

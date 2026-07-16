@@ -3,7 +3,7 @@ from pydantic import field_validator
 from pydantic import model_validator
 from pydantic import Field
 from pydantic import BaseModel, EmailStr
-from typing import Optional, List, Any
+from typing import Optional, List, Any, Union
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict 
 from typing import Optional
@@ -717,7 +717,8 @@ class EmailCheckRequest(BaseModel):
     email: EmailStr
 
 class OnboardingComplete(BaseModel):
-    user_id: int
+    email: str
+    user_id: Optional[int] = None
     company_name: str
     location: str
     designation: Optional[str] = None
@@ -738,7 +739,6 @@ class OnboardingComplete(BaseModel):
     employee_type: str = "Full-time"  
     role: Optional[str] = "admin"
     model_config = ConfigDict(from_attributes=True, extra='ignore')
-
 class LoginResponse(BaseModel):
     access_token: str
     token_type: str
@@ -3740,6 +3740,102 @@ class SystemSettingsUpdate(SystemSettingsBase):
     pass
 
 class SystemSettingsResponse(SystemSettingsBase):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+        # SALES INVOICE PAYMENT SCHEDULE
+
+class SalesInvoicePaymentScheduleSchema(BaseModel):
+    payment_term: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[Union[date, str]] = None
+    invoice_portion: float = 0.0
+    payment_amount: float = 0.0
+
+    class Config:
+        from_attributes = True
+
+class SalesInvoiceTeamSchema(BaseModel):
+    sales_person: Optional[str] = None
+    contribution: float = 0.0
+    contribution_net_total: float = 0.0
+    commission_rate: float = 0.0
+    incentives: float = 0.0
+
+    class Config:
+        from_attributes = True
+
+class SalesInvoiceAdvanceSchema(BaseModel):
+    reference_name: Optional[str] = None
+    remarks: Optional[str] = None
+    advance_amount: float = 0.0
+    allocated_amount: float = 0.0
+    difference_posting_date: Optional[Union[date, str]] = None
+
+    class Config:
+        from_attributes = True
+
+class SalesInvoiceCreate(BaseModel):
+    doc_status: Optional[str] = "Draft"
+    customer: str
+    date: Union[date, str]
+    posting_time: Optional[str] = None
+    company_tax_id: Optional[str] = None
+    edit_posting_date: bool = False
+    payment_due_date: Optional[Union[date, str]] = None
+    against_issue: Optional[str] = None
+    include_payment_pos: bool = False
+    is_return: bool = False
+    is_rate_adjustment: bool = False
+    discount_approval: Optional[str] = None
+    series: Optional[str] = None
+    cost_center: Optional[str] = None
+    project: Optional[str] = None
+    scan_barcode: Optional[str] = None
+    update_stock: bool = False
+    total_quantity: float = 0.0
+    total_aed: float = 0.0
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    sales_taxes_template: Optional[str] = None
+    delivery_charges: float = 0.0
+    total_taxes: float = 0.0
+    grand_total: float = 0.0
+    rounding_adjustment: float = 0.0
+    use_default_cost_center: bool = False
+    rounded_total: float = 0.0
+    total_advance: float = 0.0
+    outstanding_amount: float = 0.0
+    apply_additional_discount_on: Optional[str] = None
+    additional_discount_percentage: float = 0.0
+    is_cash_or_non_trade: bool = False
+    additional_discount_amount: float = 0.0
+    payment_terms: Optional[str] = None
+    tc_name: Optional[str] = None
+    letter_head: Optional[str] = None
+    group_same_items: bool = False
+    
+    customer_address: Optional[str] = None
+    contact_person: Optional[str] = None
+    territory: Optional[str] = None
+    shipping_address_name: Optional[str] = None
+    dispatch_address_name: Optional[str] = None
+    customer_gstin: Optional[str] = None
+    company_address_name: Optional[str] = None
+    company_contact_person: Optional[str] = None
+    company_trn: Optional[str] = None
+    company_address_display: Optional[str] = None
+    
+    items: List[ItemSchema] = []
+    sales_taxes: List[TaxSchema] = []
+    payment_schedule: List[SalesInvoicePaymentScheduleSchema] = []
+    sales_team: List[SalesInvoiceTeamSchema] = []
+    advances: List[SalesInvoiceAdvanceSchema] = []
+
+class SalesInvoice(SalesInvoiceCreate):
     id: int
 
     class Config:

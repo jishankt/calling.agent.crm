@@ -1961,7 +1961,11 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
           sessionStorage.removeItem('customerModalFormData');
           sessionStorage.removeItem('customerModalIsOpen');
           sessionStorage.removeItem('navigatingFromCustomerModal');
-          navigate(`/customers/${resData.id}`, { replace: true });
+          if (location.state?.returnUrl) {
+            navigate(location.state.returnUrl, { replace: true, state: { newCustomer: resData.customer_name || resData.name } });
+          } else {
+            navigate(`/customers/${resData.id}`, { replace: true });
+          }
         }
       } else {
         const errorData = await response.json();
