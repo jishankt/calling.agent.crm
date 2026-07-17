@@ -395,7 +395,7 @@ export default function LeadListScreen({ currentModule }) {
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('table');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [sortField, setSortField] = useState('createdAt');
+  const [sortField, setSortField] = useState('created_at');
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -473,6 +473,10 @@ export default function LeadListScreen({ currentModule }) {
 
   const sortedLeads = [...filteredLeads].sort((a, b) => {
     let aVal = a[sortField] || '', bVal = b[sortField] || '';
+    if (sortField === 'created_at') {
+      aVal = aVal ? new Date(aVal).getTime() : 0;
+      bVal = bVal ? new Date(bVal).getTime() : 0;
+    }
     if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
     if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
     return 0;
@@ -570,7 +574,7 @@ export default function LeadListScreen({ currentModule }) {
 
             <div className="filter-group-right">
               <select className="sort-select" value={sortField} onChange={(e) => { setSortField(e.target.value); setSortDirection('desc'); }}>
-                <option value="createdAt">Last Updated On</option>
+                <option value="created_at">Last Updated On</option>
                 <option value="name">Name</option>
                 <option value="status">Status</option>
                 <option value="title">Job Title</option>

@@ -234,7 +234,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
             </div>
             <div style={styles.formGroup}>
               <label style={styles.label}>Delivery Date <span style={styles.labelStar}>*</span></label>
-              <input type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} style={styles.input} />
+              <input type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} onClick={(e) => e.target.showPicker && e.target.showPicker()} style={styles.input} min={new Date().toISOString().split('T')[0]} />
             </div>
           </div>
 
@@ -590,7 +590,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
             <button style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", padding: "6px 12px", borderRadius: "6px", fontSize: "13px", color: "#374151", cursor: "pointer", fontWeight: "500" }}>Insert Below</button>
             <button 
               onClick={() => {
-                if (onSave) onSave(formData);
+                if (onSave) onSave(formData, rowIndex);
                 onClose();
               }}
               style={{ backgroundColor: "#2563eb", border: "1px solid #2563eb", padding: "6px 16px", borderRadius: "6px", fontSize: "13px", color: "#ffffff", cursor: "pointer", fontWeight: "500", boxShadow: "0 1px 2px 0 rgba(0, 0, 0, 0.05)" }}

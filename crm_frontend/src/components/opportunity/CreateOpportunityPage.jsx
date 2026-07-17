@@ -1,4 +1,4 @@
-﻿import { API_BASE_URL } from "../../config";
+import { API_BASE_URL } from "../../config";
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -470,7 +470,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const navigate = useNavigate();
   const location = useLocation();
   const pageInitialData = initialData || location.state?.initialData;
-  const isEditMode = !!pageInitialData;
+  const isEditMode = !!pageInitialData?.id;
 
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
@@ -749,7 +749,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
             item_name: createdItem.item_name || createdItem.name || "",
             description: createdItem.description || createdItem.item_name || createdItem.name || "",
             uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
-            rate: createdItem.standard_rate || createdItem.rate || createdItem.price_list_rate || 0
+            rate: createdItem.selling_price || 0
           };
           savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
         }
@@ -1614,6 +1614,13 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           }
         }
         alert(`Opportunity successfully ${isEdit ? "updated" : "created"}!`);
+        if (!isEdit) {
+          const newOppId = data?.id || data?.opportunity_id || data?.data?.id || (data?.opportunity && data.opportunity.id);
+          if (newOppId) {
+            navigate(`/opportunity/${newOppId}`, { replace: true });
+            return;
+          }
+        }
         // navigate('/opportunity');
       }).catch(err => {
         console.error(err);
@@ -1774,7 +1781,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   </svg>
                 </div>
                 <h2 style={{ fontFamily: "'Inter', sans-serif", fontSize: "20px", fontWeight: 600, color: "#1c1b2e", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                  {isEditMode ? "Edit Opportunity" : "Create New Opportunity"}
+                  {(isEditMode || isSavedLocally) ? "Edit Opportunity" : "Create New Opportunity"}
                   <span style={{ fontSize: "12px", color: "#9b98b8", fontWeight: 400, fontFamily: "'Inter', sans-serif" }}>· Fill all required fields</span>
                 </h2>
               </div>
@@ -1787,8 +1794,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   Cancel
                 </button>
 
-                {/* 👇 Save / Create ബട്ടൺ ലോജിക് 👇 */}
-                {!isSavedLocally ? (
+                {!isSavedLocally && !isEditMode && (
                   <button
                     type="button"
                     onClick={handleSubmit}
@@ -1798,11 +1804,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: "6px" }}>
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
-                    {isEditMode ? "Save" : "Save"}
+                    Save
                   </button>
-                ) : (
+                )}
 
-
+                {(isSavedLocally || isEditMode) && (
                   <div style={{ position: "relative" }}>
                     <button
                       type="button"
@@ -2837,6 +2843,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                               name="closingDate"
                               value={formData.closingDate}
                               onChange={handleChange}
+                              min={new Date().toISOString().split('T')[0]}
                               required
                               onClick={(e) => e.target.showPicker && e.target.showPicker()}
                               style={{ cursor: "pointer" }}

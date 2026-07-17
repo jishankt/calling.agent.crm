@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
   Search,
@@ -26,6 +26,10 @@ import Sidebar from "../Sidebar";
 
 export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const oppIdParam = queryParams.get('opportunity_id');
+
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -54,8 +58,23 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        setCustomers(data);
+        let data = await response.json();
+        
+        if (oppIdParam) {
+           const oppRes = await fetch(`${API_BASE_URL}/opportunities/${oppIdParam}`, {
+             headers: { 'Authorization': `Bearer ${token}` }
+           });
+           if (oppRes.ok) {
+             const oppData = await oppRes.json();
+             if (oppData.opportunity_from === 'Customer' && oppData.lead_name) {
+               data = data.filter(c => c.customer_name === oppData.lead_name || c.id === oppData.lead_name);
+             } else {
+               data = [];
+             }
+           }
+        }
+        
+        setCustomers([...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
       } else {
         setError('Failed to fetch customers');
       }

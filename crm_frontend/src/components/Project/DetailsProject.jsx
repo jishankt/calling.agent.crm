@@ -305,7 +305,7 @@ const DetailProject = () => {
               </div>
               <div className="prj-fg">
                 <label className="prj-label">Expected Start Date</label>
-                <input type="date" className="prj-input" name="expectedStartDate" value={formData.expectedStartDate} onChange={handleChange} />
+                <input type="date" className="prj-input" name="expectedStartDate" value={formData.expectedStartDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} />
               </div>
 
               <div className="prj-fg">
@@ -318,7 +318,7 @@ const DetailProject = () => {
               </div>
               <div className="prj-fg">
                 <label className="prj-label">Expected End Date</label>
-                <input type="date" className="prj-input" name="expectedEndDate" value={formData.expectedEndDate} onChange={handleChange} />
+                <input type="date" className="prj-input" name="expectedEndDate" value={formData.expectedEndDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} />
               </div>
 
               <div className="prj-fg">

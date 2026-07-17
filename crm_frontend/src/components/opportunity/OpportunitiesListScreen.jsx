@@ -502,7 +502,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const [searchTerm, setSearchTerm] = useState('');
   const [stageFilter, setStageFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
-  const [sortField, setSortField] = useState('created_at');
+  const [sortField, setSortField] = useState('createdAt');
   const [sortDirection, setSortDirection] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -615,9 +615,12 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     if (sortField === 'amount') {
       aVal = parseInt(a.amount.replace(/[^0-9]/g, ''));
       bVal = parseInt(b.amount.replace(/[^0-9]/g, ''));
+    } else if (sortField === 'createdAt') {
+      aVal = aVal ? new Date(aVal).getTime() : 0;
+      bVal = bVal ? new Date(bVal).getTime() : 0;
     } else if (typeof aVal === 'string') {
       aVal = aVal.toLowerCase();
-      bVal = bVal.toLowerCase();
+      bVal = bVal ? bVal.toLowerCase() : '';
     }
 
     if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;

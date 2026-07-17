@@ -854,20 +854,20 @@ const toggleSidebarSection = (key) => {
         const token = localStorage.getItem('access_token');
         const headers = { 'Authorization': `Bearer ${token}` };
 
-        // 1. Quotations എണ്ണം എടുക്കാൻ
-        // (നിങ്ങളുടെ ബാക്കെൻഡ് API അനുസരിച്ച് ഈ URL ൽ മാറ്റം വരാം. ഉദാ: ?opportunity_id=${id})
-        const quotRes = await fetch(`${API_BASE_URL}/quotations?opportunity_id=${id}`, { headers });
+        const quotRes = await fetch(`${API_BASE_URL}/quotations`, { headers });
         if (quotRes.ok) {
           const quotData = await quotRes.json();
-          // ഡാറ്റാ ഒരു അറേ ആണെങ്കിൽ അതിന്റെ length എടുക്കുന്നു
-          setQuotationCount(Array.isArray(quotData) ? quotData.length : (quotData.data ? quotData.data.length : 0));
+          const allQuots = Array.isArray(quotData) ? quotData : (quotData.data || []);
+          const linkedQuots = allQuots.filter(q => String(q.opportunity) === String(id) || String(q.opportunity_id) === String(id));
+          setQuotationCount(linkedQuots.length);
         }
 
         // 2. Customers എണ്ണം എടുക്കാൻ (Opportunity-യിൽ നിന്ന് Customer ആയവരുടെ എണ്ണം)
-        const custRes = await fetch(`${API_BASE_URL}/customers?opportunity_id=${id}`, { headers });
-        if (custRes.ok) {
-          const custData = await custRes.json();
-          setCustomerCount(Array.isArray(custData) ? custData.length : (custData.data ? custData.data.length : 0));
+        // Customer model does not have opportunity_id, so a customer is linked if this Opportunity is for a Customer
+        const oppRes = await fetch(`${API_BASE_URL}/opportunities/${id}`, { headers });
+        if (oppRes.ok) {
+          const oppData = await oppRes.json();
+          setCustomerCount(oppData.opportunity_from === 'Customer' ? 1 : 0);
         }
 
       } catch (error) {
@@ -2342,7 +2342,7 @@ const toggleSidebarSection = (key) => {
 
                       <div className="form-group">
                         <label>Closing Date <span className="required-star">*</span></label>
-                        <input type="date" name="closingDate" value={formData.closingDate} onChange={handleChange} required />
+                        <input type="date" name="closingDate" value={formData.closingDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required />
                       </div>
                     </div>
                   </div>

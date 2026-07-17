@@ -45,7 +45,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
           const currentItems = items || internalItems;
           const newItems = [...currentItems];
           if (rowIndex >= 0 && rowIndex < newItems.length) {
-            const rate = createdItem.standard_rate || 0;
+            const rate = createdItem.selling_price || 0;
             const qty = newItems[rowIndex].qty || 0;
             const tax = newItems[rowIndex].tax || 0;
             const discount = newItems[rowIndex].discount || 0;
@@ -190,7 +190,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
 
   const removeRow = (index) => {
     const newItems = internalItems.filter((_, i) => i !== index);
-    setInternalItems(newItems.length ? newItems : [{ ...defaultItem }]);
+    setInternalItems(newItems);
   };
 
   const openItemModal = (index) => {
@@ -324,7 +324,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                               const val = opt.item_code || opt.name || opt.id;
                               handleItemChange(index, 'item_code', val);
                               handleItemChange(index, 'item_name', opt.item_name || opt.name || "");
-                              const rate = opt.standard_selling_rate || opt.standard_rate || opt.selling_price || opt.rate || opt.price_list_rate || 0;
+                              const rate = opt.selling_price || 0;
                               handleItemChange(index, 'rate', rate);
                               handleItemChange(index, 'uom', opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "");
                               handleItemChange(index, 'valuation_rate', opt.valuation_rate || 0);

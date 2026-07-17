@@ -128,6 +128,8 @@ const DetailsSalesOrder = () => {
     setShareEmails(prev => prev.filter(e => e !== emailToRemove));
   };
 
+  const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
+
   const handlePendingFileUpload = (event) => {
     const files = event.target.files;
     if (files && files.length > 0) {
@@ -785,9 +787,10 @@ const DetailsSalesOrder = () => {
           setIsSaved(true);
           setIsDirty(false);
           sessionStorage.removeItem('soFormData');
+          navigate(`/sales-orders/details/${currentOrderId}`, { replace: true });
         } else {
           const err = await response.json();
-          return alert(`Error: ${err.detail || "Failed to save order"}`);
+          return alert(`Error: ${JSON.stringify(err.detail) || "Failed to save order"}`);
         }
       } else if (isDirty) {
         const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
@@ -801,7 +804,7 @@ const DetailsSalesOrder = () => {
           setIsDirty(false);
         } else {
           const err = await response.json();
-          return alert(`Error: ${err.detail || "Failed to update order"}`);
+          return alert(`Error: ${JSON.stringify(err.detail) || "Failed to update order"}`);
         }
       }
 
@@ -894,7 +897,7 @@ const DetailsSalesOrder = () => {
   const handleAmendDocument = () => {
     setFormData(prev => ({ ...prev, amended_from: orderId }));
     setOrderId(null);
-    setDocStatus(0);
+    setDocStatus("Draft");
     setIsSaved(false);
     setIsDirty(true);
   };
@@ -1088,9 +1091,49 @@ const DetailsSalesOrder = () => {
             )}
 
             {String(docStatus) === "Submitted" && (
-              <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                Cancel Document
-              </button>
+              <>
+                <div style={{ position: "relative" }}>
+                  <button 
+                    type="button" 
+                    className="so-btn so-btn-primary" 
+                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
+                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                  >
+                    Create
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                  {isCreateDropdownOpen && (
+                    <div style={{ 
+                      position: "absolute", top: "100%", left: 0, marginTop: "4px", 
+                      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", 
+                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px" 
+                    }}>
+                      <div 
+                        style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule } } })}
+                      >
+                        Sales Invoice
+                      </div>
+                      <div 
+                        style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule } } })}
+                      >
+                        Delivery Note
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
+                  Cancel Document
+                </button>
+              </>
             )}
 
             {String(docStatus) === "Cancelled" && (
@@ -1326,7 +1369,7 @@ const DetailsSalesOrder = () => {
 
                       <div className="so-fg">
                         <label className="so-label">Delivery Date <span className="so-star">*</span></label>
-                        <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} required disabled={isReadOnly} />
+                        <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required disabled={isReadOnly} />
                       </div>
 
                       <div className="so-fg">
@@ -2047,7 +2090,7 @@ const DetailsSalesOrder = () => {
                                 </td>
 
                                 <td><input className="so-ti" value={row.description} onChange={e => handlePaymentRowChange(row.id, "description", e.target.value)} placeholder="Description" /></td>
-                                <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} /></td>
+                                <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} min={new Date().toISOString().split('T')[0]} /></td>
                                 <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
                                 <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
                                 <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>
@@ -2261,59 +2304,6 @@ const DetailsSalesOrder = () => {
                       </div>
                     </div>
 
-                    <div className="so-card">
-                      <div
-                        style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: isPrintSettingsOpen ? "16px" : "0" }}
-                        onClick={() => setIsPrintSettingsOpen(!isPrintSettingsOpen)}
-                      >
-                        <span style={{ fontSize: "14.5px", fontWeight: 700, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>Print Settings</span>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isPrintSettingsOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                          <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                      </div>
-
-                      {isPrintSettingsOpen && (
-                        <div className="so-two-col">
-                          <div className="so-fg">
-                            <label className="so-label" style={{ textTransform: "none" }}>Letter Head</label>
-                            <select
-                              className="so-select"
-                              name="letter_head"
-                              value={formData.letter_head || ""}
-                              onChange={(e) => {
-                                if (e.target.value === "CREATE_NEW") {
-                                  navigate("/letter-heads/new", { state: { returnTo: location.pathname } });
-                                } else {
-                                  handleChange(e);
-                                }
-                              }}
-                            >
-                              <option value="">Select Letter Head...</option>
-                              {letterHeads.map((lh, idx) => (
-                                <option key={lh.id || idx} value={lh.letter_head_name || lh.name || lh.id}>
-                                  {lh.letter_head_name || lh.name}
-                                </option>
-                              ))}
-                              <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Letter Head</option>
-                            </select>
-                          </div>
-
-                          <div className="so-fg so-span2" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
-                            <input
-                              type="checkbox"
-                              id="group_same_items"
-                              name="group_same_items"
-                              checked={formData.group_same_items || false}
-                              onChange={(e) => setFormData(prev => ({ ...prev, group_same_items: e.target.checked }))}
-                              style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#099268" }}
-                            />
-                            <label htmlFor="group_same_items" style={{ fontSize: 13, color: "#475569", cursor: "pointer", userSelect: "none", marginTop: 2 }}>
-                              Group same items
-                            </label>
-                          </div>
-                        </div>
-                      )}
-                    </div>
                   </>
                 )
               }

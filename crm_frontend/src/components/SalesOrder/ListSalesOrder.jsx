@@ -28,7 +28,7 @@ const ListSalesOrder = () => {
 
       if (response.ok) {
         const data = await response.json();
-        setOrders(data);
+        setOrders([...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
       } else {
         setError("Failed to fetch orders from server.");
       }
@@ -40,8 +40,12 @@ const ListSalesOrder = () => {
     }
   };
 
-  const deleteOrder = async (e, id) => {
+  const deleteOrder = async (e, id, docStatus) => {
     e.stopPropagation();
+    if (docStatus === "Submitted") {
+      alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+      return;
+    }
     if (!window.confirm(" Are you sure you want to delete this order ")) return;
 
     try {
@@ -244,7 +248,7 @@ const ListSalesOrder = () => {
                             </td>
                             <td style={{ textAlign: "center" }}>
                               <button
-                                onClick={(e) => deleteOrder(e, order.id)}
+                                onClick={(e) => deleteOrder(e, order.id, order.doc_status)}
                                 style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
                               >
                                 Delete

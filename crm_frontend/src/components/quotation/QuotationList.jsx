@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import Sidebar from "../Sidebar";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -794,6 +794,9 @@ const QuotationList = ({ currentModule }) => {
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const oppIdParam = queryParams.get('opportunity_id');
 
   const handleQuotationClick = (quotation) => {
     navigate(`/quotations/${quotation.id}`);
@@ -959,7 +962,11 @@ const QuotationList = ({ currentModule }) => {
       if (leadsRes.ok) leads = await leadsRes.json();
 
       const raw = data.data || data;
-      const mappedQuots = (Array.isArray(raw) ? raw : [raw]).map(mapQuotation).map(q => {
+      let mappedQuots = (Array.isArray(raw) ? raw : [raw]).map(mapQuotation);
+      if (oppIdParam) {
+        mappedQuots = mappedQuots.filter(q => String(q.opportunity) === String(oppIdParam) || String(q.opportunity_id) === String(oppIdParam));
+      }
+      mappedQuots = mappedQuots.map(q => {
         let displayName = q.customer;
         if (q.quotationTo === 'Customer') {
           const c = customers.find(c => c.id === q.customer);

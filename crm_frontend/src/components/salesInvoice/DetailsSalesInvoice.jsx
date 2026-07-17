@@ -964,7 +964,7 @@ const DetailsSalesInvoice = () => {
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Payment Due Date <span className="so-star">*</span></label>
-                                                    <input className="so-input" type="date" name="payment_due_date" value={formData.payment_due_date || ""} onChange={handleChange} />
+                                                    <input className="so-input" type="date" name="payment_due_date" value={formData.payment_due_date || ""} onChange={handleChange} min={new Date().toISOString().split('T')[0]} />
                                                 </div>
 
                                                 <div className="so-fg">
@@ -1563,7 +1563,7 @@ const DetailsSalesInvoice = () => {
                                                                 </td>
 
                                                                 <td><input className="so-ti" value={row.description} onChange={e => handlePaymentRowChange(row.id, "description", e.target.value)} placeholder="Description" /></td>
-                                                                <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} /></td>
+                                                                <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} min={new Date().toISOString().split('T')[0]} /></td>
                                                                 <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
                                                                 <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
                                                                 <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>

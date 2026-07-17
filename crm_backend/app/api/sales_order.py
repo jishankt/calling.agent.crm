@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app import models, schemas
 from app.database import get_db
+from app.api.naming_series import make_autoname
 
 
 
@@ -15,12 +16,14 @@ router = APIRouter()
 def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Session = Depends(get_db)):
     try:
         
+        generated_series = make_autoname(order.series, db) if order.series and '#' in order.series else order.series
+                    
         db_order = models.SalesOrder(
             customer=order.customer,
             delivery_date=order.delivery_date,
             order_type=order.order_type,
             current_date=order.current_date,
-            series=order.series,
+            series=generated_series,
             cost_center=order.cost_center,
             project=order.project,
             currency=order.currency,
@@ -162,8 +165,36 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
         if not db_order:
             raise HTTPException(status_code=404, detail="Sales Order not found")
 
+        is_submitting = order.doc_status == 1 and db_order.doc_status == 0
+
         for key, value in order.dict(exclude={"items", "sales_taxes", "payment_schedule", "sales_team"}).items():
+            if key == "series" and value and "#" in value:
+                value = make_autoname(value, db)
             setattr(db_order, key, value)
+
+        if is_submitting and db_order.amended_from:
+            import re
+            
+            max_suffix = 0
+            all_series = db.query(models.SalesOrder.series).filter(models.SalesOrder.series.like('%-%')).all()
+            for doc in all_series:
+                series_val = doc[0]
+                if series_val:
+                    s_match = re.search(r'-([1-9]\d*)$', series_val)
+                    if s_match:
+                        val = int(s_match.group(1))
+                        if val > max_suffix:
+                            max_suffix = val
+                            
+            next_suffix = max_suffix + 1
+
+            original_order = db.query(models.SalesOrder).filter(models.SalesOrder.id == int(db_order.amended_from)).first()
+            if original_order:
+                match = re.search(r'-([1-9]\d*)$', original_order.series)
+                if match:
+                    db_order.series = original_order.series[:match.start()] + f"-{next_suffix}"
+                else:
+                    db_order.series = f"{original_order.series}-{next_suffix}"
 
         db.query(models.ItemTableDetails).filter(models.ItemTableDetails.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTax).filter(models.SalesOrderTax.sales_order_id == order_id).delete()

@@ -3964,10 +3964,8 @@ function InlineEditableField({
             boxShadow: '0 0 0 3px rgba(9, 146, 104, 0.1)',
             fontFamily: 'Inter, sans-serif',
             appearance: 'none',
-            backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%2364748b\' strokeWidth=\'2\' strokeLinecap=\'round\' strokeLinejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")',
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'right 10px center',
-            paddingRight: '30px'
+            backgroundImage: 'none',
+            paddingRight: '10px'
           }}
           autoFocus
         >
@@ -4042,11 +4040,7 @@ function InlineEditableField({
       <span style={{ color: value ? '#1e293b' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {(type === 'date' ? formatDateValue(value) : value) || <span style={{ fontStyle: 'italic', color: '#94a3b8' }}>{placeholder}</span>}
       </span>
-      {options && (
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginLeft: '8px' }}>
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      )}
+
       {type === 'date' && !options && (
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginLeft: '8px' }}>
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -4561,7 +4555,6 @@ export default function LeadScreen() {
   const [newFieldType, setNewFieldType] = useState("Data");
   const [newFieldOptions, setNewFieldOptions] = useState("");
   const [activeAdvSearch, setActiveAdvSearch] = useState(null);
-  const [prospectCount, setProspectCount] = useState(0);
 
   const [sidebarCustomLayout, setSidebarCustomLayout] = useState(null);
 
@@ -4821,23 +4814,6 @@ export default function LeadScreen() {
       }
     } catch (error) {
       console.error("Failed to fetch quotation count:", error);
-    }
-  };
-
-  // REMOVE the sessionStorage.setItem lines from fetchProspectCount:
-  const fetchProspectCount = async () => {
-    if (!id || id === 'new') return;
-    try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/prospects?lead_id=${id}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setProspectCount(Array.isArray(data) ? data.length : 0);
-      }
-    } catch (error) {
-      console.error("Failed to fetch prospect count:", error);
     }
   };
 
@@ -5494,7 +5470,6 @@ export default function LeadScreen() {
     if (id && id !== 'new') {
       fetchOpportunityCount();
       fetchQuotationCount();
-      fetchProspectCount();
       fetchTasks();
       fetchAttachments();
       fetchEvents();
@@ -6012,7 +5987,6 @@ export default function LeadScreen() {
       // Refetch counts when returning
       fetchOpportunityCount();
       fetchQuotationCount();
-      fetchProspectCount();
 
       fetchLead();
       fetchSalutationOptions();
@@ -8949,7 +8923,6 @@ export default function LeadScreen() {
                     {[
                       { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
                       { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
-                      { label: 'Prospect', count: prospectCount, onOpen: () => navigate(`/prospects?lead_id=${id}`), onAdd: () => navigate(`/prospects/new?lead_id=${id}`) },
                     ].map(item => (
                       <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <div

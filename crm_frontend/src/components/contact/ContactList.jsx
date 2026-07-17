@@ -50,7 +50,8 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
 
       if (response.ok) {
         const result = await response.json();
-        setContacts(result.data || []);
+        const sortedData = (result.data || []).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        setContacts(sortedData);
         setTotalRecords(result.total_records || 0);
       } else {
         setError("Failed to query contacts from backend registry channel.");

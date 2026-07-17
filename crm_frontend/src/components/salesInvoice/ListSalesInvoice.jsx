@@ -26,7 +26,7 @@ const ListSalesInvoice = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setInvoices(data);
+                setInvoices([...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
             } else {
                 setError("Failed to fetch invoices from server.");
             }

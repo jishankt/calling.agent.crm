@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from typing import Optional
 from datetime import datetime
 from app import models, schemas
 from app.database import engine, get_db
@@ -185,7 +186,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
 
 
 @router.get("/api/quotations/")
-def get_all_quotations(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def get_all_quotations(lead_id: Optional[str] = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     user_role = current_user.get("role")
     user_email = current_user.get("email")
 
@@ -196,6 +197,9 @@ def get_all_quotations(db: Session = Depends(get_db), current_user: dict = Depen
 
     if user_role not in ADMIN_ROLES:
         query = query.filter(models.Quotation.quotation_owner == user_email)
+        
+    if lead_id:
+        query = query.filter(models.Quotation.quotation_to == 'Lead', models.Quotation.customer == lead_id)
 
     try:
         quotations = query.order_by(models.Quotation.id.desc()).all()
@@ -424,6 +428,30 @@ def submit_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
     
     quotation.docstatus = 1
     quotation.status = "Submitted"
+    
+    if quotation.amended_from == quotation.id:
+        import re
+        max_suffix = 0
+        all_series = db.query(models.Quotation.series).filter(models.Quotation.series.like('%-%')).all()
+        for doc in all_series:
+            series_val = doc[0]
+            if series_val:
+                s_match = re.search(r'-([1-9]\d*)$', series_val)
+                if s_match:
+                    val = int(s_match.group(1))
+                    if val > max_suffix:
+                        max_suffix = val
+                        
+        next_suffix = max_suffix + 1
+        
+        match = re.search(r'-([1-9]\d*)$', quotation.series)
+        if match:
+            quotation.series = quotation.series[:match.start()] + f"-{next_suffix}"
+        else:
+            quotation.series = f"{quotation.series}-{next_suffix}"
+            
+        quotation.amended_from = None
+        
     db.commit()
     return {"message": "Quotation submitted successfully", "quotation_id": quotation.id, "status": "Submitted", "docstatus": 1}
 
@@ -476,6 +504,8 @@ def amend_quotation(quotation_id: int, db: Session = Depends(get_db), current_us
     
     quotation.docstatus = 0
     quotation.status = "Draft"
+    quotation.amended_from = quotation.id
+        
     # Note: amended_from tracking is removed since we edit in-place
     db.commit()
 

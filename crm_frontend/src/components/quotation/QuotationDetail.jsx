@@ -236,8 +236,8 @@ const QuotationDetail = () => {
   // Helper to fetch display name of selected customer/lead
   const getSelectedPartyName = () => {
     const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
-    if (!partyObj) return '';
-    return partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || '';
+    if (!partyObj) return selectedParty || '';
+    return partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || selectedParty || '';
   };
 
   const currentHash = JSON.stringify({ header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, selectedParty });
@@ -296,7 +296,24 @@ const QuotationDetail = () => {
         const partyEndpoint = partyType === 'Customer' ? '/customers' : '/leads';
         axios.get(`${API_BASE_URL}${partyEndpoint}`, {
           headers: { Authorization: `Bearer ${token}` },
-        }).then(r => setPartyList(r.data)).catch(() => { });
+        }).then(r => {
+            const list = r.data;
+            setPartyList(list);
+            
+            const selectedId = data.customer || data.lead;
+            if (selectedId && !list.find(p => String(p.id) === String(selectedId))) {
+                axios.get(`${API_BASE_URL}${partyEndpoint}/${selectedId}`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }).then(specificPartyRes => {
+                    setPartyList(prev => {
+                        if (!prev.find(p => String(p.id) === String(specificPartyRes.data.id))) {
+                            return [...prev, specificPartyRes.data];
+                        }
+                        return prev;
+                    });
+                }).catch(() => {});
+            }
+        }).catch(() => { });
 
         if (data.items && data.items.length > 0) setItems(data.items);
         if (data.taxes && data.taxes.length > 0) setTaxes(data.taxes);
@@ -394,8 +411,10 @@ const QuotationDetail = () => {
   };
 
   useEffect(() => {
-    fetchPartyData(quotationTo);
-  }, [quotationTo]);
+    if (!id || userSwitchedPartyType.current) {
+      fetchPartyData(quotationTo);
+    }
+  }, [quotationTo, id]);
 
   const fetchPartyData = async (type) => {
     try {
@@ -404,7 +423,21 @@ const QuotationDetail = () => {
       const response = await axios.get(`${API_BASE_URL}${endpoint}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setPartyList(response.data);
+      const list = response.data;
+      setPartyList(list);
+      
+      if (selectedParty && !list.find(p => String(p.id) === String(selectedParty))) {
+          axios.get(`${API_BASE_URL}${endpoint}/${selectedParty}`, {
+              headers: { Authorization: `Bearer ${token}` },
+          }).then(specificPartyRes => {
+              setPartyList(prev => {
+                  if (!prev.find(p => String(p.id) === String(specificPartyRes.data.id))) {
+                      return [...prev, specificPartyRes.data];
+                  }
+                  return prev;
+              });
+          }).catch(() => {});
+      }
     } catch (error) {
       console.error(`Error fetching ${type}s:`, error);
       setPartyList([]);
@@ -1144,8 +1177,9 @@ const QuotationDetail = () => {
                 </div>
               </div>
               <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
-                <div style={{ position: 'relative' }}>
-                  <button
+                {header.docstatus === 1 && (
+                  <div style={{ position: 'relative' }}>
+                    <button
                     type="button"
                     className="btn-success"
                     style={{ background: '#099268', display: 'flex', alignItems: 'center', gap: '8px', padding: '0 16px', height: '36px' }}
@@ -1196,6 +1230,7 @@ const QuotationDetail = () => {
                     </div>
                   </div>
                 </div>
+              )}
 
                 {header.docstatus === 0 ? (
                   isDirty ? (
@@ -1384,7 +1419,7 @@ const QuotationDetail = () => {
                           </div>
                           <div className="form-group">
                             <label>Valid Till</label>
-                            <input type="date" name="valid_till" value={header.valid_till} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                            <input type="date" name="valid_till" value={header.valid_till} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} min={new Date().toISOString().split('T')[0]} />
                           </div>
                         </div>
                       </div>
@@ -2170,7 +2205,7 @@ const QuotationDetail = () => {
                                       )}
                                     </td>
                                     <td><input type="text" className="payment-sch-input" value={sch.description || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'description', e.target.value)} /></td>
-                                    <td><input type="date" className={`payment-sch-input payment-sch-date-input ${!sch.due_date ? 'date-empty' : ''}`} value={sch.due_date || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'due_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></td>
+                                    <td><input type="date" className={`payment-sch-input payment-sch-date-input ${!sch.due_date ? 'date-empty' : ''}`} value={sch.due_date || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'due_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} min={new Date().toISOString().split('T')[0]} /></td>
                                     <td><input type="text" className="payment-sch-input" value={sch.invoice_portion || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'invoice_portion', e.target.value)} /></td>
                                     <td><input type="number" className="payment-sch-input" value={sch.payment_amount || 0} onChange={(e) => handlePaymentScheduleChange(idx, 'payment_amount', e.target.value)} /></td>
                                     <td className="btn-icon text-danger" onClick={() => {

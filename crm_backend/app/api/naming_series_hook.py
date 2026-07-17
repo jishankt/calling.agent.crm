@@ -1,7 +1,6 @@
-
 from sqlalchemy import event
 from sqlalchemy.orm import Session
-from app.models import Supplier
+from app.models import Supplier, SalesOrder, Quotation, Customer, Item
 from app.api.naming_series import make_autoname
 
 def before_insert_listener(mapper, connection, target):
@@ -10,11 +9,15 @@ def before_insert_listener(mapper, connection, target):
     """
     db_session = Session(bind=connection)
     try:
-        # Check if the row being saved is a Supplier and doesn't have a code generated yet
         if isinstance(target, Supplier) and not target.supplier_code:
-            # Generate the ERPNext-style serial and inject it into your field
             target.supplier_code = make_autoname(target.naming_series, db_session)
             
+        if isinstance(target, SalesOrder) and target.series and '#' in target.series:
+            target.series = make_autoname(target.series, db_session)
+            
+        if isinstance(target, Quotation) and target.series and '#' in target.series:
+            target.series = make_autoname(target.series, db_session)
+
         db_session.commit()
     except Exception:
         db_session.rollback()
@@ -22,5 +25,7 @@ def before_insert_listener(mapper, connection, target):
     finally:
         db_session.close()
 
-# Enforce background listening routines on your Supplier database model
+# Enforce background listening routines
 event.listen(Supplier, 'before_insert', before_insert_listener)
+event.listen(SalesOrder, 'before_insert', before_insert_listener)
+event.listen(Quotation, 'before_insert', before_insert_listener)
