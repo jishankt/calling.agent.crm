@@ -6155,7 +6155,8 @@ export default function LeadScreen() {
         email: raw.email || "",
         phone: raw.phone || "",
         website: raw.website || "",
-        whatsapp: raw.whatsapp || "",
+        whatsappCode: raw.whatsapp && raw.whatsapp.startsWith('+') ? raw.whatsapp.match(/^\+\d{1,4}/)?.[0] || "+91" : "+91",
+        whatsapp: raw.whatsapp ? raw.whatsapp.replace(/^\+\d{1,4}\s?/, '').replace(/\D/g, '') : "",
         phoneExt: raw.phone_ext || "",
         organizationName: raw.organization_name || raw.company || "",
         company: raw.company || "",
@@ -6325,7 +6326,7 @@ export default function LeadScreen() {
         email: form.email || null,
         phone: form.phone || null,
         website: form.website || null,
-        whatsapp: form.whatsapp || null,
+        whatsapp: form.whatsapp ? (form.whatsappCode || "+91") + form.whatsapp : null,
         phone_ext: form.phoneExt || null,
         currency: form.currency || null,
         organization_name: form.organizationName,
@@ -6559,6 +6560,7 @@ export default function LeadScreen() {
       primaryContactNumber: form?.primaryContactNumber,
       primaryContactCode: form?.primaryContactCode,
       whatsapp: form?.whatsapp,
+      whatsappCode: form?.whatsappCode,
       alternativeNumber: form?.phone,
       phoneExt: form?.phoneExt,
       contactPerson: partyName,
@@ -7028,30 +7030,11 @@ export default function LeadScreen() {
           <div className="form-group" key="mobileNo">
             <div className="field-label">{label}</div>
             <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
-              <select
-                className="field-select"
+              <SearchableCountryCodeDropdown
+                options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
                 value={form.countryCode || "+91"}
-                onChange={(e) => handleChange("countryCode", e.target.value)}
-                style={{
-                  width: "85px",
-                  height: "40px",
-                  borderRight: "none",
-                  borderRadius: "8px 0 0 8px",
-                  background: "#f9fafb",
-                  fontSize: "14px",
-                  textAlign: "center",
-                  outline: "none",
-                  padding: "0 5px"
-                }}
-              >
-                {countriesRawData && countriesRawData.length > 0 ? (
-                  [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))].map(code => (
-                    <option key={code} value={code}>{code}</option>
-                  ))
-                ) : (
-                  <option value="+91">+91</option>
-                )}
-              </select>
+                onChange={(val) => handleChange("countryCode", val)}
+              />
               <input
                 className="field-input"
                 type="tel"
@@ -7078,30 +7061,11 @@ export default function LeadScreen() {
           <div className="form-group" key="primaryContactNumber">
             <div className="field-label">{label}</div>
             <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
-              <select
-                className="field-select"
+              <SearchableCountryCodeDropdown
+                options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
                 value={form.primaryContactCode || "+91"}
-                onChange={(e) => handleChange("primaryContactCode", e.target.value)}
-                style={{
-                  width: "85px",
-                  height: "40px",
-                  borderRight: "none",
-                  borderRadius: "8px 0 0 8px",
-                  background: "#f9fafb",
-                  fontSize: "14px",
-                  textAlign: "center",
-                  outline: "none",
-                  padding: "0 5px"
-                }}
-              >
-                {countriesRawData && countriesRawData.length > 0 ? (
-                  [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))].map(code => (
-                    <option key={code} value={code}>{code}</option>
-                  ))
-                ) : (
-                  <option value="+91">+91</option>
-                )}
-              </select>
+                onChange={(val) => handleChange("primaryContactCode", val)}
+              />
               <input
                 className="field-input"
                 type="tel"
@@ -7149,7 +7113,28 @@ export default function LeadScreen() {
         return (
           <div className="form-group" key="whatsapp">
             <div className="field-label">{label}</div>
-            <input className="field-input" value={form.whatsapp} onChange={e => handleChange('whatsapp', e.target.value)} />
+            <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
+              <SearchableCountryCodeDropdown
+                options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
+                value={form.whatsappCode || "+91"}
+                onChange={(val) => handleChange("whatsappCode", val)}
+              />
+              <input
+                className="field-input"
+                type="tel"
+                value={form.whatsapp || ""}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, "");
+                  handleChange("whatsapp", val);
+                }}
+                style={{
+                  flex: 1,
+                  height: "40px",
+                  borderRadius: "0 8px 8px 0",
+                  borderLeft: "none"
+                }}
+              />
+            </div>
           </div>
         );
       case 'phoneExt':
@@ -7749,7 +7734,7 @@ export default function LeadScreen() {
                   {renderField('primaryContactNumber', 'Primary Contact Number', form.primaryContactNumber ? `${form.primaryContactCode || '+91'} ${form.primaryContactNumber}` : '')}
                   {renderField('email', 'Email', form.email, 'email')}
                   {renderField('phone', 'Phone', form.phone)}
-                  {renderField('whatsapp', 'WhatsApp', form.whatsapp)}
+                  {renderField('whatsapp', 'WhatsApp', form.whatsapp ? `${form.whatsappCode || ''} ${form.whatsapp}` : '')}
                   {renderField('phoneExt', 'Phone Ext.', form.phoneExt)}
                   {renderField('website', 'Website', form.website)}
                 </>

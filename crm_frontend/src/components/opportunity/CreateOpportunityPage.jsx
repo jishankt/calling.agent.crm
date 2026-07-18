@@ -903,7 +903,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const handleAddRow = () => {
     const newItem = {
       id: Date.now(), // Unique ID for key
-      itemCode: '',
+      item_code: '',
+      item_name: '',
       description: '',
       qty: 0,
       rate: 0,
@@ -4291,7 +4292,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             onClick={() => {
                               // തിരികെ വരുമ്പോൾ ഡാറ്റ ഫിൽ ചെയ്യണം
                               const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt);
-                              handleItemChange(activeItemAdvSearch, 'itemCode', opt);
+                              handleItemChange(activeItemAdvSearch, 'item_code', opt);
                               if (selectedData) {
                                 handleItemChange(activeItemAdvSearch, 'description', selectedData.item_name || selectedData.description || "");
                                 handleItemChange(activeItemAdvSearch, 'rate', selectedData.standard_rate || selectedData.rate || 0);

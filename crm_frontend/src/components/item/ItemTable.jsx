@@ -268,7 +268,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                       className="so-ti"
                       style={{ paddingRight: item.item_code ? '32px' : '9px' }}
                       placeholder="Search/Type Item..."
-                      value={item.item_code}
+                      value={item.item_code || ""}
                       onFocus={() => {
                         const el = inputRefs.current[index];
                         if (el) {
@@ -323,8 +323,10 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                             onMouseDown={() => {
                               const val = opt.item_code || opt.name || opt.id;
                               handleItemChange(index, 'item_code', val);
-                              handleItemChange(index, 'item_name', opt.item_name || opt.name || "");
-                              const rate = opt.selling_price || 0;
+                              const nameVal = opt.item_name || opt.name || "";
+                              handleItemChange(index, 'item_name', nameVal);
+                              handleItemChange(index, 'description', nameVal);
+                              const rate = opt.selling_price || opt.standard_rate || 0;
                               handleItemChange(index, 'rate', rate);
                               handleItemChange(index, 'uom', opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "");
                               handleItemChange(index, 'valuation_rate', opt.valuation_rate || 0);
@@ -363,8 +365,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                     type="text"
                     placeholder="Description"
                     className="so-ti"
-                    value={item.item_name}
-                    onChange={(e) => handleItemChange(index, 'item_name', e.target.value)}
+                    value={item.item_name || item.description || ""}
+                    onChange={(e) => {
+                      handleItemChange(index, 'item_name', e.target.value);
+                      handleItemChange(index, 'description', e.target.value);
+                    }}
                   />
                 </td>
 

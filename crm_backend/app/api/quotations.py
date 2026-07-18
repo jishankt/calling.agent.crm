@@ -431,8 +431,14 @@ def submit_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
     
     if quotation.amended_from == quotation.id:
         import re
+        
+        base_series = quotation.series
+        match = re.search(r'-([1-9]\d*)$', base_series)
+        if match:
+            base_series = base_series[:match.start()]
+            
         max_suffix = 0
-        all_series = db.query(models.Quotation.series).filter(models.Quotation.series.like('%-%')).all()
+        all_series = db.query(models.Quotation.series).filter(models.Quotation.series.like(f"{base_series}-%")).all()
         for doc in all_series:
             series_val = doc[0]
             if series_val:
@@ -444,9 +450,8 @@ def submit_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
                         
         next_suffix = max_suffix + 1
         
-        match = re.search(r'-([1-9]\d*)$', quotation.series)
         if match:
-            quotation.series = quotation.series[:match.start()] + f"-{next_suffix}"
+            quotation.series = f"{base_series}-{next_suffix}"
         else:
             quotation.series = f"{quotation.series}-{next_suffix}"
             

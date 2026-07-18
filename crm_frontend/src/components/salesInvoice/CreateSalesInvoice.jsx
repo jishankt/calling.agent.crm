@@ -41,6 +41,7 @@ const CreateSalesInvoice = () => {
         if (location.state && location.state.sourceData) {
             const data = { ...location.state.sourceData, doc_status: "Draft", is_return: false, amended_from: "" };
             data.series = "";
+            data.date = location.state.sourceData.current_date || location.state.sourceData.date || new Date().toISOString().split('T')[0];
             return data;
         }
         return {
@@ -243,10 +244,10 @@ const CreateSalesInvoice = () => {
                     shipping_address_name: shippingAddress ? (shippingAddress.address_title || shippingAddress.name || shippingAddress.id) : prev.shipping_address_name,
                     dispatch_address_name: primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : prev.dispatch_address_name,
                     customer_gstin: selectedCustomerObj.tax_registration_no || prev.customer_gstin || "",
-                    company_address_name: "Kepler Tech LLC-Billing-1",
-                    company_contact_person: "Default Admin",
-                    company_trn: "123456789012345",
-                    company_address_display: "Office No 1 Al Awar Building D79 Bur Dubai\nUnited Arab Emirates\nPhone: +971 4 323 1008\nEmail: info@keplertech.ae"
+                    company_address_name: "",
+                    company_contact_person: "",
+                    company_trn: "",
+                    company_address_display: ""
                 }));
 
             } catch (err) {
@@ -1468,7 +1469,7 @@ const CreateSalesInvoice = () => {
                                         <div className="so-two-col">
                                             <div className="so-fg">
                                                 <label className="so-label">Company Address Name</label>
-                                                <select className="so-input" name="company_address_name" value={formData.company_address_name || "Kepler Tech LLC-Billing-1"} onChange={(e) => {
+                                                <select className="so-input" name="company_address_name" value={formData.company_address_name || ""} onChange={(e) => {
                                                     if (e.target.value === "CREATE_NEW") {
                                                         navigate("/addresses/new");
                                                     } else {
@@ -1508,7 +1509,7 @@ const CreateSalesInvoice = () => {
                                                     className="so-input"
                                                     name="company_address_display"
                                                     style={{ minHeight: "80px", resize: "vertical", padding: "8px 12px", lineHeight: "1.5" }}
-                                                    value={formData.company_address_display || "Office No 1 Al Awar BuildingD79 Bur DubaiDubai\nUnited Arab Emirates\nPhone: +971 4 323 1008Email: info@keplertech.ae"}
+                                                    value={formData.company_address_display || ""}
                                                     onChange={handleChange}
                                                 />
                                             </div>
@@ -1538,12 +1539,12 @@ const CreateSalesInvoice = () => {
                                                     name="payment_terms"
                                                     value={formData.payment_terms}
                                                     onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
-                                                            navigate("/create-payment-terms-template");
-                                                        } else {
-                                                            handleChange(e);
-                                                        }
-                                                    }}
+                                                    if (e.target.value === "CREATE_NEW") {
+                                                        navigate("/create-payment-terms-template");
+                                                    } else {
+                                                        handleChange(e);
+                                                    }
+                                                }}
                                                 >
                                                     <option value="" disabled>Select Template...</option>
                                                     {paymentTermTemplates.map((item, index) => (
@@ -1815,59 +1816,7 @@ const CreateSalesInvoice = () => {
                                             </div>
                                         </div>
 
-                                        <div className="so-card">
-                                            <div
-                                                style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: isPrintSettingsOpen ? "16px" : "0" }}
-                                                onClick={() => setIsPrintSettingsOpen(!isPrintSettingsOpen)}
-                                            >
-                                                <span style={{ fontSize: "14.5px", fontWeight: 700, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>Print Settings</span>
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isPrintSettingsOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                                                    <polyline points="6 9 12 15 18 9"></polyline>
-                                                </svg>
-                                            </div>
 
-                                            {isPrintSettingsOpen && (
-                                                <div className="so-two-col">
-                                                    <div className="so-fg">
-                                                        <label className="so-label" style={{ textTransform: "none" }}>Letter Head</label>
-                                                        <select
-                                                            className="so-select"
-                                                            name="letter_head"
-                                                            value={formData.letter_head || ""}
-                                                            onChange={(e) => {
-                                                                if (e.target.value === "CREATE_NEW") {
-                                                                    navigate("/letter-heads/new");
-                                                                } else {
-                                                                    handleChange(e);
-                                                                }
-                                                            }}
-                                                        >
-                                                            <option value="">Select Letter Head...</option>
-                                                            {letterHeads.map((lh, idx) => (
-                                                                <option key={lh.id || idx} value={lh.letter_head_name || lh.name || lh.id}>
-                                                                    {lh.letter_head_name || lh.name}
-                                                                </option>
-                                                            ))}
-                                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Letter Head</option>
-                                                        </select>
-                                                    </div>
-
-                                                    <div className="so-fg" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }}>
-                                                        <input
-                                                            type="checkbox"
-                                                            id="group_same_items"
-                                                            name="group_same_items"
-                                                            checked={formData.group_same_items || false}
-                                                            onChange={(e) => setFormData(prev => ({ ...prev, group_same_items: e.target.checked }))}
-                                                            style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#099268" }}
-                                                        />
-                                                        <label htmlFor="group_same_items" style={{ fontSize: 13, color: "#475569", cursor: "pointer", userSelect: "none", marginTop: 2 }}>
-                                                            Group same items
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
                                     </>
                                 )}
 

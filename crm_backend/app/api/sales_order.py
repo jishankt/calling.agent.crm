@@ -165,7 +165,7 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
         if not db_order:
             raise HTTPException(status_code=404, detail="Sales Order not found")
 
-        is_submitting = order.doc_status == 1 and db_order.doc_status == 0
+        is_submitting = order.doc_status == "Submitted" and db_order.doc_status == "Draft"
 
         for key, value in order.dict(exclude={"items", "sales_taxes", "payment_schedule", "sales_team"}).items():
             if key == "series" and value and "#" in value:
@@ -175,24 +175,28 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
         if is_submitting and db_order.amended_from:
             import re
             
-            max_suffix = 0
-            all_series = db.query(models.SalesOrder.series).filter(models.SalesOrder.series.like('%-%')).all()
-            for doc in all_series:
-                series_val = doc[0]
-                if series_val:
-                    s_match = re.search(r'-([1-9]\d*)$', series_val)
-                    if s_match:
-                        val = int(s_match.group(1))
-                        if val > max_suffix:
-                            max_suffix = val
-                            
-            next_suffix = max_suffix + 1
-
             original_order = db.query(models.SalesOrder).filter(models.SalesOrder.id == int(db_order.amended_from)).first()
             if original_order:
-                match = re.search(r'-([1-9]\d*)$', original_order.series)
+                base_series = original_order.series
+                match = re.search(r'-([1-9]\d*)$', base_series)
                 if match:
-                    db_order.series = original_order.series[:match.start()] + f"-{next_suffix}"
+                    base_series = base_series[:match.start()]
+                
+                max_suffix = 0
+                all_series = db.query(models.SalesOrder.series).filter(models.SalesOrder.series.like(f"{base_series}-%")).all()
+                for doc in all_series:
+                    series_val = doc[0]
+                    if series_val:
+                        s_match = re.search(r'-([1-9]\d*)$', series_val)
+                        if s_match:
+                            val = int(s_match.group(1))
+                            if val > max_suffix:
+                                max_suffix = val
+                                
+                next_suffix = max_suffix + 1
+
+                if match:
+                    db_order.series = f"{base_series}-{next_suffix}"
                 else:
                     db_order.series = f"{original_order.series}-{next_suffix}"
 
@@ -259,6 +263,22 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
 
 
 
+
+@router.post("/api/sales-orders/{order_id}/amend")
+def amend_sales_order(order_id: int, db: Session = Depends(get_db)):
+    """Amend a Cancelled sales order - makes the existing document editable again (reverts to Draft)"""
+    db_order = db.query(models.SalesOrder).filter(models.SalesOrder.id == order_id).first()
+    if not db_order:
+        raise HTTPException(status_code=404, detail="Sales Order not found")
+        
+    if db_order.doc_status != "Cancelled" and db_order.doc_status != "2" and db_order.doc_status != 2:
+        raise HTTPException(status_code=400, detail="Only Cancelled sales orders can be amended")
+    
+    db_order.doc_status = "Draft"
+    # amended_from tracking is removed since we edit in-place
+    db_order.amended_from = str(db_order.id)
+    db.commit()
+    return {"message": "Sales order amended successfully"}
 
 @router.delete("/api/sales-orders/{order_id}", response_model=dict)
 def delete_sales_order(order_id: int, db: Session = Depends(get_db)):

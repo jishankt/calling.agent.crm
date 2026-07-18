@@ -6,6 +6,7 @@ const ListSalesInvoice = () => {
     const [invoices, setInvoices] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [selectedInvoices, setSelectedInvoices] = useState([]);
 
     useEffect(() => {
         fetchInvoices();
@@ -60,6 +61,23 @@ const ListSalesInvoice = () => {
             console.error(err);
             alert("Network error.");
         }
+    };
+
+    const handleSelectAll = (e) => {
+        if (e.target.checked) {
+            setSelectedInvoices(invoices.map((inv) => inv.id));
+        } else {
+            setSelectedInvoices([]);
+        }
+    };
+
+    const handleSelectInvoice = (invoiceId, e) => {
+        e.stopPropagation();
+        setSelectedInvoices((prev) =>
+            prev.includes(invoiceId)
+                ? prev.filter((id) => id !== invoiceId)
+                : [...prev, invoiceId]
+        );
     };
 
     // ---------- Styles ----------
@@ -131,11 +149,22 @@ const ListSalesInvoice = () => {
     }
 
     .data-table td {
-      padding: 16px 24px;
+      padding: 16px 20px;
       border-bottom: 1px solid #f1f5f9;
       color: #1e293b;
       font-size: 14px;
       vertical-align: middle;
+    }
+    
+    .checkbox-cell {
+      width: 40px;
+      text-align: center;
+    }
+    
+    .checkbox-cell input {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
     }
 
     .data-table tr:hover { background: #f8fafc; }
@@ -191,6 +220,13 @@ const ListSalesInvoice = () => {
                             <table className="data-table">
                                 <thead>
                                     <tr>
+                                        <th className="checkbox-cell">
+                                            <input 
+                                                type="checkbox" 
+                                                onChange={handleSelectAll}
+                                                checked={invoices.length > 0 && selectedInvoices.length === invoices.length}
+                                            />
+                                        </th>
                                         <th>Invoice ID</th>
                                         <th>Customer</th>
                                         <th>Date</th>
@@ -202,13 +238,20 @@ const ListSalesInvoice = () => {
                                 <tbody>
                                     {invoices.length === 0 ? (
                                         <tr>
-                                            <td colSpan="6" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                                            <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
                                                 No sales invoices found. Create one to get started!
                                             </td>
                                         </tr>
                                     ) : (
                                         invoices.map((invoice) => (
                                             <tr key={invoice.id} onClick={() => navigate(`/sales-invoices/${invoice.id}`)} style={{ cursor: "pointer" }}>
+                                                <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
+                                                    <input 
+                                                        type="checkbox" 
+                                                        checked={selectedInvoices.includes(invoice.id)}
+                                                        onChange={(e) => handleSelectInvoice(invoice.id, e)}
+                                                    />
+                                                </td>
                                                 <td>{invoice.series || `SI-${invoice.id}`}</td>
                                                 <td>{invoice.customer}</td>
                                                 <td>{invoice.date}</td>

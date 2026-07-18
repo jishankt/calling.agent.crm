@@ -2402,6 +2402,7 @@ class ItemMasterListResponse(BaseModel):
     stock_uom_name:  Optional[str] = None
     standard_rate:   Optional[float] = None
     valuation_rate:  Optional[float] = None
+    selling_price:   Optional[float] = None
     created_at:      Optional[datetime] = None
 
 

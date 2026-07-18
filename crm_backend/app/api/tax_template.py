@@ -57,12 +57,31 @@ def get_all_tax_templates(db: Session = Depends(get_db)):
 
 @router.get("/api/sales-taxes-templates/{id}")
 def get_tax_template_details(id: int, db: Session = Depends(get_db)):
-    template = db.query(models.SalesTaxesTemplate).filter(models.SalesTaxesTemplate.id == id).first()
+    from sqlalchemy.orm import joinedload
+    template = db.query(models.SalesTaxesTemplate).options(joinedload(models.SalesTaxesTemplate.taxes)).filter(models.SalesTaxesTemplate.id == id).first()
     
     if not template:
         raise HTTPException(status_code=404, detail="Template not found")
         
-    return template
+    return {
+        "id": template.id,
+        "title": template.title,
+        "company": template.company,
+        "is_default": template.is_default,
+        "disabled": template.disabled,
+        "is_inter_state": template.is_inter_state,
+        "tax_category": template.tax_category,
+        "taxes": [
+            {
+                "id": t.id,
+                "type": t.type,
+                "account_head": t.account_head,
+                "tax_rate": t.tax_rate,
+                "amount": t.amount,
+                "total": t.total
+            } for t in template.taxes
+        ]
+    }
 
 @router.put("/api/sales-taxes-templates/{id}")
 def update_tax_template(id: int, data: schemas.SalesTaxesTemplateCreate, db: Session = Depends(get_db)):

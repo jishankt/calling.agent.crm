@@ -7,6 +7,7 @@ const ListSalesOrder = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedOrders, setSelectedOrders] = useState([]);
 
 
   useEffect(() => {
@@ -38,6 +39,23 @@ const ListSalesOrder = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedOrders(orders.map((o) => o.id));
+    } else {
+      setSelectedOrders([]);
+    }
+  };
+
+  const handleSelectOrder = (orderId, e) => {
+    e.stopPropagation();
+    setSelectedOrders((prev) =>
+      prev.includes(orderId)
+        ? prev.filter((id) => id !== orderId)
+        : [...prev, orderId]
+    );
   };
 
   const deleteOrder = async (e, id, docStatus) => {
@@ -148,11 +166,22 @@ const ListSalesOrder = () => {
     }
 
     .data-table td {
-      padding: 16px 24px;
-      border-bottom: 1px solid #f1f5f9;
-      color: #1e293b;
+      padding: 16px 20px;
       font-size: 14px;
+      color: #334155;
+      border-bottom: 1px solid #f1f5f9;
       vertical-align: middle;
+    }
+    
+    .checkbox-cell {
+      width: 40px;
+      text-align: center;
+    }
+    
+    .checkbox-cell input {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
     }
 
     .data-table tr:hover { background: #f8fafc; }
@@ -215,6 +244,13 @@ const ListSalesOrder = () => {
                   <table className="data-table">
                     <thead>
                       <tr>
+                        <th className="checkbox-cell">
+                          <input 
+                            type="checkbox" 
+                            onChange={handleSelectAll}
+                            checked={orders.length > 0 && selectedOrders.length === orders.length}
+                          />
+                        </th>
                         <th>Order ID</th>
                         <th>Customer</th>
                         <th>Date</th>
@@ -227,14 +263,21 @@ const ListSalesOrder = () => {
                     <tbody>
                       {orders.length === 0 ? (
                         <tr>
-                          <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                          <td colSpan="8" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
                             No sales orders found. Create one to get started!
                           </td>
                         </tr>
                       ) : (
                         orders.map((order) => (
                           <tr key={order.id} onClick={() => navigate(`/sales-orders/${order.id}`)} style={{ cursor: "pointer" }}>
-                            <td>{order.series || `SO-${order.id}`}</td>
+                            <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
+                              <input 
+                                type="checkbox" 
+                                checked={selectedOrders.includes(order.id)}
+                                onChange={(e) => handleSelectOrder(order.id, e)}
+                              />
+                            </td>
+                            <td style={{ fontWeight: 600, color: "#1e293b" }}>{order.series || `SO-${order.id}`}</td>
                             <td>{order.customer}</td>
                             <td>{order.current_date}</td>
                             <td>{order.order_type || "N/A"}</td>

@@ -84,13 +84,13 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
                 )
                 db.add(db_link)
 
-        # --- 👇 Items പുതിയ ടേബിളിലേക്ക് സേവ് ചെയ്യുന്ന കോഡ് 👇 ---
+        # --- 👇 Items saving to new table  👇 ---
         if hasattr(opportunity, 'items') and opportunity.items:
             for item in opportunity.items:
                 db_item = models.OpportunityItem(
                     opportunity_id=db_opportunity.id,
-                    item_code=item.get('item_code') or item.get('itemCode', ''), # React-ൽ നിന്ന് വരുന്ന പേര്
-                    description=item.get('description', ''),
+                    item_code=item.get('item_code') or item.get('itemCode', ''),
+                    description=item.get('description') or item.get('item_name', ''),
                     qty=item.get('qty', 0),
                     rate=item.get('rate', 0),
                     amount=item.get('amount', 0)
@@ -213,7 +213,7 @@ async def update_opportunity(
             db_item = models.OpportunityItem(
                 opportunity_id=opp_id,
                 item_code=item.get('item_code') or item.get('itemCode', ''),
-                description=item.get('description', ''),
+                description=item.get('description') or item.get('item_name', ''),
                 qty=item.get('qty', 0),
                 rate=item.get('rate', 0),
                 amount=item.get('amount', 0)

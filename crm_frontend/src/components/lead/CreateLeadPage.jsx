@@ -918,6 +918,105 @@ function LeadOwnerDropdown({ value, onChange, users, onRefreshUsers, usersLoadin
   );
 }
 
+function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredOptions = options.filter(opt => 
+    opt && opt.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative', width: '80px', height: '44px', flexShrink: 0 }}>
+      <div 
+        onClick={() => setIsOpen(!isOpen)}
+        style={{
+          width: "100%",
+          height: "100%",
+          border: "1px solid #cbd5e1",
+          borderRight: "none",
+          borderRadius: "8px 0 0 8px",
+          background: "#f8f9fa",
+          fontSize: "14px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "pointer",
+          color: "#1e293b",
+          padding: "0 5px"
+        }}
+      >
+        {value || "+91"}
+      </div>
+      {isOpen && (
+        <div style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          width: '120px',
+          background: '#fff',
+          border: '1.5px solid #dee2e6',
+          borderRadius: '8px',
+          marginTop: '4px',
+          maxHeight: '200px',
+          overflowY: 'auto',
+          zIndex: 1000,
+          boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'
+        }}>
+          <input
+            type="text"
+            placeholder="Search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              padding: '8px',
+              border: 'none',
+              borderBottom: '1px solid #e2e8f0',
+              outline: 'none',
+              fontSize: '13px'
+            }}
+          />
+          {filteredOptions.length > 0 ? filteredOptions.map(code => (
+            <div
+              key={code}
+              onClick={() => {
+                onChange(code);
+                setIsOpen(false);
+                setSearchTerm("");
+              }}
+              style={{
+                padding: '8px',
+                cursor: 'pointer',
+                fontSize: '13px',
+                borderBottom: '1px solid #f1f5f9'
+              }}
+              onMouseEnter={(e) => e.target.style.background = '#f8f9fa'}
+              onMouseLeave={(e) => e.target.style.background = 'transparent'}
+            >
+              {code}
+            </div>
+          )) : (
+            <div style={{ padding: '8px', fontSize: '13px', color: '#64748b' }}>No match</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SearchableDropdown({
   options = [],
   value,
@@ -2233,26 +2332,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           <div className="form-group" key="mobileNo">
             <label>{label} {formData.primaryContact === "Mobile No" && <span className="required-star">*</span>}</label>
             <div style={{ display: "flex", gap: "0" }}>
-              <select
+              <SearchableCountryCodeDropdown
+                options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
                 value={formData.countryCode || "+91"}
-                onChange={(e) => handleChange("countryCode", e.target.value)}
-                style={{
-                  width: "80px",
-                  height: "44px",
-                  border: "1px solid #cbd5e1",
-                  borderRight: "none",
-                  borderRadius: "8px 0 0 8px",
-                  background: "#f8f9fa",
-                  textAlign: "center",
-                  outline: "none"
-                }}
-              >
-                {countriesRawData.length > 0 &&
-                  [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean).map(code => (
-                    <option key={code} value={code}>{code}</option>
-                  ))
-                }
-              </select>
+                onChange={(val) => handleChange("countryCode", val)}
+              />
               <input
                 type="tel"
                 value={formData.mobileNo}
@@ -2276,26 +2360,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           <div className="form-group" key="primaryContactNumber">
             <label>{label}</label>
             <div style={{ display: "flex", gap: "0" }}>
-              <select
+              <SearchableCountryCodeDropdown
+                options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
                 value={formData.primaryContactCode || "+91"}
-                onChange={(e) => handleChange("primaryContactCode", e.target.value)}
-                style={{
-                  width: "80px",
-                  height: "44px",
-                  border: "1px solid #cbd5e1",
-                  borderRight: "none",
-                  borderRadius: "8px 0 0 8px",
-                  background: "#f8f9fa",
-                  textAlign: "center",
-                  outline: "none"
-                }}
-              >
-                {countriesRawData.length > 0 &&
-                  [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean).map(code => (
-                    <option key={code} value={code}>{code}</option>
-                  ))
-                }
-              </select>
+                onChange={(val) => handleChange("primaryContactCode", val)}
+              />
               <input
                 type="tel"
                 value={formData.primaryContactNumber}
@@ -2319,26 +2388,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           <div className="form-group" key="whatsapp">
             <label>{label} {formData.primaryContact === "WhatsApp" && <span className="required-star">*</span>}</label>
             <div style={{ display: "flex" }}>
-              <select
+              <SearchableCountryCodeDropdown
+                options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
                 value={formData.whatsappCode || "+91"}
-                onChange={(e) => handleChange("whatsappCode", e.target.value)}
-                style={{
-                  width: "80px",
-                  height: "44px",
-                  border: "1px solid #cbd5e1",
-                  borderRight: "none",
-                  borderRadius: "8px 0 0 8px",
-                  background: "#f8f9fa",
-                  textAlign: "center",
-                  outline: "none"
-                }}
-              >
-                {countriesRawData.length > 0 &&
-                  [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean).map(code => (
-                    <option key={code} value={code}>{code}</option>
-                  ))
-                }
-              </select>
+                onChange={(val) => handleChange("whatsappCode", val)}
+              />
               <input 
                 type="tel" 
                 value={formData.whatsapp} 

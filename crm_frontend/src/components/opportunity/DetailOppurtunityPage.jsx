@@ -662,7 +662,8 @@ const toggleSidebarSection = (key) => {
   const handleAddRow = () => {
     const newItem = {
       id: Date.now(),
-      itemCode: '',
+      item_code: '',
+      item_name: '',
       description: '',
       qty: 0,
       rate: 0,
@@ -821,6 +822,7 @@ const toggleSidebarSection = (key) => {
           if (rawItems.length > 0) {
             setItems(rawItems.map((item, idx) => ({
               item_code: item.item_code || '',
+              item_name: item.description || item.item_name || '',
               description: item.description || '',
               qty: item.qty || 0,
               rate: item.rate || 0,
@@ -1317,8 +1319,8 @@ const toggleSidebarSection = (key) => {
         tags: formData.tags,
         notes: formData.notes,
         items: items.map(item => ({
-          item_code: item.itemCode,
-          description: item.description,
+          item_code: item.item_code || item.itemCode,
+          description: item.description || item.item_name || '',
           qty: item.qty,
           rate: item.rate,
           amount: item.qty * item.rate
@@ -3433,7 +3435,7 @@ const toggleSidebarSection = (key) => {
               <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
                 <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 500 }}>{i}</td>
                 <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                  <button onClick={() => { const selectedData = itemsFullData.find(it => (it.item_code || it.name) === i); handleItemChange(activeItemAdvSearch, 'itemCode', i); if (selectedData) { handleItemChange(activeItemAdvSearch, 'description', selectedData.item_name || selectedData.description || ""); handleItemChange(activeItemAdvSearch, 'rate', selectedData.standard_rate || selectedData.rate || 0); } setIsItemAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                  <button onClick={() => { const selectedData = itemsFullData.find(it => (it.item_code || it.name) === i); handleItemChange(activeItemAdvSearch, 'item_code', i); if (selectedData) { handleItemChange(activeItemAdvSearch, 'description', selectedData.item_name || selectedData.description || ""); handleItemChange(activeItemAdvSearch, 'rate', selectedData.standard_rate || selectedData.rate || 0); } setIsItemAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
                 </td>
               </tr>
             ))}

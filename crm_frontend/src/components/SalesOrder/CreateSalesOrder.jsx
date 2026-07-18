@@ -810,15 +810,27 @@ const CreateSalesOrder = () => {
     const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
     const finalDispatchAddress = finalCustomerAddress; // Default to primary
 
+    const itemsPayload = items.map(item => ({
+      ...item,
+      tax: item.tax !== undefined ? item.tax : 0,
+      discount: item.discount !== undefined ? item.discount : 0
+    }));
+
+    const salesTaxesPayload = sales_taxes.map(tax => ({
+      ...tax,
+      type: tax.type || tax.tax_type || ""
+    }));
+
     // 1. Add the new fields to the payload
     const payload = {
       ...formData,
+      amended_from: formData.amended_from ? String(formData.amended_from) : null,
       customer_address: finalCustomerAddress,
       shipping_address_name: finalShippingAddress,
       dispatch_address_name: finalDispatchAddress,
       delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
-      items,
-      sales_taxes,
+      items: itemsPayload,
+      sales_taxes: salesTaxesPayload,
       payment_schedule,
       tc_details: tcDetails,
       sales_team: salesTeam,
@@ -853,7 +865,7 @@ const CreateSalesOrder = () => {
           sessionStorage.removeItem('soFormData');
         } else {
           const err = await response.json();
-          return alert(`Error: ${err.detail || "Failed to save order"}`);
+          return alert(`Error: ${JSON.stringify(err)}`);
         }
       } else if (isDirty) {
         const response = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/`, {
@@ -867,7 +879,7 @@ const CreateSalesOrder = () => {
           setIsDirty(false);
         } else {
           const err = await response.json();
-          return alert(`Error: ${err.detail || "Failed to update order"}`);
+          return alert(`Error: ${JSON.stringify(err)}`);
         }
       }
 
@@ -903,11 +915,23 @@ const CreateSalesOrder = () => {
   const handleSubmitDocument = async () => {
     if (isDirty) return alert("Please save changes before submitting.");
     try {
+      const itemsPayload = items.map(item => ({
+        ...item,
+        tax: item.tax !== undefined ? item.tax : 0,
+        discount: item.discount !== undefined ? item.discount : 0
+      }));
+
+      const salesTaxesPayload = sales_taxes.map(tax => ({
+        ...tax,
+        type: tax.type || tax.tax_type || ""
+      }));
+
       const payload = {
         ...formData,
+        amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
-        items,
-        sales_taxes,
+        items: itemsPayload,
+        sales_taxes: salesTaxesPayload,
         payment_schedule,
         tc_details: tcDetails,
         sales_team: salesTeam,
@@ -957,12 +981,24 @@ const CreateSalesOrder = () => {
     }
   };
 
-  const handleAmendDocument = () => {
-    setFormData(prev => ({ ...prev, amended_from: orderId }));
-    setOrderId(null);
-    setDocStatus("Draft");
-    setIsSaved(false);
-    setIsDirty(true);
+  const handleAmendDocument = async () => {
+    if (!window.confirm("Are you sure you want to amend this sales order? It will revert to a draft.")) return;
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/sales-orders/${orderId}/amend`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (res.ok) {
+        alert("Sales order amended successfully.");
+        window.location.reload();
+      } else {
+        const errorData = await res.json();
+        alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);
+      }
+    } catch (e) {
+      alert("Network error. Make sure the backend server is running.");
+    }
   };
 
 
