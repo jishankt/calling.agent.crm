@@ -71,6 +71,7 @@ const CreateQuotation = () => {
     const fetchAddressesForParty = async () => {
       try {
         const token = localStorage.getItem('access_token');
+        let mappedCustAddrs = [];
 
         // ── CUSTOMER: fetch from dedicated CustomerAddress table ──
         if (quotationTo === 'Customer' && selectedParty) {
@@ -80,7 +81,7 @@ const CreateQuotation = () => {
           if (res.ok) {
             const custAddrs = await res.json();
             // Map CustomerAddress fields → address row format used by the form
-            const mapped = (custAddrs || []).map(a => ({
+            mappedCustAddrs = (custAddrs || []).map(a => ({
               id: a.id,
               address_id: a.id,
               address_title: a.address_title || '',
@@ -95,20 +96,10 @@ const CreateQuotation = () => {
               is_billing_address: a.is_billing_address || false,
               postal_code: a.postal_code || '',
             }));
-            // After a manual switch, always replace (never merge old lead data)
-            setAddresses(prev => {
-              if (hasPrefilledAddresses.current) {
-                hasPrefilledAddresses.current = false;
-              }
-              return mapped;
-            });
-          } else {
-            setAddresses([]);
           }
-          return;
         }
 
-        // ── LEAD / OPPORTUNITY PREFILL: use generic address pool ──
+        // ── LEAD / OPPORTUNITY PREFILL / CUSTOMER GENERIC LINK: use generic address pool ──
         const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -124,41 +115,69 @@ const CreateQuotation = () => {
           ? (partyObj.customer_name || partyObj.lead_name || partyObj.full_name)
           : '';
 
-        const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => {
-          if (userSwitchedPartyType.current) {
-            if (!selectedParty) return false; // If they switched but haven't selected a party, don't show the old lead addresses
-            // User manually switched — strictly only the new party's addresses
-            return l.link_doctype === quotationTo && (
-              String(l.link_name) === String(selectedParty) ||
-              (partyNameStr && String(l.link_name) === String(partyNameStr)) ||
-              (partyObjNameStr && String(l.link_name) === String(partyObjNameStr)) ||
-              (partyObjCustomerNameStr && String(l.link_name) === String(partyObjCustomerNameStr))
+        const linkedAddresses = allAddrs.filter(a => {
+          const aTitle = String(a.address_title || "").toLowerCase();
+          const pNameStr = String(partyNameStr || "").toLowerCase();
+          const pObjCustStr = String(partyObjCustomerNameStr || "").toLowerCase();
+
+          // Fallback matching by exact address title
+          const matchesTitle = (pNameStr && aTitle === pNameStr) || (pObjCustStr && aTitle === pObjCustStr);
+
+          const hasMatchingLink = a.links && a.links.some(l => {
+            const lDoctype = String(l.link_doctype || "").toLowerCase();
+            const lName = String(l.link_name || "").toLowerCase();
+            const lTitle = String(l.link_title || "").toLowerCase();
+            const qTo = String(quotationTo || "").toLowerCase();
+            const pId = String(selectedParty || "").toLowerCase();
+            const pObjNameStrToLower = String(partyObjNameStr || "").toLowerCase();
+            const oppIdToLower = String(opportunityId || "").toLowerCase();
+
+            if (userSwitchedPartyType.current) {
+              if (!selectedParty) return false;
+              return lDoctype === qTo && (
+                (pId && (lName === pId || lTitle === pId)) ||
+                (pNameStr && (lName === pNameStr || lTitle === pNameStr)) ||
+                (pObjNameStrToLower && (lName === pObjNameStrToLower || lTitle === pObjNameStrToLower)) ||
+                (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
+              );
+            }
+            return (
+              (lDoctype === qTo && (
+                (pId && (lName === pId || lTitle === pId)) ||
+                (pNameStr && (lName === pNameStr || lTitle === pNameStr)) ||
+                (pObjNameStrToLower && (lName === pObjNameStrToLower || lTitle === pObjNameStrToLower)) ||
+                (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
+              )) ||
+              (oppIdToLower && lDoctype === "opportunity" && (lName === oppIdToLower || lTitle === oppIdToLower)) ||
+              (lDoctype === "lead" && qTo === "customer" && (
+                (pId && (lName === pId || lTitle === pId)) ||
+                (pNameStr && (lName === pNameStr || lTitle === pNameStr))
+              ))
             );
-          }
-          // Original prefill state — include party-linked OR opportunity-linked
-          return (
-            (l.link_doctype === quotationTo && (
-              String(l.link_name) === String(selectedParty) ||
-              (partyNameStr && String(l.link_name) === String(partyNameStr)) ||
-              (partyObjNameStr && String(l.link_name) === String(partyObjNameStr)) ||
-              (partyObjCustomerNameStr && String(l.link_name) === String(partyObjCustomerNameStr))
-            )) ||
-            (opportunityId && String(l.link_name) === String(opportunityId))
-          );
-        }));
+          });
+
+          return matchesTitle || hasMatchingLink;
+        });
 
         setAddresses(prev => {
+          let merged = [];
+          
           if (hasPrefilledAddresses.current) {
-            const merged = [...prev];
-            linkedAddresses.forEach(la => {
-              if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
-                merged.push(la);
-              }
-            });
+            merged = [...prev];
             hasPrefilledAddresses.current = false;
-            return merged;
+          } else {
+            // Include dedicated CustomerAddress records
+            merged = [...mappedCustAddrs];
           }
-          return linkedAddresses;
+
+          // Add any missing addresses from generic pool
+          linkedAddresses.forEach(la => {
+            if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+              merged.push(la);
+            }
+          });
+          
+          return merged;
         });
       } catch (err) {
         console.error('Error fetching addresses for party:', err);
@@ -635,6 +654,27 @@ const CreateQuotation = () => {
           if (!parsed.termsData) parsed.termsData = {};
           parsed.termsData.payment_terms_template = newPaymentTermsTemplate;
           updatedParsed = true;
+
+          const token = localStorage.getItem('access_token');
+          fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+            .then(res => res.json())
+            .then(data => {
+              const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate);
+              if (ptFull && ptFull.rows) {
+                const newSchedules = ptFull.rows.map(row => ({
+                  payment_term: row.payment_term?.term_name || '',
+                  description: row.payment_term?.description || '',
+                  due_date: '',
+                  invoice_portion: parseFloat(row.invoice_portion) || 0,
+                  payment_amount: 0
+                }));
+                setPaymentSchedules(newSchedules);
+                // Also update the parsed state and save it
+                parsed.paymentSchedules = newSchedules;
+                sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
+              }
+            });
+
           sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
         }
 
@@ -644,6 +684,36 @@ const CreateQuotation = () => {
           if (parsed.header) { parsed.header.tax_category = newTaxCategory; updatedParsed = true; }
           sessionStorage.removeItem('newlyCreatedTaxCategory');
           sessionStorage.setItem('triggerTaxAutofill', newTaxCategory);
+        }
+
+        const newTerms = sessionStorage.getItem('newlyCreatedTerms');
+        if (newTerms) {
+          const token = localStorage.getItem('access_token');
+          fetch(`${API_BASE_URL}/terms`, { headers: { 'Authorization': `Bearer ${token}` } })
+            .then(res => res.json())
+            .then(data => {
+              const matchedTerm = data.find(t => t.title === newTerms);
+              if (matchedTerm) {
+                setTermsData(prev => ({ 
+                  ...prev, 
+                  terms: matchedTerm.title,
+                  term_details: matchedTerm.terms_and_conditions 
+                }));
+                if (!parsed.termsData) parsed.termsData = {};
+                parsed.termsData.terms = matchedTerm.title;
+                parsed.termsData.term_details = matchedTerm.terms_and_conditions;
+                sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
+                
+                // Also update the local termsList state so it appears in the dropdown immediately
+                setTermsList(prev => {
+                  if (!prev.some(t => t.id === matchedTerm.id)) {
+                    return [...prev, matchedTerm];
+                  }
+                  return prev;
+                });
+              }
+            });
+          sessionStorage.removeItem('newlyCreatedTerms');
         }
 
         if (updatedParsed) {
@@ -698,6 +768,31 @@ const CreateQuotation = () => {
       if (newTaxCategory) {
         setHeader(prev => ({ ...prev, tax_category: newTaxCategory }));
         sessionStorage.removeItem('newlyCreatedTaxCategory');
+      }
+
+      const newTerms = sessionStorage.getItem('newlyCreatedTerms');
+      if (newTerms) {
+        const token = localStorage.getItem('access_token');
+        fetch(`${API_BASE_URL}/terms`, { headers: { 'Authorization': `Bearer ${token}` } })
+          .then(res => res.json())
+          .then(data => {
+            const matchedTerm = data.find(t => t.title === newTerms);
+            if (matchedTerm) {
+              setTermsData(prev => ({ 
+                ...prev, 
+                terms: matchedTerm.title,
+                term_details: matchedTerm.terms_and_conditions 
+              }));
+              
+              setTermsList(prev => {
+                if (!prev.some(t => t.id === matchedTerm.id)) {
+                  return [...prev, matchedTerm];
+                }
+                return prev;
+              });
+            }
+          });
+        sessionStorage.removeItem('newlyCreatedTerms');
       }
     }
   }, []);
@@ -1713,7 +1808,10 @@ const CreateQuotation = () => {
               </div>
               <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
                 <div className="required-hint" style={{ marginRight: '16px', color: '#64748b', fontSize: '13px' }}>Fields marked * are required</div>
-                <button type="button" className="btn-light-sm" onClick={() => navigate(-1)}>Cancel</button>
+                <button type="button" className="btn-light-sm" onClick={() => {
+                  sessionStorage.removeItem('quotationCreateFormState');
+                  navigate(-1);
+                }}>Cancel</button>
                 <button type="submit" form="quotation-form" className="btn-success">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: '6px' }}>
                     <polyline points="20 6 9 17 4 12" />
@@ -2767,7 +2865,7 @@ const CreateQuotation = () => {
                                 style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
-                                  window.open('/terms', '_blank');
+                                  navigate('/terms/new');
                                   setShowTermsMenu(false);
                                 }}
                               >
@@ -2789,17 +2887,7 @@ const CreateQuotation = () => {
                 {activeTab === 'More Info' && (
                   <>
                     <div className="form-section-card">
-                      <SectionHeader number={1} title="Additional Information" />
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Auto Repeat</label>
-                          <input type="text" name="auto_repeat" value={moreInfoData.auto_repeat} onChange={handleMoreInfoChange} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="form-section-card">
-                      <SectionHeader number={2} title="Print Settings" />
+                      <SectionHeader number={1} title="Print Settings" />
                       <div className="two-column-grid">
                         <div className="form-group">
                           <label>Letter Head</label>
@@ -2827,7 +2915,7 @@ const CreateQuotation = () => {
                     </div>
 
                     <div className="form-section-card">
-                      <SectionHeader number={3} title="Lost Reasons & Competitors" />
+                      <SectionHeader number={2} title="Lost Reasons & Competitors" />
                       <div className="two-column-grid">
                         <div className="form-group">
                           <label>Lost Reasons</label>
@@ -2841,29 +2929,7 @@ const CreateQuotation = () => {
                     </div>
 
                     <div className="form-section-card">
-                      <SectionHeader number={4} title="UTM Analytics" />
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Source</label>
-                          <input type="text" name="source" value={moreInfoData.source} onChange={handleMoreInfoChange} />
-                        </div>
-                        <div className="form-group">
-                          <label>Campaign</label>
-                          <input type="text" name="campaign" value={moreInfoData.campaign} onChange={handleMoreInfoChange} />
-                        </div>
-                        <div className="form-group">
-                          <label>Medium</label>
-                          <input type="text" name="medium" value={moreInfoData.medium} onChange={handleMoreInfoChange} />
-                        </div>
-                        <div className="form-group">
-                          <label>Content</label>
-                          <input type="text" name="content" value={moreInfoData.content} onChange={handleMoreInfoChange} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="form-section-card">
-                      <SectionHeader number={5} title="Additional Info" />
+                      <SectionHeader number={3} title="Additional Info" />
                       <div className="two-column-grid">
                         <div className="form-group">
                           <label>Status <span className="required-star">*</span></label>

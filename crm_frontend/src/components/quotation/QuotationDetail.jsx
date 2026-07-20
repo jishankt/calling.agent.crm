@@ -622,6 +622,7 @@ const QuotationDetail = () => {
         try {
           const token = localStorage.getItem('access_token');
 
+          let mappedCustAddrs = [];
           // ── CUSTOMER: fetch from dedicated CustomerAddress table ──
           if (quotationTo === 'Customer' && selectedParty) {
             const res = await fetch(`${API_BASE_URL}/customers/${selectedParty}/addresses`, {
@@ -629,7 +630,7 @@ const QuotationDetail = () => {
             });
             if (res.ok) {
               const custAddrs = await res.json();
-              const mapped = (custAddrs || []).map(a => ({
+              mappedCustAddrs = (custAddrs || []).map(a => ({
                 id: a.id,
                 address_id: a.id,
                 address_title: a.address_title || '',
@@ -644,11 +645,7 @@ const QuotationDetail = () => {
                 is_billing_address: a.is_billing_address || false,
                 postal_code: a.postal_code || '',
               }));
-              setAddresses(mapped);
-            } else {
-              setAddresses([]);
             }
-            return;
           }
 
           // ── LEAD / OPPORTUNITY PREFILL: use generic address pool ──
@@ -659,42 +656,60 @@ const QuotationDetail = () => {
           const partyObjNameStr = partyObj ? partyObj.name : ''; // e.g. CUST-2026-00005
           const partyObjCustomerNameStr = partyObj ? (partyObj.customer_name || partyObj.lead_name || partyObj.full_name) : ''; // e.g. customer5
 
-          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => {
-            const lDoctype = String(l.link_doctype || "").toLowerCase();
-            const lName = String(l.link_name || "").toLowerCase();
-            const lTitle = String(l.link_title || "").toLowerCase();
-            
-            const qTo = String(quotationTo || "").toLowerCase();
-            const qId = String(id || "").toLowerCase();
-            const qSeries = String(header?.series || "").toLowerCase();
-            const oppId = String(moreInfoData?.opportunity || "").toLowerCase();
-            const pId = String(selectedParty || "").toLowerCase();
-            const pName = String(partyName || "").toLowerCase();
-            const pObjNameStr = String(partyObjNameStr || "").toLowerCase();
+          const linkedAddresses = allAddrs.filter(a => {
+            const aTitle = String(a.address_title || "").toLowerCase();
+            const pNameStr = String(partyName || "").toLowerCase();
             const pObjCustStr = String(partyObjCustomerNameStr || "").toLowerCase();
+            
+            // Fallback matching by exact address title
+            const matchesTitle = (pNameStr && aTitle === pNameStr) || (pObjCustStr && aTitle === pObjCustStr);
 
-            if (userSwitchedPartyType.current) {
-              if (!selectedParty) return false;
-              return (lDoctype === qTo && (
-                (pId && (lName === pId || lTitle === pId)) ||
-                (pName && (lName === pName || lTitle === pName)) ||
-                (pObjNameStr && (lName === pObjNameStr || lTitle === pObjNameStr)) ||
-                (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
-              ));
+            const hasMatchingLink = a.links && a.links.some(l => {
+              const lDoctype = String(l.link_doctype || "").toLowerCase();
+              const lName = String(l.link_name || "").toLowerCase();
+              const lTitle = String(l.link_title || "").toLowerCase();
+              
+              const qTo = String(quotationTo || "").toLowerCase();
+              const qId = String(id || "").toLowerCase();
+              const qSeries = String(header?.series || "").toLowerCase();
+              const oppId = String(moreInfoData?.opportunity || "").toLowerCase();
+              const pId = String(selectedParty || "").toLowerCase();
+              const pObjNameStr = String(partyObjNameStr || "").toLowerCase();
+
+              if (userSwitchedPartyType.current) {
+                if (!selectedParty) return false;
+                return (lDoctype === qTo && (
+                  (pId && (lName === pId || lTitle === pId)) ||
+                  (pNameStr && (lName === pNameStr || lTitle === pNameStr)) ||
+                  (pObjNameStr && (lName === pObjNameStr || lTitle === pObjNameStr)) ||
+                  (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
+                ));
+              }
+
+              return (
+                (lDoctype === "quotation" && (lName === qId || lTitle === qSeries)) ||
+                (oppId && lDoctype === "opportunity" && (lName === oppId || lTitle === oppId)) ||
+                (lDoctype === qTo && (
+                  (pId && (lName === pId || lTitle === pId)) ||
+                  (pNameStr && (lName === pNameStr || lTitle === pNameStr)) ||
+                  (pObjNameStr && (lName === pObjNameStr || lTitle === pObjNameStr)) ||
+                  (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
+                )) ||
+                (lDoctype === "lead" && qTo === "customer" && (
+                  (pId && (lName === pId || lTitle === pId)) ||
+                  (pNameStr && (lName === pNameStr || lTitle === pNameStr))
+                ))
+              );
+            });
+            return matchesTitle || hasMatchingLink;
+          });
+          const merged = [...mappedCustAddrs];
+          linkedAddresses.forEach(la => {
+            if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+              merged.push(la);
             }
-
-            return (
-              (lDoctype === "quotation" && (lName === qId || lTitle === qSeries)) ||
-              (oppId && lDoctype === "opportunity" && (lName === oppId || lTitle === oppId)) ||
-              (lDoctype === qTo && (
-                (pId && (lName === pId || lTitle === pId)) ||
-                (pName && (lName === pName || lTitle === pName)) ||
-                (pObjNameStr && (lName === pObjNameStr || lTitle === pObjNameStr)) ||
-                (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
-              ))
-            );
-          }));
-          setAddresses(linkedAddresses);
+          });
+          setAddresses(merged);
         } catch (err) {
           console.error("Error fetching linked addresses:", err);
         }
@@ -2137,7 +2152,7 @@ const QuotationDetail = () => {
                                       </div>
                                     );
                                   })}
-                                <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onMouseDown={(e) => e.preventDefault()} onClick={() => { navigate('/payment-terms-templates/new'); setShowPaymentTermsMenu(false); }}>+ Create a new Template</div>
+                                <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onMouseDown={(e) => e.preventDefault()} onClick={() => { navigate('/create-payment-terms-template'); setShowPaymentTermsMenu(false); }}>+ Create a new Template</div>
                                 <div className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { setShowAdvancedPaymentTermsSearch(true); setShowPaymentTermsMenu(false); }}>Advanced Search</div>
                               </div>
                             )}
@@ -2260,10 +2275,6 @@ const QuotationDetail = () => {
                       <div className="form-section-card">
                         <SectionHeader number={1} title="Additional Information" />
                         <div className="two-column-grid">
-                          <div className="form-group">
-                            <label>Auto Repeat</label>
-                            <input type="text" name="auto_repeat" value={moreInfoData.auto_repeat} onChange={handleMoreInfoChange} />
-                          </div>
                           <div className="form-group">
                             <label>Status <span className="required-star">*</span></label>
                             <input type="text" name="status" value={header.status} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />

@@ -9,7 +9,10 @@ const ListTerms = () => {
   const API_BASE_URL = "http://127.0.0.1:8000/api";
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/terms/`)
+    const token = localStorage.getItem('access_token');
+    fetch(`${API_BASE_URL}/terms/`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
       .then(res => res.json())
       .then(data => {
         setTermsList(data);

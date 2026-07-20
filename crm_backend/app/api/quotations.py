@@ -165,7 +165,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
                 db_link = models.AddressLink(
                     address_id=addr_id,
                     link_doctype="Quotation",
-                    link_name=db_quotation.id,
+                    link_name=str(db_quotation.id),
                     link_title=db_quotation.series
                 )
                 db.add(db_link)
@@ -262,6 +262,12 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db_quotation.tax_template = data.tax_template
         db_quotation.disable_rounded_total = data.disable_rounded_total
         
+        db_quotation.currency = data.currency
+        db_quotation.price_list = data.price_list
+        db_quotation.exchange_rate = data.exchange_rate
+        db_quotation.ignore_pricing_rule = data.ignore_pricing_rule
+        db_quotation.amended_from = data.amended_from
+        
         # Update Totals
         db_quotation.total_qty = data.totals.total_qty
         db_quotation.net_total = data.totals.net_total
@@ -322,7 +328,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
 
         db.query(models.AddressLink).filter(
             models.AddressLink.link_doctype == "Quotation",
-            models.AddressLink.link_name == quotation_id
+            models.AddressLink.link_name == str(quotation_id)
         ).delete()
 
         if data.addresses:
@@ -363,7 +369,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
                 db_link = models.AddressLink(
                     address_id=addr_id,
                     link_doctype="Quotation",
-                    link_name=db_quotation.id,
+                    link_name=str(db_quotation.id),
                     link_title=db_quotation.series
                 )
                 db.add(db_link)

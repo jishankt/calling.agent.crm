@@ -58,9 +58,13 @@ const CreateTerms = () => {
     setMessage({ type: '', text: '' });
 
     try {
+      const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/terms/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
         body: JSON.stringify({
           title: formData.title,
           terms_and_conditions: content
@@ -70,10 +74,11 @@ const CreateTerms = () => {
       if (!response.ok) throw new Error('Failed to create Terms and Conditions');
 
       setMessage({ type: 'success', text: 'Terms and Conditions saved successfully!' });
-      setFormData({ title: '', terms_and_conditions: '' });
-      if (tcEditorRef.current) {
-        tcEditorRef.current.innerHTML = '';
-      }
+      sessionStorage.setItem('newlyCreatedTerms', formData.title);
+      
+      setTimeout(() => {
+        navigate(-1);
+      }, 1500);
     } catch (error) {
       setMessage({ type: 'error', text: error.message || 'An unexpected error occurred.' });
     } finally {

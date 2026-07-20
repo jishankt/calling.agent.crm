@@ -103,9 +103,10 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
       });
 
       if (response.ok) {
+        const responseData = await response.json();
         setSuccess(isEditing ? "Payment term updated successfully!" : "Payment term created successfully!");
         setTimeout(() => {
-          onClose();
+          onClose(responseData.id);
         }, 1500);
       } else {
         const errorData = await response.json();
@@ -540,7 +541,7 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
         }
       `}</style>
 
-      <div className="payment-term-overlay" onClick={onClose}>
+      <div className="payment-term-overlay" onClick={() => onClose()}>
         <div className="payment-term-modal" onClick={e => e.stopPropagation()}>
           <div className="payment-term-header">
             <div className="payment-term-header-left">
@@ -552,7 +553,7 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
                 <span className="payment-term-subtitle">· {isEditing ? "Modify payment term" : "Configure payment schedule"}</span>
               </h2>
             </div>
-            <button className="payment-term-close" onClick={onClose}>×</button>
+            <button className="payment-term-close" onClick={() => onClose()}>×</button>
           </div>
 
           <div className="payment-term-body">
@@ -717,7 +718,7 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
             <button 
               type="button" 
               className="payment-term-btn payment-term-btn-secondary" 
-              onClick={onClose}
+              onClick={() => onClose()}
             >
               Cancel
             </button>

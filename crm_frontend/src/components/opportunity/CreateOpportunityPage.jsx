@@ -4290,7 +4290,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <button
                             type="button"
                             onClick={() => {
-                              // തിരികെ വരുമ്പോൾ ഡാറ്റ ഫിൽ ചെയ്യണം
+                            
                               const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt);
                               handleItemChange(activeItemAdvSearch, 'item_code', opt);
                               if (selectedData) {

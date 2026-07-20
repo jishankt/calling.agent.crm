@@ -358,6 +358,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
   const [totalPortion, setTotalPortion] = useState(0);
   const [showPaymentTermModal, setShowPaymentTermModal] = useState(false);
   const [editingPaymentTermId, setEditingPaymentTermId] = useState(null);
+  const [activeRowIndex, setActiveRowIndex] = useState(null);
   const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
   const [advSearchOptions, setAdvSearchOptions] = useState([]);
   const [currentAdvSearchField, setCurrentAdvSearchField] = useState("");
@@ -403,19 +404,21 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
         setShowAdvancedSearch(false);
         window.history.replaceState(null, '', currentPathRef.current);
         event.preventDefault();
-      } else if (isOpen) {
+      } else if (!isPage && isOpen) {
         onClose();
       }
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showPaymentTermModal, showAdvancedSearch, isOpen, onClose]);
+  }, [showPaymentTermModal, showAdvancedSearch, isOpen, onClose, isPage]);
 
   // Track modal open/close for history
   useEffect(() => {
     if (isOpen) {
-      window.history.pushState({ modal: 'paymentTermsTemplate' }, '', window.location.href);
+      if (!isPage) {
+        window.history.pushState({ modal: 'paymentTermsTemplate' }, '', window.location.href);
+      }
       currentPathRef.current = window.location.pathname + window.location.search;
       restoreModalState();
     } else {
@@ -476,10 +479,12 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
         const data = await response.json();
         setPaymentTerms(data);
         setAdvSearchOptions(data.map(term => term.term_name));
+        return data;
       }
     } catch (e) {
       console.error("Error fetching payment terms", e);
     }
+    return null;
   };
 
   const calculateTotal = (rows) => {
@@ -637,17 +642,39 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
     setShowPaymentTermModal(true);
   };
 
-  const handleCreatePaymentTerm = () => {
+  const handleCreatePaymentTerm = (index) => {
+    setActiveRowIndex(index);
     saveModalState();
     setEditingPaymentTermId(null);
     setShowPaymentTermModal(true);
   };
 
-  const handleClosePaymentTermModal = () => {
+  const handleClosePaymentTermModal = async (newTermId) => {
     setShowPaymentTermModal(false);
     setEditingPaymentTermId(null);
-    fetchPaymentTerms(); // Refresh the list
+    const updatedTerms = await fetchPaymentTerms(); // Refresh the list
     window.history.replaceState(null, '', currentPathRef.current);
+
+    if (newTermId && activeRowIndex !== null && updatedTerms) {
+      // Find the term in the updated list
+      const selectedTerm = updatedTerms.find(term => term.id === parseInt(newTermId));
+      if (selectedTerm) {
+        const updatedRows = [...formData.rows];
+        updatedRows[activeRowIndex] = {
+          payment_term_id: selectedTerm.id,
+          invoice_portion: updatedRows[activeRowIndex].invoice_portion || 0,
+          term_name: selectedTerm.term_name,
+          due_date_based_on: selectedTerm.due_date_based_on,
+          credit_days: selectedTerm.credit_days,
+          discount_info: selectedTerm.discount_value 
+            ? `${selectedTerm.discount_value}${selectedTerm.discount_type === "Percentage" ? "%" : " fixed"} discount`
+            : ""
+        };
+        setFormData(prev => ({ ...prev, rows: updatedRows }));
+        calculateTotal(updatedRows);
+      }
+    }
+    setActiveRowIndex(null);
   };
 
   if (!isOpen) return null;
@@ -1395,7 +1422,7 @@ export default function PaymentTermsTemplateModal({ isOpen, onClose, initialData
                                 onChange={(value) => handleRowChange(index, 'payment_term_id', value)}
                                 paymentTerms={paymentTerms}
                                 onViewDetails={handleViewPaymentTerm}
-                                onCreateNew={handleCreatePaymentTerm}
+                                onCreateNew={() => handleCreatePaymentTerm(index)}
                                 onAdvancedSearch={handleAdvancedSearch}
                               />
                             </td>

@@ -1237,7 +1237,10 @@ const QuotationList = ({ currentModule }) => {
                 </div>
               </div>
 
-              <button className="btn btn-primary" onClick={() => navigate('/quotations/new')}>
+              <button className="btn btn-primary" onClick={() => {
+                sessionStorage.removeItem('quotationCreateFormState');
+                navigate('/quotations/new');
+              }}>
                 + Add Quotation
               </button>
             </div>
