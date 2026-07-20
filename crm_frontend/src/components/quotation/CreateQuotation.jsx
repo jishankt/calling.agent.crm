@@ -1243,9 +1243,9 @@ const CreateQuotation = () => {
         return {
           payment_term: termData.term_name || '',
           description: termData.description || '',
-          due_date: '',
-          invoice_portion: portion,
-          payment_amount: 0 // Will be calculated by effect
+          due_date: row.due_date || null,
+          invoice_portion: String(portion),
+          payment_amount: (totals.grand_total * (portion / 100)).toFixed(2)
         };
       });
       setPaymentSchedules(newSchedules);
@@ -1315,6 +1315,9 @@ const CreateQuotation = () => {
 
     const cleanedPaymentSchedules = paymentSchedules.map(({ selected, ...rest }) => {
       if (rest.due_date === "") rest.due_date = null;
+      if (rest.invoice_portion !== undefined && rest.invoice_portion !== null) {
+        rest.invoice_portion = String(rest.invoice_portion);
+      }
       return rest;
     });
 

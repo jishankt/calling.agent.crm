@@ -95,7 +95,7 @@ const DetailsSalesInvoice = () => {
     const [accounts, setAccounts] = useState([]);
     const API_BASE_URL = "http://127.0.0.1:8000/api";
 
-    const navLinks = ["Details", "Payments", "Address & Contact", "Terms", "More Info"];
+    const navLinks = ["Details", "Payments", "Address", "Terms", "More Info"];
 
     // Sidebar Feature States
     const [assignedTo, setAssignedTo] = useState("");
@@ -116,6 +116,9 @@ const DetailsSalesInvoice = () => {
     const [customerAddresses, setCustomerAddresses] = useState([]);
     const [customerContacts, setCustomerContacts] = useState([]);
     const [isAddressLoading, setIsAddressLoading] = useState(false);
+    const [addressSearchQuery, setAddressSearchQuery] = useState('');
+    const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+    const [addressOptions, setAddressOptions] = useState([]);
 
     useEffect(() => {
         if (!formData.customer || !customers || customers.length === 0) {
@@ -188,6 +191,49 @@ const DetailsSalesInvoice = () => {
 
         fetchCustomerData();
     }, [formData.customer, customers]);
+
+    const fetchAddresses = async () => {
+        setIsAddressLoading(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
+            if (response.ok) {
+                const data = await response.json();
+                setAddressOptions(Array.isArray(data) ? data : (data.data || []));
+            }
+        } catch (err) { console.error("Error fetching addresses:", err); }
+        finally { setIsAddressLoading(false); }
+    };
+
+    const filteredSearchOptions = addressOptions.filter(addr =>
+        addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
+        addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
+    );
+
+    const selectExistingAddressRow = (selectedAddr) => {
+        if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
+            setAddresses(prev => [...prev, {
+                address_id: selectedAddr.id,
+                address_title: selectedAddr.address_title,
+                city: selectedAddr.city,
+                country: selectedAddr.country,
+                address_type: selectedAddr.address_type || "Office",
+                is_primary_address: selectedAddr.is_primary_address || false,
+                is_shipping_address: selectedAddr.is_shipping_address || false
+            }]);
+        }
+        setAddressSearchQuery('');
+        setShowAddressDropdown(false);
+    };
+
+    const updateAddressField = (index, field, value) => {
+        setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+    };
+
+    const launchDirectAddressCreationForm = () => {
+        setShowAddressDropdown(false);
+        navigate("/addresses/new");
+    };
 
     // Recalculate totals
     useEffect(() => {
@@ -504,14 +550,8 @@ const DetailsSalesInvoice = () => {
                     })
                     .catch(err => console.error("Error fetching users:", err));
 
-                fetch(`${API_BASE_URL}/addresses?skip=0&limit=100`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setAddresses(data);
-                        else if (data && Array.isArray(data.data)) setAddresses(data.data);
-                        else setAddresses([]);
-                    })
-                    .catch(err => console.error("Error fetching addresses:", err));
+                // Addresses are loaded on-demand via fetchAddresses() when user clicks the search box
+                // Do NOT auto-populate address cards here
 
                 fetch(`${API_BASE_URL}/contacts?skip=0&limit=100`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
@@ -687,7 +727,7 @@ const DetailsSalesInvoice = () => {
     .so-main::-webkit-scrollbar { width: 6px; }
     .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 
-    .so-main-container { background: #ffffff; width: 100%; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.03); overflow: hidden; display: flex; flex-direction: column;}
+    .so-main-container { background: #ffffff; width: 100%; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.03); overflow: visible; display: flex; flex-direction: column;}
     
     .so-content { padding: 32px; display: flex; flex-direction: column; gap: 32px; }
     
@@ -1309,165 +1349,86 @@ const DetailsSalesInvoice = () => {
                                         </div>
                                     </div>
                                 )}
-                                {/* ══ ADDRESS & CONTACT TAB ══ */}
-                                {activeSection === "Address & Contact" && (
+                                {/* ══ ADDRESS TAB ══ */}
+                                {activeSection === "Address" && (
                                     <div className="so-card">
-
-                                        {/* Billing Address */}
-                                        <div className="so-section-title" style={{ marginTop: 0 }}>
-                                            Billing Address
+                                        <div className="so-card-header">
+                                            <div className="so-section-badge">7</div>
+                                            <span className="so-card-title">Address</span>
                                         </div>
-                                        <div className="so-two-col">
-                                            <div className="so-fg">
-                                                <label className="so-label">Customer Address</label>
-                                                <select className="so-input" name="customer_address" value={formData.customer_address || ""} onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/addresses/new");
-                                                    } else {
-                                                        handleChange(e);
-                                                    }
-                                                }} disabled={isReadOnly || isAddressLoading}>
-                                                    <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                    {customerAddresses.map((addr, idx) => (
-                                                        <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                    ))}
-                                                    {!isReadOnly && <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>}
-                                                </select>
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Contact Person</label>
-                                                <select className="so-input" name="contact_person" value={formData.contact_person || ""} onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/create-contact");
-                                                    } else {
-                                                        handleChange(e);
-                                                    }
-                                                }} disabled={isReadOnly || isAddressLoading}>
-                                                    <option value="">{isAddressLoading ? "Loading..." : "Select Contact..."}</option>
-                                                    {customerContacts.map((contact, idx) => (
-                                                        <option key={contact.id || idx} value={contact.first_name || contact.name || contact.id}>{contact.first_name || contact.name || `Contact ${idx + 1}`} {contact.last_name || ""}</option>
-                                                    ))}
-                                                    {!isReadOnly && <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Contact</option>}
-                                                </select>
-                                            </div>
-                                            <div></div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Territory</label>
-                                                <select className="so-input" name="territory" value={formData.territory || "All Territories"} onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/territories/new");
-                                                    } else {
-                                                        handleChange(e);
-                                                    }
-                                                }}>
-                                                    <option value="All Territories">All Territories</option>
-                                                    {territories.map((t, idx) => (
-                                                        <option key={t.id || idx} value={t.territory_name || t.id}>{t.territory_name || t.id}</option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Territory</option>
-                                                </select>
-                                            </div>
+                                        <div className="section-title-wrapper">
+                                            <h3 className="section-title">Dynamic Mapped Office Locations</h3>
                                         </div>
 
-                                        <hr className="so-divider" style={{ margin: "24px 0" }} />
+                                        <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                                            <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                                            <input
+                                                type="text"
+                                                className="search-as-you-type-input-box"
+                                                placeholder="🔍 Search address title or city locations..."
+                                                value={addressSearchQuery}
+                                                onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                                                onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                                                onChange={(e) => setAddressSearchQuery(e.target.value)}
+                                                style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                                            />
 
-                                        {/* Shipping Address */}
-                                        <div className="so-section-title">
-                                            Shipping Address
-                                        </div>
-                                        <div className="so-two-col">
-                                            <div className="so-fg">
-                                                <label className="so-label">Shipping Address Name</label>
-                                                <select className="so-input" name="shipping_address_name" value={formData.shipping_address_name || ""} onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/addresses/new");
-                                                    } else {
-                                                        handleChange(e);
-                                                    }
-                                                }} disabled={isReadOnly || isAddressLoading}>
-                                                    <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                    {customerAddresses.map((addr, idx) => (
-                                                        <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                    ))}
-                                                    {!isReadOnly && <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>}
-                                                </select>
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Dispatch Address Name</label>
-                                                <select className="so-input" name="dispatch_address_name" value={formData.dispatch_address_name || ""} onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/addresses/new");
-                                                    } else {
-                                                        handleChange(e);
-                                                    }
-                                                }} disabled={isReadOnly || isAddressLoading}>
-                                                    <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                    {customerAddresses.map((addr, idx) => (
-                                                        <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                    ))}
-                                                    {!isReadOnly && <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>}
-                                                </select>
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Customer GSTIN</label>
-                                                <input className="so-input" type="text" name="customer_gstin" value={formData.customer_gstin || ""} onChange={handleChange} />
-                                            </div>
+                                            {showAddressDropdown && (
+                                                <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                                                    {filteredSearchOptions.length > 0 ? (
+                                                        filteredSearchOptions.map(mAddr => (
+                                                            <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                                                <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                                                <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                                                            </div>
+                                                        ))
+                                                    ) : (
+                                                        <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                                                    )}
+                                                    <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                                                        ➕  Create New Address Node Inline ➡️
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
 
-                                        <hr className="so-divider" style={{ margin: "24px 0" }} />
-
-                                        {/* Company Address */}
-                                        <div className="so-section-title">
-                                            Company Address
-                                        </div>
-                                        <div className="so-two-col">
-                                            <div className="so-fg">
-                                                <label className="so-label">Company Address Name</label>
-                                                <select className="so-input" name="company_address_name" value={formData.company_address_name || "Kepler Tech LLC-Billing-1"} onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/addresses/new");
-                                                    } else {
-                                                        handleChange(e);
-                                                    }
-                                                }} disabled={isReadOnly || isAddressLoading}>
-                                                    <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                    {customerAddresses.map((addr, idx) => (
-                                                        <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                    ))}
-                                                    {!isReadOnly && <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>}
-                                                </select>
+                                        {addresses.length === 0 ? (
+                                            <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                                                No physical address nodes mapped to this sales invoice yet. Use the search input box above to generate records layout.
                                             </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Company Contact Person</label>
-                                                <select className="so-input" name="company_contact_person" value={formData.company_contact_person || ""} onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/create-contact");
-                                                    } else {
-                                                        handleChange(e);
-                                                    }
-                                                }} disabled={isReadOnly || isAddressLoading}>
-                                                    <option value="">{isAddressLoading ? "Loading..." : "Select Contact..."}</option>
-                                                    {customerContacts.map((contact, idx) => (
-                                                        <option key={contact.id || idx} value={contact.first_name || contact.name || contact.id}>{contact.first_name || contact.name || `Contact ${idx + 1}`} {contact.last_name || ""}</option>
-                                                    ))}
-                                                    {!isReadOnly && <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Contact</option>}
-                                                </select>
+                                        ) : (
+                                            <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                                                {addresses.map((addr, idx) => (
+                                                    <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                                                        <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                                                            <h4
+                                                                className="card-index-header-title"
+                                                                style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                                                onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                                                            >
+                                                                Linked Corporate Address Card #{idx + 1}
+                                                            </h4>
+                                                            <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                                                        </div>
+                                                        <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                                                            <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                                                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                                                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
+                                                            <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                                                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                                                    <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                                                    Primary Global Node
+                                                                </label>
+                                                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                                                    <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                                                    Routing/Shipping Site
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
                                             </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Company TRN</label>
-                                                <input className="so-input" type="text" name="company_trn" value={formData.company_trn || "100398696300003"} onChange={handleChange} />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Company Address</label>
-                                                <textarea
-                                                    className="so-input"
-                                                    name="company_address_display"
-                                                    style={{ minHeight: "80px", resize: "vertical", padding: "8px 12px", lineHeight: "1.5" }}
-                                                    value={formData.company_address_display || "Office No 1 Al Awar BuildingD79 Bur DubaiDubai\nUnited Arab Emirates\nPhone: +971 4 323 1008Email: info@keplertech.ae"}
-                                                    onChange={handleChange}
-                                                />
-                                            </div>
-                                        </div>
+                                        )}
 
                                     </div>
                                 )}

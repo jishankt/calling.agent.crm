@@ -241,8 +241,8 @@ const CreateSalesOrder = () => {
               }));
 
               setAddresses(prev => {
-                if (hasPrefilledAddresses.current) {
                   const merged = [...prev];
+                  
                   mapped.forEach(la => {
                     if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
                       merged.push(la);
@@ -250,8 +250,6 @@ const CreateSalesOrder = () => {
                   });
                   hasPrefilledAddresses.current = false;
                   return merged;
-                }
-                return mapped;
               });
             } else {
               setAddresses([]);

@@ -21,7 +21,10 @@ const DetailTerms = () => {
   const API_BASE_URL = "http://127.0.0.1:8000/api";
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/terms/${id}`)
+    const token = localStorage.getItem('access_token');
+    fetch(`${API_BASE_URL}/terms/${id}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
       .then(res => {
         if (!res.ok) throw new Error("Term not found");
         return res.json();
@@ -70,9 +73,13 @@ const DetailTerms = () => {
     }
 
     try {
+      const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/terms/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify({
           title: formData.title.trim(),
           terms_and_conditions: content.trim()
