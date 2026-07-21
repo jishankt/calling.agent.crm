@@ -2858,6 +2858,7 @@ class SalesInvoice(Base):
     company_contact_person = Column(String)
     company_trn = Column(String)
     company_address_display = Column(Text)
+    amended_from = Column(String)
 
     items = relationship('ItemTableDetails', back_populates='sales_invoice', cascade='all, delete')
     sales_taxes = relationship('SalesInvoiceTax', back_populates='sales_invoice', cascade='all, delete-orphan')

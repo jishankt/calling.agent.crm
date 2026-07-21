@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
+import SalesTaxTable from '../salestaxtable/SalesTaxTable';
 
 const CreateSalesTaxesTemplate = () => {
   // Header State
@@ -35,10 +36,14 @@ const CreateSalesTaxesTemplate = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // --- Fetch Companies ---
+  // --- Accounts Fetch State ---
+  const [accountsList, setAccountsList] = useState([]);
+
+  // --- Fetch Initial Data ---
   useEffect(() => {
     fetchCompanies();
     fetchTaxCategories();
+    fetchAccounts();
   }, []);
 
   const fetchCompanies = async () => {
@@ -65,24 +70,51 @@ const CreateSalesTaxesTemplate = () => {
     }
   };
 
+  const fetchAccounts = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get(`${API_BASE_URL}/accounts`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (Array.isArray(response.data)) {
+        setAccountsList(response.data);
+      } else if (response.data && Array.isArray(response.data.data)) {
+        setAccountsList(response.data.data);
+      }
+    } catch (error) {
+      console.error("Error fetching accounts:", error);
+    }
+  };
+
   // Handlers
   const handleTemplateChange = (e) => {
     const { name, value, type, checked } = e.target;
     setTemplate({ ...template, [name]: type === 'checkbox' ? checked : value });
   };
 
-  const handleTaxChange = (index, field, value) => {
-    const updatedTaxes = [...taxes];
-    updatedTaxes[index][field] = value;
-    setTaxes(updatedTaxes);
+  const handleTaxChange = (id, field, value) => {
+    setTaxes(prevTaxes => prevTaxes.map(tax => {
+      if (tax.id !== id) return tax;
+      return { ...tax, [field]: value };
+    }));
   };
 
   const addTaxRow = () => {
-    setTaxes([...taxes, { type: '', account_head: '', tax_rate: 0, amount: 0, total: 0 }]);
+    setTaxes(prev => {
+      const lastRow = prev.length > 0 ? prev[prev.length - 1] : { type: "", account_head: "", tax_rate: 0 };
+      return [...prev, {
+        id: Date.now() + Math.random(),
+        type: "",
+        account_head: lastRow.account_head || "",
+        tax_rate: lastRow.tax_rate || 0,
+        amount: 0,
+        total: 0
+      }];
+    });
   };
 
-  const removeTaxRow = (index) => {
-    setTaxes(taxes.filter((_, i) => i !== index));
+  const removeTaxRow = (id) => {
+    setTaxes(taxes.filter(t => t.id !== id));
   };
 
   const handleSubmit = async (e) => {
@@ -779,76 +811,18 @@ const CreateSalesTaxesTemplate = () => {
               <h3 className="section-title">Sales Taxes and Charges</h3>
             </div>
             <div className="table-container">
-              <table className="tax-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: '40px' }} className="text-center">
-                      <input type="checkbox" style={{ width: '16px', height: '16px' }} />
-                    </th>
-                    <th style={{ width: '60px' }}>No.</th>
-                    <th>Type <span className="required-star">*</span></th>
-                    <th>Account Head <span className="required-star">*</span></th>
-                    <th style={{ width: '120px' }} className="text-end">Tax Rate (%)</th>
-                    <th style={{ width: '120px' }} className="text-end">Amount</th>
-                    <th style={{ width: '120px' }} className="text-end">Total</th>
-                    <th style={{ width: '50px' }} className="text-center">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {taxes.length === 0 ? (
-                    <tr>
-                      <td colSpan="8" className="text-center" style={{ padding: '48px 20px', color: '#94a3b8' }}>
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ marginBottom: '12px', opacity: 0.5 }}>
-                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                          <line x1="9" y1="9" x2="15" y2="15" />
-                          <line x1="15" y1="9" x2="9" y2="15" />
-                        </svg>
-                        <div>No tax rows added yet</div>
-                        <div style={{ fontSize: '12px', marginTop: '6px' }}>Click "Add Row" to configure taxes</div>
-                      </td>
-                    </tr>
-                  ) : (
-                    taxes.map((tax, idx) => (
-                      <tr key={idx}>
-                        <td className="text-center">
-                          <input type="checkbox" style={{ width: '16px', height: '16px' }} />
-                        </td>
-                        <td className="text-center">{idx + 1}</td>
-                        <td>
-                          <select value={tax.type} onChange={(e) => handleTaxChange(idx, 'type', e.target.value)}>
-                            <option value="">Select...</option>
-                            <option value="Actual">Actual</option>
-                            <option value="On Net Total">On Net Total</option>
-                          </select>
-                        </td>
-                        <td>
-                          <input type="text" value={tax.account_head} onChange={(e) => handleTaxChange(idx, 'account_head', e.target.value)} placeholder="e.g., CGST, SGST" />
-                        </td>
-                        <td className="text-end">
-                          <input type="number" value={tax.tax_rate} onChange={(e) => handleTaxChange(idx, 'tax_rate', e.target.value)} step="any" style={{ textAlign: 'right' }} />
-                        </td>
-                        <td className="text-end">
-                          <input type="number" value={tax.amount} onChange={(e) => handleTaxChange(idx, 'amount', e.target.value)} step="any" style={{ textAlign: 'right' }} />
-                        </td>
-                        <td className="text-end">
-                          <input type="number" value={tax.total} onChange={(e) => handleTaxChange(idx, 'total', e.target.value)} step="any" style={{ textAlign: 'right' }} />
-                        </td>
-                        <td className="text-center">
-                          <button type="button" onClick={() => removeTaxRow(idx)} className="remove-btn" title="Remove row">✕</button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              <SalesTaxTable
+                taxes={taxes}
+                accounts={accountsList}
+                navigate={navigate}
+                onTableChange={(id, field, value) => handleTaxChange(id, field, value)}
+                onAddRow={addTaxRow}
+                onRemoveRow={(id) => removeTaxRow(id)}
+                subtotal={0}
+                totalQuantity={0}
+                isReadOnly={false}
+              />
             </div>
-            <button type="button" onClick={addTaxRow} className="add-row-btn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              Add Row
-            </button>
           </div>
         </div>
 

@@ -13,6 +13,7 @@ import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react
 import ShareModal from '../lead/ShareModal';
 import AddToDoModal from '../lead/AddToDoModal';
 import CustomizeFormModal from '../CustomizeFormModal';
+import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
 
 const QuotationDetail = () => {
   const { id } = useParams();
@@ -724,6 +725,13 @@ const QuotationDetail = () => {
   const handleHeaderChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setHeader({ ...header, [e.target.name]: value });
+    if (e.target.name === 'tax_template') {
+      if (value === "") {
+        setTaxes([]);
+      } else {
+        fetchAndApplyTaxTemplate(value, salesTaxTemplateList, setTaxes);
+      }
+    }
   };
 
   const handleItemChange = (index, field, value) => {
@@ -740,12 +748,6 @@ const QuotationDetail = () => {
   const handleTaxChange = (index, field, value) => {
     const updatedTaxes = [...taxes];
     updatedTaxes[index][field] = value;
-    if (field === 'tax_rate') {
-      const rate = parseFloat(value) || 0;
-      const taxAmount = (totals.net_total * rate) / 100;
-      updatedTaxes[index].amount = taxAmount;
-      updatedTaxes[index].total = totals.net_total + taxAmount;
-    }
     setTaxes(updatedTaxes);
   };
 
@@ -803,11 +805,19 @@ const QuotationDetail = () => {
   };
 
   const addItemRow = () => setItems([...items, { item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
-  const addTaxRow = () =>
-    setTaxes([
-      ...taxes,
-      { type: 'Actual', account_head: '', tax_rate: 0, net_amount: totals.net_total, amount: 0, total: 0 },
-    ]);
+  const addTaxRow = () => {
+    setTaxes(prev => {
+      const lastRow = prev.length > 0 ? prev[prev.length - 1] : { type: "Actual", account_head: "", tax_rate: 0 };
+      return [...prev, {
+        id: Date.now() + Math.random(),
+        type: "",
+        account_head: lastRow.account_head || "",
+        tax_rate: lastRow.tax_rate || 0,
+        amount: 0,
+        total: 0
+      }];
+    });
+  };
   const addPaymentRow = () =>
     setPaymentSchedules([
       ...paymentSchedules,
@@ -1917,106 +1927,32 @@ const QuotationDetail = () => {
 
                         <div style={{ marginTop: 20 }}>
                           <label style={{ fontSize: 13, fontWeight: 600 }}>Sales Taxes and Charges</label>
-                          <div style={{ overflow: 'visible', marginTop: 12 }}>
-                            <table className="data-table">
-                              <thead>
-                                <tr>
-                                  <th style={{ width: 30 }}>
-                                    <input
-                                      type="checkbox"
-                                      checked={taxes.length > 0 && taxes.every(tax => tax.selected)}
-                                      onChange={(e) => {
-                                        const checked = e.target.checked;
-                                        setTaxes(taxes.map(tax => ({ ...tax, selected: checked })));
-                                      }}
-                                    />
-                                  </th>
-                                  <th>#</th>
-                                  <th>Type</th>
-                                  <th>Account Head</th>
-                                  <th>Tax Rate (%)</th>
-                                  <th>Net Amount</th>
-                                  <th>Amount</th>
-                                  <th>Total</th>
-                                  <th></th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {taxes.map((tax, idx) => (
-                                  <tr key={idx}>
-                                    <td>
-                                      <input
-                                        type="checkbox"
-                                        checked={tax.selected || false}
-                                        onChange={(e) => {
-                                          const newTaxes = [...taxes];
-                                          newTaxes[idx].selected = e.target.checked;
-                                          setTaxes(newTaxes);
-                                        }}
-                                      />
-                                    </td>
-                                    <td>{idx + 1}</td>
-                                    <td>
-                                      <select value={tax.type} onChange={(e) => handleTaxChange(idx, 'type', e.target.value)}>
-                                        <option>Actual</option>
-                                        <option>On Net Total</option>
-                                      </select>
-                                    </td>
-                                    <td style={{ position: 'relative' }} onBlur={() => setTimeout(() => setActiveAccountIndex(null), 200)}>
-                                      <input
-                                        type="text"
-                                        value={activeAccountIndex === idx ? accountSearch : tax.account_head || ''}
-                                        onChange={(e) => { setAccountSearch(e.target.value); setActiveAccountIndex(idx); }}
-                                        onFocus={() => { setActiveAccountIndex(idx); setAccountSearch(''); }}
-                                        placeholder="Search Account..."
-                                        style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                                      />
-                                      {activeAccountIndex === idx && (
-                                        <div className="custom-dropdown-menu" style={{ width: '250px', zIndex: 1050 }}>
-                                          {accountsList
-                                            .filter((acc) => (acc.account_name || acc.name || '').toLowerCase().includes(accountSearch.toLowerCase()))
-                                            .map((acc) => (
-                                              <div key={acc.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                                                handleTaxChange(idx, 'account_head', acc.account_name || acc.name);
-                                                setActiveAccountIndex(null);
-                                              }}>
-                                                {acc.account_name || acc.name}
-                                              </div>
-                                            ))}
-                                          <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }} onMouseDown={(e) => e.preventDefault()} onClick={() => { navigate('/accounts/new'); setActiveAccountIndex(null); }}>+ Create a new Account</div>
-                                          <div className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { setShowAdvancedAccountSearch(true); setActiveAccountIndex(null); }}>🔍 Advanced Search</div>
-                                        </div>
-                                      )}
-                                    </td>
-                                    <td><input type="number" value={tax.tax_rate} onChange={(e) => handleTaxChange(idx, 'tax_rate', e.target.value)} /></td>
-                                    <td><input type="text" readOnly value={tax.net_amount.toFixed(2)} /></td>
-                                    <td><input type="text" readOnly value={tax.amount.toFixed(2)} /></td>
-                                    <td><input type="text" readOnly value={tax.total.toFixed(2)} /></td>
-                                    <td className="btn-icon text-danger" onClick={() => {
+                        <div style={{ marginTop: 12 }}>
+                          <SalesTaxTable 
+                              taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))} 
+                              accounts={accountsList} 
+                              navigate={navigate} 
+                              onTableChange={(id, field, value) => {
+                                   const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
+                                   if (idx !== -1) handleTaxChange(idx, field, value);
+                              }} 
+                              onAddRow={addTaxRow}
+                              onRemoveRow={(id) => {
+                                   const idx = taxes.findIndex(t => t.id === id);
+                                   if (idx !== -1) {
                                       const newTaxes = [...taxes];
                                       newTaxes.splice(idx, 1);
                                       setTaxes(newTaxes);
-                                    }}>🗑️</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                          <button type="button" className="btn-light-sm" onClick={addTaxRow} style={{ marginTop: 12 }}>Add row</button>
-                          {taxes.some(tax => tax.selected) && (
-                            <button
-                              type="button"
-                              className="btn-light-sm"
-                              style={{ backgroundColor: '#fff5f5', color: '#fa5252', border: '1px solid #ffa8a8', marginTop: 12, marginLeft: 12 }}
-                              onClick={() => {
-                                setTaxes(taxes.filter(tax => !tax.selected));
-                              }}
-                            >
-                              Delete Selected
-                            </button>
-                          )}
+                                   }
+                              }} 
+                              subtotal={totals.net_total || 0}
+                              totalQuantity={totals.total_qty || 0}
+                              totalTaxes={totals.total_taxes.toFixed(2)} 
+                              isReadOnly={false}
+                          />
                         </div>
                       </div>
+                    </div>
 
                       {/* Totals Block */}
                       <div className="form-section-card">

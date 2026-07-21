@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
+import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import CustomerModal from "../customer/CustomerModal";
 import AddressModal from "../addressList/AddressModal";
 import CostCenterForm from "../CostCenter/CostCenterForm";
@@ -39,7 +40,7 @@ const CreateSalesOrder = () => {
     if (saved) {
       try {
         savedItems = JSON.parse(saved);
-      } catch (e) {}
+      } catch (e) { }
     }
     if (!savedItems) {
       savedItems = [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
@@ -62,7 +63,7 @@ const CreateSalesOrder = () => {
           };
           savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
         }
-      } catch (e) {}
+      } catch (e) { }
       sessionStorage.removeItem('itemTableCreatedItem');
       sessionStorage.removeItem('itemTableRowIndex');
     }
@@ -213,7 +214,7 @@ const CreateSalesOrder = () => {
       const fetchLinkedAddresses = async () => {
         try {
           const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-          
+
           // Try to resolve the customer ID from the local customers list, as formData.customer might be just the name
           const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
           const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
@@ -241,15 +242,15 @@ const CreateSalesOrder = () => {
               }));
 
               setAddresses(prev => {
-                  const merged = [...prev];
-                  
-                  mapped.forEach(la => {
-                    if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
-                      merged.push(la);
-                    }
-                  });
-                  hasPrefilledAddresses.current = false;
-                  return merged;
+                const merged = [...prev];
+
+                mapped.forEach(la => {
+                  if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+                    merged.push(la);
+                  }
+                });
+                hasPrefilledAddresses.current = false;
+                return merged;
               });
             } else {
               setAddresses([]);
@@ -334,7 +335,7 @@ const CreateSalesOrder = () => {
       delete nextState.newModeOfPayment;
       updated = true;
     }
-    
+
     // Check location.state first, then fallback to sessionStorage
     const newTaxCat = nextState.newTaxCategory || sessionStorage.getItem('newlyCreatedTaxCategory');
     if (newTaxCat) {
@@ -343,7 +344,7 @@ const CreateSalesOrder = () => {
       sessionStorage.removeItem('newlyCreatedTaxCategory');
       updated = true;
     }
-    
+
     const newSalesTaxTpl = nextState.newSalesTaxesTemplate || sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
     if (newSalesTaxTpl) {
       setFormData(prev => ({ ...prev, sales_taxes_template: newSalesTaxTpl }));
@@ -393,7 +394,7 @@ const CreateSalesOrder = () => {
   // Pre-fill from Quotation "Create → Sales Order"
   useEffect(() => {
     const prefillStr = sessionStorage.getItem('soPrefillData');
-    if (!prefillStr) return;      try {
+    if (!prefillStr) return; try {
       const prefill = JSON.parse(prefillStr);
       sessionStorage.removeItem('soPrefillData');
       if (prefill.quotation) setPrefillQuotationId(prefill.quotation);
@@ -733,14 +734,24 @@ const CreateSalesOrder = () => {
   };
 
 
-  const handleAddTaxRow = () => setSalesTaxes([...sales_taxes, { id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
+  const handleAddTaxRow = () => {
+    setSalesTaxes(prev => {
+      const lastRow = prev.length > 0 ? prev[prev.length - 1] : { type: "", account_head: "", tax_rate: 0 };
+      return [...prev, {
+        id: Date.now() + Math.random(),
+        type: "",
+        account_head: lastRow.account_head || "",
+        tax_rate: lastRow.tax_rate || 0,
+        amount: 0,
+        total: 0
+      }];
+    });
+  };
   const handleRemoveTaxRow = (id) => { if (sales_taxes.length > 1) setSalesTaxes(sales_taxes.filter(t => t.id !== id)); };
   const handleTaxChange = (id, field, value) => {
     setSalesTaxes(prevTaxes => prevTaxes.map(tax => {
       if (tax.id !== id) return tax;
-      const updated = { ...tax, [field]: value };
-      if (field === "amount" || field === "tax_rate") updated.total = (Number(updated.amount || 0) * Number(updated.tax_rate || 0)) / 100;
-      return updated;
+      return { ...tax, [field]: value };
     }));
   };
 
@@ -755,7 +766,7 @@ const CreateSalesOrder = () => {
   useEffect(() => {
     const tQty = items.reduce((s, i) => s + Number(i.qty || 0), 0);
     const tSubtotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
-    const tTaxes = sales_taxes.reduce((s, t) => s + Number(t.total || 0), 0);
+    const tTaxes = sales_taxes.reduce((s, t) => s + Number(t.amount || 0), 0);
     const netBeforeDiscount = tSubtotal + tTaxes;
     let discount = formData.additional_discount_amount;
     if (formData.additional_discount_percent > 0) {
@@ -1202,9 +1213,9 @@ const CreateSalesOrder = () => {
             {docStatus === "Submitted" && (
               <>
                 <div style={{ position: "relative" }}>
-                  <button 
-                    type="button" 
-                    className="so-btn so-btn-primary" 
+                  <button
+                    type="button"
+                    className="so-btn so-btn-primary"
                     style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
                     onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
                     onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
@@ -1215,12 +1226,12 @@ const CreateSalesOrder = () => {
                     </svg>
                   </button>
                   {isCreateDropdownOpen && (
-                    <div style={{ 
-                      position: "absolute", top: "100%", left: 0, marginTop: "4px", 
-                      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", 
-                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px" 
+                    <div style={{
+                      position: "absolute", top: "100%", left: 0, marginTop: "4px",
+                      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
+                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
                     }}>
-                      <div 
+                      <div
                         style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
@@ -1228,7 +1239,7 @@ const CreateSalesOrder = () => {
                       >
                         Sales Invoice
                       </div>
-                      <div 
+                      <div
                         style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
@@ -1435,878 +1446,822 @@ const CreateSalesOrder = () => {
             <form onSubmit={handleSubmit}>
               <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
 
-              {/* ══ DETAILS TAB — all sections except Terms ══ */}
-              {activeSection === "details" && (
-                <>
-                  {/* 1. General Details */}
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">1</div>
-                      <span className="so-card-title">General Details</span>
-                    </div>
-                    <div className="so-two-col">
-
-                      <div className="so-fg so-span2">
-                        <label className="so-label">Customer <span className="so-star">*</span></label>
-                        <select
-                          className="so-select"
-                          name="customer"
-                          value={formData.customer}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              setShowCustomerModal(true);
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                          required
-                        >
-                          <option value="" disabled>Select a customer...</option>
-                          {formData.customer && formData.customer !== "CREATE_NEW" && !customers.some(c => (c.customer_name || c.name || c.id) === formData.customer) && (
-                            <option value={formData.customer}>{formData.customer}</option>
-                          )}
-                          {customers.map((cust, index) => (
-                            <option key={cust.id || index} value={cust.customer_name || cust.name || cust.id}>
-                              {cust.customer_name || cust.name}
-                            </option>
-                          ))}
-
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Customer</option>
-                        </select>
+                {/* ══ DETAILS TAB — all sections except Terms ══ */}
+                {activeSection === "details" && (
+                  <>
+                    {/* 1. General Details */}
+                    <div className="so-card">
+                      <div className="so-card-header">
+                        <div className="so-section-badge">1</div>
+                        <span className="so-card-title">General Details</span>
                       </div>
+                      <div className="so-two-col">
 
-                      <div className="so-fg">
-                        <label className="so-label">Current Date</label>
-                        <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
-                      </div>
+                        <div className="so-fg so-span2">
+                          <label className="so-label">Customer <span className="so-star">*</span></label>
+                          <select
+                            className="so-select"
+                            name="customer"
+                            value={formData.customer}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                setShowCustomerModal(true);
+                              } else {
+                                handleChange(e);
+                              }
+                            }}
+                            required
+                          >
+                            <option value="" disabled>Select a customer...</option>
+                            {formData.customer && formData.customer !== "CREATE_NEW" && !customers.some(c => (c.customer_name || c.name || c.id) === formData.customer) && (
+                              <option value={formData.customer}>{formData.customer}</option>
+                            )}
+                            {customers.map((cust, index) => (
+                              <option key={cust.id || index} value={cust.customer_name || cust.name || cust.id}>
+                                {cust.customer_name || cust.name}
+                              </option>
+                            ))}
 
-                      <div className="so-fg">
-                        <label className="so-label">Delivery Date <span className="so-star">*</span></label>
-                        <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required disabled={isReadOnly} />
-                      </div>
-
-                      <div className="so-fg">
-                        <label className="so-label">Order Type</label>
-                        <select className="so-select" name="order_type" value={formData.order_type} onChange={handleChange} disabled={isReadOnly}>
-                          <option value="">Select Type</option>
-                          <option value="Sales">Sales</option>
-                          <option value="Maintenance">Maintenance</option>
-                        </select>
-                      </div>
-
-                      {/* --- Series Dropdown --- */}
-                      <div className="so-fg dropdown-container-class" data-dropdown-id="series" style={{ position: "relative" }}>
-                        <label className="so-label">Series</label>
-                        <div
-                          onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
-                          className="so-input"
-                          style={{
-                            display: "flex", alignItems: "center", cursor: "pointer",
-                            borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
-                            boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
-                            height: "36px", padding: "0 10px", borderRadius: "6px"
-                          }}
-                        >
-                          {formData.series || "Select Series..."}
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Customer</option>
+                          </select>
                         </div>
 
-                        {isSeriesDropdownOpen && (
-                          <div style={{
-                            position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                            border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                          }}>
-                            projec
-                            <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                              {(Array.isArray(seriesOptions) ? seriesOptions : [])
-                                .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
-                                .map((s, index) => (
-                                  <div
-                                    key={index}
-                                    onClick={() => {
-                                      setFormData(prev => ({ ...prev, series: s }));
-                                      setIsSeriesDropdownOpen(false);
-                                      setSeriesSearchTerm("");
-                                    }}
-                                    style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                    onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                    onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                  >
-                                    {s}
-                                  </div>
-                                ))}
-                              {(Array.isArray(seriesOptions) ? seriesOptions : []).filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
-                                <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
-                              )}
-                            </div>
-                            <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                        <div className="so-fg">
+                          <label className="so-label">Current Date</label>
+                          <input className="so-input" type="date" name="current_date" value={formData.current_date} onChange={handleChange} disabled={isReadOnly} />
+                        </div>
 
-                            </div>
+                        <div className="so-fg">
+                          <label className="so-label">Delivery Date <span className="so-star">*</span></label>
+                          <input className="so-input" type="date" name="delivery_date" value={formData.delivery_date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} required disabled={isReadOnly} />
+                        </div>
+
+                        <div className="so-fg">
+                          <label className="so-label">Order Type</label>
+                          <select className="so-select" name="order_type" value={formData.order_type} onChange={handleChange} disabled={isReadOnly}>
+                            <option value="">Select Type</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Maintenance">Maintenance</option>
+                          </select>
+                        </div>
+
+                        {/* --- Series Dropdown --- */}
+                        <div className="so-fg dropdown-container-class" data-dropdown-id="series" style={{ position: "relative" }}>
+                          <label className="so-label">Series</label>
+                          <div
+                            onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
+                            className="so-input"
+                            style={{
+                              display: "flex", alignItems: "center", cursor: "pointer",
+                              borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
+                              boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
+                              height: "36px", padding: "0 10px", borderRadius: "6px"
+                            }}
+                          >
+                            {formData.series || "Select Series..."}
                           </div>
-                        )}
-                      </div>
 
-                    </div>
-                  </div>
-
-                  {/* 2. Accounting & Links */}
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">2</div>
-                      <span className="so-card-title">Accounting &amp; Links</span>
-                    </div>
-                    <div className="so-two-col">
-                      <div className="so-fg">
-                        <label className="so-label">Project</label>
-                        <select
-                          className="so-select"
-                          name="project"
-                          ref={projectRef}
-                          value={formData.project}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-project", { state: { returnTo: location.pathname } });
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                        >
-                          <option value="" disabled>Select Project...</option>
-                          {formData.project && formData.project !== "CREATE_NEW" && !projects.some(p => (p.project_name || p.name || p.id) === formData.project) && (
-                            <option value={formData.project}>{formData.project}</option>
-                          )}
-                          {projects.map((item, index) => (
-                            <option key={item.id || index} value={item.project_name || item.name || item.id}>
-                              {item.project_name || item.name}
-                            </option>
-                          ))}
-
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Project</option>
-                        </select>
-                      </div>
-                      <div className="so-fg">
-                        <label className="so-label">Cost Center</label>
-                        <select
-                          className="so-select"
-                          name="cost_center"
-                          value={formData.cost_center}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              setShowCostCenterModal(true);
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                        >
-                          <option value="" disabled>Select Cost Center...</option>
-                          {costCenters.map((item, index) => (
-                            <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
-                              {item.cost_center_name || item.costCenterName || item.id}
-                            </option>
-                          ))}
-
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Cost Center</option>
-                        </select>
-                      </div>
-
-                      {/* --- Currency Dropdown --- */}
-                      <div className="so-fg">
-                        <label className="so-label">Currency</label>
-                        <select
-                          className="so-select"
-                          name="currency"
-                          value={formData.currency}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-currency");
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                        >
-                          <option value="" disabled>Select Currency...</option>
-                          {currencies.map((item, index) => (
-                            <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                              {item.name || item.currency_name}
-                            </option>
-                          ))}
-
-
-                        </select>
-                      </div>
-
-                      {/* --- Price List Dropdown --- */}
-                      <div className="so-fg">
-                        <label className="so-label">Price List</label>
-                        <select
-                          className="so-select"
-                          name="price_list"
-                          value={formData.price_list}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              navigate("/price-lists/new", { state: { returnUrl: "/sales-orders/new" } });
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                        >
-                          <option value="" disabled>Select Price List...</option>
-                          {formData.price_list && formData.price_list !== "CREATE_NEW" && !priceLists.some(p => (p.name || p.price_list_name || p.id) === formData.price_list) && (
-                            <option value={formData.price_list}>{formData.price_list}</option>
-                          )}
-                          {priceLists.map((item, index) => (
-                            <option key={item.id || index} value={item.name || item.price_list_name || item.id}>
-                              {item.name || item.price_list_name}
-                            </option>
-                          ))}
-
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Price List</option>
-                        </select>
-                      </div>
-
-                      {/* --- Mode of Payment Dropdown --- */}
-                      <div className="so-fg">
-                        <label className="so-label">Mode of Payment</label>
-                        <select
-                          className="so-select"
-                          name="mode_of_payment"
-                          value={formData.mode_of_payment}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              setShowModeOfPaymentModal(true);
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                        >
-                          <option value="" disabled>Select Mode of Payment...</option>
-                          {formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment) && (
-                            <option value={formData.mode_of_payment}>{formData.mode_of_payment}</option>
-                          )}
-                          {paymentModes.map((item, index) => (
-                            <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
-                              {item.mode_name || item.name || item.mode_of_payment}
-                            </option>
-                          ))}
-
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Mode of Payment</option>
-                        </select>
-                      </div>
-
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: "24px" }}>
-                    <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} />
-                  </div>
-
-                  {/* 3. Tax Settings */}
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">3</div>
-                      <span className="so-card-title">Tax Settings</span>
-                    </div>
-                    <div className="so-two-col">
-
-                      {/* --- Tax Category Dropdown --- */}
-                      <div className="so-fg">
-                        <label className="so-label">Tax Category</label>
-                        <select
-                          className="so-select"
-                          name="tax_category"
-                          value={formData.tax_category}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              navigate("/create-tax-category", { state: { returnUrl: "/sales-orders/new" } });
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                        >
-                          <option value="" disabled>Select Tax Category...</option>
-                          {formData.tax_category && formData.tax_category !== "CREATE_NEW" && !taxCategories.some(t => (t.title || t.name || t.tax_category_name || t.id) === formData.tax_category) && (
-                            <option value={formData.tax_category}>{formData.tax_category}</option>
-                          )}
-                          {taxCategories.map((item, index) => (
-                            <option key={item.id || index} value={item.title || item.name || item.tax_category_name || item.id}>
-                              {item.title || item.name || item.tax_category_name}
-                            </option>
-                          ))}
-
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Tax Category</option>
-                        </select>
-                      </div>
-
-                      {/* --- Sales Taxes Template Dropdown --- */}
-                      <div className="so-fg">
-                        <label className="so-label">Sales Taxes Template</label>
-                        <select
-                          className="so-select"
-                          name="sales_taxes_template"
-                          value={formData.sales_taxes_template}
-                          onChange={(e) => {
-                            if (e.target.value === "CREATE_NEW") {
-                              navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-orders/new" } });
-                            } else {
-                              handleChange(e);
-                            }
-                          }}
-                        >
-                          <option value="" disabled>Select Sales Taxes Template...</option>
-                          {formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template) && (
-                            <option value={formData.sales_taxes_template}>{formData.sales_taxes_template}</option>
-                          )}
-                          {salesTaxesTemplates.map((item, index) => (
-                            <option key={item.id || index} value={item.title || item.name || item.id}>
-                              {item.title || item.name}
-                            </option>
-                          ))}
-
-                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Sales Taxes Template</option>
-                        </select>
-                      </div>
-
-                    </div>
-                  </div>
-
-                  {/* 5. Sales Taxes and Charges */}
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">5</div>
-                      <span className="so-card-title">Sales Taxes and Charges</span>
-                    </div>
-                    <div className="so-table-wrap">
-                      <table className="so-table">
-                        <thead>
-                          <tr>
-                            <th>No.</th>
-                            <th>Type *</th>
-                            <th>Account Head *</th>
-                            <th>Tax Rate (%)</th>
-                            <th>Amount (AED)</th>
-                            <th>Total (AED)</th>
-                            <th></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sales_taxes.map((tax, idx) => (
-                            <tr key={tax.id}>
-                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                              <td>
-                                <select
-                                  className="so-ti"
-                                  value={tax.type || ""}
-                                  onChange={e => handleTaxChange(tax.id, "type", e.target.value)}
-                                  style={{ appearance: "auto" }}
-                                >
-                                  <option value="" disabled>Select Type</option>
-                                  <option value="Actual">Actual</option>
-                                  <option value="On Net Total">On Net Total</option>
-                                  <option value="On Previous Row Amount">On Previous Row Amount</option>
-                                  <option value="On Previous Row Total">On Previous Row Total</option>
-                                  <option value="On Item Quantity">On Item Quantity</option>
-                                </select>
-                              </td>
-
-                              <td>
-                                <select
-                                  className="so-ti"
-                                  value={tax.account_head || ""}
-                                  onChange={e => {
-                                    const val = e.target.value;
-                                    if (val === "CREATE_NEW") {
-                                      navigate("/accounts/new");
-                                    } else {
-                                      handleTaxChange(tax.id, "account_head", val);
-                                    }
-                                  }}
-                                >
-                                  <option value="" disabled>Select Account</option>
-                                  {(Array.isArray(accounts) ? accounts : []).map((acc, aIdx) => (
-                                    <option key={acc.id || aIdx} value={acc.name || acc.account_name || acc.id}>
-                                      {acc.name || acc.account_name}
-                                    </option>
+                          {isSeriesDropdownOpen && (
+                            <div style={{
+                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
+                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
+                            }}>
+                              projec
+                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
+                                {(Array.isArray(seriesOptions) ? seriesOptions : [])
+                                  .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
+                                  .map((s, index) => (
+                                    <div
+                                      key={index}
+                                      onClick={() => {
+                                        setFormData(prev => ({ ...prev, series: s }));
+                                        setIsSeriesDropdownOpen(false);
+                                        setSeriesSearchTerm("");
+                                      }}
+                                      style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
+                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                    >
+                                      {s}
+                                    </div>
                                   ))}
-                                  <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Account</option>
-                                </select>
-                              </td>
+                                {(Array.isArray(seriesOptions) ? seriesOptions : []).filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
+                                  <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
+                                )}
+                              </div>
+                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
 
-                              <td><input type="number" className="so-ti num" value={tax.tax_rate} onChange={e => handleTaxChange(tax.id, "tax_rate", parseFloat(e.target.value) || 0)} step="any" /></td>
-                              <td><input type="number" className="so-ti num" value={tax.amount} onChange={e => handleTaxChange(tax.id, "amount", parseFloat(e.target.value) || 0)} step="any" /></td>
-                              <td><div className="ro-cell">AED {tax.total.toFixed(2)}</div></td>
-                              <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveTaxRow(tax.id)}>✕</button>}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="so-table-actions">
-                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddTaxRow}>+ Add row</button>}
-                    </div>
-                    <hr className="so-divider" />
-                    <div className="so-totals-row">
-                      <div className="so-totals-panel">
-                        <div>
-                          <span className="so-sum-label">Total Taxes and Charges (AED)</span>
-                          <input className="so-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <hr className="so-divider" style={{ margin: "4px 0" }} />
-                        <div>
-                          <span className="so-sum-label">Net Total (AED)</span>
-                          <input className="so-sum-input" value={`AED ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                        </div>
-                        <div>
-                          <span className="so-sum-label">Grand Total (AED)</span>
-                          <input className="so-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
-                        </div>
-                        <div>
-                          <span className="so-sum-label">Advance Paid</span>
-                          <div style={{ position: "relative" }}>
-                            <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>AED</span>
-                            <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
-                          </div>
-                        </div>
+
                       </div>
                     </div>
-                  </div>
 
-                  {/* 6. Discounts */}
-                  <div className="so-card">
-                    <div className="so-card-header">
-                      <div className="so-section-badge">6</div>
-                      <span className="so-card-title">Discounts &amp; Net Total</span>
-                    </div>
-                    <div className="so-disc-card">
-                      <div className="so-disc-head">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2">
-                          <circle cx="12" cy="12" r="10" /><line x1="8" y1="12" x2="16" y2="12" />
-                        </svg>
-                        Additional Discount
+                    {/* 2. Accounting & Links */}
+                    <div className="so-card">
+                      <div className="so-card-header">
+                        <div className="so-section-badge">2</div>
+                        <span className="so-card-title">Accounting &amp; Links</span>
                       </div>
                       <div className="so-two-col">
                         <div className="so-fg">
-                          <label className="so-label" style={{ textTransform: "none" }}>Apply Additional Discount On</label>
-                          <select className="so-select" value={formData.additional_discount_on} onChange={e => setFormData(prev => ({ ...prev, additional_discount_on: e.target.value }))}>
-                            <option value="Net Total">Net Total</option>
-                            <option value="Grand Total">Grand Total</option>
+                          <label className="so-label">Project</label>
+                          <select
+                            className="so-select"
+                            name="project"
+                            ref={projectRef}
+                            value={formData.project}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                navigate("/create-project", { state: { returnTo: location.pathname } });
+                              } else {
+                                handleChange(e);
+                              }
+                            }}
+                          >
+                            <option value="" disabled>Select Project...</option>
+                            {formData.project && formData.project !== "CREATE_NEW" && !projects.some(p => (p.project_name || p.name || p.id) === formData.project) && (
+                              <option value={formData.project}>{formData.project}</option>
+                            )}
+                            {projects.map((item, index) => (
+                              <option key={item.id || index} value={item.project_name || item.name || item.id}>
+                                {item.project_name || item.name}
+                              </option>
+                            ))}
+
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Project</option>
                           </select>
                         </div>
                         <div className="so-fg">
-                          <label className="so-label" style={{ textTransform: "none" }}>Discount Percentage</label>
-                          <input type="number" step="any" className="so-input" value={formData.additional_discount_percent} onChange={e => handleDiscountPercentChange(e.target.value)} />
-                        </div>
-                        <div className="so-fg">
-                          <label className="so-label" style={{ textTransform: "none" }}>Coupon Code</label>
-                          <input type="text" className="so-input" value={formData.coupon_code} onChange={e => setFormData(prev => ({ ...prev, coupon_code: e.target.value }))} placeholder="Enter coupon" />
-                        </div>
-                        <div className="so-fg">
-                          <label className="so-label" style={{ textTransform: "none" }}>Discount Amount (AED)</label>
-                          <input type="number" step="any" className="so-input" value={formData.additional_discount_amount} onChange={e => handleDiscountAmountChange(e.target.value)} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                </>
-              )}
-
-              {/* ══ ADDRESS & CONTACT TAB ══ */}
-              {activeSection === "Address & Contact" && (
-                <div className="so-card">
-                  <div className="so-card-header">
-                    <div className="so-section-badge">7</div>
-                    <span className="so-card-title">Address</span>
-                  </div>
-                  <div className="section-title-wrapper">
-                    <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-                  </div>
-
-                  <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
-                    <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
-                    <input
-                      type="text"
-                      className="search-as-you-type-input-box"
-                      placeholder="🔍 Search address title or city locations..."
-                      value={addressSearchQuery}
-                      onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
-                      onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-                      onChange={(e) => setAddressSearchQuery(e.target.value)}
-                      style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
-                    />
-
-                    {showAddressDropdown && (
-                      <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
-                        {filteredSearchOptions.length > 0 ? (
-                          filteredSearchOptions.map(mAddr => (
-                            <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                              <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
-                              <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
-                        )}
-                        <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                          ➕  Create New Address Node Inline ➡️
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {addresses.length === 0 ? (
-                    <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
-                      No physical address nodes mapped to this sales order yet. Use the search input box above to generate records layout.
-                    </div>
-                  ) : (
-                    <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
-                      {addresses.map((addr, idx) => (
-                        <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
-                          <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                            <h4 
-                              className="card-index-header-title hover:text-blue-600 transition-colors" 
-                              style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                              onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
-                            >
-                              Linked Corporate Address Card #{idx + 1}
-                            </h4>
-                            <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
-                          </div>
-                          <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
-                            <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
-                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
-                            <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
-                              <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                                <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
-                                Primary Global Node
-                              </label>
-                              <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                                <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
-                                Routing/Shipping Site
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                </div>
-              )}
-
-              {/* ══ TERMS TAB ══ */}
-              {activeSection === "terms" && (
-                <div className="so-card">
-                  <div className="so-card-header">
-                    <div className="so-section-badge">8</div>
-                    <span className="so-card-title">Terms</span>
-                  </div>
-
-                  {/* Payment Terms */}
-                  <div style={{ marginBottom: 28 }}>
-                    <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
-
-                    <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                      <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                        Payment Terms Template
-                      </label>
-                      <select
-                        className="so-select"
-                        name="payment_terms"
-                        value={formData.payment_terms}
-                        onChange={(e) => {
-                          if (e.target.value === "CREATE_NEW") {
-                            navigate("/create-payment-terms-template");
-                          } else {
-                            handleChange(e);
-                          }
-                        }}
-                      >
-                        <option value="" disabled>Select Template...</option>
-                        {paymentTermTemplates.map((item, index) => (
-                          <option key={item.id || index} value={item.template_name || item.name || item.id}>
-                            {item.template_name || item.name}
-                          </option>
-                        ))}
-
-                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Template</option>
-                      </select>
-                    </div>
-
-                    <p style={{ fontSize: 12.5, color: "#64748b", fontWeight: 500, marginBottom: 8 }}>Payment Schedule</p>
-                    <div className="so-table-wrap">
-                      <table className="so-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
-                            <th style={{ width: 44 }}>No.</th>
-                            <th>Payment Term</th>
-                            <th>Description</th>
-                            <th>Due Date <span style={{ color: "#ef4444" }}>*</span></th>
-                            <th style={{ textAlign: "right" }}>Invoice Portion</th>
-                            <th style={{ textAlign: "right" }}>Payment Amount <span style={{ color: "#ef4444" }}>*</span></th>
-                            <th style={{ width: 36 }}></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {payment_schedule.length === 0 ? (
-                            <tr>
-                              <td colSpan={8}>
-                                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "32px 0", gap: 10 }}>
-                                  <svg width="38" height="38" viewBox="0 0 38 38" fill="none" style={{ opacity: 0.25 }}>
-                                    <rect x="6" y="4" width="26" height="30" rx="3" stroke="#64748b" strokeWidth="2" />
-                                    <line x1="11" y1="12" x2="27" y2="12" stroke="#64748b" strokeWidth="1.5" />
-                                    <line x1="11" y1="17" x2="27" y2="17" stroke="#64748b" strokeWidth="1.5" />
-                                    <line x1="11" y1="22" x2="20" y2="22" stroke="#64748b" strokeWidth="1.5" />
-                                  </svg>
-                                  <span style={{ fontSize: 13, color: "#94a3b8", fontWeight: 500 }}>No Data</span>
-                                </div>
-                              </td>
-                            </tr>
-                          ) : payment_schedule.map((row, idx) => (
-                            <tr key={row.id}>
-                              <td><input type="checkbox" disabled={isReadOnly} /></td>
-                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                              <td>
-                                <select
-                                  className="so-ti"
-                                  value={row.payment_term}
-                                  onChange={e => handlePaymentRowChange(row.id, "payment_term", e.target.value)}
-                                >
-                                  <option value="" disabled>Select Term</option>
-                                  {paymentTermsList.map((term, tIdx) => (
-                                    <option key={term.id || tIdx} value={term.id}>
-                                      {term.term_name || term.name || "No Name"}
-                                    </option>
-                                  ))}
-                                  <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Payment Term</option>
-                                </select>
-                              </td>
-
-                              <td><input className="so-ti" value={row.description} onChange={e => handlePaymentRowChange(row.id, "description", e.target.value)} placeholder="Description" /></td>
-                              <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} min={new Date().toISOString().split('T')[0]} /></td>
-                              <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
-                              <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
-                              <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div style={{ marginTop: 12 }}>
-                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddPaymentRow}>Add Row</button>}
-                    </div>
-                  </div>
-
-                  <hr className="so-divider" />
-
-                  {/* Terms & Conditions */}
-                  <div>
-                    <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Terms &amp; Conditions</p>
-                    <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                      <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>Terms</label>
-                      <select
-                        className="so-select"
-                        name="tc_name"
-                        value={formData.tc_name}
-                        onChange={(e) => {
-                          if (e.target.value === "CREATE_NEW") {
-                            navigate("/terms/new");
-                          } else {
-                            handleChange(e);
-                            const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === e.target.value);
-                            if (selectedTerm && selectedTerm.terms_and_conditions) {
-                              setTcDetails(selectedTerm.terms_and_conditions);
-                              if (tcEditorRef.current) {
-                                tcEditorRef.current.innerHTML = selectedTerm.terms_and_conditions;
+                          <label className="so-label">Cost Center</label>
+                          <select
+                            className="so-select"
+                            name="cost_center"
+                            value={formData.cost_center}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                setShowCostCenterModal(true);
+                              } else {
+                                handleChange(e);
                               }
-                            }
-                          }
-                        }}
-                      >
-                        <option value="" disabled>Select Terms...</option>
-                        {termsList.map((term) => (
-                          <option key={term.id} value={term.title}>
-                            {term.title}
-                          </option>
-                        ))}
-                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Terms and Conditions</option>
-                      </select>
-                    </div>
-                    <div className="so-fg">
-                      <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 8, display: "block" }}>
-                        Terms and Conditions Details
-                      </label>
-                      <div style={{ border: "1px solid #cbd5e1", borderRadius: "7px 7px 0 0", background: "#f8fafc", padding: "6px 10px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0" }}>
-                        <select style={{ height: 26, fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 4, background: "#fff", color: "#475569", padding: "0 6px", cursor: "pointer", outline: "none" }}
-                          onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }} defaultValue="p">
-                          <option value="p">Normal</option>
-                          <option value="h1">Heading 1</option>
-                          <option value="h2">Heading 2</option>
-                          <option value="h3">Heading 3</option>
-                        </select>
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "bold", icon: "B", style: { fontWeight: 700 }, title: "Bold" },
-                          { cmd: "italic", icon: "I", style: { fontStyle: "italic" }, title: "Italic" },
-                          { cmd: "underline", icon: "U", style: { textDecoration: "underline" }, title: "Underline" },
-                          { cmd: "strikeThrough", icon: "S", style: { textDecoration: "line-through" }, title: "Strikethrough" },
-                        ].map(({ cmd, icon, style, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); execTcFormat(cmd); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "#e0f2fe" : "transparent", color: tcActiveFormats[cmd] ? "#0284c7" : "#475569", cursor: "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
-                            {icon}
-                          </button>
-                        ))}
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
-                          { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
-                        ].map(({ cmd, icon, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {icon}
-                          </button>
-                        ))}
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "outdent", icon: "←", title: "Outdent" },
-                          { cmd: "indent", icon: "→", title: "Indent" },
-                        ].map(({ cmd, icon, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {icon}
-                          </button>
-                        ))}
-                        <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                        {[
-                          { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
-                          { cmd: "justifyCenter", icon: "↔", title: "Center" },
-                          { cmd: "justifyRight", icon: "➡", title: "Align Right" },
-                        ].map(({ cmd, icon, title }) => (
-                          <button key={cmd} type="button" title={title}
-                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            {icon}
-                          </button>
-                        ))}
+                            }}
+                          >
+                            <option value="" disabled>Select Cost Center...</option>
+                            {costCenters.map((item, index) => (
+                              <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
+                                {item.cost_center_name || item.costCenterName || item.id}
+                              </option>
+                            ))}
+
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Cost Center</option>
+                          </select>
+                        </div>
+
+                        {/* --- Currency Dropdown --- */}
+                        <div className="so-fg">
+                          <label className="so-label">Currency</label>
+                          <select
+                            className="so-select"
+                            name="currency"
+                            value={formData.currency}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                navigate("/create-currency");
+                              } else {
+                                handleChange(e);
+                              }
+                            }}
+                          >
+                            <option value="" disabled>Select Currency...</option>
+                            {currencies.map((item, index) => (
+                              <option key={item.id || index} value={item.name || item.currency_name || item.id}>
+                                {item.name || item.currency_name}
+                              </option>
+                            ))}
+
+
+                          </select>
+                        </div>
+
+                        {/* --- Price List Dropdown --- */}
+                        <div className="so-fg">
+                          <label className="so-label">Price List</label>
+                          <select
+                            className="so-select"
+                            name="price_list"
+                            value={formData.price_list}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                navigate("/price-lists/new", { state: { returnUrl: "/sales-orders/new" } });
+                              } else {
+                                handleChange(e);
+                              }
+                            }}
+                          >
+                            <option value="" disabled>Select Price List...</option>
+                            {formData.price_list && formData.price_list !== "CREATE_NEW" && !priceLists.some(p => (p.name || p.price_list_name || p.id) === formData.price_list) && (
+                              <option value={formData.price_list}>{formData.price_list}</option>
+                            )}
+                            {priceLists.map((item, index) => (
+                              <option key={item.id || index} value={item.name || item.price_list_name || item.id}>
+                                {item.name || item.price_list_name}
+                              </option>
+                            ))}
+
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Price List</option>
+                          </select>
+                        </div>
+
+                        {/* --- Mode of Payment Dropdown --- */}
+                        <div className="so-fg">
+                          <label className="so-label">Mode of Payment</label>
+                          <select
+                            className="so-select"
+                            name="mode_of_payment"
+                            value={formData.mode_of_payment}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                setShowModeOfPaymentModal(true);
+                              } else {
+                                handleChange(e);
+                              }
+                            }}
+                          >
+                            <option value="" disabled>Select Mode of Payment...</option>
+                            {formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment) && (
+                              <option value={formData.mode_of_payment}>{formData.mode_of_payment}</option>
+                            )}
+                            {paymentModes.map((item, index) => (
+                              <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
+                                {item.mode_name || item.name || item.mode_of_payment}
+                              </option>
+                            ))}
+
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Mode of Payment</option>
+                          </select>
+                        </div>
+
                       </div>
-                      <div
-                        ref={tcEditorRef}
-                        contentEditable={!isReadOnly} suppressContentEditableWarning
-                        onInput={e => setTcDetails(e.currentTarget.innerHTML)}
-                        onKeyUp={updateTcFormats}
-                        onMouseUp={updateTcFormats}
-                        style={{ minHeight: 200, border: "1px solid #cbd5e1", borderTop: "none", borderRadius: "0 0 7px 7px", padding: "12px 14px", fontSize: 13.5, fontFamily: "'DM Sans', sans-serif", color: "#1e293b", background: "#ffffff", outline: "none", lineHeight: 1.7, cursor: "text" }}
-                        onFocus={e => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(9,146,104,0.08)"; }}
-                        onBlur={e => { e.currentTarget.style.borderColor = "#cbd5e1"; e.currentTarget.style.boxShadow = "none"; }}
-                      />
                     </div>
-                  </div>
 
+                    <div style={{ marginBottom: "24px" }}>
+                      <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} />
+                    </div>
 
+                    {/* 3. Tax Settings */}
+                    <div className="so-card">
+                      <div className="so-card-header">
+                        <div className="so-section-badge">3</div>
+                        <span className="so-card-title">Tax Settings</span>
+                      </div>
+                      <div className="so-two-col">
 
+                        {/* --- Tax Category Dropdown --- */}
+                        <div className="so-fg">
+                          <label className="so-label">Tax Category</label>
+                          <select
+                            className="so-select"
+                            name="tax_category"
+                            value={formData.tax_category}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                navigate("/create-tax-category", { state: { returnUrl: "/sales-orders/new" } });
+                              } else {
+                                handleChange(e);
+                              }
+                            }}
+                          >
+                            <option value="" disabled>Select Tax Category...</option>
+                            {formData.tax_category && formData.tax_category !== "CREATE_NEW" && !taxCategories.some(t => (t.title || t.name || t.tax_category_name || t.id) === formData.tax_category) && (
+                              <option value={formData.tax_category}>{formData.tax_category}</option>
+                            )}
+                            {taxCategories.map((item, index) => (
+                              <option key={item.id || index} value={item.title || item.name || item.tax_category_name || item.id}>
+                                {item.title || item.name || item.tax_category_name}
+                              </option>
+                            ))}
 
-                </div>
-              )}
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Tax Category</option>
+                          </select>
+                        </div>
 
-              {/* ══ MORE INFO TAB ══ */}
-              {activeSection === "More Info" && (
-                <>
+                        {/* --- Sales Taxes Template Dropdown --- */}
+                        <div className="so-fg">
+                          <label className="so-label">Sales Taxes Template</label>
+                          <select
+                            className="so-select"
+                            name="sales_taxes_template"
+                            value={formData.sales_taxes_template}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-orders/new" } });
+                              } else {
+                                handleChange(e);
+                                fetchAndApplyTaxTemplate(e.target.value, salesTaxesTemplates, setSalesTaxes);
+                              }
+                            }}
+                          >
+                            <option value="" disabled>Select Sales Taxes Template...</option>
+                            {formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template) && (
+                              <option value={formData.sales_taxes_template}>{formData.sales_taxes_template}</option>
+                            )}
+                            {salesTaxesTemplates.map((item, index) => (
+                              <option key={item.id || index} value={item.title || item.name || item.id}>
+                                {item.title || item.name}
+                              </option>
+                            ))}
+
+                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Sales Taxes Template</option>
+                          </select>
+                        </div>
+
+                      </div>
+                    </div>
+
+                    {/* 5. Sales Taxes and Charges */}
+                    <div className="so-card">
+                      <div className="so-card-header">
+                        <div className="so-section-badge">5</div>
+                        <span className="so-card-title">Sales Taxes and Charges</span>
+                      </div>
+                      <SalesTaxTable
+                        taxes={sales_taxes}
+                        accounts={accounts}
+                        navigate={navigate}
+                        onTableChange={handleTaxChange}
+                        onAddRow={handleAddTaxRow}
+                        onRemoveRow={handleRemoveTaxRow}
+                        totalTaxes={formData.total_taxes.toFixed(2)}
+                        isReadOnly={isReadOnly}
+                        subtotal={formData.subtotal || 0}
+                        totalQuantity={formData.total_quantity || 0}
+                      />
+                      <hr className="so-divider" />
+                      <div className="so-totals-row">
+                        <div className="so-totals-panel">
+                          <div>
+                            <span className="so-sum-label">Total Taxes and Charges (AED)</span>
+                            <input className="so-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                          </div>
+                          <hr className="so-divider" style={{ margin: "4px 0" }} />
+                          <div>
+                            <span className="so-sum-label">Net Total (AED)</span>
+                            <input className="so-sum-input" value={`AED ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                          </div>
+                          <div>
+                            <span className="so-sum-label">Grand Total (AED)</span>
+                            <input className="so-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                          </div>
+                          <div>
+                            <span className="so-sum-label">Advance Paid</span>
+                            <div style={{ position: "relative" }}>
+                              <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>AED</span>
+                              <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 6. Discounts */}
+                    <div className="so-card">
+                      <div className="so-card-header">
+                        <div className="so-section-badge">6</div>
+                        <span className="so-card-title">Discounts &amp; Net Total</span>
+                      </div>
+                      <div className="so-disc-card">
+                        <div className="so-disc-head">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#099268" strokeWidth="2">
+                            <circle cx="12" cy="12" r="10" /><line x1="8" y1="12" x2="16" y2="12" />
+                          </svg>
+                          Additional Discount
+                        </div>
+                        <div className="so-two-col">
+                          <div className="so-fg">
+                            <label className="so-label" style={{ textTransform: "none" }}>Apply Additional Discount On</label>
+                            <select className="so-select" value={formData.additional_discount_on} onChange={e => setFormData(prev => ({ ...prev, additional_discount_on: e.target.value }))}>
+                              <option value="Net Total">Net Total</option>
+                              <option value="Grand Total">Grand Total</option>
+                            </select>
+                          </div>
+                          <div className="so-fg">
+                            <label className="so-label" style={{ textTransform: "none" }}>Discount Percentage</label>
+                            <input type="number" step="any" className="so-input" value={formData.additional_discount_percent} onChange={e => handleDiscountPercentChange(e.target.value)} />
+                          </div>
+                          <div className="so-fg">
+                            <label className="so-label" style={{ textTransform: "none" }}>Coupon Code</label>
+                            <input type="text" className="so-input" value={formData.coupon_code} onChange={e => setFormData(prev => ({ ...prev, coupon_code: e.target.value }))} placeholder="Enter coupon" />
+                          </div>
+                          <div className="so-fg">
+                            <label className="so-label" style={{ textTransform: "none" }}>Discount Amount (AED)</label>
+                            <input type="number" step="any" className="so-input" value={formData.additional_discount_amount} onChange={e => handleDiscountAmountChange(e.target.value)} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                  </>
+                )}
+
+                {/* ══ ADDRESS & CONTACT TAB ══ */}
+                {activeSection === "Address & Contact" && (
                   <div className="so-card">
                     <div className="so-card-header">
-                      <div className="so-section-badge">9</div>
-                      <span className="so-card-title">Sales Team</span>
+                      <div className="so-section-badge">7</div>
+                      <span className="so-card-title">Address</span>
+                    </div>
+                    <div className="section-title-wrapper">
+                      <h3 className="section-title">Dynamic Mapped Office Locations</h3>
                     </div>
 
-                    <div className="so-table-wrap">
-                      <table className="so-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
-                            <th style={{ width: 44 }}>No.</th>
-                            <th>Sales Person <span className="so-star">*</span></th>
-                            <th style={{ textAlign: "right" }}>Contribution (%)</th>
-                            <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
-                            <th style={{ textAlign: "right" }}>Commission Rate</th>
-                            <th style={{ textAlign: "right" }}>Incentives</th>
-                            <th style={{ width: 36 }}></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {salesTeam.length === 0 ? (
-                            <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
-                          ) : salesTeam.map((row, idx) => (
-                            <tr key={row.id}>
-                              <td><input type="checkbox" disabled={isReadOnly} /></td>
-                              <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+                    <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                      <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                      <input
+                        type="text"
+                        className="search-as-you-type-input-box"
+                        placeholder="🔍 Search address title or city locations..."
+                        value={addressSearchQuery}
+                        onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                        onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                        onChange={(e) => setAddressSearchQuery(e.target.value)}
+                        style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                      />
 
-                              <td>
-                                <input
-                                  className="so-ti"
-                                  value={row.sales_person}
-                                  onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
-                                  placeholder="Select Sales Person..."
-                                />
-
-                              </td>
-
-                              <td>
-                                <input
-                                  type="number"
-                                  className="so-ti num"
-                                  value={row.contribution}
-                                  onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
-                                />
-                              </td>
-
-                              <td>
-                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                  {row.contribution_net_total.toFixed(2)}
-                                </div>
-                              </td>
-
-                              <td>
-                                <input
-                                  type="number"
-                                  className="so-ti num"
-                                  value={row.commission_rate}
-                                  onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
-                                />
-                              </td>
-
-                              <td>
-                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                  {row.incentives.toFixed(2)}
-                                </div>
-                              </td>
-
-                              <td>
-                                {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      {showAddressDropdown && (
+                        <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                          {filteredSearchOptions.length > 0 ? (
+                            filteredSearchOptions.map(mAddr => (
+                              <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                          )}
+                          <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                            ➕  Create New Address Node Inline ➡️
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div style={{ marginTop: 12 }}>
-                      {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
-                    </div>
+
+                    {addresses.length === 0 ? (
+                      <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                        No physical address nodes mapped to this sales order yet. Use the search input box above to generate records layout.
+                      </div>
+                    ) : (
+                      <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                        {addresses.map((addr, idx) => (
+                          <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                            <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                              <h4
+                                className="card-index-header-title hover:text-blue-600 transition-colors"
+                                style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                              >
+                                Linked Corporate Address Card #{idx + 1}
+                              </h4>
+                              <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                            </div>
+                            <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                              <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                              <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                              <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
+                              <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                  Primary Global Node
+                                </label>
+                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                  Routing/Shipping Site
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                   </div>
-                </>
-              )}
+                )}
 
-              {/* Hidden file input for Attachments */}
-              <input
-                type="file"
-                id="so-attachment-upload"
-                style={{ display: 'none' }}
-                multiple
-                onChange={handlePendingFileUpload}
-                disabled={isReadOnly} />
+                {/* ══ TERMS TAB ══ */}
+                {activeSection === "terms" && (
+                  <div className="so-card">
+                    <div className="so-card-header">
+                      <div className="so-section-badge">8</div>
+                      <span className="so-card-title">Terms</span>
+                    </div>
+
+                    {/* Payment Terms */}
+                    <div style={{ marginBottom: 28 }}>
+                      <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
+
+                      <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
+                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
+                          Payment Terms Template
+                        </label>
+                        <select
+                          className="so-select"
+                          name="payment_terms"
+                          value={formData.payment_terms}
+                          onChange={(e) => {
+                            if (e.target.value === "CREATE_NEW") {
+                              navigate("/create-payment-terms-template");
+                            } else {
+                              handleChange(e);
+                            }
+                          }}
+                        >
+                          <option value="" disabled>Select Template...</option>
+                          {paymentTermTemplates.map((item, index) => (
+                            <option key={item.id || index} value={item.template_name || item.name || item.id}>
+                              {item.template_name || item.name}
+                            </option>
+                          ))}
+
+                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Template</option>
+                        </select>
+                      </div>
+
+                      <p style={{ fontSize: 12.5, color: "#64748b", fontWeight: 500, marginBottom: 8 }}>Payment Schedule</p>
+                      <div className="so-table-wrap">
+                        <table className="so-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
+                              <th style={{ width: 44 }}>No.</th>
+                              <th>Payment Term</th>
+                              <th>Description</th>
+                              <th>Due Date <span style={{ color: "#ef4444" }}>*</span></th>
+                              <th style={{ textAlign: "right" }}>Invoice Portion</th>
+                              <th style={{ textAlign: "right" }}>Payment Amount <span style={{ color: "#ef4444" }}>*</span></th>
+                              <th style={{ width: 36 }}></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {payment_schedule.length === 0 ? (
+                              <tr>
+                                <td colSpan={8}>
+                                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "32px 0", gap: 10 }}>
+                                    <svg width="38" height="38" viewBox="0 0 38 38" fill="none" style={{ opacity: 0.25 }}>
+                                      <rect x="6" y="4" width="26" height="30" rx="3" stroke="#64748b" strokeWidth="2" />
+                                      <line x1="11" y1="12" x2="27" y2="12" stroke="#64748b" strokeWidth="1.5" />
+                                      <line x1="11" y1="17" x2="27" y2="17" stroke="#64748b" strokeWidth="1.5" />
+                                      <line x1="11" y1="22" x2="20" y2="22" stroke="#64748b" strokeWidth="1.5" />
+                                    </svg>
+                                    <span style={{ fontSize: 13, color: "#94a3b8", fontWeight: 500 }}>No Data</span>
+                                  </div>
+                                </td>
+                              </tr>
+                            ) : payment_schedule.map((row, idx) => (
+                              <tr key={row.id}>
+                                <td><input type="checkbox" disabled={isReadOnly} /></td>
+                                <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+
+                                <td>
+                                  <select
+                                    className="so-ti"
+                                    value={row.payment_term}
+                                    onChange={e => handlePaymentRowChange(row.id, "payment_term", e.target.value)}
+                                  >
+                                    <option value="" disabled>Select Term</option>
+                                    {paymentTermsList.map((term, tIdx) => (
+                                      <option key={term.id || tIdx} value={term.id}>
+                                        {term.term_name || term.name || "No Name"}
+                                      </option>
+                                    ))}
+                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Payment Term</option>
+                                  </select>
+                                </td>
+
+                                <td><input className="so-ti" value={row.description} onChange={e => handlePaymentRowChange(row.id, "description", e.target.value)} placeholder="Description" /></td>
+                                <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} min={new Date().toISOString().split('T')[0]} /></td>
+                                <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
+                                <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
+                                <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div style={{ marginTop: 12 }}>
+                        {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddPaymentRow}>Add Row</button>}
+                      </div>
+                    </div>
+
+                    <hr className="so-divider" />
+
+                    {/* Terms & Conditions */}
+                    <div>
+                      <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Terms &amp; Conditions</p>
+                      <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
+                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>Terms</label>
+                        <select
+                          className="so-select"
+                          name="tc_name"
+                          value={formData.tc_name}
+                          onChange={(e) => {
+                            if (e.target.value === "CREATE_NEW") {
+                              navigate("/terms/new");
+                            } else {
+                              handleChange(e);
+                              const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === e.target.value);
+                              if (selectedTerm && selectedTerm.terms_and_conditions) {
+                                setTcDetails(selectedTerm.terms_and_conditions);
+                                if (tcEditorRef.current) {
+                                  tcEditorRef.current.innerHTML = selectedTerm.terms_and_conditions;
+                                }
+                              }
+                            }
+                          }}
+                        >
+                          <option value="" disabled>Select Terms...</option>
+                          {termsList.map((term) => (
+                            <option key={term.id} value={term.title}>
+                              {term.title}
+                            </option>
+                          ))}
+                          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Terms and Conditions</option>
+                        </select>
+                      </div>
+                      <div className="so-fg">
+                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 8, display: "block" }}>
+                          Terms and Conditions Details
+                        </label>
+                        <div style={{ border: "1px solid #cbd5e1", borderRadius: "7px 7px 0 0", background: "#f8fafc", padding: "6px 10px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0" }}>
+                          <select style={{ height: 26, fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 4, background: "#fff", color: "#475569", padding: "0 6px", cursor: "pointer", outline: "none" }}
+                            onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }} defaultValue="p">
+                            <option value="p">Normal</option>
+                            <option value="h1">Heading 1</option>
+                            <option value="h2">Heading 2</option>
+                            <option value="h3">Heading 3</option>
+                          </select>
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "bold", icon: "B", style: { fontWeight: 700 }, title: "Bold" },
+                            { cmd: "italic", icon: "I", style: { fontStyle: "italic" }, title: "Italic" },
+                            { cmd: "underline", icon: "U", style: { textDecoration: "underline" }, title: "Underline" },
+                            { cmd: "strikeThrough", icon: "S", style: { textDecoration: "line-through" }, title: "Strikethrough" },
+                          ].map(({ cmd, icon, style, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); execTcFormat(cmd); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "#e0f2fe" : "transparent", color: tcActiveFormats[cmd] ? "#0284c7" : "#475569", cursor: "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
+                              {icon}
+                            </button>
+                          ))}
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
+                            { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
+                          ].map(({ cmd, icon, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              {icon}
+                            </button>
+                          ))}
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "outdent", icon: "←", title: "Outdent" },
+                            { cmd: "indent", icon: "→", title: "Indent" },
+                          ].map(({ cmd, icon, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              {icon}
+                            </button>
+                          ))}
+                          <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
+                          {[
+                            { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
+                            { cmd: "justifyCenter", icon: "↔", title: "Center" },
+                            { cmd: "justifyRight", icon: "➡", title: "Align Right" },
+                          ].map(({ cmd, icon, title }) => (
+                            <button key={cmd} type="button" title={title}
+                              onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
+                              style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              {icon}
+                            </button>
+                          ))}
+                        </div>
+                        <div
+                          ref={tcEditorRef}
+                          contentEditable={!isReadOnly} suppressContentEditableWarning
+                          onInput={e => setTcDetails(e.currentTarget.innerHTML)}
+                          onKeyUp={updateTcFormats}
+                          onMouseUp={updateTcFormats}
+                          style={{ minHeight: 200, border: "1px solid #cbd5e1", borderTop: "none", borderRadius: "0 0 7px 7px", padding: "12px 14px", fontSize: 13.5, fontFamily: "'DM Sans', sans-serif", color: "#1e293b", background: "#ffffff", outline: "none", lineHeight: 1.7, cursor: "text" }}
+                          onFocus={e => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(9,146,104,0.08)"; }}
+                          onBlur={e => { e.currentTarget.style.borderColor = "#cbd5e1"; e.currentTarget.style.boxShadow = "none"; }}
+                        />
+                      </div>
+                    </div>
+
+
+
+
+                  </div>
+                )}
+
+                {/* ══ MORE INFO TAB ══ */}
+                {activeSection === "More Info" && (
+                  <>
+                    <div className="so-card">
+                      <div className="so-card-header">
+                        <div className="so-section-badge">9</div>
+                        <span className="so-card-title">Sales Team</span>
+                      </div>
+
+                      <div className="so-table-wrap">
+                        <table className="so-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
+                              <th style={{ width: 44 }}>No.</th>
+                              <th>Sales Person <span className="so-star">*</span></th>
+                              <th style={{ textAlign: "right" }}>Contribution (%)</th>
+                              <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
+                              <th style={{ textAlign: "right" }}>Commission Rate</th>
+                              <th style={{ textAlign: "right" }}>Incentives</th>
+                              <th style={{ width: 36 }}></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {salesTeam.length === 0 ? (
+                              <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
+                            ) : salesTeam.map((row, idx) => (
+                              <tr key={row.id}>
+                                <td><input type="checkbox" disabled={isReadOnly} /></td>
+                                <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+
+                                <td>
+                                  <input
+                                    className="so-ti"
+                                    value={row.sales_person}
+                                    onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
+                                    placeholder="Select Sales Person..."
+                                  />
+
+                                </td>
+
+                                <td>
+                                  <input
+                                    type="number"
+                                    className="so-ti num"
+                                    value={row.contribution}
+                                    onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
+                                  />
+                                </td>
+
+                                <td>
+                                  <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
+                                    {row.contribution_net_total.toFixed(2)}
+                                  </div>
+                                </td>
+
+                                <td>
+                                  <input
+                                    type="number"
+                                    className="so-ti num"
+                                    value={row.commission_rate}
+                                    onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
+                                  />
+                                </td>
+
+                                <td>
+                                  <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
+                                    {row.incentives.toFixed(2)}
+                                  </div>
+                                </td>
+
+                                <td>
+                                  {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div style={{ marginTop: 12 }}>
+                        {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Hidden file input for Attachments */}
+                <input
+                  type="file"
+                  id="so-attachment-upload"
+                  style={{ display: 'none' }}
+                  multiple
+                  onChange={handlePendingFileUpload}
+                  disabled={isReadOnly} />
               </fieldset>
             </form>
           </main>

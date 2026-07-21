@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
+import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -25,7 +26,7 @@ const DetailsSalesInvoice = () => {
         company_contact_person: "",
         company_trn: "100398696300003",
         company_address_display: "",
-        posting_time: "14:14:36",
+        posting_time: new Date().toTimeString().split(' ')[0],
         company_tax_id: "100398696300003",
         edit_posting_date: false,
         payment_due_date: "",
@@ -257,27 +258,7 @@ const DetailsSalesInvoice = () => {
         const tQty = items.reduce((s, i) => s + Number(i.qty || 0), 0);
         const tSubtotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
 
-        // Auto-calculate tax amounts based on tax_rate and subtotal
-        let currentTaxes = [...taxes];
-        let taxesChanged = false;
-        currentTaxes = currentTaxes.map(tax => {
-            const rate = Number(tax.tax_rate || 0);
-            if (rate > 0) {
-                const calculatedAmount = (tSubtotal * rate) / 100;
-                if (Number(tax.amount) !== calculatedAmount || Number(tax.total) !== calculatedAmount) {
-                    taxesChanged = true;
-                    return { ...tax, amount: calculatedAmount.toFixed(2), total: calculatedAmount.toFixed(2) };
-                }
-            }
-            return tax;
-        });
-
-        if (taxesChanged) {
-            setTaxes(currentTaxes);
-            return; // wait for next render with updated taxes
-        }
-
-        const tTaxes = currentTaxes.reduce((s, t) => s + Number(t.total || 0), 0);
+        const tTaxes = taxes.reduce((s, t) => s + Number(t.amount || 0), 0);
         const netBeforeDiscount = tSubtotal + tTaxes;
 
         let discount = Number(formData.additional_discount_amount || 0);
@@ -1156,19 +1137,10 @@ const DetailsSalesInvoice = () => {
                                                         if (e.target.value === "CREATE_NEW") navigate("/sales-taxes-templates/new");
                                                         else {
                                                             handleChange(e);
-                                                            const selected = salesTaxesTemplates.find(t => (t.title || t.name || t.id)?.toString() === e.target.value.toString());
-                                                            if (selected && selected.taxes && selected.taxes.length > 0) {
-                                                                const newTaxes = selected.taxes.map(tax => ({
-                                                                    id: Date.now() + Math.random(),
-                                                                    type: tax.type || "",
-                                                                    account_head: tax.account_head || "",
-                                                                    tax_rate: tax.tax_rate || 0,
-                                                                    amount: tax.amount || 0,
-                                                                    total: tax.total || 0
-                                                                }));
-                                                                setTaxes(newTaxes);
-                                                            } else if (e.target.value === "") {
+                                                            if (e.target.value === "") {
                                                                 setTaxes([]);
+                                                            } else {
+                                                                fetchAndApplyTaxTemplate(e.target.value, salesTaxesTemplates, setTaxes);
                                                             }
                                                         }
                                                     }}>
@@ -1184,65 +1156,20 @@ const DetailsSalesInvoice = () => {
                                             </div>
 
                                             <label className="so-label" style={{ marginBottom: 6, display: 'block' }}>Sales Taxes and Charges</label>
-                                            <div className="so-table-wrap">
-                                                <table className="so-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th style={{ width: 40, textAlign: 'center' }}><input type="checkbox" /></th>
-                                                            <th style={{ width: 60 }}>No.</th>
-                                                            <th>Type <span className="so-star">*</span></th>
-                                                            <th>Account Head <span className="so-star">*</span></th>
-                                                            <th style={{ textAlign: 'right' }}>Tax Rate</th>
-                                                            <th style={{ textAlign: 'right' }}>Amount</th>
-                                                            <th style={{ textAlign: 'right' }}>Total</th>
-                                                            <th style={{ width: 40 }}>⚙️</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {taxes.map((row, idx) => (
-                                                            <tr key={row.id || idx}>
-                                                                <td style={{ textAlign: 'center' }}><input type="checkbox" /></td>
-                                                                <td style={{ paddingLeft: 12 }}>{idx + 1}</td>
-                                                                <td>
-                                                                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                                                                        <input className="so-ti" value={row.type} onChange={(e) => handleTableChange(setTaxes, row.id, 'type', e.target.value)} />
-                                                                        <svg style={{ width: 14, height: 14, marginRight: 8, color: '#94a3b8' }} viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="8 9 12 5 16 9"></polyline><polyline points="16 15 12 19 8 15"></polyline></svg>
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <select className="so-ti" value={row.account_head} onChange={(e) => {
-                                                                        if (e.target.value === "CREATE_NEW") {
-                                                                            navigate("/accounts/new");
-                                                                        } else {
-                                                                            handleTableChange(setTaxes, row.id, 'account_head', e.target.value);
-                                                                        }
-                                                                    }}>
-                                                                        <option value="">Select Account</option>
-                                                                        {accounts.map((acc, aIdx) => (
-                                                                            <option key={acc.id || aIdx} value={acc.account_name || acc.accountName || acc.name || acc.id}>
-                                                                                {acc.account_name || acc.accountName || acc.name || acc.id}
-                                                                            </option>
-                                                                        ))}
-                                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Account</option>
-                                                                    </select>
-                                                                </td>
-                                                                <td><input className="so-ti num" type="number" value={row.tax_rate} onChange={(e) => handleTableChange(setTaxes, row.id, 'tax_rate', e.target.value)} /></td>
-                                                                <td><input className="so-ti num" type="number" value={row.amount} onChange={(e) => handleTableChange(setTaxes, row.id, 'amount', e.target.value)} /></td>
-                                                                <td><input className="so-ti num" type="number" value={row.total} onChange={(e) => handleTableChange(setTaxes, row.id, 'total', e.target.value)} /></td>
-                                                                <td><button className="del-btn" onClick={() => handleRemoveTax(row.id)}>✕</button></td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                                <button className="so-btn-ghost" onClick={() => handleAddRow(setTaxes, emptyTax)}>Add Row</button>
-                                                <div className="so-totals-panel">
-                                                    <span className="so-sum-label">Total Taxes and Charges (AED)</span>
-                                                    <input className="so-sum-input" disabled value={`AED ${formData.total_taxes}`} />
-                                                </div>
-                                            </div>
+                                            <SalesTaxTable 
+                                                taxes={taxes} 
+                                                setTaxes={setTaxes} 
+                                                accounts={accounts} 
+                                                navigate={navigate} 
+                                                handleTableChange={handleTableChange} 
+                                                handleAddRow={handleAddRow} 
+                                                handleRemoveRow={handleRemoveRow} 
+                                                emptyTax={emptyTax} 
+                                                totalTaxes={formData.total_taxes} 
+                                                subtotal={formData.total_aed || 0}
+                                                totalQuantity={formData.total_quantity || 0}
+                                                isReadOnly={isReadOnly}
+                                            />
                                         </div>
 
                                         {/* Totals Section */}
@@ -1377,14 +1304,7 @@ const DetailsSalesInvoice = () => {
                                         </div>
                                         <button type="button" className="so-btn-ghost" onClick={() => handleAddRow(setAdvances, emptyAdvance)} style={{ marginTop: 10, padding: "6px 12px", border: "1px solid #cbd5e1" }}>Add Row</button>
 
-                                        <div className="so-section-title" style={{ marginTop: 40 }}>
-                                            Loyalty Points Redemption
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18 15 12 9 6 15"></polyline></svg>
-                                        </div>
-                                        <div className="so-checkbox-row" style={{ marginBottom: 16 }}>
-                                            <input type="checkbox" id="redeem_loyalty" name="redeem_loyalty_points" checked={formData.redeem_loyalty_points || false} onChange={handleChange} />
-                                            <label htmlFor="redeem_loyalty">Redeem Loyalty Points</label>
-                                        </div>
+
                                     </div>
                                 )}
                                 {/* ══ ADDRESS TAB ══ */}
