@@ -5,6 +5,7 @@ from typing import List, Optional
 from app import models, schemas
 from app.database import get_db
 from app.utils import log_activity
+from app.api.naming_series import make_autoname
 import logging
 import datetime
 
@@ -21,6 +22,9 @@ def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session 
         # Handle empty strings that should be null for Date/Float fields if necessary
         if invoice_data.get('date') == '': invoice_data['date'] = None
         if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
+        
+        if invoice_data.get('series') and '#' in invoice_data['series']:
+            invoice_data['series'] = make_autoname(invoice_data['series'], db)
         
         db_invoice = models.SalesInvoice(**invoice_data)
         db.add(db_invoice)
@@ -132,6 +136,13 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
         if invoice_data.get('date') == '': invoice_data['date'] = None
         if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
         
+        if 'series' in invoice_data:
+            del invoice_data['series']
+        if 'amended_from' in invoice_data:
+            del invoice_data['amended_from']
+            
+        is_submitting = payload.doc_status == "Submitted" and db_invoice.doc_status == "Draft"
+
         changes = []
         for key, value in invoice_data.items():
             old_value = getattr(db_invoice, key, None)
@@ -141,6 +152,38 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
                 changes.append(f"{key.replace('_', ' ').title()} from '{old_str}' to '{new_str}'")
             setattr(db_invoice, key, value)
             
+        if is_submitting and getattr(db_invoice, "amended_from", None):
+            import re
+            
+            original_invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == int(db_invoice.amended_from)).first()
+            if original_invoice:
+                base_series = original_invoice.series
+                if base_series:
+                    match = re.search(r'-([1-9]\d*)$', base_series)
+                    if match:
+                        base_series = base_series[:match.start()]
+                    
+                    max_suffix = 0
+                    all_series = db.query(models.SalesInvoice.series).filter(models.SalesInvoice.series.like(f"{base_series}-%")).all()
+                    for doc in all_series:
+                        series_val = doc[0]
+                        if series_val:
+                            s_match = re.search(r'-([1-9]\d*)$', series_val)
+                            if s_match:
+                                val = int(s_match.group(1))
+                                if val > max_suffix:
+                                    max_suffix = val
+                                    
+                    next_suffix = max_suffix + 1
+                    
+                    if match:
+                        new_series = f"{base_series}-{next_suffix}"
+                    else:
+                        new_series = f"{original_invoice.series}-{next_suffix}"
+                        
+                    db_invoice.series = new_series
+                    changes.append(f"Series updated to '{new_series}'")
+                
         desc = ""
         if changes:
             desc = "You changed the value of " + ", ".join(changes)
@@ -198,3 +241,18 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
         db.rollback()
         logger.error(f"Unexpected error while updating SalesInvoice: {e}")
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {str(e)}")
+
+@router.post("/{invoice_id}/amend")
+def amend_sales_invoice(invoice_id: int, db: Session = Depends(get_db)):
+    """Amend a Cancelled sales invoice - makes the existing document editable again (reverts to Draft)"""
+    db_invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
+    if not db_invoice:
+        raise HTTPException(status_code=404, detail="Sales Invoice not found")
+        
+    if db_invoice.doc_status != "Cancelled" and db_invoice.doc_status != "2" and db_invoice.doc_status != 2:
+        raise HTTPException(status_code=400, detail="Only Cancelled sales invoices can be amended")
+    
+    db_invoice.doc_status = "Draft"
+    db_invoice.amended_from = str(db_invoice.id)
+    db.commit()
+    return {"message": "Sales invoice amended successfully"}

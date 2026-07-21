@@ -151,20 +151,37 @@ const DetailsSalesInvoice = () => {
                 };
 
                 const [addrRes, contactsRes] = await Promise.all([
-                    fetch(`${API_BASE_URL}/addresses`, { headers }),
+                    fetch(`${API_BASE_URL}/customers/${customerId}/addresses`, { headers }),
                     fetch(`${API_BASE_URL}/contacts`, { headers })
                 ]);
 
-                const addrData = addrRes.ok ? await addrRes.json() : [];
+                const custAddrs = addrRes.ok ? await addrRes.json() : [];
                 let contactData = contactsRes.ok ? await contactsRes.json() : [];
                 if (contactData.data) contactData = contactData.data;
 
-                setCustomerAddresses(addrData);
-                setCustomerContacts(contactData);
+                const mappedLinkedAddresses = (custAddrs || []).map(a => ({
+                    id: a.id,
+                    address_id: a.id,
+                    address_title: a.address_title || '',
+                    address_type: a.address_type || 'Billing',
+                    city: a.city || '',
+                    state: a.state || '',
+                    country: a.country || 'India',
+                    address_line1: a.street || a.building_name || '',
+                    address_line2: a.area || '',
+                    is_primary_address: a.is_primary_address || false,
+                    is_shipping_address: a.is_shipping_address || false,
+                    is_billing_address: a.is_billing_address || false,
+                    postal_code: a.postal_code || '',
+                }));
 
-                const linkedAddresses = addrData.filter(a => a.links && a.links.some(l => l.link_doctype === 'Customer' && (l.link_name === customerId || l.link_name === formData.customer)));
-                const primaryAddress = linkedAddresses.find(a => a.is_primary_address) || linkedAddresses[0] || null;
-                const shippingAddress = linkedAddresses.find(a => a.is_shipping_address) || primaryAddress || null;
+                setCustomerAddresses(mappedLinkedAddresses);
+                setCustomerContacts(contactData);
+                
+                const primaryAddress = mappedLinkedAddresses.find(a => a.is_primary_address) || mappedLinkedAddresses[0] || null;
+                const shippingAddress = mappedLinkedAddresses.find(a => a.is_shipping_address) || primaryAddress || null;
+
+                setAddresses(mappedLinkedAddresses);
 
                 const linkedContacts = contactData.filter(c => c.company_name === formData.customer);
                 const primaryContact = linkedContacts.find(c => c.is_primary_contact) || linkedContacts[0] || null;
@@ -420,7 +437,10 @@ const DetailsSalesInvoice = () => {
                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
                 body: JSON.stringify(payload)
             });
-            if (res.ok) setDocStatus("Submitted");
+            if (res.ok) {
+                setDocStatus("Submitted");
+                window.location.reload();
+            }
             else alert("Failed to submit document");
         } catch (e) {
             alert("Error connecting to server");
@@ -461,16 +481,24 @@ const DetailsSalesInvoice = () => {
         }
     };
 
-    const handleAmendDocument = () => {
-        const fullInvoiceData = {
-            ...formData,
-            items: items,
-            sales_taxes: taxes,
-            payment_schedule: payment_schedule,
-            sales_team: salesTeam,
-            advances: advances
-        };
-        navigate("/create-sales-invoice", { state: { amendFrom: id, invoiceData: fullInvoiceData } });
+    const handleAmendDocument = async () => {
+        if (!window.confirm("Are you sure you want to amend this sales invoice? It will revert to a draft.")) return;
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const res = await fetch(`${API_BASE_URL}/sales-invoices/${id}/amend`, {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                alert("Sales invoice amended successfully.");
+                window.location.reload();
+            } else {
+                const errorData = await res.json();
+                alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);
+            }
+        } catch (e) {
+            alert("Error connecting to server");
+        }
     };
 
     // Shared empty row objects
@@ -1019,12 +1047,22 @@ const DetailsSalesInvoice = () => {
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Series <span className="so-star">*</span></label>
+                                                    {formData.series && !seriesOptions.includes(formData.series) ? (
+                                                        <input
+                                                            className="so-input"
+                                                            type="text"
+                                                            name="series"
+                                                            value={formData.series}
+                                                            readOnly
+                                                            style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                        />
+                                                    ) : (
                                                     <select className="so-select" name="series" value={formData.series} onChange={handleChange}>
-                                                        <option value=""></option>
                                                         {seriesOptions.map((opt, i) => (
                                                             <option key={i} value={opt}>{opt}</option>
                                                         ))}
                                                     </select>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>

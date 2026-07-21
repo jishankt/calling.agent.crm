@@ -404,6 +404,20 @@ const CreateSalesInvoice = () => {
     const updateTcFormats = () => setTcActiveFormats({ bold: document.queryCommandState("bold"), italic: document.queryCommandState("italic"), underline: document.queryCommandState("underline") });
 
     const handleSaveDocument = async () => {
+        const requiredFields = [
+            { field: 'series', name: 'Series' },
+            { field: 'date', name: 'Date' },
+            { field: 'payment_due_date', name: 'Payment Due Date' },
+            { field: 'cost_center', name: 'Cost Center' }
+        ];
+
+        for (const req of requiredFields) {
+            if (!formData[req.field]) {
+                alert(`Please fill in the required field: ${req.name}`);
+                return;
+            }
+        }
+
         try {
             const cleanData = { ...formData };
             const floatFields = [
@@ -495,7 +509,10 @@ const CreateSalesInvoice = () => {
                 headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
                 body: JSON.stringify(payload)
             });
-            if (res.ok) setDocStatus("Submitted");
+            if (res.ok) {
+                setDocStatus("Submitted");
+                window.location.reload();
+            }
             else alert("Failed to submit document");
         } catch (e) {
             alert("Error connecting to server");
@@ -536,11 +553,27 @@ const CreateSalesInvoice = () => {
         }
     };
 
-    const handleAmendDocument = () => {
-        setInvoiceId(null);
-        setDocStatus("Draft");
-        setIsSaved(false);
-        setIsDirty(true);
+    const handleAmendDocument = async () => {
+        if (!window.confirm("Are you sure you want to amend this sales invoice? It will revert to a draft.")) return;
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const res = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}/amend`, {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            if (res.ok) {
+                alert("Sales invoice amended successfully.");
+                setDocStatus("Draft");
+                setFormData(prev => ({ ...prev, doc_status: "Draft" }));
+                setIsSaved(true);
+                setIsDirty(false);
+            } else {
+                const errorData = await res.json();
+                alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);
+            }
+        } catch (e) {
+            alert("Error connecting to server");
+        }
     };
 
     // Shared empty row objects
@@ -1046,12 +1079,22 @@ const CreateSalesInvoice = () => {
                                                 <div className="so-fg" style={{ gap: '16px' }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Series <span className="so-star">*</span></label>
+                                                        {isSaved && formData.series && !seriesOptions.includes(formData.series) ? (
+                                                            <input
+                                                                className="so-input"
+                                                                type="text"
+                                                                name="series"
+                                                                value={formData.series}
+                                                                readOnly
+                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                            />
+                                                        ) : (
                                                         <select className="so-select" name="series" value={formData.series} onChange={handleChange}>
-                                                            <option value=""></option>
                                                             {seriesOptions.map((opt, i) => (
                                                                 <option key={i} value={opt}>{opt}</option>
                                                             ))}
                                                         </select>
+                                                        )}
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Customer</label>

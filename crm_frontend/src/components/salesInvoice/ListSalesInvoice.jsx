@@ -27,7 +27,7 @@ const ListSalesInvoice = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setInvoices([...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
+                setInvoices([...data].sort((a, b) => b.id - a.id));
             } else {
                 setError("Failed to fetch invoices from server.");
             }
@@ -179,6 +179,11 @@ const ListSalesInvoice = () => {
       background: #e0f2fe;
       color: #0284c7;
     }
+    .status-draft { background: #f1f5f9; color: #475569; }
+    .status-submitted { background: #dcfce7; color: #166534; }
+    .status-completed { background: #dcfce7; color: #166534; }
+    .status-pending { background: #fef9c3; color: #854d0e; }
+    .status-cancelled { background: #fee2e2; color: #991b1b; }
 
     .empty-state {
       padding: 60px 20px;
@@ -255,7 +260,11 @@ const ListSalesInvoice = () => {
                                                 <td>{invoice.series || `SI-${invoice.id}`}</td>
                                                 <td>{invoice.customer}</td>
                                                 <td>{invoice.date}</td>
-                                                <td><span className="status-badge">Saved</span></td>
+                                                <td>
+                                                    <span className={`status-badge status-${(invoice.doc_status || 'Draft').toLowerCase().replace(' ', '-')}`}>
+                                                        {invoice.doc_status || 'Draft'}
+                                                    </span>
+                                                </td>
                                                 <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
                                                     AED {Number(invoice.grand_total).toFixed(2)}
                                                 </td>

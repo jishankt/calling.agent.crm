@@ -29,7 +29,7 @@ const ListSalesOrder = () => {
 
       if (response.ok) {
         const data = await response.json();
-        setOrders([...data].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
+        setOrders([...data].sort((a, b) => b.id - a.id));
       } else {
         setError("Failed to fetch orders from server.");
       }

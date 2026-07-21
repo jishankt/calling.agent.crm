@@ -801,6 +801,18 @@ const CreateSalesOrder = () => {
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
 
+    const requiredFields = [
+      { field: 'customer', name: 'Customer' },
+      { field: 'delivery_date', name: 'Delivery Date' }
+    ];
+
+    for (const req of requiredFields) {
+      if (!formData[req.field]) {
+        alert(`Please fill in the required field: ${req.name}`);
+        return;
+      }
+    }
+
     // Determine address logic dynamically
     const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
     const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
@@ -1421,6 +1433,7 @@ const CreateSalesOrder = () => {
           {/* MAIN */}
           <main className="so-main">
             <form onSubmit={handleSubmit}>
+              <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
 
               {/* ══ DETAILS TAB — all sections except Terms ══ */}
               {activeSection === "details" && (
@@ -2294,6 +2307,7 @@ const CreateSalesOrder = () => {
                 multiple
                 onChange={handlePendingFileUpload}
                 disabled={isReadOnly} />
+              </fieldset>
             </form>
           </main>
         </div>
