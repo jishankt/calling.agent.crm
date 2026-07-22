@@ -578,6 +578,7 @@ const PAGES = [
   { title: "Sales Person List", path: "/salesperson", icon: "SP", keywords: ["salesperson", "salesperson list"] },
   { title: "Email Server", path: "/system-settings", icon: "ES", keywords: ["email server", "email servers", "server", "servers"] },
   { title: "Sales Invoices", path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "sales invoices", "invoice", "invoices"] },
+  { title: "Delivery Notes", path: "/delivery-notes", icon: "DN", keywords: ["delivery note", "delivery notes", "note", "notes"] },
 ];
 
 const STORAGE_KEY = "search_history";

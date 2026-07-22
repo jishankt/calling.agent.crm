@@ -25,10 +25,10 @@ const DetailsSalesInvoice = () => {
         customer_gstin: "",
         company_address_name: "",
         company_contact_person: "",
-        company_trn: "100398696300003",
+        company_trn: "",
         company_address_display: "",
         posting_time: new Date().toTimeString().split(' ')[0],
-        company_tax_id: "100398696300003",
+        company_tax_id: "",
         edit_posting_date: false,
         payment_due_date: "",
         against_issue: "",
@@ -65,9 +65,37 @@ const DetailsSalesInvoice = () => {
     });
 
     // Dynamic Table States
-    const [items, setItems] = useState([
-        { id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }
-    ]);
+    const [items, setItems] = useState(() => {
+        let initialItems = [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
+        const saved = sessionStorage.getItem(`siDetailsItemsData_${id}`);
+        if (saved) {
+            try { initialItems = JSON.parse(saved); } catch (e) {}
+        }
+        
+        const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+        const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+        if (createdItemStr && rowIndexStr !== null) {
+            try {
+                const createdItem = JSON.parse(createdItemStr);
+                const rowIndex = parseInt(rowIndexStr, 10);
+                if (initialItems[rowIndex]) {
+                    initialItems[rowIndex] = {
+                        ...initialItems[rowIndex],
+                        item_code: createdItem.item_code || createdItem.id || "",
+                        item_name: createdItem.item_name || createdItem.name || "",
+                        description: createdItem.description || "",
+                        item_group: createdItem.item_group || "",
+                        rate: createdItem.selling_price || 0,
+                    };
+                    initialItems[rowIndex].amount = (Number(initialItems[rowIndex].qty) || 0) * (Number(initialItems[rowIndex].rate) || 0);
+                    initialItems[rowIndex].total = initialItems[rowIndex].amount + (Number(initialItems[rowIndex].tax) || 0) - (Number(initialItems[rowIndex].discount) || 0);
+                }
+            } catch (err) {}
+            sessionStorage.removeItem('itemTableCreatedItem');
+            sessionStorage.removeItem('itemTableRowIndex');
+        }
+        return initialItems;
+    });
     const [taxes, setTaxes] = useState([]);
     const [timeSheets, setTimeSheets] = useState([]); // Default empty to show "No Data"
 
@@ -179,7 +207,7 @@ const DetailsSalesInvoice = () => {
 
                 setCustomerAddresses(mappedLinkedAddresses);
                 setCustomerContacts(contactData);
-                
+
                 const primaryAddress = mappedLinkedAddresses.find(a => a.is_primary_address) || mappedLinkedAddresses[0] || null;
                 const shippingAddress = mappedLinkedAddresses.find(a => a.is_shipping_address) || primaryAddress || null;
 
@@ -315,6 +343,16 @@ const DetailsSalesInvoice = () => {
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
         setIsDirty(true);
+    };
+
+    const launchItemCreationForm = (rowIndex) => {
+        sessionStorage.setItem('itemTableRowIndex', rowIndex);
+        sessionStorage.setItem(`siDetailsFormData_${id}`, JSON.stringify(formData));
+        sessionStorage.setItem(`siDetailsItemsData_${id}`, JSON.stringify(items));
+        sessionStorage.setItem(`siDetailsSalesTaxesData_${id}`, JSON.stringify(taxes));
+        sessionStorage.setItem(`siDetailsPaymentScheduleData_${id}`, JSON.stringify(payment_schedule));
+        sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+        navigate('/create-item');
     };
 
     const handleTableChange = (setter, id, field, value) => {
@@ -516,15 +554,22 @@ const DetailsSalesInvoice = () => {
                 if (response.ok) {
                     const data = await response.json();
                     // Remove ID from objects to avoid pydantic issues, or backend ignores it.
-                    setFormData(data);
-                    setDocStatus(data.doc_status || "Draft");
-                    if (data.items) setItems(data.items);
-                    if (data.sales_taxes) setTaxes(data.sales_taxes);
-                    if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
-                    if (data.sales_team) setSalesTeam(data.sales_team);
-                    if (data.advances) setAdvances(data.advances);
-                    if (data.assigned_to) {
-                        setAssignedTo(data.assigned_to);
+                    const savedForm = sessionStorage.getItem(`siDetailsFormData_${id}`);
+                    if (!savedForm) {
+                        setFormData(data);
+                        setDocStatus(data.doc_status || "Draft");
+                        if (data.items) setItems(data.items);
+                        if (data.sales_taxes) setTaxes(data.sales_taxes);
+                        if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
+                        if (data.sales_team) setSalesTeam(data.sales_team);
+                        if (data.advances) setAdvances(data.advances);
+                        if (data.assigned_to) {
+                            setAssignedTo(data.assigned_to);
+                        }
+                    } else {
+                        // Already initialized from sessionStorage on mount, but docStatus might need update
+                        setDocStatus(data.doc_status || "Draft");
+                        if (data.assigned_to && !assignedTo) setAssignedTo(data.assigned_to);
                     }
                 } else {
                     console.error("Failed to fetch invoice details");
@@ -1028,7 +1073,8 @@ const DetailsSalesInvoice = () => {
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Date <span className="so-star">*</span></label>
-                                                    <input className="so-input" type="date" name="date" value={formData.date || ""} onChange={handleChange} />
+                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                    <input className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} style={{ cursor: "pointer" }} onClick={(e) => { if (e.target.showPicker) e.target.showPicker(); }} />
                                                 </div>
 
                                                 <div className="so-fg">
@@ -1058,11 +1104,11 @@ const DetailsSalesInvoice = () => {
                                                             style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
                                                         />
                                                     ) : (
-                                                    <select className="so-select" name="series" value={formData.series} onChange={handleChange}>
-                                                        {seriesOptions.map((opt, i) => (
-                                                            <option key={i} value={opt}>{opt}</option>
-                                                        ))}
-                                                    </select>
+                                                        <select className="so-select" name="series" value={formData.series} onChange={handleChange}>
+                                                            {seriesOptions.map((opt, i) => (
+                                                                <option key={i} value={opt}>{opt}</option>
+                                                            ))}
+                                                        </select>
                                                     )}
                                                 </div>
                                             </div>
@@ -1125,7 +1171,7 @@ const DetailsSalesInvoice = () => {
                                             </div>
 
                                             <div style={{ marginBottom: "24px" }}>
-                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} />
+                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
                                             </div>
                                         </div>
 
@@ -1176,16 +1222,16 @@ const DetailsSalesInvoice = () => {
                                             </div>
 
                                             <label className="so-label" style={{ marginBottom: 6, display: 'block' }}>Sales Taxes and Charges</label>
-                                            <SalesTaxTable 
-                                                taxes={taxes} 
-                                                setTaxes={setTaxes} 
-                                                accounts={accounts} 
-                                                navigate={navigate} 
-                                                handleTableChange={handleTableChange} 
-                                                handleAddRow={handleAddRow} 
-                                                handleRemoveRow={handleRemoveRow} 
-                                                emptyTax={emptyTax} 
-                                                totalTaxes={formData.total_taxes} 
+                                            <SalesTaxTable
+                                                taxes={taxes}
+                                                setTaxes={setTaxes}
+                                                accounts={accounts}
+                                                navigate={navigate}
+                                                handleTableChange={handleTableChange}
+                                                handleAddRow={handleAddRow}
+                                                handleRemoveRow={handleRemoveRow}
+                                                emptyTax={emptyTax}
+                                                totalTaxes={formData.total_taxes}
                                                 subtotal={formData.total_aed || 0}
                                                 totalQuantity={formData.total_quantity || 0}
                                                 isReadOnly={isReadOnly}

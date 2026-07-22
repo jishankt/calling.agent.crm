@@ -15,7 +15,9 @@ function NamingSeries() {
     "Supplier",  // Supplier Master Module
     "Lead",      // Lead Intake Module
     "Quotation",
-    "Sales Order"
+    "Sales Order",
+    "Delivery Note",
+    "Sales Invoice"
   ];
 
   // Side-effect hook to pull data from backend whenever the selected DocType changes

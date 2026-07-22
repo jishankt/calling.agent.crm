@@ -99,11 +99,39 @@ const CreateSalesInvoice = () => {
 
     // Dynamic Table States
     const [items, setItems] = useState(() => {
+        let initialItems = [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
         const saved = sessionStorage.getItem('siItemsData');
-        if (saved && !location.state?.invoiceData && !location.state?.sourceData) return JSON.parse(saved);
-        if (location.state && location.state.invoiceData && location.state.invoiceData.items) return location.state.invoiceData.items;
-        if (location.state && location.state.sourceData && location.state.sourceData.items) return location.state.sourceData.items;
-        return [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
+        if (saved && !location.state?.invoiceData && !location.state?.sourceData) {
+            try { initialItems = JSON.parse(saved); } catch (e) {}
+        } else if (location.state && location.state.invoiceData && location.state.invoiceData.items) {
+            initialItems = location.state.invoiceData.items;
+        } else if (location.state && location.state.sourceData && location.state.sourceData.items) {
+            initialItems = location.state.sourceData.items;
+        }
+        
+        const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+        const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+        if (createdItemStr && rowIndexStr !== null) {
+            try {
+                const createdItem = JSON.parse(createdItemStr);
+                const rowIndex = parseInt(rowIndexStr, 10);
+                if (initialItems[rowIndex]) {
+                    initialItems[rowIndex] = {
+                        ...initialItems[rowIndex],
+                        item_code: createdItem.item_code || createdItem.id || "",
+                        item_name: createdItem.item_name || createdItem.name || "",
+                        description: createdItem.description || "",
+                        item_group: createdItem.item_group || "",
+                        rate: createdItem.selling_price || 0,
+                    };
+                    initialItems[rowIndex].amount = (Number(initialItems[rowIndex].qty) || 0) * (Number(initialItems[rowIndex].rate) || 0);
+                    initialItems[rowIndex].total = initialItems[rowIndex].amount + (Number(initialItems[rowIndex].tax) || 0) - (Number(initialItems[rowIndex].discount) || 0);
+                }
+            } catch (err) {}
+            sessionStorage.removeItem('itemTableCreatedItem');
+            sessionStorage.removeItem('itemTableRowIndex');
+        }
+        return initialItems;
     });
     const [taxes, setTaxes] = useState(() => {
         const saved = sessionStorage.getItem('siSalesTaxesData');
@@ -355,6 +383,16 @@ const CreateSalesInvoice = () => {
         const { name, value, type, checked } = e.target;
         setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
         setIsDirty(true);
+    };
+
+    const launchItemCreationForm = (rowIndex) => {
+        sessionStorage.setItem('itemTableRowIndex', rowIndex);
+        sessionStorage.setItem('siFormData', JSON.stringify(formData));
+        sessionStorage.setItem('siItemsData', JSON.stringify(items));
+        sessionStorage.setItem('siSalesTaxesData', JSON.stringify(taxes));
+        sessionStorage.setItem('siPaymentScheduleData', JSON.stringify(payment_schedule));
+        sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+        navigate('/create-item');
     };
 
     const handleTableChange = (setter, id, field, value) => {
@@ -1108,7 +1146,8 @@ const CreateSalesInvoice = () => {
                                                 <div className="so-fg" style={{ gap: '16px' }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Date <span className="so-star">*</span></label>
-                                                        <input className="so-input" type="date" name="date" value={formData.date} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : {}} />
+                                                        <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                        <input className="so-input hide-date-icon" type="date" name="date" value={formData.date} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Posting Time</label>
@@ -1184,7 +1223,7 @@ const CreateSalesInvoice = () => {
                                             </div>
 
                                             <div style={{ marginBottom: "24px" }}>
-                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} />
+                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
                                             </div>
                                         </div>
 

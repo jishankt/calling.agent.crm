@@ -21,11 +21,6 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
     items || [{ ...defaultItem }]
   );
 
-  const [totals, setTotals] = useState({
-    total_quantity: 0,
-    subtotal: 0,
-  });
-
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
   const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
@@ -35,6 +30,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (onCreateNewItem) return;
+
     const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
     if (createdItemStr) {
       try {
@@ -64,12 +61,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
               amount: amount.toFixed(2),
               total: total.toFixed(2)
             };
-            
-            // Force React to recognize the state change
-            setTimeout(() => {
-              setInternalItems([...newItems]);
-              if (setItems) setItems([...newItems]);
-            }, 0);
+            // Use the exact same array reference for both local and parent state
+            // to prevent the sync effect from clobbering subsequent user inputs.
+            const finalItems = [...newItems];
+            setInternalItems(finalItems);
+            if (setItems) setItems(finalItems);
           }
         }
       } catch (err) {
@@ -122,6 +118,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
       window.removeEventListener('resize', updatePos);
     };
   }, [activeDropdownIndex]);
+
+  const [totals, setTotals] = useState({
+    total_quantity: 0,
+    subtotal: 0,
+  });
 
   // Calculate totals whenever items change
   useEffect(() => {

@@ -1,0 +1,227 @@
+"""
+Delivery Note API — CRUD endpoints
+  POST   /api/delivery-notes/           create
+  GET    /api/delivery-notes/           list all
+  GET    /api/delivery-notes/{id}       get single
+  PUT    /api/delivery-notes/{id}       update
+  DELETE /api/delivery-notes/{id}       delete
+"""
+
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app import models, schemas
+from app.database import get_db
+from app.api.naming_series import make_autoname
+
+router = APIRouter()
+
+
+# ──────────────────────────────────────────────────────────────
+# Helpers
+# ──────────────────────────────────────────────────────────────
+
+def _build_note(data: schemas.DeliveryNoteCreate) -> models.DeliveryNote:
+    """Create a DeliveryNote ORM instance from schema data (no children)."""
+    return models.DeliveryNote(
+        series=data.series,
+        date=data.date,
+        posting_time=data.posting_time,
+        is_return=data.is_return,
+        customer=data.customer,
+        cost_center=data.cost_center,
+        project=data.project,
+        currency=data.currency,
+        price_list=data.price_list,
+        tax_category=data.tax_category,
+        sales_taxes_template=data.sales_taxes_template,
+        total_quantity=data.total_quantity,
+        subtotal=data.subtotal,
+        total_taxes=data.total_taxes,
+        net_total=data.net_total,
+        grand_total=data.grand_total,
+        additional_discount_amount=data.additional_discount_amount,
+        additional_discount_percent=data.additional_discount_percent,
+        additional_discount_on=data.additional_discount_on,
+        customer_address=data.customer_address,
+        contact_person=data.contact_person,
+        territory=data.territory,
+        shipping_address_name=data.shipping_address_name,
+        dispatch_address_name=data.dispatch_address_name,
+        customer_gstin=data.customer_gstin,
+        company_address_name=data.company_address_name,
+        company_contact_person=data.company_contact_person,
+        company_trn=data.company_trn,
+        company_address_display=data.company_address_display,
+        tc_name=data.tc_name,
+        tc_details=data.tc_details,
+        source=data.source,
+        campaign=data.campaign,
+        inter_company_order_reference=data.inter_company_order_reference,
+        company=data.company,
+        amended_from=data.amended_from,
+        letter_head=data.letter_head,
+        assigned_to=data.assigned_to,
+        set_source_warehouse=data.set_source_warehouse,
+        tags=data.tags,
+        ignore_pricing_rule=data.ignore_pricing_rule,
+        group_same_items=data.group_same_items,
+        attachments=data.attachments,
+        doc_status=data.doc_status,
+    )
+
+
+def _add_children(db: Session, note_id: int, data: schemas.DeliveryNoteCreate):
+    """Insert child rows (items + taxes) for a delivery note."""
+    for it in data.items:
+        db.add(models.DeliveryNoteItem(
+            delivery_note_id=note_id,
+            item_code=it.item_code,
+            item_name=it.item_name or "",
+            description=it.description or "",
+            qty=it.qty,
+            rate=it.rate,
+            amount=it.amount,
+            total=it.total,
+            uom=it.uom or "Nos",
+        ))
+
+    for tx in data.sales_taxes:
+        db.add(models.DeliveryNoteTax(
+            delivery_note_id=note_id,
+            tax_type=tx.type,
+            account_head=tx.account_head,
+            tax_rate=tx.tax_rate,
+            amount=tx.amount,
+            total=tx.total,
+        ))
+
+    if hasattr(data, "sales_team") and data.sales_team:
+        for team in data.sales_team:
+            db.add(models.DeliveryNoteSalesTeam(
+                delivery_note_id=note_id,
+                sales_person=team.sales_person,
+                contribution=team.contribution,
+                contribution_net_total=team.contribution_net_total,
+                commission_rate=team.commission_rate,
+                incentives=team.incentives,
+            ))
+
+
+
+def _delete_children(db: Session, note_id: int):
+    """Remove all child rows for a delivery note (before re-inserting)."""
+    db.query(models.DeliveryNoteItem).filter(
+        models.DeliveryNoteItem.delivery_note_id == note_id
+    ).delete()
+    db.query(models.DeliveryNoteTax).filter(
+        models.DeliveryNoteTax.delivery_note_id == note_id
+    ).delete()
+    db.query(models.DeliveryNoteSalesTeam).filter(
+        models.DeliveryNoteSalesTeam.delivery_note_id == note_id
+    ).delete()
+
+
+
+# ──────────────────────────────────────────────────────────────
+# CREATE
+# ──────────────────────────────────────────────────────────────
+
+@router.post("/api/delivery-notes/", response_model=dict, status_code=201)
+def create_delivery_note(note: schemas.DeliveryNoteCreate, db: Session = Depends(get_db)):
+    try:
+        if note.series and '#' in note.series:
+            note.series = make_autoname(note.series, db)
+            
+        db_note = _build_note(note)
+        db.add(db_note)
+        db.flush()  # get db_note.id before commit
+
+        _add_children(db, db_note.id, note)
+        db.commit()
+        # Removed db.refresh(db_note) to prevent ObjectDeletedError on pooled connections
+
+        return {"message": "Delivery note created successfully", "id": db_note.id}
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Error creating delivery note: {str(e)}")
+
+
+# ──────────────────────────────────────────────────────────────
+# LIST
+# ──────────────────────────────────────────────────────────────
+
+@router.get("/api/delivery-notes/", response_model=List[schemas.DeliveryNote])
+def list_delivery_notes(db: Session = Depends(get_db)):
+    try:
+        return db.query(models.DeliveryNote).order_by(models.DeliveryNote.id.desc()).all()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Error fetching delivery notes: {str(e)}")
+
+
+# ──────────────────────────────────────────────────────────────
+# GET SINGLE
+# ──────────────────────────────────────────────────────────────
+
+@router.get("/api/delivery-notes/{note_id}", response_model=schemas.DeliveryNote)
+def get_delivery_note(note_id: int, db: Session = Depends(get_db)):
+    note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
+    if not note:
+        raise HTTPException(status_code=404, detail="Delivery Note not found")
+    return note
+
+
+# ──────────────────────────────────────────────────────────────
+# UPDATE
+# ──────────────────────────────────────────────────────────────
+
+@router.put("/api/delivery-notes/{note_id}", response_model=dict)
+def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Session = Depends(get_db)):
+    try:
+        db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
+        if not db_note:
+            raise HTTPException(status_code=404, detail="Delivery Note not found")
+
+        # Update scalar fields
+        update_data = note.dict(exclude={"items", "sales_taxes"})
+        if 'series' in update_data:
+            del update_data['series']
+            
+        for key, value in update_data.items():
+            setattr(db_note, key, value)
+
+        # Replace children
+        _delete_children(db, note_id)
+        db.flush()
+        _add_children(db, note_id, note)
+
+        db.commit()
+        return {"message": "Delivery note updated successfully", "id": note_id}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Error updating delivery note: {str(e)}")
+
+
+# ──────────────────────────────────────────────────────────────
+# DELETE
+# ──────────────────────────────────────────────────────────────
+
+@router.delete("/api/delivery-notes/{note_id}", response_model=dict)
+def delete_delivery_note(note_id: int, db: Session = Depends(get_db)):
+    db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
+    if not db_note:
+        raise HTTPException(status_code=404, detail="Delivery Note not found")
+
+    try:
+        _delete_children(db, note_id)
+        db.delete(db_note)
+        db.commit()
+        return {"message": "Delivery note deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Error deleting delivery note: {str(e)}")

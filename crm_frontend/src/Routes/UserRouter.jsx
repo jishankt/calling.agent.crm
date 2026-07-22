@@ -154,6 +154,10 @@ import SystemSettings from '../components/Settings/SystemSettings'
 import CreateSalesInvoice from '../components/salesInvoice/CreateSalesInvoice'
 import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice'
 import DetailsSalesInvoice from '../components/salesInvoice/DetailsSalesInvoice'
+import CreateDeliveryNote from '../components/deliveryNote/CreateDeliveryNote'
+import ListDeliveryNote from '../components/deliveryNote/ListDeliveryNote'
+import DetailsDeliveryNote from '../components/deliveryNote/DetailsDeliveryNote'
+
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -354,6 +358,10 @@ function UserRouter() {
         <Route path="/sales-invoices/new" element={<CreateSalesInvoice />} />
         <Route path="/sales-invoices" element={<ListSalesInvoice />} />
         <Route path="/sales-invoices/:id" element={<DetailsSalesInvoice />} />
+
+        <Route path="/delivery-notes" element={<ListDeliveryNote />} />
+        <Route path="/delivery-notes/new" element={<CreateDeliveryNote />} />
+        <Route path="/delivery-notes/:id" element={<DetailsDeliveryNote />} />
       </Route>
     </Routes>
   );

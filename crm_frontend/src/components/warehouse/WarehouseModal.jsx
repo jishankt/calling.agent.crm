@@ -638,6 +638,10 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
                 sessionStorage.removeItem('warehouseModalFormData');
                 sessionStorage.removeItem('navigatingFromWarehouseModal');
                 sessionStorage.removeItem('returnToWarehouseModal');
+                
+                if (!isEditing) {
+                    sessionStorage.setItem('newlyCreatedWarehouse', payload.warehouse_name);
+                }
 
                 onSubmit(await response.json());
                 if (!isEditing) setFormData(INITIAL_FORM);

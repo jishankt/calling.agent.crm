@@ -1184,3 +1184,93 @@ def setup_tenant_database(db: Session, schema_name: str):
                 difference_posting_date DATE
             );
         """))
+
+        # Delivery Note Tables
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.delivery_notes (
+                id SERIAL PRIMARY KEY,
+                series VARCHAR(255),
+                date DATE,
+                posting_time VARCHAR(255),
+                is_return BOOLEAN DEFAULT FALSE,
+                customer VARCHAR(255) NOT NULL,
+                cost_center VARCHAR(255),
+                project VARCHAR(255),
+                currency VARCHAR(255) DEFAULT 'AED',
+                price_list VARCHAR(255),
+                tax_category VARCHAR(255),
+                sales_taxes_template VARCHAR(255),
+                total_quantity NUMERIC(15, 6) DEFAULT 0.0,
+                subtotal NUMERIC(15, 6) DEFAULT 0.0,
+                total_taxes NUMERIC(15, 6) DEFAULT 0.0,
+                net_total NUMERIC(15, 6) DEFAULT 0.0,
+                grand_total NUMERIC(15, 6) DEFAULT 0.0,
+                additional_discount_amount NUMERIC(15, 6) DEFAULT 0.0,
+                additional_discount_percent NUMERIC(15, 6) DEFAULT 0.0,
+                additional_discount_on VARCHAR(255),
+                customer_address VARCHAR(255),
+                contact_person VARCHAR(255),
+                territory VARCHAR(255),
+                shipping_address_name VARCHAR(255),
+                dispatch_address_name VARCHAR(255),
+                customer_gstin VARCHAR(255),
+                company_address_name VARCHAR(255),
+                company_contact_person VARCHAR(255),
+                company_trn VARCHAR(255),
+                company_address_display TEXT,
+                tc_name VARCHAR(255),
+                tc_details TEXT,
+                source VARCHAR(255),
+                campaign VARCHAR(255),
+                inter_company_order_reference VARCHAR(255),
+                company VARCHAR(255),
+                amended_from VARCHAR(255),
+                letter_head VARCHAR(255),
+                assigned_to VARCHAR(255),
+                set_source_warehouse VARCHAR(255),
+                tags TEXT,
+                ignore_pricing_rule BOOLEAN DEFAULT FALSE,
+                group_same_items BOOLEAN DEFAULT FALSE,
+                doc_status VARCHAR(50) DEFAULT 'Draft',
+                attachments JSONB
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.delivery_note_items (
+                id SERIAL PRIMARY KEY,
+                delivery_note_id INTEGER REFERENCES {schema_name}.delivery_notes(id) ON DELETE CASCADE,
+                item_code VARCHAR(100) NOT NULL,
+                item_name VARCHAR(255),
+                description TEXT,
+                qty NUMERIC(15, 6) DEFAULT 0.0,
+                rate NUMERIC(15, 6) DEFAULT 0.0,
+                amount NUMERIC(15, 6) DEFAULT 0.0,
+                total NUMERIC(15, 6) DEFAULT 0.0,
+                uom VARCHAR(50)
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.delivery_note_taxes (
+                id SERIAL PRIMARY KEY,
+                delivery_note_id INTEGER REFERENCES {schema_name}.delivery_notes(id) ON DELETE CASCADE,
+                tax_type VARCHAR(255),
+                account_head VARCHAR(255),
+                tax_rate NUMERIC(15, 6) DEFAULT 0.0,
+                amount NUMERIC(15, 6) DEFAULT 0.0,
+                total NUMERIC(15, 6) DEFAULT 0.0
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.delivery_note_sales_team (
+                id SERIAL PRIMARY KEY,
+                delivery_note_id INTEGER REFERENCES {schema_name}.delivery_notes(id) ON DELETE CASCADE,
+                sales_person VARCHAR(255),
+                contribution NUMERIC(15, 6) DEFAULT 0.0,
+                contribution_net_total NUMERIC(15, 6) DEFAULT 0.0,
+                commission_rate NUMERIC(15, 6) DEFAULT 0.0,
+                incentives NUMERIC(15, 6) DEFAULT 0.0
+            );
+        """))

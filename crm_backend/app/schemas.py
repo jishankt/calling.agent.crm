@@ -3673,6 +3673,7 @@ class SalesPersonBase(BaseModel):
     user_id: Optional[str] = None
 
 class SalesPersonCreate(SalesPersonBase):
+    sales_person_name: str = Field(..., min_length=1)
     parent_sales_person_name: Optional[str] = None
     targets: List[SalesPersonTargetCreate] = []
     monthly_targets: List[SalesPersonMonthlyTargetCreate] = []
@@ -3838,6 +3839,122 @@ class SalesInvoiceCreate(BaseModel):
     advances: List[SalesInvoiceAdvanceSchema] = []
 
 class SalesInvoice(SalesInvoiceCreate):
+    id: int
+
+    class Config:
+        from_attributes = True
+
+        # ──────────────────────────────────────────────────────────────
+# DELIVERY NOTE SCHEMAS
+# ──────────────────────────────────────────────────────────────
+
+class DeliveryNoteItemSchema(BaseModel):
+    item_code:   str
+    item_name:   Optional[str] = None
+    description: Optional[str] = None
+    qty:         float = 0.0
+    rate:        float = 0.0
+    amount:      float = 0.0
+    total:       float = 0.0
+    uom:         Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class DeliveryNoteTaxSchema(BaseModel):
+    type:         str = ""
+    account_head: str = ""
+    tax_rate:     float = 0.0
+    amount:       float = 0.0
+    total:        float = 0.0
+
+    class Config:
+        from_attributes = True
+
+class DeliveryNoteSalesTeamSchema(BaseModel):
+    sales_person:           Optional[str] = None
+    contribution:           float = 0.0
+    contribution_net_total: float = 0.0
+    commission_rate:        float = 0.0
+    incentives:             float = 0.0
+
+    class Config:
+        from_attributes = True
+
+
+class DeliveryNoteCreate(BaseModel):
+    # Header
+    series:       Optional[str] = None
+    date:         Optional[Any] = None
+    posting_time: Optional[str] = None
+    is_return:    bool = False
+    customer:     str
+
+    # Accounting Dimensions
+    cost_center: Optional[str] = None
+    project:     Optional[str] = None
+
+    # Currency & Price
+    currency:   str = "AED"
+    price_list: Optional[str] = None
+
+    # Tax
+    tax_category:         Optional[str] = None
+    sales_taxes_template: Optional[str] = None
+
+    # Totals
+    total_quantity:             float = 0.0
+    subtotal:                   float = 0.0
+    total_taxes:                float = 0.0
+    net_total:                  float = 0.0
+    grand_total:                float = 0.0
+    additional_discount_amount:  float = 0.0
+    additional_discount_percent: float = 0.0
+    additional_discount_on:      Optional[str] = None
+
+    # Address & Contact
+    customer_address:       Optional[str] = None
+    contact_person:         Optional[str] = None
+    territory:              Optional[str] = None
+    shipping_address_name:  Optional[str] = None
+    dispatch_address_name:  Optional[str] = None
+    customer_gstin:         Optional[str] = None
+    company_address_name:    Optional[str] = None
+    company_contact_person:  Optional[str] = None
+    company_trn:             Optional[str] = None
+    company_address_display: Optional[str] = None
+
+    # Terms
+    tc_name:    Optional[str] = None
+    tc_details: Optional[str] = None
+
+    # More Info
+    source:                        Optional[str] = None
+    campaign:                      Optional[str] = None
+    inter_company_order_reference:  Optional[str] = None
+    company:                       Optional[str] = None
+    amended_from:                  Optional[str] = None
+    letter_head:                   Optional[str] = None
+
+    # Additional Fields
+    assigned_to:                   Optional[str] = None
+    set_source_warehouse:          Optional[str] = None
+    tags:                          Optional[str] = None
+    ignore_pricing_rule:           bool = False
+    group_same_items:              bool = False
+
+    doc_status: str = "Draft"
+
+    # Nested
+    items:       List[DeliveryNoteItemSchema] = []
+    sales_taxes: List[DeliveryNoteTaxSchema]  = []
+    sales_team:  List[DeliveryNoteSalesTeamSchema] = []
+    attachments: Optional[List[str]] = []
+
+
+
+class DeliveryNote(DeliveryNoteCreate):
     id: int
 
     class Config:

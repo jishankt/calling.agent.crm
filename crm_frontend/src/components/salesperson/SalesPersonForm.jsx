@@ -455,6 +455,12 @@ const SalesPersonForm = () => {
 
     const handleSubmit = async e => {
         e.preventDefault();
+
+        if (!formData.sales_person_name || formData.sales_person_name.trim() === "") {
+            alert("Please enter Sales Person Name.");
+            return;
+        }
+
         try {
             const payload = { ...formData };
             if (payload.parent_sales_person_name === "") payload.parent_sales_person_name = null;

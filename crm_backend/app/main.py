@@ -73,7 +73,7 @@ from app.api import document_permissions, document_attachments
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from app.api import sales_invoice
-
+from app.api import delivery_note
 
 
 def get_utc_now():
@@ -312,7 +312,7 @@ app.include_router(leave_block_list.router)
 app.include_router(schema_reflection.router)
 app.include_router(item_modal.router)
 app.include_router(sales_invoice.router)
-           
+app.include_router(delivery_note.router)
 
 class CustomFieldCreate(BaseModel):
     doctype: str
