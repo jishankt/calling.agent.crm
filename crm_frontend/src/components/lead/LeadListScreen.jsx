@@ -439,6 +439,23 @@ export default function LeadListScreen({ currentModule }) {
     }
   };
 
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedLeads(paginatedLeads.map((l) => l.id));
+    } else {
+      setSelectedLeads([]);
+    }
+  };
+
+  const handleSelectLead = (leadId, e) => {
+    e.stopPropagation();
+    setSelectedLeads((prev) =>
+      prev.includes(leadId)
+        ? prev.filter((id) => id !== leadId)
+        : [...prev, leadId]
+    );
+  };
+
   const handleDeleteLead = async (leadId, event) => {
     if (event) event.stopPropagation();
     if (!window.confirm('Delete this lead?')) return;
@@ -453,6 +470,34 @@ export default function LeadListScreen({ currentModule }) {
       setSuccessMessage('Lead deleted'); setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) { setError(err.message); } finally { setDeleteLoading(false); }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (!window.confirm(`Delete ${selectedLeads.length} selected leads?`)) return;
+    setDeleteLoading(true);
+    let failedCount = 0;
+    try {
+      const token = localStorage.getItem('access_token');
+      const deletePromises = selectedLeads.map(leadId => 
+        fetch(`${API_BASE_URL}/leads/${leadId}`, {
+          method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }
+        })
+      );
+      const responses = await Promise.all(deletePromises);
+      failedCount = responses.filter(r => !r.ok).length;
+      if (failedCount === 0) {
+        setLeads(prev => prev.filter(l => !selectedLeads.includes(l.id)));
+        setSelectedLeads([]);
+        setSuccessMessage(`${selectedLeads.length} leads deleted`); setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      } else {
+        alert(`Failed to delete ${failedCount} leads.`);
+      }
+    } catch (err) {
+      alert("Network error.");
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   useEffect(() => { fetchLeads(); }, []);
@@ -530,9 +575,16 @@ export default function LeadListScreen({ currentModule }) {
                 )}
               </div>
 
-              <button className="btn-primary-pill" onClick={() => navigate('/lead/new')}>
-                <PlusIcon /> Add Lead
-              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {selectedLeads.length > 0 && (
+                  <button className="btn-primary-pill" style={{ background: '#ef4444' }} onClick={handleDeleteSelected}>
+                    Delete Selected ({selectedLeads.length})
+                  </button>
+                )}
+                <button className="btn-primary-pill" onClick={() => navigate('/lead/new')}>
+                  <PlusIcon /> Add Lead
+                </button>
+              </div>
             </div>
           </div>
 
@@ -589,7 +641,14 @@ export default function LeadListScreen({ currentModule }) {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th><input type="checkbox" className="row-checkbox" /></th>
+                    <th>
+                      <input 
+                        type="checkbox" 
+                        className="row-checkbox" 
+                        onChange={handleSelectAll}
+                        checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
+                      />
+                    </th>
                     <th>Name / Company</th>
                     <th>Status</th>
                     <th>Job Title</th>
@@ -602,7 +661,12 @@ export default function LeadListScreen({ currentModule }) {
                   {paginatedLeads.map(lead => (
                     <tr key={lead.id} onClick={() => handleLeadClick(lead)}>
                       <td onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" className="row-checkbox" />
+                        <input 
+                          type="checkbox" 
+                          className="row-checkbox" 
+                          checked={selectedLeads.includes(lead.id)}
+                          onChange={(e) => handleSelectLead(lead.id, e)}
+                        />
                       </td>
                       <td>
                         <span className="lead-name">{lead.name}</span>

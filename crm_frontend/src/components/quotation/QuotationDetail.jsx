@@ -842,8 +842,7 @@ const QuotationDetail = () => {
 
     if (taxes.length > 0) {
       const updatedTaxes = taxes.map((tax) => {
-        const taxAmount = (netTotal * (parseFloat(tax.tax_rate) || 0)) / 100;
-        return { ...tax, net_amount: netTotal, amount: taxAmount, total: netTotal + taxAmount };
+        return { ...tax, net_amount: netTotal };
       });
       if (JSON.stringify(taxes) !== JSON.stringify(updatedTaxes)) setTaxes(updatedTaxes);
     }

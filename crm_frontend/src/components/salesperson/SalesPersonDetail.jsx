@@ -452,7 +452,7 @@ const SalesPersonDetail = () => {
                 <div className="sp-action-bar">
                     <h2>{id ? formData.sales_person_name : "New Sales Person"}</h2>
                     <div className="bar-right">
-                        <button className="btn-save" onClick={handleSubmit}>Save</button>
+                        <button className="btn-save" onClick={handleSubmit}>Update</button>
                     </div>
                 </div>
 

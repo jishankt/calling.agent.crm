@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import CompanyCreateModal from "../company/CompanyCreateModal";
@@ -120,6 +120,23 @@ const css = `
   }
   .fy-form-group input[type="text"]:focus,
   .fy-form-group input[type="date"]:focus { border-color: #099268; }
+  
+  .fy-form-group input[type="date"] {
+    position: relative;
+  }
+  .fy-form-group input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    background: transparent;
+  }
+
   .fy-helper-text {
     font-size: 11px;
     color: #94a3b8;
@@ -235,6 +252,7 @@ const css = `
 /* ─────────────────────────── MAIN COMPONENT ─────────────────── */
 const FiscalYearForm = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [formData, setFormData] = useState({
         year_name: "",
@@ -294,7 +312,11 @@ const FiscalYearForm = () => {
                 headers: { Authorization: `Bearer ${token}` },
             });
             alert("Fiscal Year created successfully!");
-            navigate(-1);
+            if (location.state?.returnUrl) {
+                navigate(location.state.returnUrl, { state: { newFiscalYear: formData.year_name }, replace: true });
+            } else {
+                navigate(-1);
+            }
         } catch (err) {
             console.error(err);
             const msg = err.response?.data?.detail || "Error saving Fiscal Year.";

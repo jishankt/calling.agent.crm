@@ -236,6 +236,16 @@ const SalesTaxTable = ({
         let runningTotal = Number(subtotal || 0);
 
         const updatedTaxes = taxes.map((tax, index) => {
+            if (!tax.type) {
+                const roundedAmt = 0;
+                const roundedTotal = 0;
+                if (Number(tax.amount) !== roundedAmt || Number(tax.total) !== roundedTotal) {
+                    needsUpdate = true;
+                    return { ...tax, amount: roundedAmt, total: roundedTotal };
+                }
+                return tax;
+            }
+
             let amt = 0;
             const rate = Number(tax.tax_rate || 0);
             const prevRow = index > 0 ? taxes[index - 1] : null;

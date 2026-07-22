@@ -387,6 +387,7 @@ const CreateSalesInvoice = () => {
     const handleSaveDocument = async () => {
         const requiredFields = [
             { field: 'series', name: 'Series' },
+            { field: 'customer', name: 'Customer' },
             { field: 'date', name: 'Date' },
             { field: 'payment_due_date', name: 'Payment Due Date' },
             { field: 'cost_center', name: 'Cost Center' }
@@ -1078,7 +1079,7 @@ const CreateSalesInvoice = () => {
                                                         )}
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Customer</label>
+                                                        <label className="so-label">Customer <span className="so-star">*</span></label>
                                                         <select className="so-select" name="customer" value={formData.customer} onChange={(e) => {
                                                             if (e.target.value === "CREATE_NEW") {
                                                                 navigate("/create-customer", { state: { returnUrl: "/sales-invoices/new" } });

@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
 const css = `
@@ -972,7 +973,10 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
   );
 }
 
-export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, initialData }) {
+export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEditing, initialData }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const finalClose = onClose || close;
   const tabs = ["User Details", "Roles & Permissions", "More Information", "Settings"];
   const [activeTab, setActiveTab] = useState("User Details");
 
@@ -1180,8 +1184,14 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
 
       const result = await res.json();
       if (onSubmit) onSubmit(result); 
-      if (onClose) onClose();
-      else window.history.back(); // Fallback if no onClose provided
+      
+      if (location.state?.returnUrl) {
+          navigate(location.state.returnUrl, { state: { newUser: result.id || result.email }, replace: true });
+      } else if (finalClose) {
+          finalClose();
+      } else {
+          window.history.back(); // Fallback if no close provided
+      }
     } catch (err) {
       console.error("Error:", err);
       setError(err.message);
@@ -1198,7 +1208,11 @@ export default function CreateUserModal({ isOpen, onClose, onSubmit, isEditing, 
       <div className="fu-page">
         <div className="fu-topbar">
           <div className="fu-topbar-left">
-            <button className="fu-menu-btn" onClick={onClose}>☰</button>
+            <button className="fu-menu-btn" onClick={() => {
+                if (location.state?.returnUrl) { navigate(location.state.returnUrl, { replace: true }); }
+                else if (finalClose) finalClose();
+                else window.history.back();
+            }}>☰</button>
             <h1 className="fu-title">{isEditing ? "Edit User" : "New User"}</h1>
             <span className="fu-badge">Not Saved</span>
           </div>

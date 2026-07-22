@@ -39,8 +39,12 @@ const ListSalesInvoice = () => {
         }
     };
 
-    const deleteInvoice = async (e, id) => {
+    const deleteInvoice = async (e, id, docStatus) => {
         e.stopPropagation();
+        if (docStatus === "Submitted") {
+            alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+            return;
+        }
         if (!window.confirm(" Are you sure you want to delete this invoice? ")) return;
 
         try {
@@ -60,6 +64,41 @@ const ListSalesInvoice = () => {
         } catch (err) {
             console.error(err);
             alert("Network error.");
+        }
+    };
+
+    const handleDeleteSelected = async () => {
+        const selectedInvoiceObjs = invoices.filter(inv => selectedInvoices.includes(inv.id));
+        if (selectedInvoiceObjs.some(inv => inv.doc_status === "Submitted")) {
+            alert("Cannot delete a submitted document. Please deselect any submitted invoices or cancel them first.");
+            return;
+        }
+
+        if (!window.confirm(`Are you sure you want to delete ${selectedInvoices.length} selected invoices?`)) return;
+
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            
+            const deletePromises = selectedInvoices.map(id => 
+                fetch(`http://127.0.0.1:8000/api/sales-invoices/${id}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                })
+            );
+
+            const responses = await Promise.all(deletePromises);
+            const failed = responses.filter(r => !r.ok);
+            if (failed.length > 0) {
+                alert(`Failed to delete ${failed.length} invoices.`);
+            }
+            
+            setInvoices(invoices.filter(inv => !selectedInvoices.includes(inv.id)));
+            setSelectedInvoices([]);
+        } catch (err) {
+            console.error(err);
+            alert("Network error while deleting.");
         }
     };
 
@@ -204,12 +243,23 @@ const ListSalesInvoice = () => {
                             Manage and view all your sales invoices.
                         </p>
                     </div>
-                    <button
-                        className="btn-primary"
-                        onClick={() => navigate("/sales-invoices/new")}
-                    >
-                        + Create New Invoice
-                    </button>
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        {selectedInvoices.length > 0 && (
+                            <button
+                                className="btn-primary"
+                                style={{ background: '#ef4444' }}
+                                onClick={handleDeleteSelected}
+                            >
+                                Delete Selected ({selectedInvoices.length})
+                            </button>
+                        )}
+                        <button
+                            className="btn-primary"
+                            onClick={() => navigate("/sales-invoices/new")}
+                        >
+                            + Create New Invoice
+                        </button>
+                    </div>
                 </div>
 
                 {/* Table Section */}
@@ -270,7 +320,7 @@ const ListSalesInvoice = () => {
                                                 </td>
                                                 <td style={{ textAlign: "center" }}>
                                                     <button
-                                                        onClick={(e) => deleteInvoice(e, invoice.id)}
+                                                        onClick={(e) => deleteInvoice(e, invoice.id, invoice.doc_status)}
                                                         style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
                                                     >
                                                         Delete

@@ -1237,12 +1237,23 @@ const QuotationList = ({ currentModule }) => {
                 </div>
               </div>
 
-              <button className="btn btn-primary" onClick={() => {
-                sessionStorage.removeItem('quotationCreateFormState');
-                navigate('/quotations/new');
-              }}>
-                + Add Quotation
-              </button>
+              <div style={{ display: 'flex', gap: '12px' }}>
+                {selectedQuotations.length > 0 && (
+                  <button
+                    className="btn btn-primary"
+                    style={{ background: '#ef4444', borderColor: '#ef4444' }}
+                    onClick={handleBulkDelete}
+                  >
+                    Delete Selected ({selectedQuotations.length})
+                  </button>
+                )}
+                <button className="btn btn-primary" onClick={() => {
+                  sessionStorage.removeItem('quotationCreateFormState');
+                  navigate('/quotations/new');
+                }}>
+                  + Add Quotation
+                </button>
+              </div>
             </div>
           </div>
 

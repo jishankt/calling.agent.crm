@@ -86,6 +86,41 @@ const ListSalesOrder = () => {
     }
   };
 
+  const handleDeleteSelected = async () => {
+    const selectedOrderObjs = orders.filter(o => selectedOrders.includes(o.id));
+    if (selectedOrderObjs.some(o => o.doc_status === "Submitted")) {
+        alert("Cannot delete a submitted document. Please deselect any submitted orders or cancel them first.");
+        return;
+    }
+
+    if (!window.confirm(`Are you sure you want to delete ${selectedOrders.length} selected orders?`)) return;
+
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      
+      const deletePromises = selectedOrders.map(id => 
+        fetch(`http://127.0.0.1:8000/api/sales-orders/${id}/`, {
+          method: 'DELETE',
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        })
+      );
+
+      const responses = await Promise.all(deletePromises);
+      const failed = responses.filter(r => !r.ok);
+      if (failed.length > 0) {
+        alert(`Failed to delete ${failed.length} orders.`);
+      }
+      
+      setOrders(orders.filter(order => !selectedOrders.includes(order.id)));
+      setSelectedOrders([]);
+    } catch (err) {
+      console.error(err);
+      alert("Network error while deleting.");
+    }
+  };
+
   // ---------- Styles ----------
   const listCss = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -223,12 +258,23 @@ const ListSalesOrder = () => {
                   Manage and view all your sales orders.
                 </p>
               </div>
-              <button
-                className="btn-primary"
-                onClick={() => navigate("/sales-orders/new")}
-              >
-                + Create New Order
-              </button>
+              <div style={{ display: 'flex', gap: '12px' }}>
+                {selectedOrders.length > 0 && (
+                  <button
+                    className="btn-primary"
+                    style={{ background: '#ef4444' }}
+                    onClick={handleDeleteSelected}
+                  >
+                    Delete Selected ({selectedOrders.length})
+                  </button>
+                )}
+                <button
+                  className="btn-primary"
+                  onClick={() => navigate("/sales-orders/new")}
+                >
+                  + Create New Order
+                </button>
+              </div>
             </div>
 
             {/* Table Section */}

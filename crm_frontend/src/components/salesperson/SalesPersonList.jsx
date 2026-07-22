@@ -316,6 +316,22 @@ const SalesPersonList = () => {
     }
   };
 
+  const handleDeleteSelected = async () => {
+    if (window.confirm(`Are you sure you want to delete ${selected.length} selected sales persons?`)) {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      try {
+        const deletePromises = selected.map(id => axios.delete(`${API_BASE_URL}/sales-persons/${id}`, config));
+        await Promise.all(deletePromises);
+        setPersons(prev => prev.filter(p => !selected.includes(p.id)));
+        setSelected([]);
+      } catch (err) {
+        console.error("Error deleting sales persons:", err);
+        alert("Failed to delete some sales persons. Please try again.");
+      }
+    }
+  };
+
   return (
     <>
       <style>{css}</style>
@@ -371,14 +387,22 @@ const SalesPersonList = () => {
               )}
             </div>
 
-            <div className="sl-topbar-right">
+            <div className="sl-topbar-right" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
               <button className="sl-btn-icon">
                 <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-3.48" />
                 </svg>
               </button>
               <button className="sl-btn-icon" title="More options" style={{ padding: "6px 10px" }}>•••</button>
-              <button className="sl-btn-add" onClick={() => navigate("/salesperson/new")}>
+              {selected.length > 0 && (
+                <button className="sl-btn-add" style={{ background: '#ef4444' }} onClick={handleDeleteSelected}>
+                  Delete Selected ({selected.length})
+                </button>
+              )}
+              <button className="sl-btn-add" onClick={() => {
+                sessionStorage.removeItem('salesPersonCreateFormState');
+                navigate("/salesperson/new");
+              }}>
                 <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
@@ -417,7 +441,10 @@ const SalesPersonList = () => {
                   <span>No Sales Persons found</span>
                   <button
                     style={{ marginTop: 6, padding: "6px 16px", background: "#099268", color: "#fff", border: "none", borderRadius: 6, fontSize: 13, fontWeight: 600, cursor: "pointer" }}
-                    onClick={() => navigate("/salesperson/new")}
+                    onClick={() => {
+                      sessionStorage.removeItem('salesPersonCreateFormState');
+                      navigate("/salesperson/new");
+                    }}
                   >
                     + Add First Sales Person
                   </button>

@@ -53,6 +53,23 @@ const css = `
     transition: background 0.15s;
   }
   .btn-save:hover { background: #087a56; }
+  
+  .btn-cancel {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    padding: 7px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
 
   /* ── SCROLLABLE BODY ── */
   .sp-body {
@@ -291,30 +308,52 @@ const GridTable = ({ title, data, columns, onAdd, onRemove, onChange }) => (
     </div>
 );
 
+let pageLoadDetected = false;
+
 /* ─────────────────────────── MAIN PAGE ─────────────────────── */
 const SalesPersonForm = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const [formData, setFormData] = useState({
-        sales_person_name: "",
-        employee_id: "",
-        parent_sales_person_name: "",
-        cost_centre: "",
-        commission_rate: 0,
-        is_group: false,
-        enabled: true,
-        user_id: "",
-        targets: [],
-        monthly_targets: [],
-        quarterly_targets: [],
+    const [formData, setFormData] = useState(() => {
+        if (!pageLoadDetected) {
+            pageLoadDetected = true;
+            sessionStorage.removeItem('salesPersonCreateFormState');
+        } else {
+            const saved = sessionStorage.getItem('salesPersonCreateFormState');
+            if (saved) {
+                try {
+                    return JSON.parse(saved);
+                } catch (e) {
+                    console.error("Error parsing saved form data:", e);
+                }
+            }
+        }
+        return {
+            sales_person_name: "",
+            employee_id: "",
+            parent_sales_person_name: "",
+            cost_centre: "",
+            commission_rate: 0,
+            is_group: false,
+            enabled: true,
+            user_id: "",
+            targets: [],
+            monthly_targets: [],
+            quarterly_targets: [],
+        };
     });
+
+    useEffect(() => {
+        sessionStorage.setItem('salesPersonCreateFormState', JSON.stringify(formData));
+    }, [formData]);
 
     const [costCenters, setCostCenters] = useState([]);
     const [users, setUsers] = useState([]);
     const [salesPersons, setSalesPersons] = useState([]);
     const [itemGroups, setItemGroups] = useState([]);
     const [showItemGroupModal, setShowItemGroupModal] = useState(false);
+    const [editingTargetIdx, setEditingTargetIdx] = useState(null);
     const [fiscalYears, setFiscalYears] = useState([]);
 
     const fetchItemGroups = async () => {
@@ -365,7 +404,28 @@ const SalesPersonForm = () => {
 
         if (location.state?.newCostCenter) {
             setFormData(prev => ({ ...prev, cost_centre: location.state.newCostCenter }));
-            // Clear state to prevent loop on refresh
+            window.history.replaceState({}, '');
+        }
+        if (location.state?.newUser) {
+            setFormData(prev => ({ ...prev, user_id: location.state.newUser }));
+            window.history.replaceState({}, '');
+        }
+        if (location.state?.newSalesPerson) {
+            setFormData(prev => ({ ...prev, parent_sales_person_name: location.state.newSalesPerson }));
+            window.history.replaceState({}, '');
+        }
+        if (location.state?.newFiscalYear) {
+            const idx = sessionStorage.getItem("sp_editing_row_idx");
+            if (idx !== null) {
+                setFormData(prev => {
+                    const newTargets = [...prev.targets];
+                    if (newTargets[idx]) {
+                        newTargets[idx] = { ...newTargets[idx], fiscal_year: location.state.newFiscalYear };
+                    }
+                    return { ...prev, targets: newTargets };
+                });
+                sessionStorage.removeItem("sp_editing_row_idx");
+            }
             window.history.replaceState({}, '');
         }
     }, []);
@@ -374,8 +434,8 @@ const SalesPersonForm = () => {
         const { name, value, type, checked } = e.target;
         if (value === "create_new") {
             if (name === "cost_centre") navigate("/cost-centers/new", { state: { returnUrl: location.pathname } });
-            if (name === "user_id") navigate("/users/create");
-            if (name === "parent_sales_person_name") navigate("/salesperson/new");
+            if (name === "user_id") navigate("/users/create", { state: { returnUrl: location.pathname } });
+            if (name === "parent_sales_person_name") navigate("/salesperson/new", { state: { returnUrl: location.pathname } });
             return;
         }
         setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
@@ -410,7 +470,12 @@ const SalesPersonForm = () => {
 
             await axios.post(`${API_BASE_URL}/sales-persons/`, payload);
             alert("Sales Person created successfully!");
-            navigate(-1);
+            sessionStorage.removeItem('salesPersonCreateFormState');
+            if (location.state?.returnUrl) {
+                navigate(location.state.returnUrl, { state: { newSalesPerson: formData.sales_person_name }, replace: true });
+            } else {
+                navigate("/salesperson");
+            }
         } catch (err) {
             console.error(err);
             let msg = "Error saving Sales Person. Check the console.";
@@ -434,6 +499,14 @@ const SalesPersonForm = () => {
                 <div className="sp-action-bar">
                     <h2>New Sales Person</h2>
                     <div className="bar-right">
+                        <button className="btn-cancel" onClick={() => {
+                            sessionStorage.removeItem('salesPersonCreateFormState');
+                            if (location.state?.returnUrl) {
+                                navigate(location.state.returnUrl, { replace: true });
+                            } else {
+                                navigate("/salesperson");
+                            }
+                        }}>Cancel</button>
                         <button className="btn-save" onClick={handleSubmit}>Save</button>
                     </div>
                 </div>
@@ -547,7 +620,10 @@ const SalesPersonForm = () => {
                                     label: "Item Group",
                                     type: "select",
                                     options: itemGroups,
-                                    onCreateNew: () => setShowItemGroupModal(true),
+                                    onCreateNew: (idx) => {
+                                        setEditingTargetIdx(idx);
+                                        setShowItemGroupModal(true);
+                                    },
                                     createNewText: "+ Create New Item Group"
                                 },
                                 {
@@ -555,7 +631,10 @@ const SalesPersonForm = () => {
                                     label: "Fiscal Year",
                                     type: "select",
                                     options: fiscalYears,
-                                    onCreateNew: () => navigate("/fiscal-year/new"),
+                                    onCreateNew: (idx) => {
+                                        sessionStorage.setItem("sp_editing_row_idx", idx);
+                                        navigate("/fiscal-year/new", { state: { returnUrl: location.pathname } });
+                                    },
                                     createNewText: "+ Create New Fiscal Year"
                                 },
                                 { key: "target_qty", label: "Target Qty", type: "number" },
@@ -579,6 +658,16 @@ const SalesPersonForm = () => {
                     onSuccess={async (newGroup) => {
                         await fetchItemGroups();
                         setShowItemGroupModal(false);
+                        if (editingTargetIdx !== null) {
+                            setFormData(prev => {
+                                const newTargets = [...prev.targets];
+                                if (newTargets[editingTargetIdx]) {
+                                    newTargets[editingTargetIdx].item_group = newGroup.name || newGroup;
+                                }
+                                return { ...prev, targets: newTargets };
+                            });
+                            setEditingTargetIdx(null);
+                        }
                     }}
                     navigate={navigate}
                 />

@@ -347,6 +347,21 @@ const DetailsSalesInvoice = () => {
     const updateTcFormats = () => setTcActiveFormats({ bold: document.queryCommandState("bold"), italic: document.queryCommandState("italic"), underline: document.queryCommandState("underline") });
 
     const handleSaveDocument = async () => {
+        const requiredFields = [
+            { field: 'series', name: 'Series' },
+            { field: 'customer', name: 'Customer' },
+            { field: 'date', name: 'Date' },
+            { field: 'payment_due_date', name: 'Payment Due Date' },
+            { field: 'cost_center', name: 'Cost Center' }
+        ];
+
+        for (const req of requiredFields) {
+            if (!formData[req.field]) {
+                alert(`Please fill in the required field: ${req.name}`);
+                return;
+            }
+        }
+
         try {
             const cleanData = { ...formData };
             const floatFields = [
@@ -988,7 +1003,7 @@ const DetailsSalesInvoice = () => {
                                             </div>
                                             <div className="so-two-col">
                                                 <div className="so-fg so-span2">
-                                                    <label className="so-label">Customer</label>
+                                                    <label className="so-label">Customer <span className="so-star">*</span></label>
                                                     <select className="so-select" name="customer" value={formData.customer} onChange={(e) => {
                                                         if (e.target.value === "CREATE_NEW") {
                                                             navigate("/create-customer");
