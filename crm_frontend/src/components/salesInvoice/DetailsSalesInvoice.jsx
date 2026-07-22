@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
+import AddToDoModal from '../lead/AddToDoModal';
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -100,7 +101,7 @@ const DetailsSalesInvoice = () => {
 
     // Sidebar Feature States
     const [assignedTo, setAssignedTo] = useState("");
-    const [isOwnerAdvSearchOpen, setIsOwnerAdvSearchOpen] = useState(false);
+    const [showAddToDoModal, setShowAddToDoModal] = useState(false);
     const [pendingAttachments, setPendingAttachments] = useState([]);
     const [tags, setTags] = useState([]);
     const [tagInput, setTagInput] = useState("");
@@ -384,6 +385,7 @@ const DetailsSalesInvoice = () => {
                 payment_schedule: payment_schedule,
                 sales_team: salesTeam.filter(team => team.sales_person),
                 advances: advances.filter(adv => adv.advance_amount > 0),
+                assigned_to: assignedTo,
                 doc_status: docStatus
             };
 
@@ -408,7 +410,7 @@ const DetailsSalesInvoice = () => {
     const handleSubmitDocument = async () => {
         if (isDirty) return alert("Please save changes before submitting.");
         try {
-            const payload = { ...formData, doc_status: "Submitted" };
+            const payload = { ...formData, doc_status: "Submitted", assigned_to: assignedTo };
             const floatFields = [
                 "total_quantity", "total_aed", "delivery_charges", "total_taxes", "grand_total",
                 "rounding_adjustment", "rounded_total", "total_advance", "outstanding_amount",
@@ -445,7 +447,7 @@ const DetailsSalesInvoice = () => {
 
     const handleCancelDocument = async () => {
         try {
-            const payload = { ...formData, doc_status: "Cancelled" };
+            const payload = { ...formData, doc_status: "Cancelled", assigned_to: assignedTo };
             const floatFields = [
                 "total_quantity", "total_aed", "delivery_charges", "total_taxes", "grand_total",
                 "rounding_adjustment", "rounded_total", "total_advance", "outstanding_amount",
@@ -521,6 +523,9 @@ const DetailsSalesInvoice = () => {
                     if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
                     if (data.sales_team) setSalesTeam(data.sales_team);
                     if (data.advances) setAdvances(data.advances);
+                    if (data.assigned_to) {
+                        setAssignedTo(data.assigned_to);
+                    }
                 } else {
                     console.error("Failed to fetch invoice details");
                 }
@@ -865,7 +870,7 @@ const DetailsSalesInvoice = () => {
 
                         <div className="so-meta-list">
                             {/* ASSIGNED TO */}
-                            <div className="so-meta-item" onClick={() => setIsOwnerAdvSearchOpen(true)}>
+                            <div className="so-meta-item" onClick={() => setShowAddToDoModal(true)}>
                                 <div className="so-meta-item-left">
                                     <span className="so-meta-icon">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -881,7 +886,7 @@ const DetailsSalesInvoice = () => {
                                     </span>
                                     <button type="button" className="so-meta-add" onClick={(e) => {
                                         e.stopPropagation();
-                                        setIsOwnerAdvSearchOpen(true);
+                                        setShowAddToDoModal(true);
                                     }}>
                                         +
                                     </button>
@@ -1798,74 +1803,16 @@ const DetailsSalesInvoice = () => {
             </div>
 
             {/* ── Owner / Assigned To Advanced Search Modal ── */}
-            {isOwnerAdvSearchOpen && (
-                <div style={{ position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100 }}>
-                    <div style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                            <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                                Advanced Search: Assigned To
-                            </h3>
-                            <button type="button" onClick={() => { setIsOwnerAdvSearchOpen(false); setOwnerAdvSearchTerm(""); }}
-                                style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                                ×
-                            </button>
-                        </div>
-                        <div style={{ marginBottom: "16px" }}>
-                            <input
-                                type="text"
-                                placeholder="Type to filter users by name or email..."
-                                value={ownerAdvSearchTerm}
-                                onChange={(e) => setOwnerAdvSearchTerm(e.target.value)}
-                                autoFocus
-                                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px", fontFamily: "'DM Sans', sans-serif" }}
-                            />
-                        </div>
-                        <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "320px" }}>
-                            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                                <thead>
-                                    <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                                        <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
-                                        <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
-                                        <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {ownerOptions
-                                        .filter(opt =>
-                                            (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
-                                            (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                                        )
-                                        .map((opt, idx) => (
-                                            <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                                                <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
-                                                <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name}</td>
-                                                <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setAssignedTo(opt.email);
-                                                            setIsOwnerAdvSearchOpen(false);
-                                                            setOwnerAdvSearchTerm("");
-                                                        }}
-                                                        style={{ padding: "6px 12px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", cursor: "pointer", fontWeight: 600 }}
-                                                    >
-                                                        Assign
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    {ownerOptions.length === 0 && (
-                                        <tr>
-                                            <td colSpan="3" style={{ padding: "16px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
-                                                No users found
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+            {showAddToDoModal && (
+                <AddToDoModal
+                    onClose={() => setShowAddToDoModal(false)}
+                    onSubmit={(data) => {
+                        if (data.assignedTo) {
+                            setAssignedTo(data.assignedTo);
+                        }
+                        setShowAddToDoModal(false);
+                    }}
+                />
             )}
         </>
     );

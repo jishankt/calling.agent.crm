@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import CustomerModal from "../customer/CustomerModal";
+import AddToDoModal from '../lead/AddToDoModal';
 import AddressModal from "../addressList/AddressModal";
 import CostCenterForm from "../CostCenter/CostCenterForm";
 import ModeOfPaymentDetail from "../modeOfPayment/ModeOfPaymentDetails";
@@ -114,7 +115,7 @@ const CreateSalesOrder = () => {
   const [assignedTo, setAssignedTo] = useState("");       // assigned user email
   const [assignedToName, setAssignedToName] = useState(""); // display name
   const [ownerOptions, setOwnerOptions] = useState([]);    // [{email, name}] list from /api/users
-  const [isOwnerAdvSearchOpen, setIsOwnerAdvSearchOpen] = useState(false);
+  const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
   const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
   const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
@@ -1299,7 +1300,7 @@ const CreateSalesOrder = () => {
             <div className="so-meta-list">
               {/* ASSIGNED TO */}
               {/* Assigned To */}
-              <div className="so-meta-item" onClick={() => setIsOwnerAdvSearchOpen(true)}>
+              <div className="so-meta-item" onClick={() => setShowAddToDoModal(true)}>
                 <div className="so-meta-item-left">
                   <span className="so-meta-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1315,7 +1316,7 @@ const CreateSalesOrder = () => {
                   </span>
                   <button type="button" className="so-meta-add" onClick={(e) => {
                     e.stopPropagation();
-                    setIsOwnerAdvSearchOpen(true);
+                    setShowAddToDoModal(true);
                   }}>
                     +
                   </button>
@@ -2271,80 +2272,17 @@ const CreateSalesOrder = () => {
       </div>
 
       {/* ── Owner / Assigned To Advanced Search Modal ── */}
-      {isOwnerAdvSearchOpen && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100 }}>
-          <div style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", background: "#ffffff", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "16px", fontWeight: 600, color: "#0f172a" }}>
-                Advanced Search: Assigned To
-              </h3>
-              <button type="button" onClick={() => { setIsOwnerAdvSearchOpen(false); setOwnerAdvSearchTerm(""); }}
-                style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "#64748b", fontWeight: "bold" }}>
-                ×
-              </button>
-            </div>
-            <div style={{ marginBottom: "16px" }}>
-              <input
-                type="text"
-                placeholder="Type to filter users by name or email..."
-                value={ownerAdvSearchTerm}
-                onChange={(e) => setOwnerAdvSearchTerm(e.target.value)}
-                autoFocus
-                style={{ width: "100%", height: "42px", padding: "0 14px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "14px", fontFamily: "'DM Sans', sans-serif" }}
-              />
-            </div>
-            <div style={{ flex: 1, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: "8px", maxHeight: "320px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
-                    <th style={{ padding: "12px 16px", fontSize: "12px", color: "#64748b", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ownerOptions
-                    .filter(opt =>
-                      (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
-                      (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                    )
-                    .map((opt, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600, color: "#0f172a" }}>{opt.email}</td>
-                        <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{opt.name}</td>
-                        <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAssignedTo(opt.email);
-                              setAssignedToName(opt.name || opt.email.split('@')[0]);
-                              setIsOwnerAdvSearchOpen(false);
-                              setOwnerAdvSearchTerm("");
-                            }}
-                            style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}
-                            onMouseEnter={(e) => e.target.style.background = "#087f5b"}
-                            onMouseLeave={(e) => e.target.style.background = "#099268"}
-                          >
-                            Select
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  {ownerOptions.filter(opt =>
-                    (opt.email && opt.email.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase())) ||
-                    (opt.name && opt.name.toLowerCase().includes(ownerAdvSearchTerm.toLowerCase()))
-                  ).length === 0 && (
-                      <tr>
-                        <td colSpan="3" style={{ padding: "32px", textAlign: "center", color: "#94a3b8", fontSize: "14px", fontWeight: 500 }}>
-                          No users match your search.
-                        </td>
-                      </tr>
-                    )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+      {showAddToDoModal && (
+        <AddToDoModal
+          onClose={() => setShowAddToDoModal(false)}
+          onSubmit={(data) => {
+            if (data.assignedTo) {
+              setAssignedTo(data.assignedTo);
+              setAssignedToName(data.assignedTo.split('@')[0]);
+            }
+            setShowAddToDoModal(false);
+          }}
+        />
       )}
 
       {/*isItemModalOpen && selectedItemIndex !== null && (

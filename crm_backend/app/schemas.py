@@ -3780,6 +3780,7 @@ class SalesInvoiceAdvanceSchema(BaseModel):
 
 class SalesInvoiceCreate(BaseModel):
     doc_status: Optional[str] = "Draft"
+    # assigned_to: Optional[str] = None
     customer: str
     date: Union[date, str]
     posting_time: Optional[str] = None

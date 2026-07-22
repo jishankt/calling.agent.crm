@@ -2810,6 +2810,7 @@ class SalesInvoice(Base):
     __tablename__ = 'sales_invoices'
     id = Column(Integer, primary_key=True, index=True)
     doc_status = Column(String, default="Draft")
+    # assigned_to = Column(String, nullable=True)
     customer = Column(String, index=True, nullable=False)
     date = Column(Date, nullable=False)
     posting_time = Column(String)
