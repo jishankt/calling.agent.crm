@@ -255,7 +255,13 @@ const ListSalesInvoice = () => {
                         )}
                         <button
                             className="btn-primary"
-                            onClick={() => navigate("/sales-invoices/new")}
+                            onClick={() => {
+                                sessionStorage.removeItem('siFormData');
+                                sessionStorage.removeItem('siItemsData');
+                                sessionStorage.removeItem('siSalesTaxesData');
+                                sessionStorage.removeItem('siPaymentScheduleData');
+                                navigate("/sales-invoices/new");
+                            }}
                         >
                             + Create New Invoice
                         </button>

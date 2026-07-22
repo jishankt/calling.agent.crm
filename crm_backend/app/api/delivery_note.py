@@ -184,10 +184,16 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
         if not db_note:
             raise HTTPException(status_code=404, detail="Delivery Note not found")
 
+        is_submitting = False
+        if note.doc_status == "Submitted" and db_note.doc_status != "Submitted":
+            is_submitting = True
+
         # Update scalar fields
         update_data = note.dict(exclude={"items", "sales_taxes"})
         if 'series' in update_data:
             del update_data['series']
+        if 'amended_from' in update_data:
+            del update_data['amended_from']
             
         for key, value in update_data.items():
             setattr(db_note, key, value)
@@ -196,6 +202,36 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
         _delete_children(db, note_id)
         db.flush()
         _add_children(db, note_id, note)
+
+        if is_submitting and getattr(db_note, "amended_from", None):
+            import re
+            original_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == int(db_note.amended_from)).first()
+            if original_note:
+                base_series = original_note.series
+                if base_series:
+                    match = re.search(r'-([1-9]\d*)$', base_series)
+                    if match:
+                        base_series = base_series[:match.start()]
+                    
+                    max_suffix = 0
+                    all_series = db.query(models.DeliveryNote.series).filter(models.DeliveryNote.series.like(f"{base_series}-%")).all()
+                    for doc in all_series:
+                        series_val = doc[0]
+                        if series_val:
+                            s_match = re.search(r'-([1-9]\d*)$', series_val)
+                            if s_match:
+                                val = int(s_match.group(1))
+                                if val > max_suffix:
+                                    max_suffix = val
+                                    
+                    next_suffix = max_suffix + 1
+                    
+                    if match:
+                        new_series = f"{base_series}-{next_suffix}"
+                    else:
+                        new_series = f"{base_series}-1"
+                        
+                    db_note.series = new_series
 
         db.commit()
         return {"message": "Delivery note updated successfully", "id": note_id}
@@ -225,3 +261,23 @@ def delete_delivery_note(note_id: int, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error deleting delivery note: {str(e)}")
+
+
+# ──────────────────────────────────────────────────────────────
+# AMEND
+# ──────────────────────────────────────────────────────────────
+
+@router.post("/api/delivery-notes/{note_id}/amend")
+def amend_delivery_note(note_id: int, db: Session = Depends(get_db)):
+    """Amend a Cancelled delivery note - makes the existing document editable again (reverts to Draft)"""
+    db_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == note_id).first()
+    if not db_note:
+        raise HTTPException(status_code=404, detail="Delivery Note not found")
+        
+    if db_note.doc_status != "Cancelled":
+        raise HTTPException(status_code=400, detail="Only Cancelled delivery notes can be amended")
+        
+    db_note.doc_status = "Draft"
+    db_note.amended_from = str(db_note.id)
+    db.commit()
+    return {"message": "Delivery note amended successfully"}

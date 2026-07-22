@@ -179,7 +179,12 @@ const ListDeliveryNote = () => {
                     </div>
                     <button
                         className="btn-primary"
-                        onClick={() => navigate("/delivery-notes/new")}
+                        onClick={() => {
+                            sessionStorage.removeItem('dnCreateFormData');
+                            sessionStorage.removeItem('dnCreateItemsData');
+                            sessionStorage.removeItem('dnCreateSalesTaxesData');
+                            navigate("/delivery-notes/new");
+                        }}
                     >
                         + Create Delivery Note
                     </button>

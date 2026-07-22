@@ -6,8 +6,6 @@ import ItemGroupCreate from "../item/ItemGroupCreate";
 
 /* ─────────────────────────── STYLES ─────────────────────────── */
 const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   .sp-page {
     width: 100%;
@@ -408,6 +406,12 @@ const SalesPersonDetail = () => {
 
     const handleSubmit = async e => {
         e.preventDefault();
+
+        if (!formData.sales_person_name || formData.sales_person_name.trim() === "") {
+            alert("Please enter Sales Person Name.");
+            return;
+        }
+
         try {
             const payload = { ...formData };
             if (payload.parent_sales_person_name === "") payload.parent_sales_person_name = null;

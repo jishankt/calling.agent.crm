@@ -6,8 +6,6 @@ import ItemGroupCreate from "../item/ItemGroupCreate";
 
 /* ─────────────────────────── STYLES ─────────────────────────── */
 const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   .sp-page {
     width: 100%;

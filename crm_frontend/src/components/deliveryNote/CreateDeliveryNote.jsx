@@ -10,15 +10,13 @@ const CreateDeliveryNote = () => {
     const API_BASE_URL = "http://127.0.0.1:8000/api";
 
     const [formData, setFormData] = useState(() => {
-        const saved = sessionStorage.getItem('dnCreateFormData');
-        if (saved) return JSON.parse(saved);
-        return {
+        const defaultState = {
             series: "",
             date: new Date().toISOString().split("T")[0],
             is_return: false,
             customer: "",
             posting_time: new Date().toTimeString().split(' ')[0],
-            edit_posting_date_time: false,
+            edit_posting_date: false,
 
             // Accounting Dimensions
             cost_center: "",
@@ -50,7 +48,7 @@ const CreateDeliveryNote = () => {
             shipping_address_name: "",
             dispatch_address_name: "",
             customer_gstin: "",
-            company_address_name: "Kepler Tech LLC-Billing-1",
+            company_address_name: "",
             company_contact_person: "",
             company_trn: "",
             company_address_display: "",
@@ -67,15 +65,44 @@ const CreateDeliveryNote = () => {
             additional_discount_percent: 0,
             additional_discount_amount: 0,
         };
+
+        if (location.state?.sourceData) {
+            return {
+                ...defaultState,
+                ...location.state.sourceData,
+                date: defaultState.date,
+                posting_time: defaultState.posting_time,
+                series: "",
+                amended_from: null
+            };
+        }
+
+        const saved = sessionStorage.getItem('dnCreateFormData');
+        if (saved) {
+            let parsed = JSON.parse(saved);
+            if (parsed.posting_time && typeof parsed.posting_time === 'string') {
+                const timePart = parsed.posting_time.includes('T') ? parsed.posting_time.split('T')[1] : parsed.posting_time;
+                parsed.posting_time = timePart.split('.')[0];
+            }
+            return parsed;
+        }
+
+        return defaultState;
     });
+
 
     const [items, setItems] = useState(() => {
         let initialItems = [{ id: Date.now(), item_code: "", qty: 0, rate: 0, amount: 0, serial_batch_bundle: "" }];
-        const saved = sessionStorage.getItem('dnCreateItemsData');
-        if (saved) {
-            try { initialItems = JSON.parse(saved); } catch (e) {}
-        }
         
+        if (location.state?.sourceData?.items && Array.isArray(location.state.sourceData.items)) {
+            initialItems = location.state.sourceData.items;
+        } else {
+            const saved = sessionStorage.getItem('dnCreateItemsData');
+            if (saved) {
+                try { initialItems = JSON.parse(saved); } catch (e) { }
+            }
+        }
+
         const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
         const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
         if (createdItemStr && rowIndexStr !== null) {
@@ -93,7 +120,7 @@ const CreateDeliveryNote = () => {
                     };
                     initialItems[rowIndex].amount = (Number(initialItems[rowIndex].qty) || 0) * (Number(initialItems[rowIndex].rate) || 0);
                 }
-            } catch (err) {}
+            } catch (err) { }
             sessionStorage.removeItem('itemTableCreatedItem');
             sessionStorage.removeItem('itemTableRowIndex');
         }
@@ -101,6 +128,9 @@ const CreateDeliveryNote = () => {
     });
 
     const [sales_taxes, setSalesTaxes] = useState(() => {
+        if (location.state?.sourceData?.sales_taxes && Array.isArray(location.state.sourceData.sales_taxes)) {
+            return location.state.sourceData.sales_taxes;
+        }
         const saved = sessionStorage.getItem('dnCreateSalesTaxesData');
         if (saved) return JSON.parse(saved);
         return [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
@@ -154,23 +184,6 @@ const CreateDeliveryNote = () => {
         }
     }, []);
 
-    // Address & Contact States
-    const [customerAddresses, setCustomerAddresses] = useState([]);
-    const [customerContacts, setCustomerContacts] = useState([]);
-    const [isAddressLoading, setIsAddressLoading] = useState(false);
-    const [territories, setTerritories] = useState([]);
-
-    // Terms States
-    const [termsList, setTermsList] = useState([]);
-    const [tcDetails, setTcDetails] = useState("");
-    const [tcActiveFormats, setTcActiveFormats] = useState({ bold: false, italic: false, underline: false });
-    const tcEditorRef = useRef(null);
-
-    // More Info States
-    const [salesTeam, setSalesTeam] = useState([]);
-    const [letterHeads, setLetterHeads] = useState([]);
-    const [isPrintSettingsOpen, setIsPrintSettingsOpen] = useState(true);
-
     // Missing Link Fields States
     const [customers, setCustomers] = useState([]);
     const [warehouses, setWarehouses] = useState([]);
@@ -185,6 +198,130 @@ const CreateDeliveryNote = () => {
     const [accounts, setAccounts] = useState([]);
     const [availableItems, setAvailableItems] = useState([]);
     const [ownerOptions, setOwnerOptions] = useState([]);
+    // Dynamic Address & Contact States
+    const [addresses, setAddresses] = useState(() => {
+        if (location.state?.sourceData?.addresses && Array.isArray(location.state.sourceData.addresses)) {
+            return location.state.sourceData.addresses;
+        }
+        return [];
+    });
+    const [addressSearchQuery, setAddressSearchQuery] = useState('');
+    const [showAddressDropdown, setShowAddressDropdown] = useState(false);
+    const [addressOptions, setAddressOptions] = useState([]);
+    const [addressLoading, setAddressLoading] = useState(false);
+    const hasPrefilledAddresses = useRef(false);
+
+    const [territories, setTerritories] = useState([]);
+
+    // Auto-fetch addresses when customer is selected
+    useEffect(() => {
+        if (formData.customer) {
+            const fetchLinkedAddresses = async () => {
+                try {
+                    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+                    
+                    const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
+                    const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
+
+                    if (customerIdToFetch) {
+                        const res = await fetch(`${API_BASE_URL}/customers/${customerIdToFetch}/addresses`, {
+                            headers: { Authorization: `Bearer ${token}` }
+                        });
+                        if (res.ok) {
+                            const custAddrs = await res.json();
+                            const mapped = (custAddrs || []).map(a => ({
+                                id: a.id,
+                                address_id: a.id,
+                                address_title: a.address_title || '',
+                                address_type: a.address_type || 'Billing',
+                                city: a.city || '',
+                                state: a.state || '',
+                                country: a.country || 'India',
+                                address_line1: a.street || a.building_name || '',
+                                address_line2: a.area || '',
+                                is_primary_address: a.is_primary_address || false,
+                                is_shipping_address: a.is_shipping_address || false,
+                                is_billing_address: a.is_billing_address || false,
+                                postal_code: a.postal_code || '',
+                            }));
+
+                            setAddresses(prev => {
+                                const merged = [...prev];
+                                mapped.forEach(la => {
+                                    if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
+                                        merged.push(la);
+                                    }
+                                });
+                                hasPrefilledAddresses.current = false;
+                                return merged;
+                            });
+                        } else {
+                            setAddresses([]);
+                        }
+                    }
+                } catch (err) {
+                    console.error("Error fetching linked addresses:", err);
+                }
+            };
+            fetchLinkedAddresses();
+        }
+    }, [formData.customer, customers]);
+
+    const fetchAddresses = async () => {
+        setAddressLoading(true);
+        try {
+            const token = localStorage.getItem('access_token');
+            const response = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { 'Authorization': `Bearer ${token}` } });
+            if (response.ok) {
+                const data = await response.json();
+                setAddressOptions(Array.isArray(data) ? data : (data.data || []));
+            }
+        } catch (err) { console.error("Error fetching addresses:", err); }
+        finally { setAddressLoading(false); }
+    };
+
+    const filteredSearchOptions = addressOptions.filter(addr =>
+        addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
+        addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
+    );
+
+    const selectExistingAddressRow = (selectedAddr) => {
+        if (!addresses.some(a => a.id === selectedAddr.id || a.address_title === selectedAddr.address_title)) {
+            setAddresses(prev => [...prev, {
+                address_id: selectedAddr.id,
+                address_title: selectedAddr.address_title,
+                city: selectedAddr.city,
+                country: selectedAddr.country,
+                address_type: selectedAddr.address_type || "Office",
+                is_primary_address: selectedAddr.is_primary_address || false,
+                is_shipping_address: selectedAddr.is_shipping_address || false
+            }]);
+        }
+        setAddressSearchQuery('');
+        setShowAddressDropdown(false);
+    };
+
+    const updateAddressField = (index, field, value) => {
+        setAddresses(prev => prev.map((addr, i) => (i === index ? { ...addr, [field]: value } : addr)));
+    };
+
+    const launchDirectAddressCreationForm = () => {
+        setShowAddressDropdown(false);
+        navigate("/addresses/new");
+    };
+
+    // Terms States
+    const [termsList, setTermsList] = useState([]);
+    const [tcDetails, setTcDetails] = useState("");
+    const [tcActiveFormats, setTcActiveFormats] = useState({ bold: false, italic: false, underline: false });
+    const tcEditorRef = useRef(null);
+
+    // More Info States
+    const [salesTeam, setSalesTeam] = useState([]);
+    const [letterHeads, setLetterHeads] = useState([]);
+    const [isPrintSettingsOpen, setIsPrintSettingsOpen] = useState(true);
+
+
 
     // Sidebar Feature States
     const [assignedTo, setAssignedTo] = useState("");
@@ -258,78 +395,7 @@ const CreateDeliveryNote = () => {
         }
     }, [formData, items, sales_taxes, activeSection, assignedTo, salesTeam]);
 
-    useEffect(() => {
-        if (!formData.customer || !customers || customers.length === 0) {
-            setCustomerAddresses([]);
-            setCustomerContacts([]);
-            return;
-        }
 
-        const fetchCustomerData = async () => {
-            try {
-                setIsAddressLoading(true);
-
-                const selectedCustomerObj = customers.find(c =>
-                    (c.customer_name === formData.customer) ||
-                    (c.customerName === formData.customer) ||
-                    (c.name === formData.customer) ||
-                    (c.id === formData.customer)
-                );
-
-                if (!selectedCustomerObj) {
-                    setIsAddressLoading(false);
-                    return;
-                }
-
-                const customerId = selectedCustomerObj.id;
-                const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-                const headers = {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                };
-
-                const [addrRes, contactsRes] = await Promise.all([
-                    fetch(`${API_BASE_URL}/addresses`, { headers }),
-                    fetch(`${API_BASE_URL}/contacts`, { headers })
-                ]);
-
-                let addrData = addrRes.ok ? await addrRes.json() : [];
-                if (addrData.data) addrData = addrData.data;
-                let contactData = contactsRes.ok ? await contactsRes.json() : [];
-                if (contactData.data) contactData = contactData.data;
-
-                setCustomerAddresses(addrData);
-                setCustomerContacts(contactData);
-
-                const linkedAddresses = addrData.filter(a => a.links && a.links.some(l => l.link_doctype === 'Customer' && (l.link_name === customerId || l.link_name === formData.customer)));
-                const primaryAddress = linkedAddresses.find(a => a.is_primary_address) || linkedAddresses[0] || null;
-                const shippingAddress = linkedAddresses.find(a => a.is_shipping_address) || primaryAddress || null;
-
-                const linkedContacts = contactData.filter(c => c.company_name === formData.customer);
-                const primaryContact = linkedContacts.find(c => c.is_primary_contact) || linkedContacts[0] || null;
-
-                setFormData(prev => ({
-                    ...prev,
-                    customer_address: primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : prev.customer_address,
-                    contact_person: primaryContact ? (primaryContact.first_name || primaryContact.name || primaryContact.id) : prev.contact_person,
-                    shipping_address_name: shippingAddress ? (shippingAddress.address_title || shippingAddress.name || shippingAddress.id) : prev.shipping_address_name,
-                    dispatch_address_name: primaryAddress ? (primaryAddress.address_title || primaryAddress.name || primaryAddress.id) : prev.dispatch_address_name,
-                    customer_gstin: selectedCustomerObj.tax_registration_no || prev.customer_gstin || "",
-                    company_address_name: "Kepler Tech LLC-Billing-1",
-                    company_contact_person: "Default Admin",
-                    company_trn: "123456789012345",
-                    company_address_display: "Office No 1 Al Awar Building D79 Bur Dubai\nUnited Arab Emirates\nPhone: +971 4 323 1008\nEmail: info@keplertech.ae"
-                }));
-
-            } catch (err) {
-                console.error("Error auto-fetching customer address & contact:", err);
-            } finally {
-                setIsAddressLoading(false);
-            }
-        };
-
-        fetchCustomerData();
-    }, [formData.customer, customers]);
 
     useEffect(() => {
         const fetchAllData = async () => {
@@ -741,8 +807,18 @@ const CreateDeliveryNote = () => {
             cleanData.amended_from = String(cleanData.amended_from);
         }
 
+        // Determine address logic dynamically
+        const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+        const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+        const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+        const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+        const finalDispatchAddress = finalCustomerAddress; // Default to primary
+
         return {
             ...cleanData,
+            customer_address: finalCustomerAddress,
+            shipping_address_name: finalShippingAddress,
+            dispatch_address_name: finalDispatchAddress,
             items: items.map(item => ({
                 item_code: item.item_code,
                 qty: parseFloat(item.qty) || 0,
@@ -1530,166 +1606,86 @@ const CreateDeliveryNote = () => {
                                 </>
                             )}
 
+                            {/* ══ ADDRESS & CONTACT TAB ══ */}
                             {activeSection === "Address & Contact" && (
                                 <div className="dn-card">
                                     <div className="dn-card-header">
                                         <div className="dn-section-badge">8</div>
-                                        <span className="dn-card-title">Address and Contact</span>
+                                        <span className="dn-card-title">Address</span>
                                     </div>
-                                    <div style={{ fontSize: "15px", fontWeight: 600, color: "#334155", marginBottom: "16px", marginTop: 0 }}>
-                                        Billing Address
-                                    </div>
-                                    <div className="dn-two-col">
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Customer Address</label>
-                                            <select className="dn-select" name="customer_address" value={formData.customer_address || ""} onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    navigate("/addresses/new");
-                                                } else {
-                                                    handleChange(e);
-                                                }
-                                            }} disabled={isAddressLoading}>
-                                                <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                {customerAddresses.map((addr, idx) => (
-                                                    <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>
-                                            </select>
-                                        </div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Contact Person</label>
-                                            <select className="dn-select" name="contact_person" value={formData.contact_person || ""} onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    navigate("/create-contact");
-                                                } else {
-                                                    handleChange(e);
-                                                }
-                                            }} disabled={isAddressLoading}>
-                                                <option value="">{isAddressLoading ? "Loading..." : "Select Contact..."}</option>
-                                                {customerContacts.map((contact, idx) => (
-                                                    <option key={contact.id || idx} value={contact.first_name || contact.name || contact.id}>{contact.first_name || contact.name || `Contact ${idx + 1}`} {contact.last_name || ""}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Contact</option>
-                                            </select>
-                                        </div>
-                                        <div></div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Territory</label>
-                                            <select className="dn-select" name="territory" value={formData.territory || "All Territories"} onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    navigate("/territories/new");
-                                                } else {
-                                                    handleChange(e);
-                                                }
-                                            }}>
-                                                <option value="All Territories">All Territories</option>
-                                                {territories.map((t, idx) => (
-                                                    <option key={t.id || idx} value={t.territory_name || t.id}>{t.territory_name || t.id}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Territory</option>
-                                            </select>
-                                        </div>
+                                    <div className="section-title-wrapper">
+                                        <h3 className="section-title">Dynamic Mapped Office Locations</h3>
                                     </div>
 
-                                    <hr className="dn-divider" style={{ margin: "24px 0" }} />
+                                    <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                                        <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                                        <input
+                                            type="text"
+                                            className="search-as-you-type-input-box"
+                                            placeholder="🔍 Search address title or city locations..."
+                                            value={addressSearchQuery}
+                                            onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                                            onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                                            onChange={(e) => setAddressSearchQuery(e.target.value)}
+                                            style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                                        />
 
-                                    {/* Shipping Address */}
-                                    <div style={{ fontSize: "15px", fontWeight: 600, color: "#334155", marginBottom: "16px", marginTop: "8px" }}>
-                                        Shipping Address
-                                    </div>
-                                    <div className="dn-two-col">
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Shipping Address Name</label>
-                                            <select className="dn-select" name="shipping_address_name" value={formData.shipping_address_name || ""} onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    navigate("/addresses/new");
-                                                } else {
-                                                    handleChange(e);
-                                                }
-                                            }} disabled={isAddressLoading}>
-                                                <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                {customerAddresses.map((addr, idx) => (
-                                                    <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>
-                                            </select>
-                                        </div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Dispatch Address Name</label>
-                                            <select className="dn-select" name="dispatch_address_name" value={formData.dispatch_address_name || ""} onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    navigate("/addresses/new");
-                                                } else {
-                                                    handleChange(e);
-                                                }
-                                            }} disabled={isAddressLoading}>
-                                                <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                {customerAddresses.map((addr, idx) => (
-                                                    <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>
-                                            </select>
-                                        </div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Customer GSTIN</label>
-                                            <input className="dn-input" type="text" name="customer_gstin" value={formData.customer_gstin || ""} onChange={handleChange} />
-                                        </div>
+                                        {showAddressDropdown && (
+                                            <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                                                {filteredSearchOptions.length > 0 ? (
+                                                    filteredSearchOptions.map(mAddr => (
+                                                        <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                                            <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                                            <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                                                )}
+                                                <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                                                    ➕  Create New Address Node Inline ➡️
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
-                                    <hr className="dn-divider" style={{ margin: "24px 0" }} />
-
-                                    {/* Company Address */}
-                                    <div style={{ fontSize: "15px", fontWeight: 600, color: "#334155", marginBottom: "16px", marginTop: "8px" }}>
-                                        Company Address
-                                    </div>
-                                    <div className="dn-two-col">
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Company Address Name</label>
-                                            <select className="dn-select" name="company_address_name" value={formData.company_address_name || "Kepler Tech LLC-Billing-1"} onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    navigate("/addresses/new");
-                                                } else {
-                                                    handleChange(e);
-                                                }
-                                            }} disabled={isAddressLoading}>
-                                                <option value="">{isAddressLoading ? "Loading..." : "Select Address..."}</option>
-                                                {customerAddresses.map((addr, idx) => (
-                                                    <option key={addr.id || idx} value={addr.address_title || addr.id || addr.name}>{addr.address_title || addr.id || addr.name || `Address ${idx + 1}`}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Address</option>
-                                            </select>
+                                    {addresses.length === 0 ? (
+                                        <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                                            No physical address nodes mapped to this delivery note yet. Use the search input box above to generate records layout.
                                         </div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Company Contact Person</label>
-                                            <select className="dn-select" name="company_contact_person" value={formData.company_contact_person || ""} onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    navigate("/create-contact");
-                                                } else {
-                                                    handleChange(e);
-                                                }
-                                            }} disabled={isAddressLoading}>
-                                                <option value="">{isAddressLoading ? "Loading..." : "Select Contact..."}</option>
-                                                {customerContacts.map((contact, idx) => (
-                                                    <option key={contact.id || idx} value={contact.first_name || contact.name || contact.id}>{contact.first_name || contact.name || `Contact ${idx + 1}`} {contact.last_name || ""}</option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Contact</option>
-                                            </select>
+                                    ) : (
+                                        <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                                            {addresses.map((addr, idx) => (
+                                                <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                                                    <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                                                        <h4
+                                                            className="card-index-header-title hover:text-blue-600 transition-colors"
+                                                            style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                                            onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                                                        >
+                                                            Linked Corporate Address Card #{idx + 1}
+                                                        </h4>
+                                                        <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                                                    </div>
+                                                    <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                                                        <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                                                        <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                                                        <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
+                                                        <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                                                            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                                                <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                                                Primary Global Node
+                                                            </label>
+                                                            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                                                <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                                                Routing/Shipping Site
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Company TRN</label>
-                                            <input className="dn-input" type="text" name="company_trn" value={formData.company_trn || ""} onChange={handleChange} />
-                                        </div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label">Company Address</label>
-                                            <textarea
-                                                className="dn-input"
-                                                name="company_address_display"
-                                                style={{ minHeight: "80px", resize: "vertical", padding: "8px 12px", lineHeight: "1.5" }}
-                                                value={formData.company_address_display || ""}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
                             )}
 
@@ -1891,47 +1887,7 @@ const CreateDeliveryNote = () => {
                                         </div>
                                     </div>
 
-                                    <div className="dn-card">
-                                        <div
-                                            style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", marginBottom: isPrintSettingsOpen ? "16px" : "0" }}
-                                            onClick={() => setIsPrintSettingsOpen(!isPrintSettingsOpen)}
-                                        >
-                                            <span style={{ fontSize: "14.5px", fontWeight: 700, color: "#0f172a", fontFamily: "'Sora', sans-serif" }}>Print Settings</span>
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isPrintSettingsOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                                                <polyline points="6 9 12 15 18 9"></polyline>
-                                            </svg>
-                                        </div>
 
-                                        {isPrintSettingsOpen && (
-                                            <div className="dn-two-col">
-                                                <div className="dn-fg">
-                                                    <label className="dn-label" style={{ textTransform: "none" }}>Letter Head</label>
-                                                    <select
-                                                        className="dn-select"
-                                                        name="letter_head"
-                                                        value={formData.letter_head || ""}
-                                                        onChange={(e) => {
-                                                            if (e.target.value === "CREATE_NEW") {
-                                                                navigate("/letter-heads/new", { state: { returnTo: location.pathname } });
-                                                            } else {
-                                                                handleChange(e);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <option value="">Select Letter Head...</option>
-                                                        {letterHeads.map((lh, idx) => (
-                                                            <option key={lh.id || idx} value={lh.letter_head_name || lh.name || lh.id}>
-                                                                {lh.letter_head_name || lh.name}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Letter Head</option>
-                                                    </select>
-                                                </div>
-
-
-                                            </div>
-                                        )}
-                                    </div>
                                 </>
                             )}
                         </fieldset>

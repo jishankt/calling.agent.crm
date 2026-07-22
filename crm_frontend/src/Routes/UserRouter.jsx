@@ -150,6 +150,8 @@ import SalesPersonForm from '../components/salesperson/SalesPersonForm'
 import SalesPersonDetail from '../components/salesperson/SalesPersonDetail'
 import SalesPersonList from '../components/salesperson/SalesPersonList'
 import FiscalYearForm from '../components/fiscalyear/FiscalYearForm'
+import FiscalYearList from '../components/fiscalyear/FiscalYearList'
+import DetailFiscalYear from '../components/fiscalyear/DetailFiscalYear'
 import SystemSettings from '../components/Settings/SystemSettings'
 import CreateSalesInvoice from '../components/salesInvoice/CreateSalesInvoice'
 import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice'
@@ -353,6 +355,8 @@ function UserRouter() {
         <Route path="/salesperson/:id" element={<SalesPersonDetail />} />
         <Route path="/salesperson" element={<SalesPersonList />} />
         <Route path="/fiscal-year/new" element={<FiscalYearForm />} />
+        <Route path="/fiscal-year/:id" element={<DetailFiscalYear />} />
+        <Route path="/fiscal-year" element={<FiscalYearList />} />
         <Route path="/system-settings" element={<SystemSettings />} />
 
         <Route path="/sales-invoices/new" element={<CreateSalesInvoice />} />

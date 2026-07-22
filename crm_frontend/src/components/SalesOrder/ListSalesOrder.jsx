@@ -270,7 +270,13 @@ const ListSalesOrder = () => {
                 )}
                 <button
                   className="btn-primary"
-                  onClick={() => navigate("/sales-orders/new")}
+                  onClick={() => {
+                    sessionStorage.removeItem('soFormData');
+                    sessionStorage.removeItem('soItemsData');
+                    sessionStorage.removeItem('soSalesTaxesData');
+                    sessionStorage.removeItem('soPaymentScheduleData');
+                    navigate("/sales-orders/new");
+                  }}
                 >
                   + Create New Order
                 </button>
