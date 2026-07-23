@@ -429,12 +429,21 @@ const CreateSalesInvoice = () => {
             { field: 'customer', name: 'Customer' },
             { field: 'date', name: 'Date' },
             { field: 'payment_due_date', name: 'Payment Due Date' },
-            { field: 'cost_center', name: 'Cost Center' }
+            { field: 'cost_center', name: 'Cost Center' },
+            { field: 'tax_category', name: 'Tax Category' },
+            { field: 'sales_taxes_template', name: 'Sales Taxes and Charges Template' }
         ];
 
         for (const req of requiredFields) {
             if (!formData[req.field]) {
                 alert(`Please fill in the required field: ${req.name}`);
+                return;
+            }
+        }
+
+        for (let i = 0; i < taxes.length; i++) {
+            if (!taxes[i].type || !taxes[i].account_head) {
+                alert(`Please fill in Type and Account Head for Sales Tax at row ${i + 1}`);
                 return;
             }
         }
@@ -506,6 +515,13 @@ const CreateSalesInvoice = () => {
     const handleSubmitDocument = async () => {
         if (isDirty) return alert("Please save changes before submitting.");
         try {
+            for (let i = 0; i < taxes.length; i++) {
+                if (!taxes[i].type || !taxes[i].account_head) {
+                    alert(`Please fill in Type and Account Head for Sales Tax at row ${i + 1}`);
+                    return;
+                }
+            }
+
             const payload = { ...formData, doc_status: "Submitted", assigned_to: assignedTo };
             const floatFields = [
                 "total_quantity", "total_aed", "delivery_charges", "total_taxes", "grand_total",
@@ -1235,7 +1251,7 @@ const CreateSalesInvoice = () => {
                                             </div>
                                             <div className="so-two-col" style={{ marginBottom: 16 }}>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Tax Category</label>
+                                                    <label className="so-label">Tax Category <span className="so-star">*</span></label>
                                                     <select className="so-select" name="tax_category" value={formData.tax_category} onChange={(e) => {
                                                         if (e.target.value === "CREATE_NEW") navigate("/create-tax-category", { state: { returnUrl: "/sales-invoices/new" } });
                                                         else handleChange(e);
@@ -1250,7 +1266,7 @@ const CreateSalesInvoice = () => {
                                                     </select>
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Sales Taxes and Charges Template</label>
+                                                    <label className="so-label">Sales Taxes and Charges Template <span className="so-star">*</span></label>
                                                     <select className="so-select" name="sales_taxes_template" value={formData.sales_taxes_template} onChange={(e) => {
                                                         if (e.target.value === "CREATE_NEW") navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-invoices/new" } });
                                                         else {

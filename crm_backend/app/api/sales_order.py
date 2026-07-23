@@ -49,6 +49,7 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
             campaign=order.campaign,
             inter_company_order_reference=order.inter_company_order_reference,
             company=order.company,
+            assigned_to=order.assigned_to,
             amended_from=order.amended_from,
             sales_partner=order.sales_partner,
             commission_rate=order.commission_rate,

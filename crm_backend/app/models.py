@@ -2197,6 +2197,7 @@ class SalesOrder(Base):
     campaign = Column(String)
     inter_company_order_reference = Column(String)
     company = Column(String)
+    assigned_to = Column(String, nullable=True)
     amended_from = Column(String)
     sales_partner = Column(String)
     commission_rate = Column(Float, default=0.0)
@@ -2810,7 +2811,7 @@ class SalesInvoice(Base):
     __tablename__ = 'sales_invoices'
     id = Column(Integer, primary_key=True, index=True)
     doc_status = Column(String, default="Draft")
-    # assigned_to = Column(String, nullable=True)
+    assigned_to = Column(String, nullable=True)
     customer = Column(String, index=True, nullable=False)
     date = Column(Date, nullable=False)
     posting_time = Column(String)
