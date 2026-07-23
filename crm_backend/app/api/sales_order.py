@@ -63,18 +63,16 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
             item_tax = getattr(item, 'tax', 0.0)
             item_discount = getattr(item, 'discount', 0.0)
             item_total = getattr(item, 'total', getattr(item, 'amount', 0.0))
-            db_item = models.ItemTableDetails(
+            db_item = models.SalesOrderItem(
                 sales_order_id=db_order.id, 
                 item_code=item.item_code,
                 item_name=item.item_name or "",
-                delivery_date=order.delivery_date or order.current_date,
                 qty=item.qty,
                 rate=item.rate,
                 amount=item.amount,
                 tax=item_tax,
                 discount=item_discount,
-                total=item_total,
-                uom=getattr(item, 'uom', None) or "Nos"
+                total=item_total
             )
             db.add(db_item)
 
@@ -200,7 +198,7 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
                 else:
                     db_order.series = f"{original_order.series}-{next_suffix}"
 
-        db.query(models.ItemTableDetails).filter(models.ItemTableDetails.sales_order_id == order_id).delete()
+        db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTax).filter(models.SalesOrderTax.sales_order_id == order_id).delete()
         db.query(models.SalesOrderPaymentSchedule).filter(models.SalesOrderPaymentSchedule.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTeam).filter(models.SalesOrderTeam.sales_order_id == order_id).delete()
@@ -210,18 +208,16 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
             item_tax = getattr(item, 'tax', 0.0)
             item_discount = getattr(item, 'discount', 0.0)
             item_total = getattr(item, 'total', getattr(item, 'amount', 0.0))
-            db_item = models.ItemTableDetails(
+            db_item = models.SalesOrderItem(
                 sales_order_id=order_id, 
                 item_code=item.item_code,
                 item_name=item.item_name or "",
-                delivery_date=order.delivery_date or order.current_date,
                 qty=item.qty,
                 rate=item.rate,
                 amount=item.amount,
                 tax=item_tax,
                 discount=item_discount,
-                total=item_total,
-                uom=getattr(item, 'uom', None) or "Nos"
+                total=item_total
             )
             db.add(db_item)
 
@@ -287,7 +283,7 @@ def delete_sales_order(order_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Sales Order not found")
 
     try:
-        db.query(models.ItemTableDetails).filter(models.ItemTableDetails.sales_order_id == order_id).delete()
+        db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTax).filter(models.SalesOrderTax.sales_order_id == order_id).delete()
         db.query(models.SalesOrderPaymentSchedule).filter(models.SalesOrderPaymentSchedule.sales_order_id == order_id).delete()
         db.query(models.SalesOrderTeam).filter(models.SalesOrderTeam.sales_order_id == order_id).delete()

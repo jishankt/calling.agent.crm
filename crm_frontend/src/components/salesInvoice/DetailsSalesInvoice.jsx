@@ -1039,7 +1039,15 @@ const DetailsSalesInvoice = () => {
 
                     <main className="so-main">
                         <form>
-                            <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
+                            <style>{`
+                                .so-input:disabled, .so-select:disabled, fieldset:disabled .so-input, fieldset:disabled .so-select, fieldset[disabled] .so-input, fieldset[disabled] .so-select {
+                                    background-color: #ffffff !important;
+                                    border: 1px solid #cbd5e1 !important;
+                                    color: #1e293b !important;
+                                    cursor: not-allowed !important;
+                                }
+                            `}</style>
+                            <div style={{ border: 'none', padding: 0, margin: 0 }}>
 
                                 {/* Details Section Content */}
                                 {activeSection === "Details" && (
@@ -1054,7 +1062,7 @@ const DetailsSalesInvoice = () => {
                                             <div className="so-two-col">
                                                 <div className="so-fg so-span2">
                                                     <label className="so-label">Customer <span className="so-star">*</span></label>
-                                                    <select className="so-select" name="customer" value={formData.customer} onChange={(e) => {
+                                                    <select disabled={isReadOnly} className="so-select" name="customer" value={formData.customer} onChange={(e) => {
                                                         if (e.target.value === "CREATE_NEW") {
                                                             navigate("/create-customer");
                                                         } else {
@@ -1074,47 +1082,33 @@ const DetailsSalesInvoice = () => {
                                                 <div className="so-fg">
                                                     <label className="so-label">Date <span className="so-star">*</span></label>
                                                     <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} style={{ cursor: "pointer" }} onClick={(e) => { if (e.target.showPicker) e.target.showPicker(); }} />
+                                                    <input disabled className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} />
                                                 </div>
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Payment Due Date <span className="so-star">*</span></label>
-                                                    <input className="so-input" type="date" name="payment_due_date" value={formData.payment_due_date || ""} onChange={handleChange} min={new Date().toISOString().split('T')[0]} />
+                                                    <input disabled={isReadOnly} className="so-input" type="date" name="payment_due_date" value={formData.payment_due_date || ""} onChange={handleChange} min={new Date().toISOString().split('T')[0]} />
                                                 </div>
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Company Tax ID</label>
-                                                    <input className="so-input" type="text" name="company_tax_id" value={formData.company_tax_id || ""} onChange={handleChange} />
+                                                    <input disabled={isReadOnly} className="so-input" type="text" name="company_tax_id" value={formData.company_tax_id || ""} onChange={handleChange} />
                                                 </div>
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Posting Time</label>
-                                                    <input className="so-input" type="time" step="1" name="posting_time" value={formData.posting_time || ""} onChange={handleChange} />
+                                                    <input disabled className="so-input" type="time" step="1" name="posting_time" value={formData.posting_time || ""} onChange={handleChange} />
                                                 </div>
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    {formData.series && !seriesOptions.includes(formData.series) ? (
-                                                        <input
-                                                            className="so-input"
-                                                            type="text"
-                                                            name="series"
-                                                            value={formData.series}
-                                                            readOnly
-                                                            style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                        />
-                                                    ) : (
-                                                        <select className="so-select" name="series" value={formData.series} onChange={handleChange}>
-                                                            {seriesOptions.map((opt, i) => (
-                                                                <option key={i} value={opt}>{opt}</option>
-                                                            ))}
-                                                        </select>
-                                                    )}
+                                                    <input className="so-input" type="text" name="series" value={formData.series || ""} disabled />
                                                 </div>
                                             </div>
                                         </div>
 
                                         {/* Accounting Dimensions */}
+                                        <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">2</div>
@@ -1302,12 +1296,14 @@ const DetailsSalesInvoice = () => {
                                                 </div>
                                             </div>
                                         </div>
+                                        </fieldset>
 
                                     </>
                                 )}
 
                                 {/* ══ PAYMENTS TAB ══ */}
                                 {activeSection === "Payments" && (
+                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
                                     <div className="so-card">
                                         <div className="so-card-header">
                                             <div className="so-section-badge">1</div>
@@ -1372,9 +1368,11 @@ const DetailsSalesInvoice = () => {
 
 
                                     </div>
+                                    </fieldset>
                                 )}
                                 {/* ══ ADDRESS TAB ══ */}
                                 {activeSection === "Address" && (
+                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
                                     <div className="so-card">
                                         <div className="so-card-header">
                                             <div className="so-section-badge">7</div>
@@ -1455,10 +1453,12 @@ const DetailsSalesInvoice = () => {
                                         )}
 
                                     </div>
+                                    </fieldset>
                                 )}
 
                                 {/* ══ TERMS TAB ══ */}
                                 {activeSection === "Terms" && (
+                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
                                     <div className="so-card">
                                         <div className="so-card-header">
                                             <div className="so-section-badge">8</div>
@@ -1670,11 +1670,12 @@ const DetailsSalesInvoice = () => {
                                             </div>
                                         </div>
                                     </div>
+                                    </fieldset>
                                 )}
 
                                 {/* ══ MORE INFO TAB ══ */}
                                 {activeSection === "More Info" && (
-                                    <>
+                                    <fieldset disabled={isReadOnly} style={{ display: 'contents' }}>
                                         <div className="so-card">
                                             <div className="so-card-header">
                                                 <div className="so-section-badge">9</div>
@@ -1754,9 +1755,7 @@ const DetailsSalesInvoice = () => {
                                                 {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
                                             </div>
                                         </div>
-
-
-                                    </>
+                                    </fieldset>
                                 )}
 
                                 {/* ── Activity Section ── */}
@@ -1798,15 +1797,11 @@ const DetailsSalesInvoice = () => {
                                                         else if (diffInSeconds < 3600) timeAgoStr = `${Math.floor(diffInSeconds / 60)} minutes ago`;
                                                         else if (diffInSeconds < 86400) timeAgoStr = `${Math.floor(diffInSeconds / 3600)} hours ago`;
                                                         else if (diffInSeconds < 2592000) timeAgoStr = `${Math.floor(diffInSeconds / 86400)} days ago`;
-                                                        else if (diffInSeconds < 31536000) timeAgoStr = `${Math.floor(diffInSeconds / 2592000)} months ago`;
-                                                        else timeAgoStr = `${Math.floor(diffInSeconds / 31536000)} years ago`;
-
-                                                        const isCreate = activity.action === "Created";
-                                                        const isUpdate = activity.action === "Updated";
+                                                        else timeAgoStr = d.toLocaleDateString();
 
                                                         return (
-                                                            <div key={activity.id || idx} style={{ display: 'flex', gap: 16, alignItems: 'flex-start', position: 'relative', zIndex: 1, padding: '12px 0' }}>
-                                                                {/* Avatar / Icon */}
+                                                            <div key={idx} style={{ display: 'flex', gap: 16, position: 'relative', zIndex: 1, paddingBottom: 24 }}>
+                                                                {/* Icon */}
                                                                 <div style={{
                                                                     width: 32, height: 32, borderRadius: '50%',
                                                                     background: '#f8fafc',
@@ -1842,7 +1837,7 @@ const DetailsSalesInvoice = () => {
                                     </div>
                                 )}
 
-                            </fieldset>
+                            </div>
                         </form>
                     </main>
                 </div>

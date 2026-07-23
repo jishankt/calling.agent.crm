@@ -1430,18 +1430,22 @@ const DetailsSalesOrder = () => {
                         {/* --- Series Dropdown --- */}
                         <div className="so-fg dropdown-container-class" data-dropdown-id="series" style={{ position: "relative" }}>
                           <label className="so-label">Series</label>
-                          <div
-                            onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
-                            className="so-input"
-                            style={{
-                              display: "flex", alignItems: "center", cursor: "pointer",
-                              borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
-                              boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
-                              height: "36px", padding: "0 10px", borderRadius: "6px"
-                            }}
-                          >
-                            {formData.series || "Select Series..."}
-                          </div>
+                          {isReadOnly ? (
+                            <input className="so-input" value={formData.series || ""} disabled />
+                          ) : (
+                            <div
+                              onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
+                              className="so-input"
+                              style={{
+                                display: "flex", alignItems: "center", cursor: "pointer",
+                                borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
+                                boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
+                                height: "36px", padding: "0 10px", borderRadius: "6px"
+                              }}
+                            >
+                              {formData.series || "Select Series..."}
+                            </div>
+                          )}
 
                           {isSeriesDropdownOpen && (
                             <div style={{
