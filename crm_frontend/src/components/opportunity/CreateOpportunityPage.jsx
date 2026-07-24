@@ -1280,7 +1280,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         try {
           const token = localStorage.getItem("access_token") || localStorage.getItem("token");
           
-          const addrRes = await fetch('http://localhost:8000/api/addresses?limit=500', {
+          const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, {
             headers: { Authorization: Bearer  + token }
           });
           if (!addrRes.ok) return;

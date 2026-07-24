@@ -16,7 +16,7 @@ const ListProject = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const response = await fetch("http://localhost:8000/api/projects");
+        const response = await fetch("/api/projects");
         if (!response.ok) {
           throw new Error("Failed to fetch projects");
         }
@@ -57,7 +57,7 @@ const ListProject = () => {
     e.stopPropagation();
     if (window.confirm("Are you sure you want to delete this project?")) {
       try {
-        const response = await fetch(`http://localhost:8000/api/projects/${id}`, {
+        const response = await fetch(`/api/projects/${id}`, {
           method: "DELETE",
         });
         if (response.ok) {

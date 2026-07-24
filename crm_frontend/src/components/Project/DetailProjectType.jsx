@@ -20,7 +20,7 @@ const DetailProjectType = () => {
     tags: false, 
     share: false 
   });
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
+  const API_BASE_URL = "/api";
 
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 

@@ -7,7 +7,7 @@ const ListProjectType = () => {
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
+  const API_BASE_URL = "/api";
 
   useEffect(() => {
     const fetchProjectTypes = async () => {

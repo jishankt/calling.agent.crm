@@ -3528,7 +3528,7 @@ const toggleSidebarSection = (key) => {
                       const fetchAddresses = async () => {
                         try {
                           const token = localStorage.getItem('access_token');
-                          const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/addresses`, { headers: { 'Authorization': `Bearer ${token}` } });
+                          const response = await fetch(`${API_BASE_URL}/addresses`, { headers: { 'Authorization': `Bearer ${token}` } });
                           if (response.ok) {
                             const data = await response.json();
                             setAddressOptions(data.data || data);
