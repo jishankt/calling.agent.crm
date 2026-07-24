@@ -15,14 +15,42 @@ export const fetchAndApplyTaxTemplate = async (templateName, templateList, setTa
         if (res.ok) {
             const data = await res.json();
             if (data && data.taxes) {
-                setTaxesCallback(data.taxes.map(tax => ({
-                    id: Date.now() + Math.random(),
-                    type: tax.type || "",
-                    account_head: tax.account_head || "",
-                    tax_rate: Number(tax.tax_rate) || 0,
-                    amount: 0,
-                    total: 0
-                })));
+                let accountsList = [];
+                try {
+                    const accRes = await fetch(`${API_BASE_URL}/accounts`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (accRes.ok) {
+                        const accData = await accRes.json();
+                        if (Array.isArray(accData)) {
+                            accountsList = accData;
+                        } else if (accData && Array.isArray(accData.data)) {
+                            accountsList = accData.data;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Error fetching accounts for tax rates:", e);
+                }
+
+                setTaxesCallback(data.taxes.map(tax => {
+                    let rate = Number(tax.tax_rate) || 0;
+                    
+                    if (rate === 0 && tax.account_head && accountsList.length > 0) {
+                        const acc = accountsList.find(a => (a.account_name || a.accountName || a.name || a.id) === tax.account_head);
+                        if (acc && acc.tax_rate != null) {
+                            rate = Number(acc.tax_rate);
+                        }
+                    }
+
+                    return {
+                        id: Date.now() + Math.random(),
+                        type: tax.type || "On Net Total",
+                        account_head: tax.account_head || "",
+                        tax_rate: rate,
+                        amount: 0,
+                        total: 0
+                    };
+                }));
             }
         }
     } catch (err) {

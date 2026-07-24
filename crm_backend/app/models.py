@@ -70,6 +70,7 @@ class User(Base):
         pass
 
 
+
 class Lead(Base):
     __tablename__ = "leads"
     __table_args__ = {'extend_existing': True}
@@ -137,6 +138,7 @@ class Lead(Base):
     unsubscribed = Column(Boolean, default=False)
     blog_subscriber = Column(Boolean, default=False)
     
+
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=True)

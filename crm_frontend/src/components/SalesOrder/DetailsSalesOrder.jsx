@@ -196,6 +196,8 @@ const DetailsSalesOrder = () => {
               const mapped = (custAddrs || []).map(a => ({
                 id: a.id,
                 address_id: a.id,
+                customer_id: a.customer_id,
+                is_customer_address: true,
                 address_title: a.address_title || '',
                 address_type: a.address_type || 'Billing',
                 city: a.city || '',
@@ -208,27 +210,58 @@ const DetailsSalesOrder = () => {
                 is_billing_address: a.is_billing_address || false,
                 postal_code: a.postal_code || '',
               }));
-
+              let customerLinkedAddrs = [];
               let soMapped = [];
-              if (id) {
-                const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
-                if (addrRes.ok) {
-                  const addrData = await addrRes.json();
-                  const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
+              const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+              if (addrRes.ok) {
+                const addrData = await addrRes.json();
+                const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
+
+                // Find addresses linked to this specific Sales Order
+                if (id) {
                   soMapped = allAddrs.filter(a => a.links && a.links.some(l =>
                     l.link_doctype === 'Sales Order' && (String(l.link_name) === String(id) || String(l.link_title) === String(formData.series))
                   ));
                 }
+
+                // Find addresses linked to the selected Customer
+                customerLinkedAddrs = allAddrs.filter(a => a.links && a.links.some(l =>
+                  (l.link_doctype === 'Customer' || l.link_doctype === 'Lead') &&
+                  (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.customer))
+                ));
               }
 
               setAddresses(prev => {
                 const combined = [...mapped];
+
+                // Merge addresses linked to the Sales Order
                 soMapped.forEach(soAddr => {
                   if (!combined.find(c => c.id === soAddr.id || c.address_title === soAddr.address_title)) {
                     combined.push(soAddr);
                   }
                 });
-                // We overwrite because this runs initially or when customer changes
+
+                // Merge addresses linked to the Customer
+                customerLinkedAddrs.forEach(cAddr => {
+                  if (!combined.find(c => c.id === cAddr.id || c.address_title === cAddr.address_title)) {
+                    combined.push({
+                      id: cAddr.id,
+                      address_id: cAddr.id,
+                      address_title: cAddr.address_title || '',
+                      address_type: cAddr.address_type || 'Billing',
+                      city: cAddr.city || '',
+                      state: cAddr.state || '',
+                      country: cAddr.country || 'India',
+                      address_line1: cAddr.address_line1 || cAddr.street || cAddr.building_name || '',
+                      address_line2: cAddr.address_line2 || cAddr.area || '',
+                      is_primary_address: cAddr.is_primary_address || false,
+                      is_shipping_address: cAddr.is_shipping_address || false,
+                      is_billing_address: cAddr.is_billing_address || false,
+                      postal_code: cAddr.postal_code || '',
+                    });
+                  }
+                });
+
                 return combined;
               });
             } else {
@@ -1956,27 +1989,35 @@ const DetailsSalesOrder = () => {
                       ) : (
                         <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
                           {addresses.map((addr, idx) => (
-                            <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                            <div 
+                              key={idx} 
+                              className="sub-input-matrix-card clean-white-border hover:shadow-md transition-shadow" 
+                              style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden", cursor: "pointer" }}
+                              onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                            >
                               <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
                                 <h4
                                   className="card-index-header-title hover:text-blue-600 transition-colors"
                                   style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                                  onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`/addresses/${addr.id || addr.address_id}`);
+                                  }}
                                 >
                                   Linked Corporate Address Card #{idx + 1}
                                 </h4>
-                                <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                                <button type="button" onClick={(e) => { e.stopPropagation(); setAddresses(prev => prev.filter((_, i) => i !== idx)); }} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
                               </div>
                               <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
                                 <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
                                 <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
                                 <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
                                 <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
-                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }} onClick={(e) => e.stopPropagation()}>
                                     <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
                                     Primary Global Node
                                   </label>
-                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }} onClick={(e) => e.stopPropagation()}>
                                     <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
                                     Routing/Shipping Site
                                   </label>

@@ -648,14 +648,14 @@ const QuotationDetail = () => {
               }));
             }
           }
+          const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
+          const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || (quotationTo !== 'Customer' ? partyObj.lead_name : null) || partyObj.name || '') : '';
 
           // ── LEAD / OPPORTUNITY PREFILL: use generic address pool ──
           const addrRes = await axios.get(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
           const allAddrs = Array.isArray(addrRes.data) ? addrRes.data : (addrRes.data.data || []);
-          const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
-          const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') || partyObj.lead_name || partyObj.name || '') : '';
           const partyObjNameStr = partyObj ? partyObj.name : ''; // e.g. CUST-2026-00005
-          const partyObjCustomerNameStr = partyObj ? (partyObj.customer_name || partyObj.lead_name || partyObj.full_name) : ''; // e.g. customer5
+          const partyObjCustomerNameStr = partyObj ? (partyObj.customer_name || (quotationTo !== 'Customer' ? partyObj.lead_name : null) || partyObj.full_name) : ''; // e.g. customer5
 
           const linkedAddresses = allAddrs.filter(a => {
             const aTitle = String(a.address_title || "").toLowerCase();
@@ -673,7 +673,6 @@ const QuotationDetail = () => {
               const qTo = String(quotationTo || "").toLowerCase();
               const qId = String(id || "").toLowerCase();
               const qSeries = String(header?.series || "").toLowerCase();
-              const oppId = String(moreInfoData?.opportunity || "").toLowerCase();
               const pId = String(selectedParty || "").toLowerCase();
               const pObjNameStr = String(partyObjNameStr || "").toLowerCase();
 
@@ -689,16 +688,11 @@ const QuotationDetail = () => {
 
               return (
                 (lDoctype === "quotation" && (lName === qId || lTitle === qSeries)) ||
-                (oppId && lDoctype === "opportunity" && (lName === oppId || lTitle === oppId)) ||
                 (lDoctype === qTo && (
                   (pId && (lName === pId || lTitle === pId)) ||
                   (pNameStr && (lName === pNameStr || lTitle === pNameStr)) ||
                   (pObjNameStr && (lName === pObjNameStr || lTitle === pObjNameStr)) ||
                   (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
-                )) ||
-                (lDoctype === "lead" && qTo === "customer" && (
-                  (pId && (lName === pId || lTitle === pId)) ||
-                  (pNameStr && (lName === pNameStr || lTitle === pNameStr))
                 ))
               );
             });

@@ -109,11 +109,11 @@ const CreateQuotation = () => {
         const partyNameStr = partyObj
           ? (partyObj.customer_name || partyObj.full_name ||
              (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') ||
-             partyObj.lead_name || partyObj.name || '')
+             (quotationTo !== 'Customer' ? partyObj.lead_name : null) || partyObj.name || '')
           : '';
         const partyObjNameStr = partyObj ? partyObj.name : '';
         const partyObjCustomerNameStr = partyObj
-          ? (partyObj.customer_name || partyObj.lead_name || partyObj.full_name)
+          ? (partyObj.customer_name || (quotationTo !== 'Customer' ? partyObj.lead_name : null) || partyObj.full_name)
           : '';
 
         const linkedAddresses = allAddrs.filter(a => {
@@ -148,11 +148,6 @@ const CreateQuotation = () => {
                 (pNameStr && (lName === pNameStr || lTitle === pNameStr)) ||
                 (pObjNameStrToLower && (lName === pObjNameStrToLower || lTitle === pObjNameStrToLower)) ||
                 (pObjCustStr && (lName === pObjCustStr || lTitle === pObjCustStr))
-              )) ||
-              (oppIdToLower && lDoctype === "opportunity" && (lName === oppIdToLower || lTitle === oppIdToLower)) ||
-              (lDoctype === "lead" && qTo === "customer" && (
-                (pId && (lName === pId || lTitle === pId)) ||
-                (pNameStr && (lName === pNameStr || lTitle === pNameStr))
               ))
             );
           });
@@ -165,7 +160,6 @@ const CreateQuotation = () => {
           
           if (hasPrefilledAddresses.current) {
             merged = [...prev];
-            hasPrefilledAddresses.current = false;
           } else {
             // Include dedicated CustomerAddress records
             merged = [...mappedCustAddrs];
@@ -1959,6 +1953,7 @@ const CreateQuotation = () => {
                                         setHeader(prev => ({ ...prev, customer: party.id }));
                                         setPartySearch('');
                                         setShowPartyMenu(false);
+                                        hasPrefilledAddresses.current = false;
                                       }}
                                     >
                                       {displayName}

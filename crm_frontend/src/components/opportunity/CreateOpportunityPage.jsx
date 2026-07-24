@@ -803,11 +803,14 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           id: Date.now(),
           address_id: "lead_addr_" + Date.now(),
           address_title: pageInitialData.party || pageInitialData.leadName || 'Lead Address',
-          address_line_1: pageInitialData.addressLine1 || '',
-          address_line_2: pageInitialData.addressLine2 || '',
+          address_line1: pageInitialData.addressLine1 || '',
+          address_line2: pageInitialData.addressLine2 || '',
+          address_line_1: pageInitialData.addressLine1 || '', // fallback
+          address_line_2: pageInitialData.addressLine2 || '', // fallback
           city: pageInitialData.city || '',
           state: pageInitialData.stateProvince || '',
           country: pageInitialData.country || '',
+          postal_code: pageInitialData.postalCode || '',
           address_type: pageInitialData.addressType || 'Office',
           is_primary_address: true,
           is_shipping_address: false
@@ -1307,7 +1310,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
             postal_code: a.postal_code || '',
           }));
           
-          setAddresses(mapped);
+          if (mapped.length > 0) {
+            setAddresses(mapped);
+          }
         } catch (err) {
           console.error("Error fetching linked addresses:", err);
         }

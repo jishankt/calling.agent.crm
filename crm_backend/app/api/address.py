@@ -182,7 +182,53 @@ def list_addresses(
 
 @router.get("/{address_id}", response_model=AddressResponse)
 def get_address(address_id: str, db: Session = Depends(get_db)):
-    return get_address_or_404(address_id, db)
+    address = (
+        db.query(Address)
+        .options(joinedload(Address.links))
+        .filter(Address.id == address_id)
+        .first()
+    )
+    if address:
+        return address
+        
+    # Fallback to CustomerAddress so it can be viewed in Address Details
+    from app.models import CustomerAddress
+    cust_addr = db.query(CustomerAddress).filter(CustomerAddress.id == address_id).first()
+    if cust_addr:
+        return {
+            "id": cust_addr.id,
+            "address_title": cust_addr.address_title,
+            "address_type": cust_addr.address_type,
+            "address_line1": cust_addr.street or cust_addr.building_name or "N/A",
+            "address_line2": cust_addr.area,
+            "city": cust_addr.city or "N/A",
+            "county": None,
+            "state": cust_addr.state,
+            "emirate": None,
+            "country": cust_addr.country or "India",
+            "postal_code": cust_addr.postal_code,
+            "email_id": None,
+            "phone": None,
+            "fax": None,
+            "tax_category": None,
+            "is_primary_address": cust_addr.is_primary_address,
+            "is_shipping_address": cust_addr.is_shipping_address,
+            "is_company_address": False,
+            "disabled": False,
+            "created_at": cust_addr.created_at,
+            "updated_at": cust_addr.created_at,
+            "created_by": None,
+            "links": [{
+                "id": 0,
+                "address_id": cust_addr.id,
+                "link_doctype": "Customer",
+                "link_name": cust_addr.customer_id,
+                "link_title": "Customer Address",
+                "created_at": cust_addr.created_at
+            }]
+        }
+        
+    raise HTTPException(status_code=404, detail="Address not found")
 
 
 # ══════════════════════════════════════════════

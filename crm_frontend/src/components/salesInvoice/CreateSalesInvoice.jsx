@@ -43,7 +43,8 @@ const CreateSalesInvoice = () => {
         if (location.state && location.state.sourceData) {
             const data = { ...location.state.sourceData, doc_status: "Draft", is_return: false, amended_from: "" };
             data.series = "";
-            data.date = location.state.sourceData.current_date || location.state.sourceData.date || new Date().toISOString().split('T')[0];
+            data.date = new Date().toISOString().split('T')[0];
+            data.posting_time = new Date().toTimeString().split(' ')[0];
             return data;
         }
         return {
@@ -102,13 +103,13 @@ const CreateSalesInvoice = () => {
         let initialItems = [{ id: Date.now(), item_code: "", item_name: "", qty: 0, rate: 0, amount: 0, tax: 0, discount: 0, total: 0 }];
         const saved = sessionStorage.getItem('siItemsData');
         if (saved && !location.state?.invoiceData && !location.state?.sourceData) {
-            try { initialItems = JSON.parse(saved); } catch (e) {}
+            try { initialItems = JSON.parse(saved); } catch (e) { }
         } else if (location.state && location.state.invoiceData && location.state.invoiceData.items) {
             initialItems = location.state.invoiceData.items;
         } else if (location.state && location.state.sourceData && location.state.sourceData.items) {
             initialItems = location.state.sourceData.items;
         }
-        
+
         const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
         const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
         if (createdItemStr && rowIndexStr !== null) {
@@ -127,7 +128,7 @@ const CreateSalesInvoice = () => {
                     initialItems[rowIndex].amount = (Number(initialItems[rowIndex].qty) || 0) * (Number(initialItems[rowIndex].rate) || 0);
                     initialItems[rowIndex].total = initialItems[rowIndex].amount + (Number(initialItems[rowIndex].tax) || 0) - (Number(initialItems[rowIndex].discount) || 0);
                 }
-            } catch (err) {}
+            } catch (err) { }
             sessionStorage.removeItem('itemTableCreatedItem');
             sessionStorage.removeItem('itemTableRowIndex');
         }
@@ -1290,16 +1291,16 @@ const CreateSalesInvoice = () => {
                                             </div>
 
                                             <label className="so-label" style={{ marginBottom: 6, display: 'block' }}>Sales Taxes and Charges</label>
-                                            <SalesTaxTable 
-                                                taxes={taxes} 
-                                                setTaxes={setTaxes} 
-                                                accounts={accounts} 
-                                                navigate={navigate} 
-                                                handleTableChange={handleTableChange} 
-                                                handleAddRow={handleAddRow} 
-                                                handleRemoveRow={handleRemoveRow} 
-                                                emptyTax={emptyTax} 
-                                                totalTaxes={formData.total_taxes} 
+                                            <SalesTaxTable
+                                                taxes={taxes}
+                                                setTaxes={setTaxes}
+                                                accounts={accounts}
+                                                navigate={navigate}
+                                                handleTableChange={handleTableChange}
+                                                handleAddRow={handleAddRow}
+                                                handleRemoveRow={handleRemoveRow}
+                                                emptyTax={emptyTax}
+                                                totalTaxes={formData.total_taxes}
                                                 subtotal={formData.total_aed || 0}
                                                 totalQuantity={formData.total_quantity || 0}
                                             />

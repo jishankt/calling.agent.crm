@@ -229,6 +229,8 @@ const CreateSalesOrder = () => {
               const mapped = (custAddrs || []).map(a => ({
                 id: a.id,
                 address_id: a.id,
+                customer_id: a.customer_id,
+                is_customer_address: true,
                 address_title: a.address_title || '',
                 address_type: a.address_type || 'Billing',
                 city: a.city || '',
@@ -241,15 +243,50 @@ const CreateSalesOrder = () => {
                 is_billing_address: a.is_billing_address || false,
                 postal_code: a.postal_code || '',
               }));
+              let customerLinkedAddrs = [];
+              const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+              if (addrRes.ok) {
+                const addrData = await addrRes.json();
+                const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
+                
+                // Find addresses linked to the selected Customer
+                customerLinkedAddrs = allAddrs.filter(a => a.links && a.links.some(l => 
+                  (l.link_doctype === 'Customer' || l.link_doctype === 'Lead') && 
+                  (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.customer))
+                ));
+              }
 
               setAddresses(prev => {
                 const merged = [...prev];
 
+                // Merge mapped (CustomerAddresses)
                 mapped.forEach(la => {
                   if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
                     merged.push(la);
                   }
                 });
+                
+                // Merge addresses linked to the Customer from Address table
+                customerLinkedAddrs.forEach(cAddr => {
+                  if (!merged.find(c => c.id === cAddr.id || c.address_title === cAddr.address_title)) {
+                    merged.push({
+                      id: cAddr.id,
+                      address_id: cAddr.id,
+                      address_title: cAddr.address_title || '',
+                      address_type: cAddr.address_type || 'Billing',
+                      city: cAddr.city || '',
+                      state: cAddr.state || '',
+                      country: cAddr.country || 'India',
+                      address_line1: cAddr.address_line1 || cAddr.street || cAddr.building_name || '',
+                      address_line2: cAddr.address_line2 || cAddr.area || '',
+                      is_primary_address: cAddr.is_primary_address || false,
+                      is_shipping_address: cAddr.is_shipping_address || false,
+                      is_billing_address: cAddr.is_billing_address || false,
+                      postal_code: cAddr.postal_code || '',
+                    });
+                  }
+                });
+                
                 hasPrefilledAddresses.current = false;
                 return merged;
               });

@@ -30,7 +30,14 @@ const CreateSalesTaxesTemplate = () => {
   const [modalTaxSearchTerm, setModalTaxSearchTerm] = useState('');
 
   // Child Table State (Taxes)
-  const [taxes, setTaxes] = useState([]);
+  const [taxes, setTaxes] = useState([{
+      id: Date.now() + Math.random(),
+      type: "On Net Total",
+      account_head: "",
+      tax_rate: 0,
+      amount: 0,
+      total: 0
+  }]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
