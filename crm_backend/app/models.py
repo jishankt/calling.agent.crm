@@ -94,14 +94,21 @@ class Lead(Base):
     source = Column(String, nullable=True)
     lead_category = Column(String(50), nullable=True)
     disposition = Column(String(50), nullable=True)
+    date = Column(Date, nullable=True)
+    next_follow_up = Column(Date, nullable=True)
+    estimated_value = Column(Float, nullable=True)
 
     # Contact Information
     email = Column(String, unique=True, index=True, nullable=True)
+    country_code = Column(String(10), default="+91")
     mobile_no = Column(String(20), nullable=True)
     phone = Column(String(20), nullable=True)
     phone_ext = Column(String(10), nullable=True)
+    whatsapp_code = Column(String(10), default="+91")
     whatsapp = Column(String(20), nullable=True)
     website = Column(String(255), nullable=True)
+    primary_contact_code = Column(String(10), default="+91")
+    primary_contact_number = Column(String(20), nullable=True)
     primary_contact = Column(String(255), nullable=True)
     image = Column(String, nullable=True)
 
@@ -138,12 +145,12 @@ class Lead(Base):
     unsubscribed = Column(Boolean, default=False)
     blog_subscriber = Column(Boolean, default=False)
     
-
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=True)
     custom_fields = Column(JSON, nullable=True, default={})
-   
+
+
 class LeadCreate(BaseModel):
     first_name: str
     last_name: Optional[str] = None  
@@ -3047,3 +3054,12 @@ class DeliveryNoteSalesTeam(Base):
     incentives             = Column(Float, default=0.0)
 
     delivery_note = relationship("DeliveryNote", back_populates="sales_team")
+
+class PropertySetter(Base):
+    __tablename__ = "property_setters"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    doctype = Column(String(100), nullable=False)
+    fieldname = Column(String(100), nullable=False)
+    property = Column(String(50), nullable=False)  # e.g., 'hidden', 'label', 'insert_after'
+    value = Column(String, nullable=True)

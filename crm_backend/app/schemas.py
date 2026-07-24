@@ -3959,3 +3959,18 @@ class DeliveryNote(DeliveryNoteCreate):
 
     class Config:
         from_attributes = True
+
+class PropertySetterBase(BaseModel):
+    doctype: str
+    fieldname: str
+    property: str
+    value: Optional[str] = None
+
+class PropertySetterCreate(PropertySetterBase):
+    pass
+
+class PropertySetter(PropertySetterBase):
+    id: int
+    
+    class Config:
+        from_attributes = True

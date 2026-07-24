@@ -17,7 +17,14 @@ def sync_leads():
             
             columns_to_check = [
                 ("lead_category", "VARCHAR(50)"),
-                ("disposition", "VARCHAR(50)")
+                ("disposition", "VARCHAR(50)"),
+                ("date", "DATE"),
+                ("next_follow_up", "DATE"),
+                ("estimated_value", "FLOAT"),
+                ("country_code", "VARCHAR(10) DEFAULT '+91'"),
+                ("whatsapp_code", "VARCHAR(10) DEFAULT '+91'"),
+                ("primary_contact_code", "VARCHAR(10) DEFAULT '+91'"),
+                ("primary_contact_number", "VARCHAR(20)")
             ]
             
             for col_name, col_type in columns_to_check:

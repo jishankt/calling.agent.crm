@@ -392,7 +392,6 @@ const DetailsSalesInvoice = () => {
             { field: 'date', name: 'Date' },
             { field: 'payment_due_date', name: 'Payment Due Date' },
             { field: 'cost_center', name: 'Cost Center' },
-            { field: 'tax_category', name: 'Tax Category' },
             { field: 'sales_taxes_template', name: 'Sales Taxes and Charges Template' }
         ];
 
@@ -1193,7 +1192,7 @@ const DetailsSalesInvoice = () => {
                                             </div>
                                             <div className="so-two-col" style={{ marginBottom: 16 }}>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Tax Category <span className="so-star">*</span></label>
+                                                    <label className="so-label">Tax Category</label>
                                                     <select className="so-select" name="tax_category" value={formData.tax_category} onChange={(e) => {
                                                         if (e.target.value === "CREATE_NEW") navigate("/create-tax-category");
                                                         else handleChange(e);

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { mergeMetadata } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL, MEDIA_URL } from "../../config";
 import DatePicker from "react-datepicker";
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
 import { useGoogleLogin } from "@react-oauth/google";
-
+import ErrorBoundary from "../common/ErrorBoundary";
 
 import CreateUserModal from "../user/CreateUserModal";
 import NewSourcePage from "../subModals/NewSourcePage";
@@ -2990,77 +2991,77 @@ const INITIAL_LAYOUT = [
     key: "main_info",
     label: "Main Information",
     fields: [
-      { fieldname: "salutation", label: "Salutation" },
-      { fieldname: "firstName", label: "First Name" },
-      { fieldname: "middleName", label: "Middle Name" },
-      { fieldname: "lastName", label: "Last Name" },
-      { fieldname: "leadOwner", label: "Lead Owner" },
-      { fieldname: "jobTitle", label: "Job Title" },
-      { fieldname: "status", label: "Status" },
-      { fieldname: "gender", label: "Gender" },
-      { fieldname: "leadCategory", label: "Lead Category" },
-      { fieldname: "source", label: "Source" },
-      { fieldname: "nextFollowUp", label: "Next Follow-Up" },
-      { fieldname: "requestType", label: "Request Type" }
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
+      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true },
+      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
+      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
+      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
+      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
+      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
+      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
+      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
+      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
+      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
+      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true }
     ]
   }, {
     key: "organization",
     label: "Organization",
     fields: [
-      { fieldname: "organizationName", label: "Organization Name" },
-      { fieldname: "annualRevenue", label: "Annual Revenue" },
-      { fieldname: "territory", label: "Territory" },
-      { fieldname: "noOfEmployees", label: "No of Employees" },
-      { fieldname: "industry", label: "Industry" },
-      { fieldname: "marketSegment", label: "Market Segment" },
-      { fieldname: "currency", label: "Currency" },
+      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true },
+      { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
+      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
+      { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
+      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
+      { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
     ]
   }, {
     key: "address_contacts",
     label: "Address & Contacts",
     fields: [
-      { fieldname: "addressLine1", label: "Address Line 1" },
-      { fieldname: "addressLine2", label: "Address Line 2" },
-      { fieldname: "landmark", label: "Landmark" },
-      { fieldname: "city", label: "City" },
-      { fieldname: "stateProvince", label: "State/Province" },
-      { fieldname: "postalCode", label: "Postal Code" },
-      { fieldname: "country", label: "Country" },
-      { fieldname: "addressType", label: "Address Type" }
+      { fieldname: "addressLine1", label: "Address Line 1", fieldtype: "Data", is_default: true },
+      { fieldname: "addressLine2", label: "Address Line 2", fieldtype: "Data", is_default: true },
+      { fieldname: "landmark", label: "Landmark", fieldtype: "Data", is_default: true },
+      { fieldname: "city", label: "City", fieldtype: "Data", is_default: true },
+      { fieldname: "stateProvince", label: "State/Province", fieldtype: "Data", is_default: true },
+      { fieldname: "postalCode", label: "Postal Code", fieldtype: "Data", is_default: true },
+      { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true },
+      { fieldname: "addressType", label: "Address Type", fieldtype: "Select", is_default: true }
     ]
   },
   {
     key: "contact_info",
     label: "Contact Information",
     fields: [
-      { fieldname: "email", label: "Email" },
-      { fieldname: "mobileNo", label: "Mobile No" },
-      { fieldname: "primaryContactNumber", label: "Primary Contact Number" },
-      { fieldname: "phone", label: "Phone" },
-      { fieldname: "website", label: "Website" },
-      { fieldname: "whatsapp", label: "WhatsApp" },
-      { fieldname: "phoneExt", label: "Phone Ext." }
+      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
+      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true },
+      { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
+      { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
+      { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
+      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", is_default: true },
+      { fieldname: "phoneExt", label: "Phone Ext.", fieldtype: "Data", is_default: true }
     ]
   },
-  {
-    key: "qualification",
-    label: "Qualification",
-    fields: [
-      { fieldname: "qualificationStatus", label: "Qualification Status" },
-      { fieldname: "qualifiedBy", label: "Qualified By" },
-      { fieldname: "qualifiedOn", label: "Qualified On" }
-    ]
-  },
+  // {
+  //   key: "qualification",
+  //   label: "Qualification",
+  //   fields: [
+  //     { fieldname: "qualificationStatus", label: "Qualification Status", fieldtype: "Select", is_default: true },
+  //     { fieldname: "qualifiedBy", label: "Qualified By", fieldtype: "Data", is_default: true },
+  //     { fieldname: "qualifiedOn", label: "Qualified On", fieldtype: "Date", is_default: true }
+  //   ]
+  // },
   {
     key: "additional_info",
     label: "Additional Information",
     fields: [
-      { fieldname: "campaignName", label: "Campaign Name" },
-      { fieldname: "printLanguage", label: "Print Language" },
-      { fieldname: "disabled", label: "Disabled" },
-      { fieldname: "unsubscribed", label: "Unsubscribed" },
-      { fieldname: "blogSubscriber", label: "Blog Subscriber" },
-      { fieldname: "company", label: "Company" }
+      { fieldname: "campaignName", label: "Campaign Name", fieldtype: "Select", is_default: true },
+      { fieldname: "printLanguage", label: "Print Language", fieldtype: "Select", is_default: true },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", is_default: true },
+      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", is_default: true },
+      { fieldname: "blogSubscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true },
+      { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true }
     ]
   }
 ];
@@ -3154,15 +3155,15 @@ const INITIAL_SIDEBAR_LAYOUT = [
       { fieldname: "currency", label: "Currency" },
     ]
   },
-  {
-    key: "sidebarQualification",
-    label: "Qualification",
-    fields: [
-      { fieldname: "qualificationStatus", label: "Qualification Status" },
-      { fieldname: "qualifiedBy", label: "Qualified By" },
-      { fieldname: "qualifiedOn", label: "Qualified On" },
-    ]
-  },
+  // {
+  //   key: "sidebarQualification",
+  //   label: "Qualification",
+  //   fields: [
+  //     { fieldname: "qualificationStatus", label: "Qualification Status" },
+  //     { fieldname: "qualifiedBy", label: "Qualified By" },
+  //     { fieldname: "qualifiedOn", label: "Qualified On" },
+  //   ]
+  // },
   {
     key: "sidebarAdditional",
     label: "Additional Information",
@@ -4617,6 +4618,7 @@ export default function LeadScreen() {
 
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [customFields, setCustomFields] = useState([]);
+  const [propertySetters, setPropertySetters] = useState([]);
   const [activities, setActivities] = useState([]);
   const [isUploadingDocument, setIsUploadingDocument] = useState(false);
   const fileInputRef = useRef(null);
@@ -6036,6 +6038,7 @@ export default function LeadScreen() {
     fetchTerritoryOptions();
     fetchMarketSegmentOptions();
     fetchCustomFields();
+    fetchPropertySetters();
     fetchCustomLayout();
     fetchCountryOptions();
     fetchIndustryOptions();
@@ -6209,6 +6212,18 @@ export default function LeadScreen() {
       });
       if (res.ok) setCustomFields(await res.json());
     } catch (e) { console.error("Error fetching custom fields", e); }
+  };
+
+  const fetchPropertySetters = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/property-setters/Lead`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) setPropertySetters(await res.json());
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const fetchActivities = async () => {
@@ -6687,43 +6702,7 @@ export default function LeadScreen() {
   };
 
   const getActiveLayout = () => {
-    const layout = customLayout || INITIAL_LAYOUT;
-    const dbCustomFields = customFields.filter(f => f.doctype === "Lead");
-
-    const represented = new Set();
-    const updatedLayout = layout.map(sec => {
-      const secFields = sec.fields.map(f => {
-        represented.add(f.fieldname);
-        const foundDb = dbCustomFields.find(db => db.fieldname === f.fieldname);
-        if (foundDb) {
-          return {
-            fieldname: f.fieldname,
-            label: f.label || foundDb.label,
-            is_custom: true,
-            fieldtype: foundDb.fieldtype,
-            options: foundDb.options
-          };
-        }
-        return { ...f, is_custom: isDefaultField(f.fieldname) ? false : true };
-      });
-      return { ...sec, fields: secFields };
-    });
-
-    const gapFields = dbCustomFields
-      .filter(f => !represented.has(f.fieldname))
-      .map(f => ({
-        fieldname: f.fieldname,
-        label: f.label,
-        is_custom: true,
-        fieldtype: f.fieldtype,
-        options: f.options
-      }));
-
-    if (gapFields.length > 0) {
-      updatedLayout[0].fields = [...updatedLayout[0].fields, ...gapFields];
-    }
-
-    return updatedLayout;
+    return mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
   };
 
 
@@ -8079,12 +8058,12 @@ export default function LeadScreen() {
 
         {/* ΓöÇΓöÇ ADD THIS BLOCK RIGHT HERE ΓöÇΓöÇ */}
         {(() => {
-          const layout = getActiveLayout();
+          const layout = getActiveLayout() || [];
 
           // Group custom fields by their section
           const customFieldsBySection = {};
           layout.forEach(section => {
-            const sectionCustomFields = section.fields.filter(f => f.is_custom);
+            const sectionCustomFields = (section.fields || []).filter(f => f.is_custom);
             if (sectionCustomFields.length > 0) {
               customFieldsBySection[section.key] = {
                 label: section.label,
@@ -8096,55 +8075,57 @@ export default function LeadScreen() {
           if (Object.keys(customFieldsBySection).length === 0) return null;
 
           return Object.entries(customFieldsBySection).map(([sectionKey, sectionData]) => (
-            <div className="details-section" key={`custom-${sectionKey}`}>
-              <div className="details-section-title">
-                <Tag size={18} /> {sectionData.label} - Custom Fields
-              </div>
-              <div className="details-grid">
-                {sectionData.fields.map(cf => {
-                  const value = form.custom_fields?.[cf.fieldname];
+            <ErrorBoundary key={`custom-${sectionKey}`}>
+              <div className="details-section">
+                <div className="details-section-title">
+                  <Tag size={18} /> {sectionData.label} - Custom Fields
+                </div>
+                <div className="details-grid">
+                  {sectionData.fields.map(cf => {
+                    const value = form.custom_fields?.[cf.fieldname];
 
-                  if (cf.fieldtype === 'Check') {
-                    return (
-                      <div className="checkbox-field-row" key={cf.fieldname}>
-                        <span className="checkbox-field-label">{cf.label}</span>
-                        <div className="checkbox-field-value">
-                          <InlineEditableField
-                            fieldName={cf.fieldname}
-                            value={value ? 'Yes' : 'No'}
-                            onSave={(field, val) => handleCustomChange(field, val === 'Yes')}
-                            type="select"
-                            options={['Yes', 'No']}
-                            placeholder="-"
-                          />
+                    if (cf.fieldtype === 'Check') {
+                      return (
+                        <div className="checkbox-field-row" key={cf.fieldname}>
+                          <span className="checkbox-field-label">{cf.label}</span>
+                          <div className="checkbox-field-value">
+                            <InlineEditableField
+                              fieldName={cf.fieldname}
+                              value={value ? 'Yes' : 'No'}
+                              onSave={(field, val) => handleCustomChange(field, val === 'Yes')}
+                              type="select"
+                              options={['Yes', 'No']}
+                              placeholder="-"
+                            />
+                          </div>
                         </div>
+                      );
+                    }
+
+                    return (
+                      <div className="details-field" key={cf.fieldname}>
+                        <div className="details-field-label">{cf.label}</div>
+                        <InlineEditableField
+                          fieldName={cf.fieldname}
+                          value={value !== undefined && value !== null && value !== '' ? String(value) : ''}
+                          onSave={(field, val) => handleCustomChange(field, val)}
+                          type={
+                            cf.fieldtype === 'Select' ? 'select' :
+                              cf.fieldtype === 'Date' ? 'date' : 'text'
+                          }
+                          options={
+                            cf.fieldtype === 'Select' && cf.options
+                              ? cf.options.split(',').map(o => o.trim()).filter(Boolean)
+                              : null
+                          }
+                          placeholder="-"
+                        />
                       </div>
                     );
-                  }
-
-                  return (
-                    <div className="details-field" key={cf.fieldname}>
-                      <div className="details-field-label">{cf.label}</div>
-                      <InlineEditableField
-                        fieldName={cf.fieldname}
-                        value={value !== undefined && value !== null && value !== '' ? String(value) : ''}
-                        onSave={(field, val) => handleCustomChange(field, val)}
-                        type={
-                          cf.fieldtype === 'Select' ? 'select' :
-                            cf.fieldtype === 'Date' ? 'date' : 'text'
-                        }
-                        options={
-                          cf.fieldtype === 'Select' && cf.options
-                            ? cf.options.split(',').map(o => o.trim()).filter(Boolean)
-                            : null
-                        }
-                        placeholder="-"
-                      />
-                    </div>
-                  );
-                })}
+                  })}
+                </div>
               </div>
-            </div>
+            </ErrorBoundary>
           ));
         })()}
         <div style={{ flex: 1 }} />
@@ -8164,9 +8145,9 @@ export default function LeadScreen() {
 
 
     // Filter out checkbox fields from main grid for additional section
-    let fieldsToRender = section.fields;
+    let fieldsToRender = section.fields || [];
     if (section.key === "additional_info") {
-      fieldsToRender = section.fields.filter(f =>
+      fieldsToRender = (section.fields || []).filter(f =>
         !['disabled', 'unsubscribed', 'blogSubscriber'].includes(f.fieldname)
       );
     }
@@ -8175,7 +8156,7 @@ export default function LeadScreen() {
     const renderCheckboxGroup = () => {
       if (section.key !== "additional_info") return null;
 
-      const checkboxFields = section.fields.filter(f =>
+      const checkboxFields = (section.fields || []).filter(f =>
         ['disabled', 'unsubscribed', 'blogSubscriber'].includes(f.fieldname)
       );
 
@@ -8275,7 +8256,7 @@ export default function LeadScreen() {
         {!isCollapsed && (
           <div className="section-body" style={{ marginTop: isCustomizeMode ? "0" : "24px" }}>
             <div className="four-col-grid" style={{ minHeight: isCustomizeMode ? "50px" : "auto" }}>
-              {fieldsToRender.map((field, fieldIdx) => renderFieldContainer(field, sectionIdx, fieldIdx))}
+              {(fieldsToRender || []).map((field, fieldIdx) => renderFieldContainer(field, sectionIdx, fieldIdx))}
             </div>
 
             {/* ADD THIS LINE BACK - Render grouped checkboxes for additional info section */}
@@ -8337,6 +8318,7 @@ export default function LeadScreen() {
                           setNewFieldName(""); setNewFieldOptions(""); setNewFieldType("Data");
                           setAddingFieldToSection(null);
                           await fetchCustomFields();
+                          fetchPropertySetters();
                         }
                       }} style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}>
                         Save Field
@@ -8440,6 +8422,7 @@ export default function LeadScreen() {
                           });
                           await saveCustomLayout(updatedLayout);
                           await fetchCustomFields();
+                          fetchPropertySetters();
                         }
                       }
                     }
@@ -10804,6 +10787,7 @@ export default function LeadScreen() {
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         doctype="Lead"
+        defaultSections={INITIAL_LAYOUT}
         onSave={() => fetchCustomFields()}
       />
 
@@ -10836,6 +10820,7 @@ export default function LeadScreen() {
             body: JSON.stringify(payload)
           });
           await fetchCustomFields();
+          fetchPropertySetters();
         }}
         onDeleteCustomField={async (fieldname) => {
           const token = localStorage.getItem('access_token');
@@ -10845,6 +10830,7 @@ export default function LeadScreen() {
               method: "DELETE", headers: { "Authorization": `Bearer ${token}` }
             });
             await fetchCustomFields();
+            fetchPropertySetters();
           }
         }}
       />

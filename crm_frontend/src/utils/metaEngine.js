@@ -1,0 +1,88 @@
+// This utility implements the Frappe-style "Merge Engine"
+// It merges the core INITIAL_LAYOUT with user-defined Custom Fields and Property Setters
+
+export const mergeMetadata = (coreLayout, customFields, propertySetters) => {
+    // Deep clone the core layout to avoid mutating the original
+    const layout = JSON.parse(JSON.stringify(coreLayout));
+
+    // Helper function to find a field and its parent section
+    const findField = (fieldname) => {
+        for (const section of layout) {
+            if (section.fields) {
+                const index = section.fields.findIndex(f => f.fieldname === fieldname);
+                if (index !== -1) {
+                    return { section, field: section.fields[index], index };
+                }
+            }
+        }
+        return null;
+    };
+
+    // 1. Apply Property Setters
+    // We apply these first to ensure base fields have the right properties/positions
+    if (propertySetters && propertySetters.length > 0) {
+        propertySetters.forEach(setter => {
+            const match = findField(setter.fieldname);
+            if (match) {
+                const { section, field, index } = match;
+
+                if (setter.property === 'hidden') {
+                    field.hidden = (setter.value === '1' || setter.value === 'true');
+                } else if (setter.property === 'label') {
+                    field.label = setter.value;
+                } else if (setter.property === 'insert_after') {
+                    // Move the field
+                    const targetMatch = findField(setter.value);
+                    if (targetMatch) {
+                        // Remove from current position
+                        section.fields.splice(index, 1);
+                        // Re-find target (because indices might have shifted if it was in the same section)
+                        const newTargetMatch = findField(setter.value);
+                        if (newTargetMatch) {
+                            newTargetMatch.section.fields.splice(newTargetMatch.index + 1, 0, field);
+                        } else {
+                            // Fallback to original section end
+                            section.fields.push(field);
+                        }
+                    }
+                }
+                // Can add more properties like 'mandatory', 'read_only' here
+            }
+        });
+    }
+
+    // 2. Inject Custom Fields
+    if (customFields && customFields.length > 0) {
+        customFields.forEach(cf => {
+            const newField = {
+                fieldname: cf.fieldname,
+                label: cf.label,
+                type: cf.fieldtype,
+                options: cf.options,
+                isCustom: true
+            };
+
+            if (cf.insert_after) {
+                const targetMatch = findField(cf.insert_after);
+                if (targetMatch) {
+                    targetMatch.section.fields.splice(targetMatch.index + 1, 0, newField);
+                    return;
+                }
+            }
+
+            // Fallback: If insert_after is not found or not specified, put it in the specified section
+            const section = layout.find(s => s.label === cf.section || s.key === cf.section);
+            if (section) {
+                if (!section.fields) section.fields = [];
+                section.fields.push(newField);
+            } else {
+                // Fallback to the first section
+                if (layout.length > 0 && layout[0].fields) {
+                    layout[0].fields.push(newField);
+                }
+            }
+        });
+    }
+
+    return layout;
+};

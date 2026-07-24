@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { mergeMetadata } from "../../utils/metaEngine";
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
@@ -933,13 +934,13 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredOptions = options.filter(opt => 
+  const filteredOptions = options.filter(opt =>
     opt && opt.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: '80px', height: '44px', flexShrink: 0 }}>
-      <div 
+      <div
         onClick={() => setIsOpen(!isOpen)}
         style={{
           width: "100%",
@@ -1285,83 +1286,83 @@ const INITIAL_LAYOUT = [
     key: "main_info",
     label: "Main Information",
     fields: [
-      { fieldname: "series", label: "Series" },
-      { fieldname: "jobTitle", label: "Job Title" },
-      { fieldname: "leadOwner", label: "Lead Owner" },
-      { fieldname: "salutation", label: "Salutation" },
-      { fieldname: "gender", label: "Gender" },
-      { fieldname: "status", label: "Status" },
-      { fieldname: "leadCategory", label: "Lead Category" },
-      { fieldname: "firstName", label: "First Name" },
-      { fieldname: "middleName", label: "Middle Name" },
-      { fieldname: "lastName", label: "Last Name" },
-      { fieldname: "source", label: "Source" },
-      { fieldname: "date", label: "Date" },
-      { fieldname: "nextFollowUp", label: "Next Follow-Up" },
-      { fieldname: "estimatedValue", label: "Estimated Value" },
-      { fieldname: "requestType", label: "Request Type" },
+      { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
+      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
+      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
+      { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
+      { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
+      { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true },
+      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
+      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true },
+      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
+      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
+      { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
+      { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
+      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
+      { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Float", is_default: true },
+      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true },
     ]
   },
   {
     key: "organization",
     label: "Organization",
     fields: [
-      { fieldname: "organizationName", label: "Organization Name" },
-      { fieldname: "annualRevenue", label: "Annual Revenue" },
-      { fieldname: "territory", label: "Territory" },
-      { fieldname: "noOfEmployees", label: "No of Employees" },
-      { fieldname: "industry", label: "Industry" },
-      { fieldname: "marketSegment", label: "Market Segment" },
-      { fieldname: "currency", label: "Currency" },
+      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true },
+      { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
+      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
+      { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
+      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
+      { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
     ]
   },
   {
     key: "address_contacts",
     label: "Address & Contacts",
     fields: [
-      { fieldname: "addressLine1", label: "Address Line 1" },
-      { fieldname: "addressLine2", label: "Address Line 2" },
-      { fieldname: "landmark", label: "Landmark" },
-      { fieldname: "city", label: "City" },
-      { fieldname: "stateProvince", label: "State/Province" },
-      { fieldname: "postalCode", label: "Postal Code" },
-      { fieldname: "country", label: "Country" },
-      { fieldname: "addressType", label: "Address Type" }
+      { fieldname: "addressLine1", label: "Address Line 1", fieldtype: "Data", is_default: true },
+      { fieldname: "addressLine2", label: "Address Line 2", fieldtype: "Data", is_default: true },
+      { fieldname: "landmark", label: "Landmark", fieldtype: "Data", is_default: true },
+      { fieldname: "city", label: "City", fieldtype: "Data", is_default: true },
+      { fieldname: "stateProvince", label: "State/Province", fieldtype: "Data", is_default: true },
+      { fieldname: "postalCode", label: "Postal Code", fieldtype: "Data", is_default: true },
+      { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true },
+      { fieldname: "addressType", label: "Address Type", fieldtype: "Select", is_default: true }
     ]
   },
   {
     key: "contact_info",
     label: "Contact Information",
     fields: [
-      { fieldname: "email", label: "Email" },
-      { fieldname: "mobileNo", label: "Mobile No" },
-      { fieldname: "primaryContactNumber", label: "Primary Contact Number" },
-      { fieldname: "whatsapp", label: "WhatsApp" },
-      { fieldname: "phoneExt", label: "Phone Ext." },
-      { fieldname: "phone", label: "Phone" },
-      { fieldname: "website", label: "Website" },
-      { fieldname: "primaryContact", label: "Primary Contact" }
+      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
+      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true },
+      { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
+      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", is_default: true },
+      { fieldname: "phoneExt", label: "Phone Ext.", fieldtype: "Data", is_default: true },
+      { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
+      { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
+      { fieldname: "primaryContact", label: "Primary Contact", fieldtype: "Data", is_default: true }
     ]
   },
-  {
-    key: "qualification",
-    label: "Qualification",
-    fields: [
-      { fieldname: "qualificationStatus", label: "Qualification Status" },
-      { fieldname: "qualifiedBy", label: "Qualified By" },
-      { fieldname: "qualifiedOn", label: "Qualified On" }
-    ]
-  },
+  // {
+  //   key: "qualification",
+  //   label: "Qualification",
+  //   fields: [
+  //     { fieldname: "qualificationStatus", label: "Qualification Status", fieldtype: "Select", is_default: true },
+  //     { fieldname: "qualifiedBy", label: "Qualified By", fieldtype: "Data", is_default: true },
+  //     { fieldname: "qualifiedOn", label: "Qualified On", fieldtype: "Date", is_default: true }
+  //   ]
+  // },
   {
     key: "additional_info",
     label: "Additional Information",
     fields: [
-      { fieldname: "campaignName", label: "Campaign Name" },
-      { fieldname: "company", label: "Company" },
-      { fieldname: "empty", label: "" },
-      { fieldname: "disabled", label: "Disabled" },
-      { fieldname: "unsubscribed", label: "Unsubscribed" },
-      { fieldname: "blogSubscriber", label: "Blog Subscriber" }
+      { fieldname: "campaignName", label: "Campaign Name", fieldtype: "Select", is_default: true },
+      { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
+      { fieldname: "empty", label: "", fieldtype: "Data", is_default: true },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", is_default: true },
+      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", is_default: true },
+      { fieldname: "blogSubscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true }
     ]
   }
 ];
@@ -1462,6 +1463,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const [currencyIdMap, setCurrencyIdMap] = useState({});
 
   const [customFields, setCustomFields] = useState([]);
+  const [propertySetters, setPropertySetters] = useState([]);
   const permissions = usePermissions();
 
   // Active tab state for left sidebar
@@ -1870,6 +1872,18 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     }
   };
 
+  const fetchPropertySetters = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/property-setters/Lead`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) setPropertySetters(await res.json());
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const fetchCustomLayout = async () => {
     try {
       const token = localStorage.getItem('access_token');
@@ -2023,60 +2037,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       setCustomLayout(null);
       await saveCustomLayout(INITIAL_LAYOUT);
       await fetchCustomFields();
+      fetchPropertySetters();
     }
   };
 
   const getActiveLayout = () => {
-    const layout = customLayout || INITIAL_LAYOUT;
-    const dbCustomFields = customFields.filter(f => f.doctype === "Lead");
-
-    const represented = new Set();
-    const updatedLayout = layout.map(sec => {
-      const secFields = sec.fields.map(f => {
-        represented.add(f.fieldname);
-        const foundDb = dbCustomFields.find(db => db.fieldname === f.fieldname);
-        if (foundDb) {
-          return {
-            fieldname: f.fieldname,
-            label: f.label || foundDb.label,
-            is_custom: true,
-            fieldtype: foundDb.fieldtype,
-            options: foundDb.options,
-            section: foundDb.section || sec.label
-          };
-        }
-        return { ...f, is_custom: isDefaultField(f.fieldname) ? false : true };
-      });
-      return { ...sec, fields: secFields };
-    });
-
-    const customFieldsBySection = {};
-    dbCustomFields.forEach(f => {
-      const sectionName = f.section || "Main Information";
-      if (!customFieldsBySection[sectionName]) {
-        customFieldsBySection[sectionName] = [];
-      }
-      customFieldsBySection[sectionName].push({
-        fieldname: f.fieldname,
-        label: f.label,
-        is_custom: true,
-        fieldtype: f.fieldtype,
-        options: f.options,
-        section: sectionName
-      });
-    });
-
-    updatedLayout.forEach(sec => {
-      const sectionFields = customFieldsBySection[sec.label] || [];
-      sectionFields.forEach(field => {
-        if (!represented.has(field.fieldname)) {
-          sec.fields.push(field);
-          represented.add(field.fieldname);
-        }
-      });
-    });
-
-    return updatedLayout;
+    return mergeMetadata(INITIAL_LAYOUT, customFields, propertySetters);
   };
 
   useEffect(() => {
@@ -2090,6 +2056,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     fetchIndustryOptions();
     fetchCampaignOptions();
     fetchCustomFields();
+    fetchPropertySetters();
     fetchCustomLayout();
     fetchCurrencyOptions();
   }, []);
@@ -2102,6 +2069,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
   useEffect(() => {
     fetchCustomFields();
+    fetchPropertySetters();
     fetchCustomLayout();
   }, []);
 
@@ -2383,7 +2351,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             </div>
           </div>
         );
-        case "whatsapp":
+      case "whatsapp":
         return (
           <div className="form-group" key="whatsapp">
             <label>{label} {formData.primaryContact === "WhatsApp" && <span className="required-star">*</span>}</label>
@@ -2393,22 +2361,22 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 value={formData.whatsappCode || "+91"}
                 onChange={(val) => handleChange("whatsappCode", val)}
               />
-              <input 
-                type="tel" 
-                value={formData.whatsapp} 
-                onChange={(e) => handleChange("whatsapp", e.target.value.replace(/\D/g, ""))} 
+              <input
+                type="tel"
+                value={formData.whatsapp}
+                onChange={(e) => handleChange("whatsapp", e.target.value.replace(/\D/g, ""))}
                 placeholder="WhatsApp number"
                 style={{
                   flex: 1,
                   borderRadius: "0 8px 8px 0",
                   borderLeft: "none",
                   height: "44px"
-                }} 
+                }}
               />
             </div>
           </div>
         );
-        
+
       case "phone":
         return (
           <div className="form-group" key="phone">
@@ -2423,7 +2391,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <input type="text" value={formData.website} onChange={(e) => handleChange("website", e.target.value)} placeholder="www.company.com" />
           </div>
         );
-      
+
       case "phoneExt":
         return (
           <div className="form-group" key="phoneExt">
@@ -2928,6 +2896,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                         }));
                         await saveCustomLayout(updatedLayout);
                         await fetchCustomFields();
+                        fetchPropertySetters();
                       }
                     }
                   }
@@ -3055,6 +3024,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                       setNewFieldName(""); setNewFieldOptions(""); setNewFieldType("Data");
                       setAddingFieldToSection(null);
                       await fetchCustomFields();
+                      fetchPropertySetters();
                     }
                   }} style={{ padding: "6px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer", background: "#099268", color: "#fff", border: "none" }}>
                     Save Field
@@ -3215,12 +3185,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         alert(`Lead successfully ${isEditing ? 'updated' : 'created'}!`);
         navigate('/leadlist');
       }
-      
+
       if (!isEditing) setFormData(INITIAL_FORM);
       sessionStorage.removeItem('leadModalFormData');
       sessionStorage.removeItem('leadModalOpen');
       sessionStorage.removeItem('navigatingFromLeadModal');
-      
+
       if (onClose) onClose();
     } catch (err) {
       setError(err.message);

@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../config";
 
@@ -8,76 +9,67 @@ const FIELD_TYPES = ["Data", "Select", "Date", "Check", "Int", "Float", "Text", 
 
 const DEFAULT_SECTIONS = [
   {
-    key: "main",
-    label: "Main Information",
+    key: "details",
+    label: "Details",
     fields: [
       { fieldname: "series", label: "Series", fieldtype: "Data", is_default: true },
-      { fieldname: "job_title", label: "Job Title", fieldtype: "Data", is_default: true },
-      { fieldname: "lead_owner", label: "Lead Owner", fieldtype: "Link", is_default: true },
+      { fieldname: "jobTitle", label: "Job Title", fieldtype: "Data", is_default: true },
+      { fieldname: "leadOwner", label: "Lead Owner", fieldtype: "Link", is_default: true },
       { fieldname: "salutation", label: "Salutation", fieldtype: "Select", is_default: true },
       { fieldname: "gender", label: "Gender", fieldtype: "Select", is_default: true },
       { fieldname: "status", label: "Status", fieldtype: "Select", is_default: true, required: true },
-      { fieldname: "first_name", label: "First Name", fieldtype: "Data", is_default: true, required: true },
+      { fieldname: "leadCategory", label: "Lead Category", fieldtype: "Select", is_default: true },
+      { fieldname: "firstName", label: "First Name", fieldtype: "Data", is_default: true, required: true },
+      { fieldname: "middleName", label: "Middle Name", fieldtype: "Data", is_default: true },
+      { fieldname: "lastName", label: "Last Name", fieldtype: "Data", is_default: true },
       { fieldname: "source", label: "Source", fieldtype: "Select", is_default: true },
-      { fieldname: "lead_type", label: "Lead Type", fieldtype: "Select", is_default: true },
-      { fieldname: "middle_name", label: "Middle Name", fieldtype: "Data", is_default: true },
-      { fieldname: "request_type", label: "Request Type", fieldtype: "Select", is_default: true },
-      { fieldname: "last_name", label: "Last Name", fieldtype: "Data", is_default: true },
-    ],
-  },
-  {
-    key: "contact",
-    label: "Contact Information",
-    fields: [
-      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
-      { fieldname: "mobile_no", label: "Mobile No", fieldtype: "Data", is_default: true },
-      { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
-      { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
-      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", is_default: true },
-      { fieldname: "phone_ext", label: "Phone Ext.", fieldtype: "Data", is_default: true },
-    ],
-  },
-  {
-    key: "organization",
-    label: "Organization",
-    fields: [
-      { fieldname: "organization_name", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
-      { fieldname: "annual_revenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
+      { fieldname: "date", label: "Date", fieldtype: "Date", is_default: true },
+      { fieldname: "nextFollowUp", label: "Next Follow-Up", fieldtype: "Date", is_default: true },
+      { fieldname: "estimatedValue", label: "Estimated Value", fieldtype: "Float", is_default: true },
+      { fieldname: "requestType", label: "Request Type", fieldtype: "Select", is_default: true },
+      { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
+      { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
       { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
-      { fieldname: "no_of_employees", label: "No of Employees", fieldtype: "Select", is_default: true },
+      { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
       { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
-      { fieldname: "fax", label: "Fax", fieldtype: "Data", is_default: true },
-      { fieldname: "market_segment", label: "Market Segment", fieldtype: "Select", is_default: true },
+      { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true },
+      { fieldname: "currency", label: "Currency", fieldtype: "Select", is_default: true },
+      { fieldname: "qualificationStatus", label: "Qualification Status", fieldtype: "Select", is_default: true },
+      { fieldname: "qualifiedBy", label: "Qualified By", fieldtype: "Data", is_default: true },
+      { fieldname: "qualifiedOn", label: "Qualified On", fieldtype: "Date", is_default: true },
+      { fieldname: "campaignName", label: "Campaign Name", fieldtype: "Select", is_default: true },
+      { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
+      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", is_default: true },
+      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", is_default: true },
+      { fieldname: "blogSubscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true },
     ],
   },
   {
     key: "address",
-    label: "Address & Contacts",
+    label: "Address",
     fields: [
+      { fieldname: "addressLine1", label: "Address Line 1", fieldtype: "Data", is_default: true },
+      { fieldname: "addressLine2", label: "Address Line 2", fieldtype: "Data", is_default: true },
+      { fieldname: "landmark", label: "Landmark", fieldtype: "Data", is_default: true },
       { fieldname: "city", label: "City", fieldtype: "Data", is_default: true },
-      { fieldname: "state_province", label: "State / Province", fieldtype: "Data", is_default: true },
+      { fieldname: "stateProvince", label: "State/Province", fieldtype: "Data", is_default: true },
+      { fieldname: "postalCode", label: "Postal Code", fieldtype: "Data", is_default: true },
       { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true },
+      { fieldname: "addressType", label: "Address Type", fieldtype: "Select", is_default: true },
     ],
   },
   {
-    key: "qualification",
-    label: "Qualification",
+    key: "contact",
+    label: "Contact",
     fields: [
-      { fieldname: "qualification_status", label: "Qualification Status", fieldtype: "Select", is_default: true },
-      { fieldname: "qualified_by", label: "Qualified By", fieldtype: "Data", is_default: true },
-      { fieldname: "qualified_on", label: "Qualified On", fieldtype: "Date", is_default: true },
-    ],
-  },
-  {
-    key: "additional",
-    label: "Additional Information",
-    fields: [
-      { fieldname: "campaign_name", label: "Campaign Name", fieldtype: "Select", is_default: true },
-      { fieldname: "print_language", label: "Print Language", fieldtype: "Data", is_default: true },
-      { fieldname: "company", label: "Company", fieldtype: "Data", is_default: true },
-      { fieldname: "disabled", label: "Disabled", fieldtype: "Check", is_default: true },
-      { fieldname: "unsubscribed", label: "Unsubscribed", fieldtype: "Check", is_default: true },
-      { fieldname: "blog_subscriber", label: "Blog Subscriber", fieldtype: "Check", is_default: true },
+      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
+      { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true },
+      { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
+      { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", is_default: true },
+      { fieldname: "phoneExt", label: "Phone Ext.", fieldtype: "Data", is_default: true },
+      { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
+      { fieldname: "website", label: "Website", fieldtype: "Data", is_default: true },
+      { fieldname: "primaryContact", label: "Primary Contact", fieldtype: "Data", is_default: true },
     ],
   },
 ];
@@ -92,7 +84,6 @@ const FIELD_TYPE_ICONS = {
   Text: "¶",
   Link: "🔗",
 };
-
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const css = `
@@ -107,7 +98,7 @@ const css = `
   }
 
   .cfm-panel {
-    width: 880px;
+    width: 1200px;
     max-width: 100vw;
     background: #f6f7f9;
     display: flex;
@@ -229,6 +220,27 @@ const css = `
     padding: 12px 0;
   }
 
+  .cfm-right-sidebar {
+    width: 260px;
+    background: #fff;
+    border-left: 1px solid #e2e6ea;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .cfm-right-sidebar-header {
+    padding: 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+
+  .cfm-right-sidebar-content {
+    padding: 16px;
+  }
+
   .cfm-sidebar-header {
     padding: 4px 16px 12px;
     font-size: 11px;
@@ -294,6 +306,12 @@ const css = `
     flex: 1;
     overflow-y: auto;
     padding: 20px 24px 40px;
+    background: #fdfaf6;
+  }
+
+  .cfm-section-container {
+    background: transparent;
+    margin-bottom: 32px;
   }
 
   .cfm-section-head {
@@ -310,9 +328,10 @@ const css = `
   }
 
   .cfm-section-name-input {
-    font-size: 17px;
-    font-weight: 700;
-    color: #111827;
+    font-size: 16px;
+    font-weight: 500;
+    font-style: italic;
+    color: #64748b;
     border: none;
     background: transparent;
     outline: none;
@@ -322,8 +341,14 @@ const css = `
     transition: background 0.15s;
     min-width: 80px;
   }
-  .cfm-section-name-input:hover { background: #f4f5f7; }
-  .cfm-section-name-input:focus { background: #ecfdf5; }
+  .cfm-section-name-input:hover:not(:disabled) { background: rgba(0,0,0,0.05); }
+  .cfm-section-name-input:focus { background: rgba(0,0,0,0.05); }
+  .cfm-section-name-input:disabled {
+    color: #64748b;
+    -webkit-text-fill-color: #64748b;
+    opacity: 1;
+    cursor: default;
+  }
 
   .cfm-hint {
     font-size: 11px;
@@ -337,107 +362,107 @@ const css = `
   .cfm-fields-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    gap: 16px 24px;
     margin-bottom: 16px;
+    background: transparent;
+    border: 1px dashed #d1d5db;
+    border-radius: 8px;
+    padding: 16px;
+    position: relative;
   }
 
   .cfm-field-card {
-    background: #fff;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 10px;
-    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    padding: 0;
     cursor: grab;
-    transition: all 0.15s;
+    transition: opacity 0.15s;
     position: relative;
     user-select: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
   .cfm-field-card:active { cursor: grabbing; }
-  .cfm-field-card:hover { border-color: #94a3b8; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .cfm-field-card:hover .cfm-field-actions-overlay {
+    opacity: 1;
+    pointer-events: auto;
+  }
   .cfm-field-card.dragging {
     opacity: 0.4;
-    border-style: dashed;
   }
   .cfm-field-card.drag-over {
-    border-color: #099268;
-    background: #ecfdf5;
+    opacity: 0.7;
   }
-  .cfm-field-card.custom-field {
+  .cfm-field-card.custom-field .cfm-fake-input {
     border-color: #34d399;
-    background: #f0fdf4;
-  }
-
-  .cfm-field-drag-handle {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    color: #d1d5db;
-    font-size: 12px;
-    cursor: grab;
-    line-height: 1;
-  }
-
-  .cfm-field-type-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    background: #f1f5f9;
-    border-radius: 5px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    margin-bottom: 6px;
-    font-family: monospace;
   }
 
   .cfm-field-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 2px;
-    padding-right: 20px;
+    font-size: 14px;
+    color: #4b5563;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .cfm-field-name {
-    font-size: 10.5px;
-    color: #9ca3af;
-    font-family: monospace;
-  }
-
-  .cfm-field-actions {
+  .cfm-fake-input {
+    height: 30px;
+    max-width: 170px;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-top: 8px;
+    padding: 0 12px;
+    position: relative;
   }
 
-  .cfm-field-action-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 11px;
-    color: #9ca3af;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-family: inherit;
-    font-weight: 600;
-    transition: all 0.15s;
+  .cfm-fake-select::after {
+    content: "↕";
+    position: absolute;
+    right: 12px;
+    color: #94a3b8;
+    font-size: 12px;
+    letter-spacing: -2px;
   }
-  .cfm-field-action-btn:hover { background: #f4f5f7; color: #374151; }
-  .cfm-field-action-btn.delete:hover { background: #fef2f2; color: #dc2626; }
+  
+  .cfm-field-menu-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 6px;
+    border-radius: 4px;
+    display: none;
+    line-height: 1;
+    height: 20px;
+    font-weight: 700;
+  }
+  .cfm-field-card:hover .cfm-field-menu-btn { display: block; }
+  .cfm-field-menu-btn:hover { background: #f3f4f6; color: #374151; }
+
+  .cfm-field-dropdown {
+    position: absolute;
+    top: 24px;
+    right: 4px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    width: 160px;
+    z-index: 100;
+    padding: 6px 0;
+  }
 
   .cfm-required-dot {
     display: inline-block;
-    width: 6px;
-    height: 6px;
-    background: #ef4444;
-    border-radius: 50%;
+    color: #ef4444;
     margin-left: 4px;
-    vertical-align: middle;
   }
 
   .cfm-add-field-card {
@@ -587,14 +612,29 @@ const css = `
   }
 
   .cfm-empty-section {
-    padding: 48px 24px;
-    text-align: center;
-    color: #9ca3af;
-    font-size: 14px;
-    border: 1.5px dashed #e5e7eb;
-    border-radius: 12px;
-    background: #fafafa;
+    padding: 32px 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    background: transparent;
     margin-bottom: 16px;
+  }
+
+  .cfm-btn-add-field-empty {
+    background: #e2e8f0;
+    color: #475569;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .cfm-btn-add-field-empty:hover {
+    background: #cbd5e1;
   }
 
   .cfm-footer {
@@ -623,6 +663,65 @@ const css = `
     transition: all 0.15s;
   }
   .cfm-section-delete-btn:hover { background: #fef2f2; color: #dc2626; }
+
+  .cfm-section-menu-btn {
+    background: transparent;
+    border: none;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #4b5563;
+    font-weight: bold;
+    font-size: 16px;
+    transition: all 0.15s;
+    padding-bottom: 6px;
+  }
+  .cfm-section-menu-btn:hover {
+    background: rgba(0,0,0,0.05);
+    border-radius: 6px;
+  }
+
+  .cfm-section-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 4px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    width: 180px;
+    z-index: 100;
+    padding: 6px 0;
+  }
+
+  .cfm-dropdown-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    padding: 6px 14px 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .cfm-dropdown-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: #374151;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .cfm-dropdown-item:hover {
+    background: #f3f4f6;
+  }
 `;
 
 const SNAKE_TO_CAMEL = {
@@ -658,7 +757,7 @@ Object.entries(SNAKE_TO_CAMEL).forEach(([s, c]) => {
 export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", onSave, defaultSections = DEFAULT_SECTIONS }) {
   const [sections, setSections] = useState([]);
   const [activeSection, setActiveSection] = useState(0);
-  const [showAddField, setShowAddField] = useState(false);
+  const [showAddField, setShowAddField] = useState(null);
   const [newField, setNewField] = useState({ label: "", fieldtype: "Data", options: "", required: false });
   const [editingField, setEditingField] = useState(null); // { sectionIdx, fieldIdx, field }
   const [saving, setSaving] = useState(false);
@@ -666,6 +765,9 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
   const [dragState, setDragState] = useState({ dragging: null, over: null }); // { sectionIdx, fieldIdx }
   const [showAddSection, setShowAddSection] = useState(false);
   const [newSectionLabel, setNewSectionLabel] = useState("");
+  const [showSectionMenu, setShowSectionMenu] = useState(false);
+  const [showLeftSidebar, setShowLeftSidebar] = useState(true);
+  const [showFieldMenu, setShowFieldMenu] = useState(null);
 
   // Load custom fields from backend, merge with defaults
   useEffect(() => {
@@ -724,6 +826,11 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
           return {
             key: sec.key,
             label: sec.label,
+            columns: sec.columns,
+            emptyCols: sec.emptyCols,
+            hidden: sec.hidden,
+            read_only: sec.read_only,
+            mandatory: sec.mandatory,
             is_custom: !["main", "contact", "organization", "address", "qualification", "additional", "address_contacts", "contact_info", "qualification", "additional_info"].includes(sec.key),
             fields: sec.fields.map((f) => {
               const snakeFieldname = CAMEL_TO_SNAKE[f.fieldname] || f.fieldname;
@@ -733,7 +840,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
               const foundSchema = allAvailableFields.find(db => db.fieldname === snakeFieldname || db.fieldname === f.fieldname);
 
               let options = f.options || (foundSchema ? foundSchema.options : "");
-              let required = f.required || (foundSchema ? foundSchema.required : false);
+              let required = f.required !== undefined ? f.required : (foundSchema ? foundSchema.required : false);
               let fieldtype = f.fieldtype || (foundSchema ? foundSchema.fieldtype : "Data");
               let label = f.label || (foundSchema ? foundSchema.label : f.fieldname);
 
@@ -744,7 +851,10 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                 is_default: isDefault,
                 is_custom: f.is_custom || false,
                 options,
-                required
+                required,
+                hidden: f.hidden || false,
+                read_only: f.read_only || false,
+                custom_column: f.custom_column
               };
             })
           };
@@ -898,6 +1008,11 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
         return {
           key: sec.key,
           label: sec.label,
+          columns: sec.columns,
+          emptyCols: sec.emptyCols,
+          hidden: sec.hidden,
+          read_only: sec.read_only,
+          mandatory: sec.mandatory,
           fields: sec.fields.map((f) => {
             const camelFieldname = SNAKE_TO_CAMEL[f.fieldname] || f.fieldname;
             const isCustom = !f.is_default;
@@ -906,7 +1021,11 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
               label: f.label,
               is_custom: isCustom,
               fieldtype: f.fieldtype,
-              options: f.options || ""
+              options: f.options || "",
+              required: f.required,
+              hidden: f.hidden,
+              read_only: f.read_only,
+              custom_column: f.custom_column
             };
           })
         };
@@ -961,6 +1080,36 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     }
   };
 
+  const handleRestoreDefaults = async () => {
+    if (!window.confirm(`Are you sure you want to restore the default layout for ${doctype}? This will wipe your custom layout configurations (but keep your custom fields).`)) return;
+
+    setSaving(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const checkRes = await fetch(`${API_BASE_URL}/custom-fields/${doctype}_form_layout`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (checkRes.ok) {
+        const data = await checkRes.json();
+        const existingRecord = data.find((f) => f.fieldname === `${doctype.toLowerCase()}_form_layout`);
+        if (existingRecord && existingRecord.id) {
+          await fetch(`${API_BASE_URL}/custom-fields/${existingRecord.id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` }
+          });
+        }
+      }
+      showToast("✓ Default layout restored");
+      loadSections(); // Reload the UI layout from our fixed DEFAULT_SECTIONS
+      if (onSave) onSave();
+    } catch (e) {
+      console.error("Restore failed", e);
+      showToast("✗ Restore failed", false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // ── Add Field ─────────────────────────────────────────────────────────────
   const handleAddField = () => {
     if (!newField.label.trim()) return;
@@ -978,27 +1127,33 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       is_custom: true,
     };
 
+    // Check if adding to a custom column
+    if (showAddField?.targetCustomCol) {
+      field.custom_column = showAddField.targetCustomCol;
+    }
+
     setSections((prev) => {
-      const next = prev.map((s, i) =>
-        i === activeSection
-          ? { ...s, fields: [...s.fields, field] }
-          : s
-      );
+      const next = prev.map((s, i) => {
+        if (i === showAddField.secIdx) {
+          const updated = { ...s, fields: [...s.fields, field] };
+          if (showAddField.targetCustomCol && !s.fields.some(f => f.custom_column === showAddField.targetCustomCol)) {
+            updated.emptyCols = Math.max(0, (updated.emptyCols || 0) - 1);
+          }
+          return updated;
+        }
+        return s;
+      });
       return next;
     });
 
     setNewField({ label: "", fieldtype: "Data", options: "", required: false });
-    setShowAddField(false);
+    setShowAddField(null);
     showToast(`✓ "${field.label}" added`);
   };
 
   // ── Delete Field ─────────────────────────────────────────────────────────
   const handleDeleteField = (secIdx, fieldIdx) => {
     const field = sections[secIdx].fields[fieldIdx];
-    if (field.is_default) {
-      showToast("Default fields cannot be removed", false);
-      return;
-    }
     setSections((prev) =>
       prev.map((s, i) =>
         i === secIdx
@@ -1027,6 +1182,18 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     showToast("✓ Field updated");
   };
 
+  const updateFieldProp = (secIdx, fieldIdx, prop, value) => {
+    setSections((prev) => {
+      const next = [...prev];
+      const sec = { ...next[secIdx] };
+      const fields = [...sec.fields];
+      fields[fieldIdx] = { ...fields[fieldIdx], [prop]: value };
+      sec.fields = fields;
+      next[secIdx] = sec;
+      return next;
+    });
+  };
+
   // ── Section rename ────────────────────────────────────────────────────────
   const handleRenameSection = (secIdx, newLabel) => {
     setSections((prev) =>
@@ -1048,6 +1215,63 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
     setNewSectionLabel("");
     setShowAddSection(false);
     showToast(`✓ Section "${newSec.label}" added`);
+  };
+
+  const handleAddSectionBelow = (secIdx) => {
+    const newSec = {
+      key: `custom_section_${Date.now()}`,
+      label: "No Label",
+      fields: [],
+      is_custom: true,
+    };
+    setSections((prev) => {
+      const next = [...prev];
+      next.splice(secIdx + 1, 0, newSec);
+      return next;
+    });
+    setActiveSection(secIdx + 1);
+    setShowSectionMenu(null);
+    showToast("✓ Section added");
+
+    setTimeout(() => {
+      const el = document.getElementById(`section-${secIdx + 1}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  };
+
+  const handleAddColumn = (secIdx) => {
+    setSections((prev) =>
+      prev.map((s, i) =>
+        i === secIdx ? { ...s, emptyCols: (s.emptyCols || 0) + 1 } : s
+      )
+    );
+  };
+
+  const handleRemoveColumn = (secIdx) => {
+    const sec = sections[secIdx];
+    if ((sec.emptyCols || 0) <= 0) {
+      showToast("Default columns cannot be removed", false);
+      return;
+    }
+
+    setSections((prev) =>
+      prev.map((s, i) => {
+        if (i !== secIdx) return s;
+        return { ...s, emptyCols: s.emptyCols - 1 };
+      })
+    );
+  };
+
+  const updateActiveSectionProp = (prop, value) => {
+    setSections((prev) =>
+      prev.map((s, i) => (i === activeSection ? { ...s, [prop]: value } : s))
+    );
+  };
+
+  const updateSectionProp = (secIdx, prop, value) => {
+    setSections((prev) =>
+      prev.map((s, i) => (i === secIdx ? { ...s, [prop]: value } : s))
+    );
   };
 
   // ── Delete Section ────────────────────────────────────────────────────────
@@ -1115,11 +1339,23 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
       <style>{css}</style>
 
       <div className="cfm-overlay" onClick={onClose}>
-        <div className="cfm-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="cfm-panel" onClick={(e) => { e.stopPropagation(); setShowFieldMenu(null); }}>
 
           {/* Header */}
           <div className="cfm-header">
             <div className="cfm-header-left">
+              <button
+                className="cfm-btn cfm-btn-ghost"
+                style={{ padding: "4px", marginRight: 8, display: "flex", alignItems: "center", justifyContent: "center" }}
+                onClick={() => setShowLeftSidebar(!showLeftSidebar)}
+                title="Toggle Sections Sidebar"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="3" y1="12" x2="21" y2="12"></line>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+              </button>
               <span className="cfm-title">Customize Form</span>
               <span className="cfm-doctype-badge">{doctype}</span>
             </div>
@@ -1136,83 +1372,91 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
           <div className="cfm-body">
 
             {/* Sidebar */}
-            <div className="cfm-sidebar">
-              <div className="cfm-sidebar-header">Sections</div>
-              {sections.map((sec, i) => (
-                <div
-                  key={sec.key}
-                  className={`cfm-section-tab ${i === activeSection ? "active" : ""}`}
-                  onClick={() => { setActiveSection(i); setShowAddField(false); }}
-                  onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const { dragging } = dragState;
-                    if (!dragging || dragging.secIdx === i) return;
-
-                    setSections(prev => {
-                      const next = prev.map(s => ({ ...s, fields: [...s.fields] }));
-                      const field = next[dragging.secIdx].fields[dragging.fieldIdx];
-                      // Remove from source
-                      next[dragging.secIdx].fields.splice(dragging.fieldIdx, 1);
-                      // Add to end of target section
-                      next[i].fields.push(field);
-                      return next;
-                    });
-                    setDragState({ dragging: null, over: null });
-                  }}
-                >
-                  <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {sec.label}
-                  </span>
-                  <span className="field-count">{sec.fields.length}</span>
-                </div>
-              ))}
-
-              {showAddSection ? (
-                <div style={{ padding: "8px 12px" }}>
-                  <input
-                    autoFocus
-                    className="cfm-form-input"
-                    style={{ width: "100%", marginBottom: 6 }}
-                    placeholder="Section name..."
-                    value={newSectionLabel}
-                    onChange={(e) => setNewSectionLabel(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleAddSection();
-                      if (e.key === "Escape") { setShowAddSection(false); setNewSectionLabel(""); }
+            {showLeftSidebar && (
+              <div className="cfm-sidebar">
+                <div className="cfm-sidebar-header">Sections</div>
+                {sections.map((sec, i) => (
+                  <div
+                    key={sec.key}
+                    className={`cfm-section-tab ${i === activeSection ? "active" : ""}`}
+                    onClick={() => {
+                      setActiveSection(i);
+                      setShowAddField(null);
+                      // scroll to section
+                      const el = document.getElementById(`section-${i}`);
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
                     }}
-                  />
-                  <div style={{ display: "flex", gap: 4 }}>
-                    <button
-                      className="cfm-btn cfm-btn-primary"
-                      style={{ flex: 1, fontSize: 12, padding: "5px 8px" }}
-                      onClick={handleAddSection}
-                    >Add</button>
-                    <button
-                      className="cfm-btn cfm-btn-ghost"
-                      style={{ flex: 1, fontSize: 12, padding: "5px 8px" }}
-                      onClick={() => { setShowAddSection(false); setNewSectionLabel(""); }}
-                    >Cancel</button>
+                    onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const { dragging } = dragState;
+                      if (!dragging || dragging.secIdx === i) return;
+
+                      setSections(prev => {
+                        const next = prev.map(s => ({ ...s, fields: [...s.fields] }));
+                        const field = next[dragging.secIdx].fields[dragging.fieldIdx];
+                        // Remove from source
+                        next[dragging.secIdx].fields.splice(dragging.fieldIdx, 1);
+                        // Add to end of target section
+                        next[i].fields.push(field);
+                        return next;
+                      });
+                      setDragState({ dragging: null, over: null });
+                    }}
+                  >
+                    <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {sec.label}
+                    </span>
+                    <span className="field-count">{sec.fields.length}</span>
                   </div>
-                </div>
-              ) : (
-                <button className="cfm-add-section" onClick={() => setShowAddSection(true)}>
-                  + New Section
-                </button>
-              )}
-            </div>
+                ))}
+
+                {showAddSection ? (
+                  <div style={{ padding: "8px 12px" }}>
+                    <input
+                      autoFocus
+                      className="cfm-form-input"
+                      style={{ width: "100%", marginBottom: 6 }}
+                      placeholder="Section name..."
+                      value={newSectionLabel}
+                      onChange={(e) => setNewSectionLabel(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleAddSection();
+                        if (e.key === "Escape") { setShowAddSection(false); setNewSectionLabel(""); }
+                      }}
+                    />
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <button
+                        className="cfm-btn cfm-btn-primary"
+                        style={{ flex: 1, fontSize: 12, padding: "5px 8px" }}
+                        onClick={handleAddSection}
+                      >Add</button>
+                      <button
+                        className="cfm-btn cfm-btn-ghost"
+                        style={{ flex: 1, fontSize: 12, padding: "5px 8px" }}
+                        onClick={() => { setShowAddSection(false); setNewSectionLabel(""); }}
+                      >Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button className="cfm-add-section" onClick={() => setShowAddSection(true)}>
+                    + New Section
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Main */}
             <div className="cfm-main">
-              {currentSection && (
-                <>
+              {sections.map((currentSection, secIdx) => (
+                <div key={currentSection.key} id={`section-${secIdx}`} className={`cfm-section-container ${activeSection === secIdx ? 'active-main-section' : ''}`} onClick={() => { setActiveSection(secIdx); setShowAddField(null); }} style={{ opacity: currentSection.hidden ? 0.4 : 1 }}>
                   {/* Section header */}
                   <div className="cfm-section-head">
                     <div className="cfm-section-label-wrap">
                       <input
                         className="cfm-section-name-input"
                         value={currentSection.label}
-                        onChange={(e) => handleRenameSection(activeSection, e.target.value)}
+                        onChange={(e) => handleRenameSection(secIdx, e.target.value)}
                         disabled={!currentSection.is_custom}
                         title={currentSection.is_custom ? "Click to rename" : "Default section"}
                       />
@@ -1220,102 +1464,234 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                         <span style={{ fontSize: 11, color: "#6366f1", fontWeight: 600 }}>Custom</span>
                       )}
                     </div>
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                      <span className="cfm-hint">⟵ Drag to reorder fields</span>
-                      {currentSection.is_custom && (
-                        <button
-                          className="cfm-section-delete-btn"
-                          onClick={() => handleDeleteSection(activeSection)}
-                          title="Delete section"
-                        >🗑</button>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", position: "relative" }}>
+                      {/* Hide standard hint if menu is active */}
+                      {showSectionMenu !== secIdx && <span className="cfm-hint">⟵ Drag to reorder fields</span>}
+
+                      <button
+                        className="cfm-section-menu-btn"
+                        onClick={() => setShowSectionMenu(showSectionMenu === secIdx ? null : secIdx)}
+                      >
+                        ...
+                      </button>
+
+                      {showSectionMenu === secIdx && (
+                        <div className="cfm-section-dropdown">
+                          <div className="cfm-dropdown-group-label">SECTION</div>
+                          <button className="cfm-dropdown-item" onClick={() => handleAddSectionBelow(secIdx)}>Add section below</button>
+                          <button className="cfm-dropdown-item" onClick={() => { setShowSectionMenu(null); handleDeleteSection(secIdx); }}>Remove section</button>
+
+                          <div className="cfm-dropdown-group-label" style={{ marginTop: 8 }}>COLUMN</div>
+                          <button className="cfm-dropdown-item" onClick={() => { setShowSectionMenu(null); handleAddColumn(secIdx); }}>Add column</button>
+                          <button className="cfm-dropdown-item" onClick={() => { setShowSectionMenu(null); handleRemoveColumn(secIdx); }}>Remove column</button>
+
+                          <div className="cfm-dropdown-group-label" style={{ marginTop: 8 }}>PROPERTIES</div>
+                          <button className="cfm-dropdown-item" onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, 'hidden', !currentSection.hidden); }}>
+                            {currentSection.hidden ? 'Unhide Section' : 'Hide Section'}
+                          </button>
+                          <button className="cfm-dropdown-item" onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, 'read_only', !currentSection.read_only); }}>
+                            {currentSection.read_only ? 'Remove Read Only' : 'Make Read Only'}
+                          </button>
+                          <button className="cfm-dropdown-item" onClick={() => { setShowSectionMenu(null); updateSectionProp(secIdx, 'mandatory', !currentSection.mandatory); }}>
+                            {currentSection.mandatory ? 'Make Optional' : 'Make Mandatory'}
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Fields */}
-                  {currentSection.fields.length === 0 && !showAddField ? (
-                    <div className="cfm-empty-section">
-                      No fields in this section yet.<br />
-                      <button
-                        className="cfm-btn cfm-btn-ghost"
-                        style={{ marginTop: 12, fontSize: 12 }}
-                        onClick={() => setShowAddField(true)}
-                      >+ Add First Field</button>
-                    </div>
-                  ) : (
-                    <div className="cfm-fields-grid">
-                      {currentSection.fields.map((field, fi) => {
-                        const isDragging =
-                          dragState.dragging?.secIdx === activeSection &&
-                          dragState.dragging?.fieldIdx === fi;
-                        const isDragOver =
-                          dragState.over?.secIdx === activeSection &&
-                          dragState.over?.fieldIdx === fi;
+                  {/* Fields Container */}
+                  {(() => {
+                    const normalFields = [];
+                    const customColumns = {};
+                    currentSection.fields.forEach((f, flatIdx) => {
+                      if (f.custom_column) {
+                        if (!customColumns[f.custom_column]) customColumns[f.custom_column] = [];
+                        customColumns[f.custom_column].push({ field: f, flatIdx });
+                      } else {
+                        normalFields.push({ field: f, flatIdx });
+                      }
+                    });
 
-                        return (
-                          <div
-                            key={field.fieldname + fi}
-                            className={[
-                              "cfm-field-card",
-                              isDragging ? "dragging" : "",
-                              isDragOver ? "drag-over" : "",
-                              field.is_custom ? "custom-field" : "",
-                            ].join(" ")}
-                            draggable={true}
-                            onDragStart={(e) => handleDragStart(activeSection, fi, e)}
-                            onDragOver={(e) => handleDragOver(e, activeSection, fi)}
-                            onDrop={(e) => handleDrop(e, activeSection, fi)}
-                            onDragEnd={handleDragEnd}
-                          >
-                            <span className="cfm-field-drag-handle" title="Drag to reorder">⠿</span>
-                            <div className="cfm-field-type-badge" title={field.fieldtype}>
-                              {FIELD_TYPE_ICONS[field.fieldtype] || field.fieldtype[0]}
-                            </div>
-                            <div className="cfm-field-label">
-                              {field.label}
-                              {field.required && <span className="cfm-required-dot" title="Required" />}
-                            </div>
-                            <div className="cfm-field-name">{field.fieldname}</div>
-                            <div className="cfm-field-actions">
+                    return (
+                      <div className="cfm-section-columns-wrapper" style={{ display: 'grid', gridTemplateColumns: `repeat(${(currentSection.columns || 3) + Object.keys(customColumns).length + (currentSection.emptyCols || 0)}, minmax(160px, 1fr))`, gap: '16px', overflowX: 'auto', paddingBottom: 8 }}>
+
+                        {/* Populated Grid */}
+                        <div style={{ gridColumn: `span ${currentSection.columns || 3}` }}>
+                          {normalFields.length === 0 && showAddField?.secIdx !== secIdx ? (
+                            <div className="cfm-empty-section">
                               <button
-                                className="cfm-field-action-btn"
-                                onClick={() =>
-                                  setEditingField({
-                                    sectionIdx: activeSection,
-                                    fieldIdx: fi,
-                                    field: { ...field },
-                                  })
-                                }
-                              >Edit</button>
-                              {!field.is_default && (
+                                className="cfm-btn-add-field-empty"
+                                onClick={() => { setActiveSection(secIdx); setShowAddField({ secIdx }); }}
+                              >Add field</button>
+                            </div>
+                          ) : (
+                            <div className="cfm-fields-grid" style={{ gridTemplateColumns: `repeat(${currentSection.columns || 3}, 1fr)` }}>
+                              {normalFields.map(({ field, flatIdx: fi }) => {
+                                const isDragging = dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
+                                const isDragOver = dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
+
+                                return (
+                                  <div
+                                    key={field.fieldname + fi}
+                                    className={["cfm-field-card", isDragging ? "dragging" : "", isDragOver ? "drag-over" : "", field.is_custom ? "custom-field" : ""].join(" ")}
+                                    draggable={true}
+                                    onDragStart={(e) => handleDragStart(secIdx, fi, e)}
+                                    onDragOver={(e) => handleDragOver(e, secIdx, fi)}
+                                    onDrop={(e) => handleDrop(e, secIdx, fi)}
+                                    onDragEnd={handleDragEnd}
+                                    style={{ opacity: field.hidden ? 0.5 : 1 }}
+                                  >
+                                    <div className="cfm-field-label">
+                                      {field.label}
+                                      {field.required && <span className="cfm-required-dot" title="Required">*</span>}
+                                    </div>
+                                    <div className={`cfm-fake-input ${['Select', 'Link'].includes(field.fieldtype) ? 'cfm-fake-select' : ''}`}>
+                                    </div>
+
+                                    <button
+                                      className="cfm-field-menu-btn"
+                                      onClick={(e) => { e.stopPropagation(); setShowFieldMenu({ secIdx, fieldIdx: fi }); }}
+                                    >
+                                      ...
+                                    </button>
+
+                                    {showFieldMenu?.secIdx === secIdx && showFieldMenu?.fieldIdx === fi && (
+                                      <div className="cfm-field-dropdown" onClick={(e) => e.stopPropagation()}>
+                                        <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); setEditingField({ sectionIdx: secIdx, fieldIdx: fi, field: { ...field } }); }}>Edit</button>
+                                        <button className="cfm-dropdown-item" style={{ color: '#ef4444' }} onClick={() => { setShowFieldMenu(null); handleDeleteField(secIdx, fi); }}>Remove</button>
+                                        <div style={{ height: 1, background: '#e5e7eb', margin: '4px 0' }} />
+                                        <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); updateFieldProp(secIdx, fi, 'hidden', !field.hidden); }}>
+                                          {field.hidden ? 'Unhide' : 'Hide'}
+                                        </button>
+                                        <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); updateFieldProp(secIdx, fi, 'read_only', !field.read_only); }}>
+                                          {field.read_only ? 'Remove Read Only' : 'Make Read Only'}
+                                        </button>
+                                        <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); updateFieldProp(secIdx, fi, 'required', !field.required); }}>
+                                          {field.required ? 'Make Optional' : 'Make Mandatory'}
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+
+                              {/* Add Field card */}
+                              {(!showAddField || showAddField.secIdx !== secIdx || showAddField.targetCustomCol) && (
                                 <button
-                                  className="cfm-field-action-btn delete"
-                                  onClick={() => handleDeleteField(activeSection, fi)}
-                                >Remove</button>
-                              )}
-                              {field.is_default && (
-                                <span style={{ fontSize: 10, color: "#9ca3af", marginLeft: 2 }}>Default</span>
+                                  className="cfm-add-field-card"
+                                  onClick={(e) => { e.stopPropagation(); setActiveSection(secIdx); setShowAddField({ secIdx }); }}
+                                >
+                                  <span style={{ fontSize: 18 }}>+</span>
+                                  <span>Add Field</span>
+                                </button>
                               )}
                             </div>
-                          </div>
-                        );
-                      })}
+                          )}
+                        </div>
 
-                      {/* Add Field card */}
-                      {!showAddField && (
-                        <button
-                          className="cfm-add-field-card"
-                          onClick={() => setShowAddField(true)}
-                        >
-                          <span style={{ fontSize: 18 }}>+</span>
-                          <span>Add Field</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                        {/* Custom Columns */}
+                        {Object.entries(customColumns).map(([colKey, fields], colIdx) => (
+                          <div key={colKey} className="cfm-custom-column" style={{ border: '1px dashed #cbd5e1', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', background: '#fdfaf6' }}>
+                            {fields.map(({ field, flatIdx: fi }) => {
+                              const isDragging = dragState.dragging?.secIdx === secIdx && dragState.dragging?.fieldIdx === fi;
+                              const isDragOver = dragState.over?.secIdx === secIdx && dragState.over?.fieldIdx === fi;
+                              return (
+                                <div
+                                  key={field.fieldname + fi}
+                                  className={["cfm-field-card", isDragging ? "dragging" : "", isDragOver ? "drag-over" : "", field.is_custom ? "custom-field" : ""].join(" ")}
+                                  draggable={true}
+                                  onDragStart={(e) => handleDragStart(secIdx, fi, e)}
+                                  onDragOver={(e) => handleDragOver(e, secIdx, fi)}
+                                  onDrop={(e) => handleDrop(e, secIdx, fi)}
+                                  onDragEnd={handleDragEnd}
+                                  style={{ margin: 0, opacity: field.hidden ? 0.4 : 1 }}
+                                >
+                                  <div className="cfm-field-label">
+                                    {field.label}
+                                    {field.required && <span className="cfm-required-dot" title="Required">*</span>}
+                                  </div>
+                                  <div className={`cfm-fake-input ${['Select', 'Link'].includes(field.fieldtype) ? 'cfm-fake-select' : ''}`}></div>
+
+                                  <button
+                                    className="cfm-field-menu-btn"
+                                    onClick={(e) => { e.stopPropagation(); setShowFieldMenu({ secIdx, fieldIdx: fi }); }}
+                                  >
+                                    ...
+                                  </button>
+
+                                  {showFieldMenu?.secIdx === secIdx && showFieldMenu?.fieldIdx === fi && (
+                                    <div className="cfm-field-dropdown" onClick={(e) => e.stopPropagation()}>
+                                      <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); setEditingField({ sectionIdx: secIdx, fieldIdx: fi, field: { ...field } }); }}>Edit</button>
+                                      <button className="cfm-dropdown-item" style={{ color: '#ef4444' }} onClick={() => { setShowFieldMenu(null); handleDeleteField(secIdx, fi); }}>Remove</button>
+                                      <div style={{ height: 1, background: '#e5e7eb', margin: '4px 0' }} />
+                                      <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); updateFieldProp(secIdx, fi, 'hidden', !field.hidden); }}>
+                                        {field.hidden ? 'Unhide' : 'Hide'}
+                                      </button>
+                                      <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); updateFieldProp(secIdx, fi, 'read_only', !field.read_only); }}>
+                                        {field.read_only ? 'Remove Read Only' : 'Make Read Only'}
+                                      </button>
+                                      <button className="cfm-dropdown-item" onClick={() => { setShowFieldMenu(null); updateFieldProp(secIdx, fi, 'required', !field.required); }}>
+                                        {field.required ? 'Make Optional' : 'Make Mandatory'}
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              )
+                            })}
+
+                            {(!showAddField || showAddField.secIdx !== secIdx || showAddField.targetCustomCol !== colKey) && (
+                              <button
+                                className="cfm-btn-add-field-empty"
+                                style={{ border: 'none', background: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', cursor: 'pointer' }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveSection(secIdx);
+                                  setShowAddField({ secIdx, targetCustomCol: colKey });
+                                }}
+                              >Add field</button>
+                            )}
+                          </div>
+                        ))}
+
+                        {/* Empty Columns */}
+                        {Array.from({ length: currentSection.emptyCols || 0 }).map((_, colIdx) => (
+                          <div
+                            key={`empty-col-${colIdx}`}
+                            style={{ border: '1px dashed #cbd5e1', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', minHeight: '120px' }}
+                            onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              const { dragging } = dragState;
+                              if (!dragging) return;
+
+                              setSections(prev => {
+                                const next = prev.map(s => ({ ...s, fields: [...s.fields] }));
+                                const fieldToMove = next[dragging.secIdx].fields[dragging.fieldIdx];
+                                next[dragging.secIdx].fields.splice(dragging.fieldIdx, 1);
+
+                                const targetSec = next[secIdx];
+                                targetSec.emptyCols = Math.max(0, (targetSec.emptyCols || 0) - 1);
+                                fieldToMove.custom_column = 'custom_col_' + Date.now();
+                                targetSec.fields.push(fieldToMove);
+                                return next;
+                              });
+                              setDragState({ dragging: null, over: null });
+                            }}
+                          >
+                            <button
+                              className="cfm-btn-add-field-empty"
+                              style={{ border: 'none', background: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', cursor: 'pointer' }}
+                              onClick={(e) => { e.stopPropagation(); setActiveSection(secIdx); setShowAddField({ secIdx, targetCustomCol: 'custom_col_' + Date.now() }); }}
+                            >Add field</button>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {/* Add Field Form */}
-                  {showAddField && (
+                  {showAddField?.secIdx === secIdx && (
                     <div className="cfm-new-field-form">
                       <div className="cfm-new-field-form-title">New Custom Field</div>
                       <div className="cfm-form-row">
@@ -1391,7 +1767,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                       <div className="cfm-form-actions">
                         <button
                           className="cfm-btn cfm-btn-ghost"
-                          onClick={() => { setShowAddField(false); setNewField({ label: "", fieldtype: "Data", options: "", required: false }); }}
+                          onClick={() => { setShowAddField(null); setNewField({ label: "", fieldtype: "Data", options: "", required: false }); }}
                         >Cancel</button>
                         <button
                           className="cfm-btn cfm-btn-primary"
@@ -1401,9 +1777,57 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
                       </div>
                     </div>
                   )}
-                </>
-              )}
+                </div>
+              ))}
             </div>
+
+            {/* Right Sidebar for Section Properties */}
+            {sections[activeSection] && (
+              <div className="cfm-right-sidebar">
+                <div className="cfm-right-sidebar-header">Section Properties</div>
+                <div className="cfm-right-sidebar-content">
+
+                  <div className="cfm-form-field" style={{ marginBottom: 16 }}>
+                    <label className="cfm-form-label" style={{ marginBottom: 4 }}>Label</label>
+                    <input
+                      className="cfm-form-input"
+                      value={sections[activeSection].label || ""}
+                      onChange={(e) => updateActiveSectionProp("label", e.target.value)}
+                      disabled={!sections[activeSection].is_custom}
+                    />
+                  </div>
+
+
+
+                  <div className="cfm-form-field" style={{ marginBottom: 24 }}>
+                    <label className="cfm-form-label" style={{ marginBottom: 4 }}>Name</label>
+                    <input
+                      className="cfm-form-input"
+                      value={sections[activeSection].fieldname || sections[activeSection].key || ""}
+                      disabled
+                      style={{ background: '#f8fafc', color: '#64748b' }}
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, color: "#374151" }}>
+                      <input type="checkbox" checked={!!sections[activeSection].hidden} onChange={(e) => updateActiveSectionProp("hidden", e.target.checked)} style={{ width: 15, height: 15, accentColor: "#1d4ed8" }} />
+                      Hidden
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, color: "#374151" }}>
+                      <input type="checkbox" checked={!!sections[activeSection].read_only} onChange={(e) => updateActiveSectionProp("read_only", e.target.checked)} style={{ width: 15, height: 15, accentColor: "#1d4ed8" }} />
+                      Read Only
+                    </label>
+                    <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, color: "#374151" }}>
+                      <input type="checkbox" checked={!!sections[activeSection].mandatory} onChange={(e) => updateActiveSectionProp("mandatory", e.target.checked)} style={{ width: 15, height: 15, accentColor: "#1d4ed8" }} />
+                      Mandatory
+                    </label>
+                  </div>
+
+
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Footer */}
@@ -1412,6 +1836,7 @@ export default function CustomizeFormModal({ isOpen, onClose, doctype = "Lead", 
               Changes apply globally to all {doctype} forms
             </span>
             <div style={{ display: "flex", gap: 8 }}>
+              <button className="cfm-btn cfm-btn-ghost" onClick={handleRestoreDefaults}>⚠ Restore Defaults</button>
               <button className="cfm-btn cfm-btn-ghost" onClick={loadSections}>↺ Reset</button>
               <button className="cfm-btn cfm-btn-primary" onClick={handleSave} disabled={saving}>
                 {saving ? "Saving…" : "Save Changes"}

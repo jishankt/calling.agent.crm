@@ -1224,7 +1224,7 @@ const QuotationDetail = () => {
                         const partyObj = partyList.find(p => String(p.id) === String(header.customer));
                         const partyName = partyObj ? (partyObj.customer_name || partyObj.full_name || partyObj.name || header.customer) : header.customer;
 
-                        sessionStorage.setItem('soPrefillData', JSON.stringify({
+                        const prefillData = {
                           customer: header.quotation_to === 'Customer' ? partyName : "",
                           currency: header.currency,
                           price_list: header.price_list,
@@ -1238,8 +1238,9 @@ const QuotationDetail = () => {
                           tc_details: termsData.term_details,
                           quotation: id,
                           addresses: addresses,
-                        }));
-                        navigate('/sales-orders/new');
+                        };
+                        sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
+                        navigate('/sales-orders/new', { state: { soPrefillData: prefillData } });
                       }}
                       onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
                       onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}

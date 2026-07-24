@@ -1956,5 +1956,25 @@ def validate_portion(
     except:
         return {"total": 0, "is_valid": False, "remaining": 100, "excess": 0}
 
+@router.get("/api/property-setters/{doctype}")
+def get_property_setters(doctype: str, db: Session = Depends(get_db)):
+    return db.query(PropertySetter).filter(PropertySetter.doctype == doctype).all()
+
+@router.post("/api/property-setters")
+def create_property_setter(setter: PropertySetterCreate, db: Session = Depends(get_db)):
+    new_setter = PropertySetter(**setter.model_dump())
+    db.add(new_setter)
+    db.commit()
+    db.refresh(new_setter)
+    return new_setter
+
+@router.delete("/api/property-setters/{setter_id}")
+def delete_property_setter(setter_id: int, db: Session = Depends(get_db)):
+    setter = db.query(PropertySetter).filter(PropertySetter.id == setter_id).first()
+    if setter:
+        db.delete(setter)
+        db.commit()
+    return {"success": True}
+
 
 

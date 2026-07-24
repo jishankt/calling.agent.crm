@@ -431,10 +431,19 @@ const CreateSalesOrder = () => {
 
   // Pre-fill from Quotation "Create → Sales Order"
   useEffect(() => {
-    const prefillStr = sessionStorage.getItem('soPrefillData');
-    if (!prefillStr) return; try {
-      const prefill = JSON.parse(prefillStr);
-      sessionStorage.removeItem('soPrefillData');
+    let prefill = null;
+    if (location.state && location.state.soPrefillData) {
+      prefill = location.state.soPrefillData;
+    } else {
+      const prefillStr = sessionStorage.getItem('soPrefillData');
+      if (prefillStr) {
+        prefill = JSON.parse(prefillStr);
+        sessionStorage.removeItem('soPrefillData');
+      }
+    }
+    
+    if (!prefill) return; 
+    try {
       if (prefill.quotation) setPrefillQuotationId(prefill.quotation);
       if (prefill.addresses && prefill.addresses.length > 0) {
         hasPrefilledAddresses.current = true;
