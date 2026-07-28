@@ -636,7 +636,7 @@ const toggleSidebarSection = (key) => {
   const companyNameForAvatar = formData.company || formData.leadName || 'No Name';
   const initials = companyNameForAvatar.substring(0, 2).toUpperCase();
 
-  const handleAddTag = (e) => {
+  const handleAddTag = async (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       if (newTagValue.trim()) {
@@ -644,6 +644,9 @@ const toggleSidebarSection = (key) => {
         setFormData(prev => ({ ...prev, tags: updatedTags }));
         setNewTagValue("");
         setIsTagInputOpen(false);
+        
+        // Auto-save the tag
+        autoSaveTags(updatedTags);
       }
     }
   };
@@ -651,6 +654,47 @@ const toggleSidebarSection = (key) => {
   const handleRemoveTag = (tagToRemove) => {
     const updatedTags = tagsList.filter(t => t !== tagToRemove).join(', ');
     setFormData(prev => ({ ...prev, tags: updatedTags }));
+    
+    // Auto-save the tag
+    autoSaveTags(updatedTags);
+  };
+
+  const autoSaveTags = async (newTagsString) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      if (!token || id === 'new') return;
+
+      const payload = {
+        series: formData.series,
+        title: formData.title,
+        opportunity_from: formData.opportunityFrom,
+        lead_name: formData.leadName,
+        status: formData.status,
+        company: formData.company,
+        stage: formData.stage,
+        closing_date: formData.closingDate || new Date().toISOString().split('T')[0],
+        tags: newTagsString,
+        // Include items as required by backend (even if empty, or just what we have)
+        items: items.map(item => ({
+          item_code: item.item_code || item.itemCode,
+          description: item.description || item.item_name || '',
+          qty: item.qty,
+          rate: item.rate,
+          amount: item.qty * item.rate
+        }))
+      };
+
+      await fetch(`${API_BASE_URL}/opportunities/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+    } catch (error) {
+      console.error("Error auto-saving tags:", error);
+    }
   };
 
   const oppFromOptionsList = [
@@ -1418,7 +1462,8 @@ const toggleSidebarSection = (key) => {
                           customer_group: 'All Customer Groups',
                           territory: formData.territory || 'All Territories',
                           email_id: formData.contactEmail || '',
-                          mobile_no: formData.contactPhone || '',
+                          mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
+                          primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
                           opportunity_id: id
                         };
                         sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
@@ -1635,7 +1680,8 @@ const toggleSidebarSection = (key) => {
                           customer_group: 'All Customer Groups',
                           territory: formData.territory || 'All Territories',
                           email_id: formData.contactEmail || '',
-                          mobile_no: formData.contactPhone || '',
+                          mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
+                          primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
                           opportunity_id: id
                         };
                         sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
@@ -1898,7 +1944,7 @@ const toggleSidebarSection = (key) => {
               </div>
             </div>
           </div>
-         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', height: 'calc(100vh - 64px)' }}>
+         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', overflowX: 'hidden', height: 'calc(100vh - 64px)', minWidth: 0 }}>
 
 
 
@@ -2704,7 +2750,8 @@ const toggleSidebarSection = (key) => {
                     opportunity_id: id,
                     customer_name: formData.leadName || formData.company,
                     email_id: formData.contactEmail,
-                    mobile_no: formData.contactPhone,
+                    mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
+                    primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
                     territory: formData.territory || '',
                     sales_person: formData.assignedTo || ''
                   };
@@ -2885,6 +2932,8 @@ const toggleSidebarSection = (key) => {
     </div>
     {!sidebarCollapsed.deal && (
       <div>
+        <EditableField label="Tags" value={formData.tags}
+          onChange={v => handleChange({ target: { name: 'tags', value: v } })} placeholder="Add tags..." />
         <EditableField label="Opportunity Title" value={formData.title}
           onChange={v => handleChange({ target: { name: 'title', value: v } })} placeholder="Add title..." />
         <EditableField label="Stage" value={formData.stage}

@@ -277,7 +277,7 @@ async def create_lead(
     
     # Allow frontend to pass lead_owner, do not auto-populate with logged-in user unless empty
     if not lead_dict.get("lead_owner"):
-        lead_dict["lead_owner"] = None    
+        lead_dict["lead_owner"] = current_user.get("email")    
     new_lead = models.Lead(**lead_dict)
 
     if lead_data.first_name:
@@ -358,13 +358,12 @@ async def get_lead(
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     
-    # Optional permission check
+    # Check permission
     user_role = current_user.get("role")
     user_email = current_user.get("email")
     
-    if user_role not in ["super_admin", "admin", "sales_manager"]:
-        if db_lead.lead_owner != user_email:
-            raise HTTPException(status_code=403, detail="Permission denied")
+    if not has_permission(db, user_role, "Lead", "read", db_lead.lead_owner, user_email):
+        raise HTTPException(status_code=403, detail="Permission denied")
     
     return db_lead
 

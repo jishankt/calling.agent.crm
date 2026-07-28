@@ -6,6 +6,8 @@ const ListDeliveryNote = () => {
     const [notes, setNotes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [selectedNotes, setSelectedNotes] = useState([]);
+    const [deleteLoading, setDeleteLoading] = useState(false);
     const API_BASE_URL = "http://127.0.0.1:8000/api";
 
     useEffect(() => {
@@ -20,17 +22,32 @@ const ListDeliveryNote = () => {
                 "Authorization": `Bearer ${token}`
             };
 
-            const response = await fetch(`${API_BASE_URL}/delivery-notes/`, {
-                method: "GET",
-                headers: headers
+            const [dnResponse, srResponse] = await Promise.all([
+                fetch(`${API_BASE_URL}/delivery-notes/`, { method: "GET", headers }),
+                fetch(`${API_BASE_URL}/sales-returns/`, { method: "GET", headers })
+            ]);
+
+            let dnData = [];
+            let srData = [];
+
+            if (dnResponse.ok) dnData = await dnResponse.json();
+            if (srResponse.ok) srData = await srResponse.json();
+
+            const combined = [
+                ...dnData.map(d => ({ ...d, _type: 'delivery_note', _uid: `dn_${d.id}` })),
+                ...srData.map(s => ({ ...s, _type: 'sales_return', _uid: `sr_${s.id}` }))
+            ];
+
+            // Sort descending by date, then id
+            combined.sort((a, b) => {
+                const dateA = new Date(a.date || 0);
+                const dateB = new Date(b.date || 0);
+                if (dateB > dateA) return 1;
+                if (dateA > dateB) return -1;
+                return b.id - a.id;
             });
 
-            if (response.ok) {
-                const data = await response.json();
-                setNotes(data);
-            } else {
-                setError("Failed to fetch delivery notes from server.");
-            }
+            setNotes(combined);
         } catch (err) {
             setError("Network error. Please check if backend is running.");
             console.error(err);
@@ -39,28 +56,102 @@ const ListDeliveryNote = () => {
         }
     };
 
-    const deleteNote = async (e, id) => {
+    const deleteNote = async (e, note) => {
         e.stopPropagation();
-        if (!window.confirm(" Are you sure you want to delete this delivery note? ")) return;
+        
+        if (note.doc_status === "Submitted") {
+            alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+            return;
+        }
+
+        if (!window.confirm(" Are you sure you want to delete this document? ")) return;
+
+        const endpoint = note._uid && note._uid.startsWith('sr_') ? 'sales-returns' : 'delivery-notes';
 
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const response = await fetch(`${API_BASE_URL}/delivery-notes/${id}/`, {
+            const response = await fetch(`${API_BASE_URL}/${endpoint}/${note.id}`, {
                 method: 'DELETE',
                 headers: {
                     "Authorization": `Bearer ${token}`
                 }
             });
 
-            // Usually FastAPI returns 204 No Content for delete, but even 200 OK is fine.
             if (response.ok || response.status === 204) {
-                setNotes(notes.filter(note => note.id !== id));
+                setNotes(notes.filter(n => n._uid !== note._uid));
+                setSelectedNotes(prev => prev.filter(uid => uid !== note._uid));
             } else {
-                alert("Failed to delete the delivery note");
+                alert("Failed to delete the document");
             }
         } catch (err) {
             console.error(err);
             alert("Network error.");
+        }
+    };
+
+    const handleSelectAll = (e) => {
+        if (e.target.checked) {
+            setSelectedNotes(notes.map((n) => n._uid));
+        } else {
+            setSelectedNotes([]);
+        }
+    };
+
+    const handleSelectNote = (e, uid) => {
+        e.stopPropagation();
+        setSelectedNotes((prev) =>
+            prev.includes(uid)
+                ? prev.filter((noteUid) => noteUid !== uid)
+                : [...prev, uid]
+        );
+    };
+
+    const handleDeleteSelected = async () => {
+        const hasSubmitted = selectedNotes.some(uid => {
+            const note = notes.find(n => n.uid === uid);
+            return note && note.doc_status === "Submitted";
+        });
+        
+        if (hasSubmitted) {
+            alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+            return;
+        }
+
+        if (!window.confirm(`Are you sure you want to delete ${selectedNotes.length} selected items?`)) return;
+        
+        setDeleteLoading(true);
+        let failedCount = 0;
+        try {
+            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+            const deletePromises = selectedNotes.map(uid => {
+                const [typePrefix, idStr] = uid.split('_');
+                const id = parseInt(idStr, 10);
+                const endpoint = typePrefix === 'sr' ? 'sales-returns' : 'delivery-notes';
+                
+                return fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                });
+            });
+            
+            const responses = await Promise.all(deletePromises);
+            failedCount = responses.filter(r => !(r.ok || r.status === 204)).length;
+            
+            if (failedCount === 0) {
+                setNotes(prev => prev.filter(n => !selectedNotes.includes(n._uid)));
+                setSelectedNotes([]);
+            } else {
+                alert(`Failed to delete ${failedCount} items.`);
+                fetchNotes();
+                setSelectedNotes([]);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Network error while deleting selected items.");
+        } finally {
+            setDeleteLoading(false);
         }
     };
 
@@ -157,6 +248,11 @@ const ListDeliveryNote = () => {
       background: #f1f5f9;
       color: #475569;
     }
+    
+    .status-cancelled {
+      background: #fee2e2;
+      color: #ef4444;
+    }
 
     .empty-state {
       padding: 60px 20px;
@@ -177,17 +273,29 @@ const ListDeliveryNote = () => {
                             Manage and view all your delivery notes.
                         </p>
                     </div>
-                    <button
-                        className="btn-primary"
-                        onClick={() => {
-                            sessionStorage.removeItem('dnCreateFormData');
-                            sessionStorage.removeItem('dnCreateItemsData');
-                            sessionStorage.removeItem('dnCreateSalesTaxesData');
-                            navigate("/delivery-notes/new");
-                        }}
-                    >
-                        + Create Delivery Note
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                        {selectedNotes.length > 0 && (
+                            <button
+                                className="btn-primary"
+                                style={{ background: '#ef4444' }}
+                                onClick={handleDeleteSelected}
+                                disabled={deleteLoading}
+                            >
+                                {deleteLoading ? "Deleting..." : `Delete Selected (${selectedNotes.length})`}
+                            </button>
+                        )}
+                        <button
+                            className="btn-primary"
+                            onClick={() => {
+                                sessionStorage.removeItem('dnCreateFormData');
+                                sessionStorage.removeItem('dnCreateItemsData');
+                                sessionStorage.removeItem('dnCreateSalesTaxesData');
+                                navigate("/delivery-notes/new");
+                            }}
+                        >
+                            + Create Delivery Note
+                        </button>
+                    </div>
                 </div>
 
                 {/* Table Section */}
@@ -203,6 +311,14 @@ const ListDeliveryNote = () => {
                             <table className="data-table">
                                 <thead>
                                     <tr>
+                                        <th style={{ width: '40px', textAlign: 'center' }}>
+                                            <input
+                                                type="checkbox"
+                                                onChange={handleSelectAll}
+                                                checked={notes.length > 0 && selectedNotes.length === notes.length}
+                                                style={{ cursor: "pointer" }}
+                                            />
+                                        </th>
                                         <th>Delivery Note ID</th>
                                         <th>Customer</th>
                                         <th>Date</th>
@@ -214,18 +330,41 @@ const ListDeliveryNote = () => {
                                 <tbody>
                                     {notes.length === 0 ? (
                                         <tr>
-                                            <td colSpan="6" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
-                                                No delivery notes found. Create one to get started!
+                                            <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                                                No records found. Create one to get started!
                                             </td>
                                         </tr>
                                     ) : (
                                         notes.map((note) => (
-                                            <tr key={note.id} onClick={() => navigate(`/delivery-notes/${note.id}`)} style={{ cursor: "pointer" }}>
-                                                <td>{note.series || `DEL-${note.id}`}</td>
+                                            <tr 
+                                                key={note._uid} 
+                                                onClick={() => {
+                                                    if (note._type === 'delivery_note') {
+                                                        navigate(`/delivery-notes/${note.id}`);
+                                                    } else {
+                                                        navigate(`/sales-returns/${note.id}`);
+                                                    }
+                                                }} 
+                                                style={{ cursor: "pointer" }}
+                                            >
+                                                <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center' }}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedNotes.includes(note._uid)}
+                                                        onChange={(e) => handleSelectNote(e, note._uid)}
+                                                        style={{ cursor: "pointer" }}
+                                                    />
+                                                </td>
+                                                <td>
+                                                    {note.series || (note._type === 'sales_return' ? `RET-${note.id}` : `DEL-${note.id}`)}
+                                                    <span style={{ fontSize: '11px', color: '#64748b', display: 'block', marginTop: '2px' }}>
+                                                        {note._type === 'sales_return' ? 'Sales Return' : 'Delivery Note'}
+                                                    </span>
+                                                </td>
                                                 <td>{note.customer}</td>
                                                 <td>{note.date || "N/A"}</td>
                                                 <td>
-                                                    <span className={`status-badge ${note.doc_status === 'Draft' ? 'status-draft' : ''}`}>
+                                                    <span className={`status-badge ${note.doc_status === 'Draft' ? 'status-draft' : note.doc_status === 'Cancelled' ? 'status-cancelled' : ''}`}>
                                                         {note.doc_status || "Completed"}
                                                     </span>
                                                 </td>
@@ -234,7 +373,7 @@ const ListDeliveryNote = () => {
                                                 </td>
                                                 <td style={{ textAlign: "center" }}>
                                                     <button
-                                                        onClick={(e) => deleteNote(e, note.id)}
+                                                        onClick={(e) => deleteNote(e, note)}
                                                         style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
                                                     >
                                                         Delete

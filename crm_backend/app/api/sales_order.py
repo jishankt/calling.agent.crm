@@ -54,6 +54,10 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
             sales_partner=order.sales_partner,
             commission_rate=order.commission_rate,
             total_commission=order.total_commission,
+            customer_address=order.customer_address,
+            shipping_address_name=order.shipping_address_name,
+            dispatch_address_name=order.dispatch_address_name,
+            customer_gstin=order.customer_gstin,
             letter_head=order.letter_head,
             group_same_items=order.group_same_items,
             doc_status=order.doc_status

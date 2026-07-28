@@ -31,7 +31,10 @@ const modalCss = `
 
   .customer-modal-overlay {
     position: fixed;
-    inset: 0;
+    top: 64px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     background: rgba(15, 14, 30, 0.55);
     display: flex;
     align-items: center;
@@ -43,7 +46,7 @@ const modalCss = `
   .customer-modal {
     background: #f4f5fa;
     width: 100vw;
-    height: 100vh;
+    height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -600,7 +603,7 @@ function SearchableSelect({
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-          inputRef.current && !inputRef.current.contains(event.target)) {
+        inputRef.current && !inputRef.current.contains(event.target)) {
         setIsOpen(false);
         setSearchTerm("");
       }
@@ -609,7 +612,7 @@ function SearchableSelect({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredOptions = (options || []).filter(opt => 
+  const filteredOptions = (options || []).filter(opt =>
     opt?.toString().toLowerCase().includes((searchTerm || "").toLowerCase())
   );
 
@@ -658,11 +661,11 @@ function SearchableSelect({
             placeholder={loading ? `Loading...` : placeholder}
             disabled={loading}
           />
-          
+
           {isOpen && !loading && (
-            <div 
+            <div
               ref={dropdownRef}
-              className="dropdown-list" 
+              className="dropdown-list"
               style={{
                 zIndex: 2000,
                 maxHeight: '300px',
@@ -681,9 +684,9 @@ function SearchableSelect({
               <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
                 {filteredOptions.length > 0 ? (
                   filteredOptions.slice(0, 20).map(opt => (
-                    <div 
-                      key={opt} 
-                      className="dropdown-item" 
+                    <div
+                      key={opt}
+                      className="dropdown-item"
                       onMouseDown={(e) => {
                         e.preventDefault();
                         handleSelectOption(opt);
@@ -699,15 +702,15 @@ function SearchableSelect({
                 )}
               </div>
               <div style={{ borderTop: '1px solid #e2e8f0', margin: '4px 0' }} />
-              <div 
-                className="dropdown-item" 
+              <div
+                className="dropdown-item"
                 style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
                 onMouseDown={handleCreateNew}
               >
                 + Create New {entityName}
               </div>
-              <div 
-                className="dropdown-item" 
+              <div
+                className="dropdown-item"
                 style={{ color: "#099268", fontWeight: 600, cursor: "pointer" }}
                 onMouseDown={handleAdvancedSearch}
               >
@@ -716,7 +719,7 @@ function SearchableSelect({
             </div>
           )}
         </div>
-        
+
 
       </div>
     </div>
@@ -831,14 +834,14 @@ function CollapsibleSection({ number, title, badge, children, defaultExpanded = 
   );
 }
 
-export default function CustomerModal({ isOpen=true, onClose, onSuccess, initialData, editingCustomer, isPage=false }) {
+export default function CustomerModal({ isOpen = true, onClose, onSuccess, initialData, editingCustomer, isPage = false }) {
   const navigate = useNavigate();
   const location = useLocation();
-  
+
   let prefillData = null;
   const prefillStr = sessionStorage.getItem('customerPrefillData');
   if (prefillStr && !editingCustomer) {
-    try { prefillData = JSON.parse(prefillStr); } catch (e) {}
+    try { prefillData = JSON.parse(prefillStr); } catch (e) { }
   }
 
   const initState = editingCustomer || initialData || location.state || prefillData || {};
@@ -925,13 +928,14 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
   const [taxCategoriesData, setTaxCategoriesData] = useState([]);
   const [priceListsData, setPriceListsData] = useState([]);
   const [paymentTermsTemplatesData, setPaymentTermsTemplatesData] = useState([]);
+  const [salesPersonsData, setSalesPersonsData] = useState([]);
 
   // Main Form Data
   const [formData, setFormData] = useState({
     customer_name: initState.customer_name || "",
     customer_type: initState.customer_type || "Individual",
-    customer_group: initState.customer_group || "All Customer Groups",
-    territory: initState.territory || "All Territories",
+    customer_group: initState.customer_group || "",
+    territory: initState.territory || "",
     salutation: initState.salutation || "",
     gender: initState.gender || "",
     customer_since: new Date().toISOString().split('T')[0],
@@ -946,10 +950,10 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
     tax_category: "",
     trade_license_no: "",
     trade_license_expiry: "",
-    currency: initState.default_currency || "INR",
+    currency: initState.default_currency || "",
     credit_limit: "",
     payment_terms_template: "",
-    price_list: "Standard",
+    price_list: "",
     is_tax_payer: true,
     lead_source: initState.lead_source || "",
     sales_person: "",
@@ -963,6 +967,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
     loyalty_tier: "",
     primary_contact_id: null,
     primary_contact_name: "",
+    primary_contact_number: initState.primary_contact_number || "",
     primary_address_id: null,
     primary_address_text: "",
     documents: [],
@@ -972,7 +977,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
     is_internal_customer: false,
     freeze_reason: "",
     notes: initState.notes || "",
-    status: "Draft"
+    status: ""
   });
 
   // Dropdown Options
@@ -1469,6 +1474,36 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
     } catch (err) { console.error(err); }
   };
 
+  const fetchSalesPersons = async (token) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/sales-persons/`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSalesPersonsData(data);
+        return data.map(sp => sp.sales_person_name);
+      }
+    } catch (err) {
+      console.error("Failed to fetch sales persons:", err);
+    }
+    return [];
+  };
+
+  const refreshSalesPersons = async () => {
+    const token = localStorage.getItem('access_token');
+    try {
+      const res = await fetch(`${API_BASE_URL}/sales-persons/`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSalesPersonsData(data);
+        setMeta(prev => ({ ...prev, sales_persons: data.map(sp => sp.sales_person_name) }));
+      }
+    } catch (err) { console.error(err); }
+  };
+
   const fetchMeta = async () => {
     setLoading(true);
     try {
@@ -1486,7 +1521,8 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
         customerGroups,
         taxCategories,
         priceLists,
-        paymentTermsTemplates
+        paymentTermsTemplates,
+        salesPersons
       ] = await Promise.all([
         fetchTerritories(token),
         fetchSalutations(token),
@@ -1499,7 +1535,8 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
         fetchCustomerGroups(token),
         fetchTaxCategories(token),
         fetchPriceLists(token),
-        fetchPaymentTermsTemplates(token)
+        fetchPaymentTermsTemplates(token),
+        fetchSalesPersons(token)
       ]);
 
       const res = await fetch(`${API_BASE_URL}/customers/meta`, {
@@ -1524,6 +1561,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
         tax_categories: taxCategories,
         price_lists: priceLists,
         payment_terms_templates: paymentTermsTemplates,
+        sales_persons: salesPersons,
         customer_types: metaData.customer_types || [],
         loyalty_programs: metaData.loyalty_programs || [],
         customer_categories: metaData.customer_categories || [],
@@ -1953,7 +1991,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
       if (response.ok) {
         const resData = await response.json();
         if (onSuccess) onSuccess(resData);
-        
+
         if (typeof onClose === 'function') {
           handleMainClose();
         } else {
@@ -2076,13 +2114,13 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
     <>
       <style>{modalCss}</style>
       <style>{addFormStyles}</style>
-      <div 
-        className={isPage ? "" : "customer-modal-overlay"} 
+      <div
+        className={isPage ? "" : "customer-modal-overlay"}
         style={pageContainerStyle}
         onClick={isPage ? undefined : handleMainClose}
       >
-        <div 
-          className={isPage ? "" : "customer-modal"} 
+        <div
+          className={isPage ? "" : "customer-modal"}
           style={pageContentStyle}
           onClick={isPage ? undefined : e => e.stopPropagation()}
         >
@@ -2233,7 +2271,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
                     className="customer-input"
                     value={formData.customer_since}
                     onChange={e => handleChange("customer_since", e.target.value)}
-                    onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                   />
                 </div>
               </div>
@@ -2340,6 +2378,18 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
                     Reselect, if the chosen address is edited after save
                   </div>
                 </div>
+
+                {/* Primary Contact Number */}
+                <div className="customer-group">
+                  <label className="customer-label">Primary Contact Number</label>
+                  <input
+                    type="text"
+                    className="customer-input"
+                    value={formData.primary_contact_number || ""}
+                    onChange={e => handleChange("primary_contact_number", e.target.value)}
+                    placeholder="Enter contact number..."
+                  />
+                </div>
               </div>
             </CollapsibleSection>
 
@@ -2396,7 +2446,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
                     className="customer-input"
                     value={formData.trade_license_expiry}
                     onChange={e => handleChange("trade_license_expiry", e.target.value)}
-                    onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                   />
                 </div>
 
@@ -2695,16 +2745,29 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
                   label="Sales Stage"
                 />
 
-                <div className="customer-group">
-                  <label className="customer-label">Sales Person</label>
-                  <input
-                    type="text"
-                    className="customer-input"
-                    value={formData.sales_person}
-                    onChange={e => handleChange("sales_person", e.target.value)}
-                    placeholder="Assigned sales person"
-                  />
-                </div>
+                <SearchableSelect
+                  options={meta.sales_persons}
+                  value={formData.sales_person}
+                  onChange={(val) => handleChange("sales_person", val)}
+                  placeholder="Select sales person..."
+                  entityName="Sales Person"
+                  onCreateNew={() => {
+                    saveModalState();
+                    navigate('/salesperson/new');
+                  }}
+                  onAdvancedSearch={() => openAdvSearch("sales_person")}
+                  canNavigate={true}
+                  onNavigateToDetail={() => {
+                    if (formData.sales_person && salesPersonsData.length > 0) {
+                      const found = salesPersonsData.find(s => s.sales_person_name === formData.sales_person);
+                      if (found?.id) {
+                        saveModalState();
+                        navigate(`/salesperson/${found.id}`);
+                      }
+                    }
+                  }}
+                  label="Sales Person"
+                />
 
                 <div className="customer-group">
                   <label className="customer-label">Account Manager</label>
@@ -2807,13 +2870,13 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
                             <input className="customer-input" style={{ height: 36, padding: '0 8px', fontSize: 13 }} type="date" placeholder="Issue Date"
                               value={editingDoc.issue_date || ''}
                               onChange={e => setEditingDoc({ ...editingDoc, issue_date: e.target.value })}
-                              onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                              onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
                           </td>
                           <td>
                             <input className="customer-input" style={{ height: 36, padding: '0 8px', fontSize: 13 }} type="date" placeholder="Expiry Date"
                               value={editingDoc.expiry_date || ''}
                               onChange={e => setEditingDoc({ ...editingDoc, expiry_date: e.target.value })}
-                              onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                              onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
                           </td>
                           <td>
                             {editingDoc.attachment ? (
@@ -2951,7 +3014,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
                         value={newDocument.issue_date}
                         max={new Date().toISOString().split('T')[0]}
                         onChange={e => setNewDocument(prev => ({ ...prev, issue_date: e.target.value }))}
-                        onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
+                        onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                       />
                     </div>
 
@@ -2964,7 +3027,7 @@ export default function CustomerModal({ isOpen=true, onClose, onSuccess, initial
                         className="customer-input"
                         value={newDocument.expiry_date}
                         onChange={e => setNewDocument(prev => ({ ...prev, expiry_date: e.target.value }))}
-                        onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
+                        onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                       />
                     </div>
 

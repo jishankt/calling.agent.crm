@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CustomerGroupModal from "./CustomerGroupModal";
-import Sidebar from "../Sidebar";
 
 export default function CustomerGroupList({ currentModule, onModuleChange }) {
     const navigate = useNavigate();
@@ -546,8 +545,7 @@ export default function CustomerGroupList({ currentModule, onModuleChange }) {
       `}</style>
 
             <div className="app-container">
-                <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-                <div className="main-content">
+                                <div className="main-content">
                     <div className="page-container">
 
                         {/* Top Bar */}

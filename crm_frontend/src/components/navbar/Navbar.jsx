@@ -9,7 +9,7 @@ const navbarCss = `
   .navbar {
     position: sticky;
     top: 0;
-    z-index: 1000;
+    z-index: 2000;
     background: #ffffff;
     border-bottom: 1px solid #e5e7eb;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);

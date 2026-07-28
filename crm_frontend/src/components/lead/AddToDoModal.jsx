@@ -121,13 +121,14 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
 
   // Handle form submission
   const handleSubmit = () => {
-    if (!assignedTo.trim()) {
+    const finalAssignedTo = assignedTo.trim() || userSearchTerm.trim();
+    if (!finalAssignedTo) {
       alert("Please assign this task to someone");
       return;
     }
 
     onSubmit({
-      assignedTo: assignedTo,
+      assignedTo: finalAssignedTo,
       assignToGroup: assignToGroup,
       completeBy: completeBy,
       priority: priority,

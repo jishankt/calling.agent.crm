@@ -12,6 +12,8 @@ import UOMModal from '../uom/UOMModal';
 import CustomizeFormModal from '../CustomizeFormModal';
 import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
+import PaymentScheduleTable from "../payment/PaymentScheduleTable";
+import TermsandCondition from "../Terms/TermsandCondition";
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
@@ -108,8 +110,8 @@ const CreateQuotation = () => {
         const partyObj = partyList.find(p => String(p.id) === String(selectedParty));
         const partyNameStr = partyObj
           ? (partyObj.customer_name || partyObj.full_name ||
-             (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') ||
-             (quotationTo !== 'Customer' ? partyObj.lead_name : null) || partyObj.name || '')
+            (partyObj.first_name ? (partyObj.first_name + ' ' + (partyObj.last_name || '')) : '') ||
+            (quotationTo !== 'Customer' ? partyObj.lead_name : null) || partyObj.name || '')
           : '';
         const partyObjNameStr = partyObj ? partyObj.name : '';
         const partyObjCustomerNameStr = partyObj
@@ -157,7 +159,7 @@ const CreateQuotation = () => {
 
         setAddresses(prev => {
           let merged = [];
-          
+
           if (hasPrefilledAddresses.current) {
             merged = [...prev];
           } else {
@@ -171,7 +173,7 @@ const CreateQuotation = () => {
               merged.push(la);
             }
           });
-          
+
           return merged;
         });
       } catch (err) {
@@ -689,16 +691,16 @@ const CreateQuotation = () => {
             .then(data => {
               const matchedTerm = data.find(t => t.title === newTerms);
               if (matchedTerm) {
-                setTermsData(prev => ({ 
-                  ...prev, 
+                setTermsData(prev => ({
+                  ...prev,
                   terms: matchedTerm.title,
-                  term_details: matchedTerm.terms_and_conditions 
+                  term_details: matchedTerm.terms_and_conditions
                 }));
                 if (!parsed.termsData) parsed.termsData = {};
                 parsed.termsData.terms = matchedTerm.title;
                 parsed.termsData.term_details = matchedTerm.terms_and_conditions;
                 sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
-                
+
                 // Also update the local termsList state so it appears in the dropdown immediately
                 setTermsList(prev => {
                   if (!prev.some(t => t.id === matchedTerm.id)) {
@@ -773,12 +775,12 @@ const CreateQuotation = () => {
           .then(data => {
             const matchedTerm = data.find(t => t.title === newTerms);
             if (matchedTerm) {
-              setTermsData(prev => ({ 
-                ...prev, 
+              setTermsData(prev => ({
+                ...prev,
                 terms: matchedTerm.title,
-                term_details: matchedTerm.terms_and_conditions 
+                term_details: matchedTerm.terms_and_conditions
               }));
-              
+
               setTermsList(prev => {
                 if (!prev.some(t => t.id === matchedTerm.id)) {
                   return [...prev, matchedTerm];
@@ -881,7 +883,7 @@ const CreateQuotation = () => {
               || oppData.lead_name
               || oppData.company
               || '';
-            
+
             // Try oppData.lead_id, fallback to prefillData.lead_id
             const partyId = oppData.lead_id || (prefillData ? prefillData.lead_id : '');
             // Determine type: use both API field and prefillData.lead_id as signals
@@ -1195,6 +1197,29 @@ const CreateQuotation = () => {
 
   const handleTermsChange = (e) => {
     setTermsData({ ...termsData, [e.target.name]: e.target.value });
+
+    if (e.target.name === 'payment_terms_template' && e.target.value) {
+      const templateName = e.target.value;
+      const foundTemplate = paymentTermsTemplateList.find(t =>
+        t.template_name === templateName || t.name === templateName || (t.id && t.id.toString() === templateName)
+      );
+
+      if (foundTemplate && foundTemplate.rows) {
+        const netTotal = totals.grand_total || totals.net_total || 0;
+        const newSchedules = foundTemplate.rows.map((row) => {
+          const portion = parseFloat(row.invoice_portion) || 0;
+          return {
+            selected: false,
+            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
+            description: row.description || row.payment_term?.description || "",
+            due_date: "",
+            invoice_portion: portion,
+            payment_amount: (netTotal * portion) / 100
+          };
+        });
+        setPaymentSchedules(newSchedules);
+      }
+    }
   };
 
   const handlePaymentScheduleChange = (index, field, value) => {
@@ -1222,11 +1247,6 @@ const CreateQuotation = () => {
       }];
     });
   };
-  const addPaymentRow = () =>
-    setPaymentSchedules([
-      ...paymentSchedules,
-      { payment_term: '', description: '', due_date: '', invoice_portion: '', payment_amount: 0 },
-    ]);
 
   const applyPaymentTermsTemplate = (templateName, templateList) => {
     const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName);
@@ -2024,7 +2044,7 @@ const CreateQuotation = () => {
                         onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
                       >
                         <div className="section-title-wrapper" style={{ marginBottom: 0, borderBottom: 'none' }}>
-                          <div className="section-number">3</div>
+                          <div className="section-number">2</div>
                           <h3 className="section-title">Currency and Price List</h3>
                         </div>
                         <span>{isCurrencyOpen ? '▲' : '▼'}</span>
@@ -2185,6 +2205,7 @@ const CreateQuotation = () => {
                     <ItemTable
                       items={items}
                       setItems={setItems}
+                      sectionNumber={3}
                       onCreateNewItem={(index) => {
                         setPendingItemRowIndex(index);
                         setShowItemModal(true);
@@ -2355,27 +2376,27 @@ const CreateQuotation = () => {
                       <div style={{ marginTop: 20 }}>
                         <label style={{ fontSize: 13, fontWeight: 600 }}>Sales Taxes and Charges</label>
                         <div style={{ marginTop: 12 }}>
-                          <SalesTaxTable 
-                              taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))} 
-                              accounts={accountsList} 
-                              navigate={navigate} 
-                              onTableChange={(id, field, value) => {
-                                   const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
-                                   if (idx !== -1) handleTaxChange(idx, field, value);
-                              }} 
-                              onAddRow={addTaxRow}
-                              onRemoveRow={(id) => {
-                                   const idx = taxes.findIndex(t => t.id === id);
-                                   if (idx !== -1) {
-                                      const newTaxes = [...taxes];
-                                      newTaxes.splice(idx, 1);
-                                      setTaxes(newTaxes);
-                                   }
-                              }} 
-                              subtotal={totals.net_total || 0}
-                              totalQuantity={totals.total_qty || 0}
-                              totalTaxes={totals.total_taxes.toFixed(2)} 
-                              isReadOnly={false}
+                          <SalesTaxTable
+                            taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))}
+                            accounts={accountsList}
+                            navigate={navigate}
+                            onTableChange={(id, field, value) => {
+                              const idx = taxes.findIndex(t => (t.id === id || (t.id == null && taxes.indexOf(t) + Date.now() === id)));
+                              if (idx !== -1) handleTaxChange(idx, field, value);
+                            }}
+                            onAddRow={addTaxRow}
+                            onRemoveRow={(id) => {
+                              const idx = taxes.findIndex(t => t.id === id);
+                              if (idx !== -1) {
+                                const newTaxes = [...taxes];
+                                newTaxes.splice(idx, 1);
+                                setTaxes(newTaxes);
+                              }
+                            }}
+                            subtotal={totals.net_total || 0}
+                            totalQuantity={totals.total_qty || 0}
+                            totalTaxes={totals.total_taxes.toFixed(2)}
+                            isReadOnly={false}
                           />
                         </div>
                       </div>
@@ -2430,89 +2451,89 @@ const CreateQuotation = () => {
                 )}
 
                 {/* ========== ADDRESS TAB ========== */}
-      {activeTab === 'Address' && (
-        <>
-          {/* Address Section */}
-          <div className="form-section-card" style={{ minHeight: 'calc(100vh - 200px)' }}>
-            <div className="section-title-wrapper">
-              <div className="section-number">1</div>
-              <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-            </div>
-
-            <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
-              <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
-              <input
-                type="text"
-                className="search-as-you-type-input-box"
-                placeholder="🔍 Search address title or city locations..."
-                value={addressSearchQuery}
-                onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
-                onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-                onChange={(e) => setAddressSearchQuery(e.target.value)}
-                style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
-              />
-
-              {showAddressDropdown && (
-                <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
-                  {filteredSearchOptions.length > 0 ? (
-                    filteredSearchOptions.map(mAddr => (
-                      <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                        <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
-                        <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                {activeTab === 'Address' && (
+                  <>
+                    {/* Address Section */}
+                    <div className="form-section-card" style={{ minHeight: 'calc(100vh - 200px)' }}>
+                      <div className="section-title-wrapper">
+                        <div className="section-number">1</div>
+                        <h3 className="section-title">Dynamic Mapped Office Locations</h3>
                       </div>
-                    ))
-                  ) : (
-                    <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
-                  )}
-                  <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                    ➕  Create New Address Node Inline ➡️
-                  </div>
-                </div>
-              )}
-            </div>
 
-            {addresses.length === 0 ? (
-              <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
-                No physical address nodes mapped to this quotation yet. Use the search input box above to generate records layout.
-              </div>
-            ) : (
-              <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
-                {addresses.map((addr, idx) => (
-                  <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
-                    <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                      <h4
-                        className="card-index-header-title hover:text-blue-600 transition-colors"
-                        style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                        onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
-                      >
-                        Linked Corporate Address Card #{idx + 1}
-                      </h4>
-                      <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
-                    </div>
-                    <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
-                      <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
-                      <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                      <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
-                      <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
-                        <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                          <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
-                          Primary Global Node
-                        </label>
-                        <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
-                          <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
-                          Routing/Shipping Site
-                        </label>
+                      <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                        <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                        <input
+                          type="text"
+                          className="search-as-you-type-input-box"
+                          placeholder="🔍 Search address title or city locations..."
+                          value={addressSearchQuery}
+                          onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                          onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                          onChange={(e) => setAddressSearchQuery(e.target.value)}
+                          style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                        />
+
+                        {showAddressDropdown && (
+                          <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                            {filteredSearchOptions.length > 0 ? (
+                              filteredSearchOptions.map(mAddr => (
+                                <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                  <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                  <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                                </div>
+                              ))
+                            ) : (
+                              <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                            )}
+                            <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                              ➕  Create New Address Node Inline ➡️
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
 
-      {/* ========== TERMS TAB ========== */}
+                      {addresses.length === 0 ? (
+                        <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                          No physical address nodes mapped to this quotation yet. Use the search input box above to generate records layout.
+                        </div>
+                      ) : (
+                        <div className="grid-layout-2-cols-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                          {addresses.map((addr, idx) => (
+                            <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                              <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                                <h4
+                                  className="card-index-header-title hover:text-blue-600 transition-colors"
+                                  style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                  onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                                >
+                                  Linked Corporate Address Card #{idx + 1}
+                                </h4>
+                                <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                              </div>
+                              <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                                <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                                <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                                <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
+                                <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                    <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} />
+                                    Primary Global Node
+                                  </label>
+                                  <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
+                                    <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} />
+                                    Routing/Shipping Site
+                                  </label>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* ========== TERMS TAB ========== */}
                 {activeTab === 'Terms' && (
                   <>
                     <div className="form-section-card">
@@ -2589,171 +2610,23 @@ const CreateQuotation = () => {
                         </div>
                       </div>
                       <div style={{ marginTop: 20 }}>
-                        <label style={{ fontSize: 13, fontWeight: 600 }}>Payment Schedule</label>
-                        <div style={{ overflow: 'visible', marginTop: 12, minHeight: '300px', paddingBottom: '100px' }}>
-                          <table className="data-table">
-                            <thead>
-                              <tr>
-                                <th><input type="checkbox" /></th>
-                                <th>#</th>
-                                <th>Payment Term</th>
-                                <th>Description</th>
-                                <th>Due Date *</th>
-                                <th>Invoice Portion</th>
-                                <th>Payment Amount *</th>
-                                <th></th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paymentSchedules.map((sch, idx) => (
-                                <tr key={idx}>
-                                  <td><input type="checkbox" /></td>
-                                  <td>{idx + 1}</td>
-
-                                  <td style={{ position: 'relative' }} onBlur={() => setTimeout(() => setActivePaymentTermIndex(null), 200)}>
-                                    <input
-                                      type="text"
-                                      value={activePaymentTermIndex === idx ? paymentTermSearch : sch.payment_term || ''}
-                                      onChange={(e) => {
-                                        setPaymentTermSearch(e.target.value);
-                                        setActivePaymentTermIndex(idx);
-                                      }}
-                                      onFocus={() => {
-                                        setActivePaymentTermIndex(idx);
-                                        setPaymentTermSearch('');
-                                      }}
-                                      placeholder="Search Term..."
-                                      style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                                    />
-
-                                    {activePaymentTermIndex === idx && (
-                                      <div className="custom-dropdown-menu" style={{ width: '250px', zIndex: 1050 }}>
-                                        {paymentTermsList
-                                          .filter((pt) => {
-                                            const searchName = pt.term_name || pt.name || '';
-                                            return searchName.toLowerCase().includes(paymentTermSearch.toLowerCase());
-                                          })
-                                          .map((pt) => {
-                                            const displayName = pt.term_name || pt.name;
-                                            return (
-                                              <div
-                                                key={pt.id}
-                                                className="dropdown-item"
-                                                onMouseDown={(e) => e.preventDefault()}
-                                                onClick={() => {
-                                                  handlePaymentScheduleChange(idx, 'payment_term', displayName);
-                                                  // Optionally: You can automatically fill description, portion etc. right here if you want
-                                                  // handlePaymentScheduleChange(idx, 'description', pt.description);
-                                                  // handlePaymentScheduleChange(idx, 'invoice_portion', pt.invoice_portion);
-                                                  setActivePaymentTermIndex(null);
-                                                }}
-                                              >
-                                                {displayName}
-                                              </div>
-                                            );
-                                          })}
-
-                                        {/* Create New Payment Term Button */}
-                                        {/* Create New Payment Term Button */}
-                                        <div
-                                          className="dropdown-item"
-                                          style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
-                                          onMouseDown={(e) => e.preventDefault()}
-                                          onClick={() => {
-                                            setShowPaymentTermModal(true); // 👈 this is what was changed 
-                                            setActivePaymentTermIndex(null);
-                                          }}
-                                        >
-                                          + Create a new Payment Term
-                                        </div>
-
-                                        {/* Advanced Search Button */}
-                                        <div
-                                          className="dropdown-item"
-                                          onMouseDown={(e) => e.preventDefault()}
-                                          onClick={() => {
-                                            setShowAdvancedPaymentTermSearch(true);
-                                            setActivePaymentTermIndex(null);
-                                          }}
-                                        >
-                                          🔍 Advanced Search
-                                        </div>
-                                      </div>
-                                    )}
-                                  </td>
-
-
-                                  <td><input type="text" value={sch.description} onChange={(e) => handlePaymentScheduleChange(idx, 'description', e.target.value)} /></td>
-                                  <td><input type="date" value={sch.due_date} onChange={(e) => handlePaymentScheduleChange(idx, 'due_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} min={new Date().toISOString().split('T')[0]} /></td>
-                                  <td><input type="text" value={sch.invoice_portion} onChange={(e) => handlePaymentScheduleChange(idx, 'invoice_portion', e.target.value)} /></td>
-                                  <td><input type="number" value={sch.payment_amount} onChange={(e) => handlePaymentScheduleChange(idx, 'payment_amount', e.target.value)} /></td>
-                                  <td className="btn-icon">✎</td>
-                                </tr>
-                              ))}
-                              {paymentSchedules.length === 0 && <tr><td colSpan="8" style={{ textAlign: 'center', padding: 24 }}>No rows</td></tr>}
-                            </tbody>
-                          </table>
-                        </div>
-                        <button type="button" className="btn-light-sm" onClick={addPaymentRow} style={{ marginTop: 12 }}>Add row</button>
+                        <PaymentScheduleTable
+                          payment_schedule={paymentSchedules}
+                          setPaymentSchedule={setPaymentSchedules}
+                          paymentTermsList={paymentTermsList}
+                        />
                       </div>
                     </div>
 
                     <div className="form-section-card">
-                      <SectionHeader number={2} title="Terms and Conditions" />
-                      <div className="two-column-grid">
-                        <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowTermsMenu(false), 200)}>
-                          <label>Terms</label>
-                          <input
-                            type="text"
-                            value={(showTermsMenu ? termsSearch : termsData.terms) || ''}
-                            onChange={(e) => {
-                              setTermsSearch(e.target.value);
-                              setShowTermsMenu(true);
-                            }}
-                            onFocus={() => setShowTermsMenu(true)}
-                            placeholder="Search Terms..."
-                          />
-                          {showTermsMenu && (
-                            <div className="custom-dropdown-menu">
-                              {termsList
-                                .filter((t) => {
-                                  const searchName = t.title || '';
-                                  return searchName.toLowerCase().includes(termsSearch.toLowerCase());
-                                })
-                                .map((t) => (
-                                  <div
-                                    key={t.id}
-                                    className="dropdown-item"
-                                    onMouseDown={(e) => e.preventDefault()}
-                                    onClick={() => {
-                                      handleTermsChange({ target: { name: 'terms', value: t.title } });
-                                      handleTermsChange({ target: { name: 'term_details', value: t.terms_and_conditions } });
-                                      setTermsSearch('');
-                                      setShowTermsMenu(false);
-                                    }}
-                                  >
-                                    {t.title}
-                                  </div>
-                                ))}
-                              <div
-                                className="dropdown-item"
-                                style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }}
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  navigate('/terms/new');
-                                  setShowTermsMenu(false);
-                                }}
-                              >
-                                + Create new Terms
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="form-group">
-                        <label>Term Details</label>
-                        <textarea name="term_details" value={termsData.term_details} onChange={handleTermsChange} rows={6} />
-                      </div>
+                      <TermsandCondition
+                        tcName={termsData.terms}
+                        onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val } })}
+                        tcDetails={termsData.term_details}
+                        onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val } })}
+                        termsList={termsList}
+                        isReadOnly={false}
+                      />
                     </div>
                   </>
                 )}
@@ -2762,35 +2635,7 @@ const CreateQuotation = () => {
                 {activeTab === 'More Info' && (
                   <>
                     <div className="form-section-card">
-                      <SectionHeader number={1} title="Print Settings" />
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label>Letter Head</label>
-                          <input type="text" name="letter_head" value={moreInfoData.letter_head} onChange={handleMoreInfoChange} />
-                        </div>
-                        <div className="form-group">
-                          <label>Print Heading</label>
-                          <input type="text" name="print_heading" value={moreInfoData.print_heading} onChange={handleMoreInfoChange} />
-                        </div>
-                        <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                          <input
-                            type="checkbox"
-                            name="group_same_items"
-                            checked={moreInfoData.group_same_items}
-                            onChange={handleMoreInfoChange}
-                            style={{ width: 18, height: 18 }}
-                          />
-                          <label style={{ margin: 0 }}>Group same items</label>
-                        </div>
-                        <div className="form-group">
-                          <label>Print Language</label>
-                          <input type="text" name="print_language" value={moreInfoData.print_language} onChange={handleMoreInfoChange} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="form-section-card">
-                      <SectionHeader number={2} title="Lost Reasons & Competitors" />
+                      <SectionHeader number={1} title="Lost Reasons & Competitors" />
                       <div className="two-column-grid">
                         <div className="form-group">
                           <label>Lost Reasons</label>
@@ -2800,12 +2645,6 @@ const CreateQuotation = () => {
                           <label>Competitors</label>
                           <textarea name="competitors" value={moreInfoData.competitors} onChange={handleMoreInfoChange} rows={2} />
                         </div>
-                      </div>
-                    </div>
-
-                    <div className="form-section-card">
-                      <SectionHeader number={3} title="Additional Info" />
-                      <div className="two-column-grid">
                         <div className="form-group">
                           <label>Status <span className="required-star">*</span></label>
                           <input type="text" name="status" value="Draft" readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
@@ -2814,6 +2653,12 @@ const CreateQuotation = () => {
                           <label>Opportunity</label>
                           <input type="text" name="opportunity" value={moreInfoData.opportunity} onChange={handleMoreInfoChange} />
                         </div>
+                      </div>
+                    </div>
+
+                    <div className="form-section-card">
+                      <SectionHeader number={2} title="Additional Info" />
+                      <div className="two-column-grid">
                         <div className="form-group">
                           <label>Territory</label>
                           <input type="text" name="territory" value={moreInfoData.territory} onChange={handleMoreInfoChange} />

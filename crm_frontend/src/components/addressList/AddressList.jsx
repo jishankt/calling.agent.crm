@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import AddressModal from "./AddressModal";
-import Sidebar from "../Sidebar";
 
 export default function AddressList({ currentModule, onModuleChange }) {
   const navigate = useNavigate();
@@ -453,8 +452,7 @@ export default function AddressList({ currentModule, onModuleChange }) {
       `}</style>
 
       <div className="app-container">
-        <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-        <div className="main-content">
+                <div className="main-content">
           <div className="page-container">
             <div className="top-bar">
               <h1 className="page-title">Address Book</h1>

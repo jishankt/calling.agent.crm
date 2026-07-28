@@ -77,20 +77,24 @@ h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
+
   @media (max-width: 1024px) {
     font-size: 36px;
     margin: 20px 0;
   }
 }
+
 h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
   margin: 0 0 8px;
+
   @media (max-width: 1024px) {
     font-size: 20px;
   }
 }
+
 p {
   margin: 0;
 }
@@ -121,10 +125,37 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 /* Sidebar Tabs */
-.sidebar-tab-list { display: flex; flex-direction: column; gap: 4px; padding: 0 16px; margin-top: 16px; list-style: none; }
-.sidebar-tab-item { font-size: 14px; font-weight: 500; padding: 12px 16px; cursor: pointer; color: #64748b; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; }
-.sidebar-tab-item:hover { background: #f8fafc; color: #1e293b; }
-.sidebar-tab-item.active { background: #e6f4ea; color: #099268; font-weight: 600; }
+.sidebar-tab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 16px;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.sidebar-tab-item {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 12px 16px;
+  cursor: pointer;
+  color: #64748b;
+  border-radius: 8px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-tab-item:hover {
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+.sidebar-tab-item.active {
+  background: #e6f4ea;
+  color: #099268;
+  font-weight: 600;
+}
 
 
 /* --- GLOBAL MODAL OVERLAY OVERRIDES --- */
@@ -135,10 +166,8 @@ div[class*="overlay"][style*="inset: 0"] {
   inset: 72px 0 0 0 !important;
 }
 
-div[class$="-overlay"] > div[class$="-container"],
-div[class*="overlay"][style*="inset: 0"] > div[class*="container"] {
+div[class$="-overlay"]>div[class$="-container"],
+div[class*="overlay"][style*="inset: 0"]>div[class*="container"] {
   height: 100% !important;
   max-height: calc(100vh - 72px) !important;
 }
-
-

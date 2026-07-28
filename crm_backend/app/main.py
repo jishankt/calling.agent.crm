@@ -74,6 +74,7 @@ from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from app.api import sales_invoice
 from app.api import delivery_note
+from app.api import sales_return
 
 
 def get_utc_now():
@@ -313,6 +314,7 @@ app.include_router(schema_reflection.router)
 app.include_router(item_modal.router)
 app.include_router(sales_invoice.router)
 app.include_router(delivery_note.router)
+app.include_router(sales_return.router)
 
 class CustomFieldCreate(BaseModel):
     doctype: str

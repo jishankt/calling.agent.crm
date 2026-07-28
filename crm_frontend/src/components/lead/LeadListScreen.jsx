@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
 
@@ -551,8 +550,7 @@ export default function LeadListScreen({ currentModule }) {
     <>
       <style>{css}</style>
       <div className="app-container">
-        <Sidebar currentModule={currentModule} navigate={navigate} />
-
+        
         <div className="main-content">
           {/* 2. Page Title & Action Buttons */}
           <div className="page-action-bar">

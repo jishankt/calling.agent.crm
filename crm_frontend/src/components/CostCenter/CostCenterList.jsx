@@ -9,7 +9,7 @@ import {
     X 
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
-import Sidebar from "../Sidebar"; 
+ 
 
 // Embedded CSS
 const listCss = `
@@ -268,8 +268,7 @@ export default function CostCenterList() {
             <style>{listCss}</style>
             <div style={{ display: 'flex', height: '100vh', background: '#f8fafc' }}>
                 
-                <Sidebar currentModule="accounting" />
-
+                
                 <div className="cc-page-wrapper">
                     
                     <div className="cc-header-top">

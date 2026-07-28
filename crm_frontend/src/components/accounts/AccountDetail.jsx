@@ -24,7 +24,6 @@ import {
   CreditCard
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 import AccountModal from "./AccountModal";
 
 export default function AccountDetail() {

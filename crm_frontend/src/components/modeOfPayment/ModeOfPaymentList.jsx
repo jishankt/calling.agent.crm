@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ModeOfPaymentModal from "./ModeOfPaymentModal";
-import Sidebar from "../Sidebar";
 
 export default function ModeOfPaymentList({ currentModule, onModuleChange }) {
   const navigate = useNavigate();
@@ -432,8 +431,7 @@ export default function ModeOfPaymentList({ currentModule, onModuleChange }) {
       `}</style>
 
       <div className="app-container">
-        <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-        <div className="main-content">
+                <div className="main-content">
           <div className="page-container">
             
             <div className="top-bar">

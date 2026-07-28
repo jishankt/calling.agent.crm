@@ -561,7 +561,10 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, initialD
 
         .company-overlay {
           position: fixed;
-          inset: 0;
+          top: 64px;
+          left: 0;
+          right: 0;
+          bottom: 0;
           background: rgba(15, 14, 30, 0.55);
           display: flex;
           align-items: center;

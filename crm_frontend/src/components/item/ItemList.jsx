@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ItemModal from "./ItemModal";
-import Sidebar from "../Sidebar";
 
 const css = `
   :root {
@@ -335,8 +334,7 @@ export default function ItemList({ currentModule, onModuleChange }) {
         <>
             <style>{css}</style>
             <div className="app-container">
-                <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-                <div className="main-content">
+                                <div className="main-content">
                     <div className="page-container">
                         <div className="top-bar">
                             <h1 className="page-title">Items</h1>

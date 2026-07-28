@@ -472,7 +472,10 @@ const SalesPersonForm = () => {
                 return target;
             });
 
-            await axios.post(`${API_BASE_URL}/sales-persons/`, payload);
+            const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+            await axios.post(`${API_BASE_URL}/sales-persons/`, payload, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             alert("Sales Person created successfully!");
             sessionStorage.removeItem('salesPersonCreateFormState');
             if (location.state?.returnUrl) {

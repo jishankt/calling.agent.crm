@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import SessionLocal
+from app.auth import get_current_user
 
 router = APIRouter(prefix="/api/sales-persons", tags=["Sales Persons"])
 
@@ -17,7 +18,7 @@ def get_db():
 from sqlalchemy.exc import IntegrityError
 
 @router.post("/", response_model=schemas.SalesPerson)
-def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = Depends(get_db)):
+def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     parent_id = sales_person.parent_sales_person_id
     if sales_person.parent_sales_person_name:
         parent = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.sales_person_name == sales_person.parent_sales_person_name).first()
@@ -35,7 +36,7 @@ def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = D
         commission_rate=sales_person.commission_rate,
         is_group=sales_person.is_group,
         enabled=sales_person.enabled,
-        user_id=sales_person.user_id
+        user_id=current_user.get("email")
     )
 
     # 2. Add the child rows (Targets)
@@ -77,8 +78,14 @@ def read_sales_person(sales_person_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/", response_model=list[schemas.SalesPerson])
-def list_sales_persons(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return db.query(models.SalesPersonDB).offset(skip).limit(limit).all()
+def list_sales_persons(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    user_email = current_user.get("email")
+    user_role = str(current_user.get("role", "")).lower()
+    
+    if user_role in ["super_admin", "admin", "administrator", "system manager"]:
+        return db.query(models.SalesPersonDB).offset(skip).limit(limit).all()
+        
+    return db.query(models.SalesPersonDB).filter(models.SalesPersonDB.user_id == user_email).offset(skip).limit(limit).all()
 
 @router.put("/{sales_person_id}", response_model=schemas.SalesPerson)
 def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonCreate, db: Session = Depends(get_db)):

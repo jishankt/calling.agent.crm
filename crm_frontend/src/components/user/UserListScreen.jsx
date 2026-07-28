@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import CreateUserModal from "./CreateUserModal";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 
 const css = `
   * {
@@ -1108,8 +1107,7 @@ export default function UserListScreen({ currentModule }) {
             <>
                 <style>{css}</style>
                 <div className="app-container">
-                    <Sidebar currentModule={currentModule} />
-                    <div className="main-content">
+                                        <div className="main-content">
                         <div className="loading-container"><div className="spinner" /></div>
                     </div>
                 </div>
@@ -1121,8 +1119,7 @@ export default function UserListScreen({ currentModule }) {
         <>
             <style>{css}</style>
             <div className="app-container">
-                <Sidebar currentModule={currentModule} />
-
+                
                 <div className="main-content">
                     <div className="top-bar">
                         <h2 className="page-title">Users</h2>

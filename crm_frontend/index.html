@@ -17,6 +17,62 @@
       appearance: none !important;
       background-image: none !important;
     }
+
+    /* Global Scrollbar Styles */
+    ::-webkit-scrollbar {
+      width: 14px !important;
+      height: 14px !important;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f8fafc !important;
+      border-left: 1px solid #f1f5f9 !important;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #d8dee8 !important;
+      border-radius: 10px !important;
+      border: 3px solid #f8fafc !important; /* gives it a pill shape with padding */
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b8c2d0 !important;
+    }
+
+    /* Scrollbar Arrow Buttons */
+    ::-webkit-scrollbar-button:single-button {
+      display: block !important;
+      height: 14px !important;
+      width: 14px !important;
+      background-color: #f8fafc !important;
+    }
+
+    /* Up Arrow */
+    ::-webkit-scrollbar-button:single-button:vertical:decrement {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="%2394a3b8"><path d="M7 14l5-5 5 5z"/></svg>') !important;
+      background-repeat: no-repeat !important;
+      background-position: center !important;
+    }
+
+    /* Down Arrow */
+    ::-webkit-scrollbar-button:single-button:vertical:increment {
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="%2394a3b8"><path d="M7 10l5 5 5-5z"/></svg>') !important;
+      background-repeat: no-repeat !important;
+      background-position: center !important;
+    }
+
+    /* Hide scrollbar on the dark left navigation sidebar */
+    .sidebar::-webkit-scrollbar,
+    .nav-items::-webkit-scrollbar,
+    .sidebar-container::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+    }
+
+    .sidebar, .nav-items, .sidebar-container {
+      -ms-overflow-style: none !important;  /* IE and Edge */
+      scrollbar-width: none !important;  /* Firefox */
+    }
   </style>
 </head>
 

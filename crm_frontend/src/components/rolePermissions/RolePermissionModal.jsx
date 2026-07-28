@@ -5,7 +5,12 @@ const DOCTYPES = [
   'Lead', 'Opportunity',
   'User', 'Company', 'Campaign',
   'Salutation', 'Source', 'Territory',
-  'Industry', 'MarketSegment', 'Gender', 'Country', 'Currency'
+  'Industry', 'MarketSegment', 'Gender', 'Country', 'Currency',
+  'SalesPerson', 'Customer', 'CustomerGroup', 'Item', 'ItemGroup',
+  'Quotation', 'SalesOrder', 'DeliveryNote', 'SalesReturn', 'SalesInvoice',
+  'Warehouse', 'Address', 'Contact', 'FiscalYear', 'PriceList',
+  'TaxCategory', 'ModeOfPayment', 'PaymentTerm', 'Supplier', 'SupplierGroup',
+  'CostCenter', 'Project', 'Department', 'State', 'UOM'
 ];
 const ACTIONS = ['Create', 'Read', 'Write', 'Delete', 'Submit', 'Cancel'];
 

@@ -1635,17 +1635,10 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         const data = await response.json();
         if (data.success && data.users) {
           let usersList = data.users;
-          const hasAdmin = usersList.some(u => u.email === "admin@company.com" || u.role === "Administrator");
-          if (!hasAdmin) {
-            usersList = [{ id: 0, email: "admin@company.com", first_name: "Administrator", last_name: "", full_name: "Administrator", role: "Administrator" }, ...usersList];
-          }
           setUsers(usersList);
           if (!formData.leadOwner && usersList.length > 0) {
             if (permissions?.email) {
               setFormData(prev => ({ ...prev, leadOwner: permissions.email }));
-            } else {
-              const admin = usersList.find(u => u.role === "Administrator");
-              if (admin) setFormData(prev => ({ ...prev, leadOwner: admin.email }));
             }
           }
         }
@@ -2060,6 +2053,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     fetchCustomLayout();
     fetchCurrencyOptions();
   }, []);
+
+  useEffect(() => {
+    if (permissions?.email && (!formData.leadOwner || formData.leadOwner === 'admin@company.com')) {
+      setFormData(prev => ({ ...prev, leadOwner: permissions.email }));
+    }
+  }, [permissions?.email]);
 
   useEffect(() => {
     if (formData.country) {

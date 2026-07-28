@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CustomerModal from "./CustomerModal";
-import Sidebar from "../Sidebar";
 
 export default function CustomerListScreen({ currentModule, onModuleChange }) {
   const navigate = useNavigate();
@@ -955,8 +954,7 @@ export default function CustomerListScreen({ currentModule, onModuleChange }) {
       `}</style>
 
       <div className="app-container">
-        <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-        <div className="main-content">
+                <div className="main-content">
           <div className="customer-page-root">
             <div className="header">
               <div className="header-left">

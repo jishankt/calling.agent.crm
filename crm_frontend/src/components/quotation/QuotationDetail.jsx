@@ -8,12 +8,15 @@ import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 
 import ItemModal from '../item/ItemModal';
 import ItemTableModal from '../item/ItemTableModal';
+import ItemTable from '../item/ItemTable';
 import UOMModal from '../uom/UOMModal';
 import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react';
 import ShareModal from '../lead/ShareModal';
 import AddToDoModal from '../lead/AddToDoModal';
 import CustomizeFormModal from '../CustomizeFormModal';
+import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
+import TermsandCondition from "../Terms/TermsandCondition";
 
 const QuotationDetail = () => {
   const { id } = useParams();
@@ -143,6 +146,7 @@ const QuotationDetail = () => {
 
   // --- Payment Terms (Table Row) States ---
   const [paymentTermsList, setPaymentTermsList] = useState([]);
+  const [termsList, setTermsList] = useState([]);
   const [activePaymentTermIndex, setActivePaymentTermIndex] = useState(null);
   const [paymentTermSearch, setPaymentTermSearch] = useState('');
   const [showAdvancedPaymentTermSearch, setShowAdvancedPaymentTermSearch] = useState(false);
@@ -785,6 +789,29 @@ const QuotationDetail = () => {
 
   const handleTermsChange = (e) => {
     setTermsData({ ...termsData, [e.target.name]: e.target.value });
+
+    if (e.target.name === 'payment_terms_template' && e.target.value) {
+      const templateName = e.target.value;
+      const foundTemplate = paymentTermsTemplateList.find(t => 
+        t.template_name === templateName || t.name === templateName || (t.id && t.id.toString() === templateName)
+      );
+
+      if (foundTemplate && foundTemplate.rows) {
+        const netTotal = totals.grand_total || totals.net_total || 0;
+        const newSchedules = foundTemplate.rows.map((row) => {
+          const portion = parseFloat(row.invoice_portion) || 0;
+          return {
+            selected: false,
+            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
+            description: row.description || row.payment_term?.description || "",
+            due_date: "",
+            invoice_portion: portion,
+            payment_amount: (netTotal * portion) / 100
+          };
+        });
+        setPaymentSchedules(newSchedules);
+      }
+    }
   };
 
   const handlePaymentScheduleChange = (index, field, value) => {
@@ -812,11 +839,6 @@ const QuotationDetail = () => {
       }];
     });
   };
-  const addPaymentRow = () =>
-    setPaymentSchedules([
-      ...paymentSchedules,
-      { payment_term: '', description: '', due_date: '', invoice_portion: '', payment_amount: 0 },
-    ]);
 
   // ---------- Calculations ----------
   useEffect(() => {
@@ -1527,326 +1549,16 @@ const QuotationDetail = () => {
                         )}
                       </div>
 
-                      {/* Items Section */}
-                      <div className="form-section-card">
-                        <SectionHeader number={3} title="Items" />
-                        <div style={{ overflow: 'visible' }}>
-                          <table className="data-table">
-                            <thead>
-                              <tr>
-                                <th style={{ width: 30 }}>
-                                  <input
-                                    type="checkbox"
-                                    checked={items.length > 0 && items.every(item => item.selected)}
-                                    onChange={(e) => {
-                                      const checked = e.target.checked;
-                                      setItems(items.map(item => ({ ...item, selected: checked })));
-                                    }}
-                                  />
-                                </th>
-                                <th style={{ width: 35 }}>#</th>
-                                <th>Item Code</th>
-                                {columnVisibility.item_name && <th>Item Name</th>}
-                                {columnVisibility.uom && <th>UOM</th>}
-                                {columnVisibility.stock_uom && <th>Stock UOM</th>}
-                                {columnVisibility.conversion_factor && <th>Conversion Factor</th>}
-                                {columnVisibility.warehouse && <th>Warehouse</th>}
-                                {columnVisibility.valuation_rate && <th>Valuation Rate</th>}
-                                <th style={{ width: 120 }}>Qty *</th>
-                                <th style={{ width: 150 }}>Rate (INR)</th>
-                                <th style={{ width: 150 }}>Amount (INR)</th>
-                                <th style={{ width: 60 }}>Action</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {items.map((item, idx) => (
-                                <tr key={idx}>
-                                  <td>
-                                    <input
-                                      type="checkbox"
-                                      checked={item.selected || false}
-                                      onChange={(e) => {
-                                        const newItems = [...items];
-                                        newItems[idx].selected = e.target.checked;
-                                        setItems(newItems);
-                                      }}
-                                    />
-                                  </td>
-                                  <td>{idx + 1}</td>
-                                  <td>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                      <div style={{ position: 'relative', flex: 1 }} onBlur={() => setTimeout(() => setActiveItemDropdownIndex(null), 250)}>
-                                        <input
-                                          type="text"
-                                          value={activeItemDropdownIndex === idx ? itemSearchText : item.item_code}
-                                          onChange={(e) => {
-                                            setItemSearchText(e.target.value);
-                                            setActiveItemDropdownIndex(idx);
-                                            handleItemChange(idx, 'item_code', e.target.value);
-                                          }}
-                                          onFocus={() => {
-                                            setItemSearchText(item.item_code || '');
-                                            setActiveItemDropdownIndex(idx);
-                                          }}
-                                          placeholder="Search/Type Item..."
-                                          style={{ width: '100%', border: 'none', background: 'transparent', padding: '8px 0' }}
-                                        />
-                                        {activeItemDropdownIndex === idx && (
-                                          <div className="custom-dropdown-menu" style={{ display: 'block', position: 'absolute', top: '100%', left: 0, zIndex: 1000, background: 'white', border: '1px solid #ccc', width: '300px', maxHeight: '200px', overflowY: 'auto', boxShadow: '0 4px 8px rgba(0,0,0,0.1)' }}>
-                                            {itemMasterList
-                                              .filter(im =>
-                                                (im.item_code || '').toLowerCase().includes(itemSearchText.toLowerCase()) ||
-                                                (im.item_name || '').toLowerCase().includes(itemSearchText.toLowerCase())
-                                              )
-                                              .slice(0, 50)
-                                              .map(im => (
-                                                <div
-                                                  key={im.item_code}
-                                                  className="dropdown-item"
-                                                  onMouseDown={(e) => e.preventDefault()}
-                                                  onClick={() => {
-                                                    const updatedItems = [...items];
-                                                    updatedItems[idx].item_code = im.item_code;
-                                                    updatedItems[idx].item_name = im.item_name || '';
-                                                    updatedItems[idx].stock_uom = im.stock_uom_name || '';
-                                                    updatedItems[idx].uom = im.sales_uom_name || im.stock_uom_name || '';
-                                                    updatedItems[idx].valuation_rate = im.valuation_rate || 0;
-                                                    updatedItems[idx].warehouse = im.default_warehouse_name || '';
-                                                    updatedItems[idx].rate = im.standard_rate || 0;
-                                                    updatedItems[idx].conversion_factor = 1.0;
-
-                                                    const qty = parseFloat(updatedItems[idx].qty) || 0;
-                                                    updatedItems[idx].amount = qty * updatedItems[idx].rate;
-
-                                                    setItems(updatedItems);
-                                                    setActiveItemDropdownIndex(null);
-                                                  }}
-                                                  style={{ padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid #eee' }}
-                                                >
-                                                  <strong>{im.item_code}</strong> - {im.item_name}
-                                                </div>
-                                              ))
-                                            }
-                                            <div
-                                              className="dropdown-item"
-                                              onMouseDown={(e) => e.preventDefault()}
-                                              onClick={() => {
-                                                setPendingItemRowIndex(idx);
-                                                setShowItemModal(true);
-                                                setActiveItemDropdownIndex(null);
-                                              }}
-                                              style={{ padding: '8px 12px', cursor: 'pointer', borderTop: '1px solid #eee', color: '#099268', fontWeight: 600 }}
-                                            >
-                                              + Create a new Item
-                                            </div>
-                                          </div>
-                                        )}
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setPendingItemRowIndex(idx); setShowItemModal(true); }}
-                                        style={{ border: 'none', background: 'transparent', color: '#099268', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold', padding: '0 4px', display: 'flex', alignItems: 'center' }}
-                                        title="Create New Item"
-                                      >
-                                        +
-                                      </button>
-                                      {item.item_code && (
-                                        <a
-                                          href={`/items/${item.item_code}`}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          style={{ color: '#099268', textDecoration: 'none', display: 'flex', alignItems: 'center' }}
-                                          title="Open Item Details"
-                                        >
-                                          🔗
-                                        </a>
-                                      )}
-                                    </div>
-                                  </td>
-                                  {columnVisibility.item_name && (
-                                    <td>
-                                      <input
-                                        type="text"
-                                        value={item.item_name || ''}
-                                        onChange={(e) => handleItemChange(idx, 'item_name', e.target.value)}
-                                        style={{ width: '100%', border: 'none', background: 'transparent', padding: '8px 0' }}
-                                      />
-                                    </td>
-                                  )}
-                                  {columnVisibility.uom && (
-                                    <td>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                        <select
-                                          value={item.uom || ''}
-                                          onChange={(e) => handleItemChange(idx, 'uom', e.target.value)}
-                                          style={{ flex: 1, border: 'none', background: 'transparent', padding: '8px 0' }}
-                                        >
-                                          <option value="">Select UOM...</option>
-                                          {uomList.map(u => (
-                                            <option key={u.id} value={u.uom_name}>{u.uom_name}</option>
-                                          ))}
-                                        </select>
-                                        <button
-                                          type="button"
-                                          onClick={() => setShowUomModal(true)}
-                                          style={{ border: 'none', background: 'transparent', color: '#099268', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' }}
-                                          title="Create New UOM"
-                                        >
-                                          +
-                                        </button>
-                                      </div>
-                                    </td>
-                                  )}
-                                  {columnVisibility.stock_uom && (
-                                    <td>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                        <select
-                                          value={item.stock_uom || ''}
-                                          onChange={(e) => handleItemChange(idx, 'stock_uom', e.target.value)}
-                                          style={{ flex: 1, border: 'none', background: 'transparent', padding: '8px 0' }}
-                                        >
-                                          <option value="">Select Stock UOM...</option>
-                                          {uomList.map(u => (
-                                            <option key={u.id} value={u.uom_name}>{u.uom_name}</option>
-                                          ))}
-                                        </select>
-                                        <button
-                                          type="button"
-                                          onClick={() => setShowUomModal(true)}
-                                          style={{ border: 'none', background: 'transparent', color: '#099268', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' }}
-                                          title="Create New UOM"
-                                        >
-                                          +
-                                        </button>
-                                      </div>
-                                    </td>
-                                  )}
-                                  {columnVisibility.conversion_factor && (
-                                    <td>
-                                      <input
-                                        type="number"
-                                        value={item.conversion_factor ?? 1.0}
-                                        onChange={(e) => handleItemChange(idx, 'conversion_factor', parseFloat(e.target.value) || 1.0)}
-                                        style={{ width: '100%', border: 'none', background: 'transparent', padding: '8px 0' }}
-                                      />
-                                    </td>
-                                  )}
-                                  {columnVisibility.warehouse && (
-                                    <td>
-                                      <select
-                                        value={item.warehouse || ''}
-                                        onChange={(e) => handleItemChange(idx, 'warehouse', e.target.value)}
-                                        style={{ width: '100%', border: 'none', background: 'transparent', padding: '8px 0' }}
-                                      >
-                                        <option value="">Select Warehouse...</option>
-                                        {warehouseList.map(w => (
-                                          <option key={w.id} value={w.warehouse_name}>{w.warehouse_name}</option>
-                                        ))}
-                                      </select>
-                                    </td>
-                                  )}
-                                  {columnVisibility.valuation_rate && (
-                                    <td>
-                                      <input
-                                        type="number"
-                                        value={item.valuation_rate || 0}
-                                        onChange={(e) => handleItemChange(idx, 'valuation_rate', parseFloat(e.target.value) || 0)}
-                                        style={{ width: '100%', border: 'none', background: 'transparent', padding: '8px 0' }}
-                                      />
-                                    </td>
-                                  )}
-                                  <td>
-                                    <input
-                                      type="number"
-                                      value={item.qty}
-                                      onChange={(e) => handleItemChange(idx, 'qty', e.target.value)}
-                                      style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                                    />
-                                  </td>
-                                  <td>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                      <span>₹</span>
-                                      <input
-                                        type="number"
-                                        value={item.rate}
-                                        onChange={(e) => handleItemChange(idx, 'rate', e.target.value)}
-                                        style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                                      />
-                                    </div>
-                                  </td>
-                                  <td>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                      <span>₹</span>
-                                      <input type="text" readOnly value={item.amount.toFixed(2)} style={{ width: '100%', background: '#f8fafc', border: 'none' }} />
-                                    </div>
-                                  </td>
-                                  <td style={{ display: 'flex', gap: '10px', justifyContent: 'center', alignItems: 'center' }}>
-                                    <span className="btn-icon" onClick={() => setEditingItemIndex(idx)} style={{ cursor: 'pointer' }}>✎</span>
-                                    <span className="btn-icon text-danger" onClick={() => {
-                                      const newItems = [...items];
-                                      newItems.splice(idx, 1);
-                                      setItems(newItems);
-                                    }} style={{ cursor: 'pointer' }}>🗑️</span>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center', position: 'relative' }}>
-                          <button type="button" className="btn-light-sm" onClick={addItemRow}>Add row</button>
-                          {items.some(item => item.selected) && (
-                            <button
-                              type="button"
-                              className="btn-light-sm"
-                              style={{ backgroundColor: '#fff5f5', color: '#fa5252', border: '1px solid #ffa8a8' }}
-                              onClick={() => {
-                                setItems(items.filter(item => !item.selected));
-                              }}
-                            >
-                              Delete Selected
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            className="btn-light-sm"
-                            onClick={() => setShowColumnPicker(!showColumnPicker)}
-                          >
-                            ⚙️ Choose Columns
-                          </button>
-                          {showColumnPicker && (
-                            <div
-                              style={{
-                                position: 'absolute',
-                                top: '100%',
-                                left: 100,
-                                zIndex: 100,
-                                background: 'white',
-                                border: '1px solid #dee2e6',
-                                borderRadius: '8px',
-                                padding: '12px',
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                                minWidth: '220px',
-                                textAlign: 'left',
-                                marginTop: '8px'
-                              }}
-                            >
-                              <div style={{ fontWeight: 600, marginBottom: '8px', fontSize: '13px', color: '#495057' }}>Select Columns</div>
-                              {Object.keys(columnVisibility).map(col => (
-                                <label key={col} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 0', fontSize: '13px', cursor: 'pointer', textTransform: 'none', fontWeight: 'normal', color: '#333' }}>
-                                  <input
-                                    type="checkbox"
-                                    checked={columnVisibility[col]}
-                                    onChange={(e) => setColumnVisibility({ ...columnVisibility, [col]: e.target.checked })}
-                                  />
-                                  {col.replace('_', ' ').toUpperCase()}
-                                </label>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                      {/* Items Table */}
+                      <ItemTable
+                        items={items}
+                        setItems={setItems}
+                        sectionNumber={3}
+                        onCreateNewItem={(index) => {
+                          setPendingItemRowIndex(index);
+                          setShowItemModal(true);
+                        }}
+                      />
 
                       {/* Taxes Section */}
                       <div className="form-section-card">
@@ -2090,112 +1802,22 @@ const QuotationDetail = () => {
                         </div>
 
                         <div style={{ marginTop: 20 }}>
-                          <label style={{ fontSize: 13, fontWeight: 600 }}>Payment Schedule</label>
-                          <div style={{ overflow: 'visible', marginTop: 12 }}>
-                            <table className="data-table">
-                              <thead>
-                                <tr>
-                                  <th style={{ width: '40px' }}>
-                                    <input
-                                      type="checkbox"
-                                      checked={paymentSchedules.length > 0 && paymentSchedules.every(sch => sch.selected)}
-                                      onChange={(e) => {
-                                        const checked = e.target.checked;
-                                        setPaymentSchedules(paymentSchedules.map(sch => ({ ...sch, selected: checked })));
-                                      }}
-                                    />
-                                  </th>
-                                  <th style={{ width: '40px' }}>#</th>
-                                  <th style={{ width: '25%' }}>Payment Term</th>
-                                  <th style={{ width: '35%' }}>Description</th>
-                                  <th style={{ width: '15%' }}>Due Date *</th>
-                                  <th style={{ width: '10%' }}>Invoice Portion</th>
-                                  <th style={{ width: '12%' }}>Payment Amount *</th>
-                                  <th style={{ width: '40px' }}></th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {paymentSchedules.map((sch, idx) => (
-                                  <tr key={idx}>
-                                    <td>
-                                      <input
-                                        type="checkbox"
-                                        checked={sch.selected || false}
-                                        onChange={(e) => {
-                                          const newSchedules = [...paymentSchedules];
-                                          newSchedules[idx].selected = e.target.checked;
-                                          setPaymentSchedules(newSchedules);
-                                        }}
-                                      />
-                                    </td>
-                                    <td>{idx + 1}</td>
-                                    <td style={{ position: 'relative' }} onBlur={() => setTimeout(() => setActivePaymentTermIndex(null), 200)}>
-                                      <input
-                                        type="text"
-                                        className="payment-sch-input"
-                                        value={activePaymentTermIndex === idx ? paymentTermSearch : sch.payment_term || ''}
-                                        onChange={(e) => { setPaymentTermSearch(e.target.value); setActivePaymentTermIndex(idx); }}
-                                        onFocus={() => { setActivePaymentTermIndex(idx); setPaymentTermSearch(''); }}
-                                        placeholder="Search Term..."
-                                      />
-                                      {activePaymentTermIndex === idx && (
-                                        <div className="custom-dropdown-menu" style={{ width: '250px', zIndex: 1050 }}>
-                                          {paymentTermsList
-                                            .filter((pt) => (pt.term_name || pt.name || '').toLowerCase().includes(paymentTermSearch.toLowerCase()))
-                                            .map((pt) => (
-                                              <div key={pt.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                                                handlePaymentScheduleChange(idx, 'payment_term', pt.term_name || pt.name);
-                                                setActivePaymentTermIndex(null);
-                                              }}>
-                                                {pt.term_name || pt.name}
-                                              </div>
-                                            ))}
-                                          <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600, borderTop: '1px solid #eee' }} onMouseDown={(e) => e.preventDefault()} onClick={() => { setShowPaymentTermModal(true); setActivePaymentTermIndex(null); }}>+ Create a new Payment Term</div>
-                                          <div className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { setShowAdvancedPaymentTermSearch(true); setActivePaymentTermIndex(null); }}>🔍 Advanced Search</div>
-                                        </div>
-                                      )}
-                                    </td>
-                                    <td><input type="text" className="payment-sch-input" value={sch.description || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'description', e.target.value)} /></td>
-                                    <td><input type="date" className={`payment-sch-input payment-sch-date-input ${!sch.due_date ? 'date-empty' : ''}`} value={sch.due_date || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'due_date', e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} min={new Date().toISOString().split('T')[0]} /></td>
-                                    <td><input type="text" className="payment-sch-input" value={sch.invoice_portion || ''} onChange={(e) => handlePaymentScheduleChange(idx, 'invoice_portion', e.target.value)} /></td>
-                                    <td><input type="number" className="payment-sch-input" value={sch.payment_amount || 0} onChange={(e) => handlePaymentScheduleChange(idx, 'payment_amount', e.target.value)} /></td>
-                                    <td className="btn-icon text-danger" onClick={() => {
-                                      const newSchedules = [...paymentSchedules];
-                                      newSchedules.splice(idx, 1);
-                                      setPaymentSchedules(newSchedules);
-                                    }}>🗑️</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                          <button type="button" className="btn-light-sm" onClick={addPaymentRow} style={{ marginTop: 12 }}>Add row</button>
-                          {paymentSchedules.some(sch => sch.selected) && (
-                            <button
-                              type="button"
-                              className="btn-light-sm"
-                              style={{ backgroundColor: '#fff5f5', color: '#fa5252', border: '1px solid #ffa8a8', marginTop: 12, marginLeft: 12 }}
-                              onClick={() => {
-                                setPaymentSchedules(paymentSchedules.filter(sch => !sch.selected));
-                              }}
-                            >
-                              Delete Selected
-                            </button>
-                          )}
+                          <PaymentScheduleTable
+                            payment_schedule={paymentSchedules}
+                            setPaymentSchedule={setPaymentSchedules}
+                            paymentTermsList={paymentTermsList}
+                          />
                         </div>
                       </div>
 
-                      <div className="form-section-card">
-                        <SectionHeader number={2} title="Terms and Conditions" />
-                        <div className="form-group">
-                          <label>Terms</label>
-                          <input type="text" name="terms" value={termsData.terms} onChange={handleTermsChange} />
-                        </div>
-                        <div className="form-group" style={{ marginTop: 16 }}>
-                          <label>Term Details</label>
-                          <textarea name="term_details" value={termsData.term_details} onChange={handleTermsChange} rows={6} />
-                        </div>
-                      </div>
+                        <TermsandCondition
+                          tcName={termsData.terms}
+                          onTcNameChange={(val) => handleTermsChange({ target: { name: 'terms', value: val }})}
+                          tcDetails={termsData.term_details}
+                          onTcDetailsChange={(val) => handleTermsChange({ target: { name: 'term_details', value: val }})}
+                          termsList={termsList}
+                          isReadOnly={false}
+                        />
                     </>
                   )}
 
@@ -2203,11 +1825,37 @@ const QuotationDetail = () => {
                   {activeTab === 'More Info' && (
                     <>
                       <div className="form-section-card">
-                        <SectionHeader number={1} title="Additional Information" />
+                        <SectionHeader number={1} title="Lost Reasons & Competitors" />
                         <div className="two-column-grid">
                           <div className="form-group">
+                            <label>Lost Reasons</label>
+                            <textarea name="lost_reasons" value={moreInfoData.lost_reasons} onChange={handleMoreInfoChange} rows={2} />
+                          </div>
+                          <div className="form-group">
+                            <label>Competitors</label>
+                            <textarea name="competitors" value={moreInfoData.competitors} onChange={handleMoreInfoChange} rows={2} />
+                          </div>
+                          <div className="form-group">
                             <label>Status <span className="required-star">*</span></label>
-                            <input type="text" name="status" value={header.status} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+                            <input type="text" name="status" value={moreInfoData.status || "Draft"} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+                          </div>
+                          <div className="form-group">
+                            <label>Opportunity</label>
+                            <input type="text" name="opportunity" value={moreInfoData.opportunity} onChange={handleMoreInfoChange} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="form-section-card">
+                        <SectionHeader number={2} title="Additional Info" />
+                        <div className="two-column-grid">
+                          <div className="form-group">
+                            <label>Territory</label>
+                            <input type="text" name="territory" value={moreInfoData.territory} onChange={handleMoreInfoChange} />
+                          </div>
+                          <div className="form-group">
+                            <label>Supplier Quotation</label>
+                            <input type="text" name="supplier_quotation" value={moreInfoData.supplier_quotation} onChange={handleMoreInfoChange} />
                           </div>
                         </div>
                       </div>

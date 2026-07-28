@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 import ItemAttributeModal from "./ItemAttributeModal";
 
 const css = `
@@ -333,8 +332,7 @@ export default function ItemAttributeList({ currentModule }) {
     return (
       <><style>{css}</style>
       <div className="app-container">
-        <Sidebar currentModule={currentModule} navigate={navigate} />
-        <div className="main-content"><div className="loading-container"><div className="spinner" /></div></div>
+                <div className="main-content"><div className="loading-container"><div className="spinner" /></div></div>
       </div></>
     );
   }
@@ -343,8 +341,7 @@ export default function ItemAttributeList({ currentModule }) {
     return (
       <><style>{css}</style>
       <div className="app-container">
-        <Sidebar currentModule={currentModule} navigate={navigate} />
-        <div className="main-content">
+                <div className="main-content">
           <div className="error-container">
             <div style={{ textAlign: 'center', padding: '48px 32px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', maxWidth: '420px', margin: 'auto' }}>
               <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#fce8e6', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 28 }}>⚠️</div>
@@ -362,8 +359,7 @@ export default function ItemAttributeList({ currentModule }) {
     <>
       <style>{css}</style>
       <div className="app-container" style={{ visibility: 'visible' }}>
-        <Sidebar currentModule={currentModule} navigate={navigate} />
-
+        
         <div className="main-content">
           {/* Top Bar */}
           <div className="top-bar">

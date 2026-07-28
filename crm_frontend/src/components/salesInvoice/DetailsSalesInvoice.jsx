@@ -3,6 +3,10 @@ import { useNavigate, useLocation, useParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
+import PaymentScheduleTable from "../payment/PaymentScheduleTable";
+import TermsandCondition from "../Terms/TermsandCondition";
+import CustomerModal from "../customer/CustomerModal";
+
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -104,8 +108,6 @@ const DetailsSalesInvoice = () => {
     const [paymentTermsList, setPaymentTermsList] = useState([]);
     const [termsList, setTermsList] = useState([]);
     const [tcDetails, setTcDetails] = useState("");
-    const [tcActiveFormats, setTcActiveFormats] = useState({ bold: false, italic: false, underline: false });
-    const tcEditorRef = useRef(null);
 
     const [salesTeam, setSalesTeam] = useState([
         { id: Date.now(), sales_person: "", contribution: 100, contribution_net_total: 0, commission_rate: 0, incentives: 0 }
@@ -363,15 +365,6 @@ const DetailsSalesInvoice = () => {
     const handleAddRow = (setter, emptyRow) => setter(prev => [...prev, emptyRow]);
     const handleRemoveRow = (setter, id) => setter(prev => prev.filter(row => row.id !== id));
 
-    const handleAddPaymentRow = () => setPaymentSchedule([...payment_schedule, { id: Date.now(), payment_term: "", description: "", due_date: "", invoice_portion: 0, payment_amount: 0 }]);
-    const handleRemovePaymentRow = (id) => setPaymentSchedule(payment_schedule.filter(r => r.id !== id));
-    const handlePaymentRowChange = (id, field, value) => {
-        if (field === "payment_term" && value === "CREATE_NEW") {
-            navigate("/create-payment-terms");
-            return;
-        }
-        setPaymentSchedule(payment_schedule.map(r => r.id === id ? { ...r, [field]: value } : r));
-    };
 
     const handleRemoveTax = (id) => setTaxes(prev => prev.filter(row => row.id !== id));
 
@@ -382,8 +375,6 @@ const DetailsSalesInvoice = () => {
         return { ...row, [field]: value };
     }));
 
-    const execTcFormat = (cmd) => { document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); updateTcFormats(); };
-    const updateTcFormats = () => setTcActiveFormats({ bold: document.queryCommandState("bold"), italic: document.queryCommandState("italic"), underline: document.queryCommandState("underline") });
 
     const handleSaveDocument = async () => {
         const requiredFields = [
@@ -1180,7 +1171,7 @@ const DetailsSalesInvoice = () => {
                                             </div>
 
                                             <div style={{ marginBottom: "24px" }}>
-                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
+                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} hideHeader={true} />
                                             </div>
                                         </div>
 
@@ -1511,179 +1502,27 @@ const DetailsSalesInvoice = () => {
                                                 </select>
                                             </div>
 
-                                            <p style={{ fontSize: 12.5, color: "#64748b", fontWeight: 500, marginBottom: 8 }}>Payment Schedule</p>
-                                            <div className="so-table-wrap">
-                                                <table className="so-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
-                                                            <th style={{ width: 44 }}>No.</th>
-                                                            <th>Payment Term</th>
-                                                            <th>Description</th>
-                                                            <th>Due Date <span style={{ color: "#ef4444" }}>*</span></th>
-                                                            <th style={{ textAlign: "right" }}>Invoice Portion</th>
-                                                            <th style={{ textAlign: "right" }}>Payment Amount <span style={{ color: "#ef4444" }}>*</span></th>
-                                                            <th style={{ width: 36 }}></th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {payment_schedule.length === 0 ? (
-                                                            <tr>
-                                                                <td colSpan={8}>
-                                                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "32px 0", gap: 10 }}>
-                                                                        <svg width="38" height="38" viewBox="0 0 38 38" fill="none" style={{ opacity: 0.25 }}>
-                                                                            <rect x="6" y="4" width="26" height="30" rx="3" stroke="#64748b" strokeWidth="2" />
-                                                                            <line x1="11" y1="12" x2="27" y2="12" stroke="#64748b" strokeWidth="1.5" />
-                                                                            <line x1="11" y1="17" x2="27" y2="17" stroke="#64748b" strokeWidth="1.5" />
-                                                                            <line x1="11" y1="22" x2="20" y2="22" stroke="#64748b" strokeWidth="1.5" />
-                                                                        </svg>
-                                                                        <span style={{ fontSize: 13, color: "#94a3b8", fontWeight: 500 }}>No Data</span>
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        ) : payment_schedule.map((row, idx) => (
-                                                            <tr key={row.id}>
-                                                                <td><input type="checkbox" disabled={isReadOnly} /></td>
-                                                                <td style={{ color: "#94a3b8", fontSize: 12, paddingLeft: 12 }}>{idx + 1}</td>
-
-                                                                <td>
-                                                                    <select
-                                                                        className="so-ti"
-                                                                        value={row.payment_term}
-                                                                        onChange={e => handlePaymentRowChange(row.id, "payment_term", e.target.value)}
-                                                                    >
-                                                                        <option value="" disabled>Select Term</option>
-                                                                        {paymentTermsList.map((term, tIdx) => (
-                                                                            <option key={term.id || tIdx} value={term.id}>
-                                                                                {term.term_name || term.name || "No Name"}
-                                                                            </option>
-                                                                        ))}
-                                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Payment Term</option>
-                                                                    </select>
-                                                                </td>
-
-                                                                <td><input className="so-ti" value={row.description} onChange={e => handlePaymentRowChange(row.id, "description", e.target.value)} placeholder="Description" /></td>
-                                                                <td><input type="date" className="so-ti" value={row.due_date} onChange={e => handlePaymentRowChange(row.id, "due_date", e.target.value)} min={new Date().toISOString().split('T')[0]} /></td>
-                                                                <td><input type="number" className="so-ti num" value={row.invoice_portion} onChange={e => handlePaymentRowChange(row.id, "invoice_portion", parseFloat(e.target.value) || 0)} placeholder="%" step="any" /></td>
-                                                                <td><input type="number" className="so-ti num" value={row.payment_amount} onChange={e => handlePaymentRowChange(row.id, "payment_amount", parseFloat(e.target.value) || 0)} step="any" /></td>
-                                                                <td>{!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemovePaymentRow(row.id)}>✕</button>}</td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                            <div style={{ marginTop: 12 }}>
-                                                {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddPaymentRow}>Add Row</button>}
+                                            <div style={{ marginTop: 20 }}>
+                                                <PaymentScheduleTable
+                                                    payment_schedule={payment_schedule}
+                                                    setPaymentSchedule={setPaymentSchedule}
+                                                    paymentTermsList={paymentTermsList}
+                                                    isReadOnly={isReadOnly}
+                                                />
                                             </div>
                                         </div>
 
                                         <hr className="so-divider" style={{ border: 0, borderTop: "1px solid #e9ecf2", margin: "20px 0" }} />
 
                                         {/* Terms & Conditions */}
-                                        <div>
-                                            <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Terms &amp; Conditions</p>
-                                            <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                                <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>Terms</label>
-                                                <select
-                                                    className="so-select"
-                                                    name="tc_name"
-                                                    value={formData.tc_name}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
-                                                            navigate("/terms/new");
-                                                        } else {
-                                                            handleChange(e);
-                                                            const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === e.target.value);
-                                                            if (selectedTerm && selectedTerm.terms_and_conditions) {
-                                                                setTcDetails(selectedTerm.terms_and_conditions);
-                                                                if (tcEditorRef.current) {
-                                                                    tcEditorRef.current.innerHTML = selectedTerm.terms_and_conditions;
-                                                                }
-                                                            }
-                                                        }
-                                                    }}
-                                                >
-                                                    <option value="" disabled>Select Terms...</option>
-                                                    {termsList.map((term) => (
-                                                        <option key={term.id} value={term.title}>
-                                                            {term.title}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Terms and Conditions</option>
-                                                </select>
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 8, display: "block" }}>
-                                                    Terms and Conditions Details
-                                                </label>
-                                                <div style={{ border: "1px solid #cbd5e1", borderRadius: "7px 7px 0 0", background: "#f8fafc", padding: "6px 10px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0" }}>
-                                                    <select style={{ height: 26, fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 4, background: "#fff", color: "#475569", padding: "0 6px", cursor: "pointer", outline: "none" }}
-                                                        onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }} defaultValue="p">
-                                                        <option value="p">Normal</option>
-                                                        <option value="h1">Heading 1</option>
-                                                        <option value="h2">Heading 2</option>
-                                                        <option value="h3">Heading 3</option>
-                                                    </select>
-                                                    <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                    {[
-                                                        { cmd: "bold", icon: "B", style: { fontWeight: 700 }, title: "Bold" },
-                                                        { cmd: "italic", icon: "I", style: { fontStyle: "italic" }, title: "Italic" },
-                                                        { cmd: "underline", icon: "U", style: { textDecoration: "underline" }, title: "Underline" },
-                                                        { cmd: "strikeThrough", icon: "S", style: { textDecoration: "line-through" }, title: "Strikethrough" },
-                                                    ].map(({ cmd, icon, style, title }) => (
-                                                        <button key={cmd} type="button" title={title}
-                                                            onMouseDown={e => { e.preventDefault(); execTcFormat(cmd); }}
-                                                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "#e0f2fe" : "transparent", color: tcActiveFormats[cmd] ? "#0284c7" : "#475569", cursor: "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
-                                                            {icon}
-                                                        </button>
-                                                    ))}
-                                                    <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                    {[
-                                                        { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
-                                                        { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
-                                                    ].map(({ cmd, icon, title }) => (
-                                                        <button key={cmd} type="button" title={title}
-                                                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                                                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                            {icon}
-                                                        </button>
-                                                    ))}
-                                                    <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                    {[
-                                                        { cmd: "outdent", icon: "←", title: "Outdent" },
-                                                        { cmd: "indent", icon: "→", title: "Indent" },
-                                                    ].map(({ cmd, icon, title }) => (
-                                                        <button key={cmd} type="button" title={title}
-                                                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                                                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                            {icon}
-                                                        </button>
-                                                    ))}
-                                                    <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                    {[
-                                                        { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
-                                                        { cmd: "justifyCenter", icon: "↔", title: "Center" },
-                                                        { cmd: "justifyRight", icon: "➡", title: "Align Right" },
-                                                    ].map(({ cmd, icon, title }) => (
-                                                        <button key={cmd} type="button" title={title}
-                                                            onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                                                            style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                            {icon}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                                <div
-                                                    ref={tcEditorRef}
-                                                    contentEditable={!isReadOnly} suppressContentEditableWarning
-                                                    onInput={e => setTcDetails(e.currentTarget.innerHTML)}
-                                                    onKeyUp={updateTcFormats}
-                                                    onMouseUp={updateTcFormats}
-                                                    style={{ minHeight: 200, border: "1px solid #cbd5e1", borderTop: "none", borderRadius: "0 0 7px 7px", padding: "12px 14px", fontSize: 13.5, fontFamily: "'DM Sans', sans-serif", color: "#1e293b", background: "#ffffff", outline: "none", lineHeight: 1.7, cursor: "text" }}
-                                                    onFocus={e => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(9,146,104,0.08)"; }}
-                                                    onBlur={e => { e.currentTarget.style.borderColor = "#cbd5e1"; e.currentTarget.style.boxShadow = "none"; }}
-                                                />
-                                            </div>
-                                        </div>
+                                        <TermsandCondition
+                                          tcName={formData.tc_name}
+                                          onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val }})}
+                                          tcDetails={tcDetails}
+                                          onTcDetailsChange={setTcDetails}
+                                          termsList={termsList}
+                                          isReadOnly={isReadOnly}
+                                        />
                                     </div>
                                     </fieldset>
                                 )}

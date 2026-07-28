@@ -151,8 +151,12 @@ async def create_user(
         DOCTYPES = [
             'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
             'Salutation', 'Source', 'Territory', 'Industry',
-            'MarketSegment', 'Gender', 'Country', 'Currency', 
-            'Customer', 'PriceList', 'CustomerGroup'
+            'MarketSegment', 'Gender', 'Country', 'Currency',
+            'SalesPerson', 'Customer', 'CustomerGroup', 'Item', 'ItemGroup',
+            'Quotation', 'SalesOrder', 'DeliveryNote', 'SalesReturn', 'SalesInvoice',
+            'Warehouse', 'Address', 'Contact', 'FiscalYear', 'PriceList',
+            'TaxCategory', 'ModeOfPayment', 'PaymentTerm', 'Supplier', 'SupplierGroup',
+            'CostCenter', 'Project', 'Department', 'State', 'UOM'
         ]
         
         is_admin_role = new_user.role in ADMIN_ROLES or (new_user.role and new_user.role.lower() in ["super_admin", "superadmin", "admin", "system admin", "administrator"])
@@ -720,7 +724,12 @@ async def get_role_permissions(role_name: str, db: Session = Depends(get_db)):
     DOCTYPES = [
         'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
         'Salutation', 'Source', 'Territory', 'Industry',
-        'MarketSegment', 'Gender', 'Country', 'Currency'
+        'MarketSegment', 'Gender', 'Country', 'Currency',
+        'SalesPerson', 'Customer', 'CustomerGroup', 'Item', 'ItemGroup',
+        'Quotation', 'SalesOrder', 'DeliveryNote', 'SalesReturn', 'SalesInvoice',
+        'Warehouse', 'Address', 'Contact', 'FiscalYear', 'PriceList',
+        'TaxCategory', 'ModeOfPayment', 'PaymentTerm', 'Supplier', 'SupplierGroup',
+        'CostCenter', 'Project', 'Department', 'State', 'UOM'
     ]
     
     existing_perms = db.query(RolePermission).filter(

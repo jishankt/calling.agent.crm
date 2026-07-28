@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import TaxCategoryModal from "./TaxCategoryModal";
-import Sidebar from "../Sidebar";
 
 export default function TaxCategoryList({ currentModule, onModuleChange }) {
     const navigate = useNavigate();
@@ -356,8 +355,7 @@ export default function TaxCategoryList({ currentModule, onModuleChange }) {
       `}</style>
 
             <div className="app-container">
-                <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-                <div className="main-content">
+                                <div className="main-content">
                     <div className="page-container">
 
                         {/* Top Bar */}

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
+import CustomerModal from "../customer/CustomerModal";
+import AddToDoModal from '../lead/AddToDoModal';
+import TermsandCondition from "../Terms/TermsandCondition";
 
 const CreateDeliveryNote = () => {
     const navigate = useNavigate();
@@ -313,8 +316,6 @@ const CreateDeliveryNote = () => {
     // Terms States
     const [termsList, setTermsList] = useState([]);
     const [tcDetails, setTcDetails] = useState("");
-    const [tcActiveFormats, setTcActiveFormats] = useState({ bold: false, italic: false, underline: false });
-    const tcEditorRef = useRef(null);
 
     // More Info States
     const [salesTeam, setSalesTeam] = useState([]);
@@ -383,6 +384,7 @@ const CreateDeliveryNote = () => {
     const justSaved = useRef(false);
 
     const [docStatus, setDocStatus] = useState("Draft");
+    const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
 
     useEffect(() => {
@@ -571,10 +573,6 @@ const CreateDeliveryNote = () => {
             }
         });
     }, []);
-
-    // Handlers
-    const execTcFormat = (cmd) => { document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); updateTcFormats(); };
-    const updateTcFormats = () => setTcActiveFormats({ bold: document.queryCommandState("bold"), italic: document.queryCommandState("italic"), underline: document.queryCommandState("underline") });
 
     const handleAddSalesTeamRow = () => {
         setSalesTeam([...salesTeam, { id: Date.now(), sales_person: "", contribution: 0, contribution_net_total: 0, commission_rate: 0, incentives: 0 }]);
@@ -996,11 +994,7 @@ const CreateDeliveryNote = () => {
 
                 <div className="dn-topbar">
                     <div className="dn-topbar-left">
-                        <div className="dn-topbar-icon">
-                            <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                                <path d="M5 12h14M12 5l7 7-7 7" />
-                            </svg>
-                        </div>
+
                         <span className="dn-topbar-title">
                             Create Delivery Note
                             <span className="dn-topbar-sub">· Fill all required fields</span>
@@ -1008,9 +1002,7 @@ const CreateDeliveryNote = () => {
                     </div>
 
                     <div className="dn-topbar-right">
-                        <button type="button" className="dn-btn dn-btn-secondary" onClick={() => navigate(-1)}>
-                            Cancel
-                        </button>
+
 
                         {docStatus === "Draft" && !isSaved && (
                             <button type="button" className="dn-btn dn-btn-primary" onClick={handleSubmit}>
@@ -1042,9 +1034,41 @@ const CreateDeliveryNote = () => {
                         )}
 
                         {docStatus === "Submitted" && (
-                            <button type="button" className="dn-btn dn-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                                Cancel Document
-                            </button>
+                            <>
+                                <div style={{ position: "relative" }}>
+                                    <button
+                                        type="button"
+                                        className="dn-btn dn-btn-primary"
+                                        style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
+                                        onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                                        onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                                    >
+                                        Create
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                            <polyline points="6 9 12 15 18 9" />
+                                        </svg>
+                                    </button>
+                                    {isCreateDropdownOpen && (
+                                        <div style={{
+                                            position: "absolute", top: "100%", left: 0, marginTop: "4px",
+                                            background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
+                                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
+                                        }}>
+                                            <div
+                                                onMouseDown={() => navigate('/create-sales-return', { state: { sourceData: { ...formData, items, sales_taxes, isFromDeliveryNote: true } } })}
+                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px" }}
+                                                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                                onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                            >
+                                                Sales Return
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                <button type="button" className="dn-btn dn-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
+                                    Cancel Document
+                                </button>
+                            </>
                         )}
 
                         {docStatus === "Cancelled" && (
@@ -1054,7 +1078,7 @@ const CreateDeliveryNote = () => {
                         )}
 
                         <button type="button" className="dn-btn-icon">⋮</button>
-                        <button type="button" className="dn-btn-icon" onClick={() => navigate(-1)}>✕</button>
+
                     </div>
                 </div>
 
@@ -1695,112 +1719,14 @@ const CreateDeliveryNote = () => {
                                         <div className="dn-section-badge">8</div>
                                         <span className="dn-card-title">Terms</span>
                                     </div>
-
-                                    {/* Terms & Conditions */}
-                                    <div>
-                                        <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Terms &amp; Conditions</p>
-                                        <div className="dn-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                            <label className="dn-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>Terms</label>
-                                            <select
-                                                className="dn-select"
-                                                name="tc_name"
-                                                value={formData.tc_name}
-                                                onChange={(e) => {
-                                                    if (e.target.value === "CREATE_NEW") {
-                                                        navigate("/terms/new");
-                                                    } else {
-                                                        handleChange(e);
-                                                        const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === e.target.value);
-                                                        if (selectedTerm && selectedTerm.terms_and_conditions) {
-                                                            setTcDetails(selectedTerm.terms_and_conditions);
-                                                            if (tcEditorRef.current) {
-                                                                tcEditorRef.current.innerHTML = selectedTerm.terms_and_conditions;
-                                                            }
-                                                        }
-                                                    }
-                                                }}
-                                            >
-                                                <option value="" disabled>Select Terms...</option>
-                                                {termsList.map((term) => (
-                                                    <option key={term.id} value={term.title}>
-                                                        {term.title}
-                                                    </option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Terms and Conditions</option>
-                                            </select>
-                                        </div>
-                                        <div className="dn-fg">
-                                            <label className="dn-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 8, display: "block" }}>
-                                                Terms and Conditions Details
-                                            </label>
-                                            <div style={{ border: "1px solid #cbd5e1", borderRadius: "7px 7px 0 0", background: "#f8fafc", padding: "6px 10px", display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap", borderBottom: "1px solid #e2e8f0" }}>
-                                                <select style={{ height: 26, fontSize: 12, border: "1px solid #e2e8f0", borderRadius: 4, background: "#fff", color: "#475569", padding: "0 6px", cursor: "pointer", outline: "none" }}
-                                                    onChange={e => { document.execCommand("formatBlock", false, e.target.value); tcEditorRef.current?.focus(); }} defaultValue="p">
-                                                    <option value="p">Normal</option>
-                                                    <option value="h1">Heading 1</option>
-                                                    <option value="h2">Heading 2</option>
-                                                    <option value="h3">Heading 3</option>
-                                                </select>
-                                                <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                {[
-                                                    { cmd: "bold", icon: "B", style: { fontWeight: 700 }, title: "Bold" },
-                                                    { cmd: "italic", icon: "I", style: { fontStyle: "italic" }, title: "Italic" },
-                                                    { cmd: "underline", icon: "U", style: { textDecoration: "underline" }, title: "Underline" },
-                                                    { cmd: "strikeThrough", icon: "S", style: { textDecoration: "line-through" }, title: "Strikethrough" },
-                                                ].map(({ cmd, icon, style, title }) => (
-                                                    <button key={cmd} type="button" title={title}
-                                                        onMouseDown={e => { e.preventDefault(); execTcFormat(cmd); }}
-                                                        style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: tcActiveFormats[cmd] ? "#e0f2fe" : "transparent", color: tcActiveFormats[cmd] ? "#0284c7" : "#475569", cursor: "pointer", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "center", ...style }}>
-                                                        {icon}
-                                                    </button>
-                                                ))}
-                                                <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                {[
-                                                    { cmd: "insertUnorderedList", icon: "≡", title: "Bullet List" },
-                                                    { cmd: "insertOrderedList", icon: "1.", title: "Ordered List" },
-                                                ].map(({ cmd, icon, title }) => (
-                                                    <button key={cmd} type="button" title={title}
-                                                        onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                                                        style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                        {icon}
-                                                    </button>
-                                                ))}
-                                                <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                {[
-                                                    { cmd: "outdent", icon: "←", title: "Outdent" },
-                                                    { cmd: "indent", icon: "→", title: "Indent" },
-                                                ].map(({ cmd, icon, title }) => (
-                                                    <button key={cmd} type="button" title={title}
-                                                        onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                                                        style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                        {icon}
-                                                    </button>
-                                                ))}
-                                                <div style={{ width: 1, height: 18, background: "#e2e8f0", margin: "0 4px" }} />
-                                                {[
-                                                    { cmd: "justifyLeft", icon: "⬅", title: "Align Left" },
-                                                    { cmd: "justifyCenter", icon: "↔", title: "Center" },
-                                                    { cmd: "justifyRight", icon: "➡", title: "Align Right" },
-                                                ].map(({ cmd, icon, title }) => (
-                                                    <button key={cmd} type="button" title={title}
-                                                        onMouseDown={e => { e.preventDefault(); document.execCommand(cmd, false, null); tcEditorRef.current?.focus(); }}
-                                                        style={{ width: 26, height: 26, border: "1px solid transparent", borderRadius: 4, background: "transparent", color: "#475569", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                                        {icon}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            <div
-                                                ref={tcEditorRef}
-                                                contentEditable={!isReadOnly} suppressContentEditableWarning
-                                                onInput={e => setTcDetails(e.currentTarget.innerHTML)}
-                                                onKeyUp={updateTcFormats}
-                                                onMouseUp={updateTcFormats}
-                                                style={{ minHeight: 200, border: "1px solid #cbd5e1", borderTop: "none", borderRadius: "0 0 7px 7px", padding: "12px 14px", fontSize: 13.5, fontFamily: "'DM Sans', sans-serif", color: "#1e293b", background: "#ffffff", outline: "none", lineHeight: 1.7, cursor: "text" }}
-                                                onFocus={e => { e.currentTarget.style.borderColor = "#099268"; e.currentTarget.style.boxShadow = "0 0 0 3px rgba(9,146,104,0.08)"; }}
-                                                onBlur={e => { e.currentTarget.style.borderColor = "#cbd5e1"; e.currentTarget.style.boxShadow = "none"; }}
-                                            />
-                                        </div>
-                                    </div>
+                                    <TermsandCondition
+                                        tcName={formData.tc_name}
+                                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val }})}
+                                        tcDetails={tcDetails}
+                                        onTcDetailsChange={setTcDetails}
+                                        termsList={termsList}
+                                        isReadOnly={false}
+                                    />
                                 </div>
                             )}
 

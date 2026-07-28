@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Sidebar from "../Sidebar";
 
 const ListSalesOrder = () => {
   const navigate = useNavigate();
@@ -247,8 +246,7 @@ const ListSalesOrder = () => {
     <>
       <style>{listCss}</style>
       <div className="app-container">
-        <Sidebar currentModule="orders" />
-        <div className="main-content">
+                <div className="main-content">
           <div className="list-container">
             {/* Header Section */}
             <div className="page-header">

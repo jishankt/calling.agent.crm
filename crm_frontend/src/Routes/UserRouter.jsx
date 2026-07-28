@@ -157,18 +157,61 @@ import CreateSalesInvoice from '../components/salesInvoice/CreateSalesInvoice'
 import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice'
 import DetailsSalesInvoice from '../components/salesInvoice/DetailsSalesInvoice'
 import CreateDeliveryNote from '../components/deliveryNote/CreateDeliveryNote'
+import CreateSalesReturn from '../components/salesReturn/CreateSalesReturn'
+import DetailSalesReturn from '../components/salesReturn/DetailSalesReturn'
 import ListDeliveryNote from '../components/deliveryNote/ListDeliveryNote'
 import DetailsDeliveryNote from '../components/deliveryNote/DetailsDeliveryNote'
+import Sidebar from '../components/Sidebar'
 
 // ... Keep all your existing imports exactly as they are ...
 
 
 // 1. Create a simple Layout wrapper for pages that NEED the Navbar
 function CrmLayout() {
+  const location = useLocation();
+  const path = location.pathname;
+  
+  const pathParts = path.split('/').filter(Boolean);
+  const lastPart = pathParts[pathParts.length - 1] || '';
+  
+  // Check if last part is an ID (digits, UUID, or a long alphanumeric string)
+  const isId = /^[0-9]+$/.test(lastPart) || 
+               /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lastPart) || 
+               (lastPart.length >= 20 && /^[a-zA-Z0-9]+$/.test(lastPart));
+
+  const isFormOrDetail = 
+    lastPart === 'new' || 
+    lastPart === 'create' || 
+    lastPart === 'edit' || 
+    isId || 
+    path === '/create-sales-return' ||
+    path === '/system-settings' ||
+    path === '/item-details' ||
+    path === '/item-table-details' ||
+    path.startsWith('/print');
+
+  const showSidebar = !isFormOrDetail;
+
+  if (showSidebar) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+        <Navbar />
+        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+          <Sidebar />
+          <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
+            <Outlet />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <Navbar />
-      <Outlet /> {/* This renders whichever CRM sub-route matches */}
+      <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb', height: 'calc(100vh - 64px)' }}>
+        <Outlet /> 
+      </div>
     </>
   );
 }
@@ -305,6 +348,11 @@ function UserRouter() {
         <Route path="/sales-orders/new" element={<CreateSalesOrder />} />
         <Route path="/sales-orders" element={<ListSalesOrder />} />
         <Route path="/sales-orders/:id" element={<DetailsSalesOrder />} />
+        
+        {/* Sales Person Routes */}
+        <Route path="/salesperson" element={<SalesPersonList />} />
+        <Route path="/salesperson/new" element={<SalesPersonForm />} />
+        <Route path="/salesperson/:id" element={<SalesPersonDetail />} />
         <Route path="/create-customer" element={<CustomerModal isPage={true} />} />
         <Route path="/create-tax-category" element={<TaxCategoryModal isOpen={true} onClose={() => window.history.back()} onSubmit={(data) => {
           if (data && data.title) {
@@ -365,6 +413,8 @@ function UserRouter() {
 
         <Route path="/delivery-notes" element={<ListDeliveryNote />} />
         <Route path="/delivery-notes/new" element={<CreateDeliveryNote />} />
+        <Route path="/create-sales-return" element={<CreateSalesReturn />} />
+        <Route path="/sales-returns/:id" element={<DetailSalesReturn />} />
         <Route path="/delivery-notes/:id" element={<DetailsDeliveryNote />} />
       </Route>
     </Routes>

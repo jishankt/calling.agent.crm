@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import Sidebar from '../Sidebar'; 
+ 
 import { API_BASE_URL } from '../../config';
 
 const ListSalesTaxesTemplate = ({ currentModule }) => {
@@ -422,8 +422,7 @@ const ListSalesTaxesTemplate = ({ currentModule }) => {
       <style>{styles}</style>
       <div className="app-container">
         
-        <Sidebar currentModule={currentModule} />
-        
+                
         <div className="main-content">
           <div className="top-bar">
             <h2 className="page-title">Sales Taxes and Charges Template</h2>

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { QUOTATION_DEFAULT_SECTIONS } from "./QuotationDefaults";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -1088,8 +1087,7 @@ const QuotationList = ({ currentModule }) => {
       <>
         <style>{css}</style>
         <div className="app-container">
-          <Sidebar currentModule={currentModule} navigate={navigate} />
-          <div className="main-content">
+                    <div className="main-content">
             <div className="loading-container"><div className="spinner" /></div>
           </div>
         </div>
@@ -1103,8 +1101,7 @@ const QuotationList = ({ currentModule }) => {
       <>
         <style>{css}</style>
         <div className="app-container">
-          <Sidebar currentModule={currentModule} navigate={navigate} />
-          <div className="main-content">
+                    <div className="main-content">
             <div className="error-container">
               <div style={{
                 textAlign: 'center',
@@ -1176,8 +1173,7 @@ const QuotationList = ({ currentModule }) => {
     <>
       <style>{css}</style>
       <div className="app-container">
-        <Sidebar currentModule={currentModule} navigate={navigate} />
-
+        
         <div className="main-content">
           {/* Top Bar */}
           <div className="top-bar">

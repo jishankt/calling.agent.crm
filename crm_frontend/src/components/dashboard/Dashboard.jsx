@@ -2,8 +2,7 @@
 // import { useEffect, useState } from "react";
 // import axios from "axios";
 // import { API_BASE_URL } from "../../config";
-// import Sidebar from "../Sidebar";
-
+// 
 // const styles = `
 //   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap');
 
@@ -541,8 +540,7 @@
 //   return (
 //     <div className="app-container">
 //       <style>{styles}</style>
-//       <Sidebar currentModule="dashboard" />
-//       <div className="crm-dashboard">
+//       //       <div className="crm-dashboard">
 //         <div className="dashboard-container">
 //           {/* Header Section */}
 //           <div className="welcome-header">
@@ -680,7 +678,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell
@@ -1185,8 +1182,7 @@ export default function Dashboard() {
   return (
     <div className="app-container">
       <style>{styles}</style>
-      <Sidebar currentModule="dashboard" />
-
+      
       <div className="crm-dashboard">
         <div className="dashboard-header">
           <h2>Dashboard</h2>

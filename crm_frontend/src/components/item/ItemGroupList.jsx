@@ -13,7 +13,6 @@ import {
   XCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 import ItemGroupCreate from "./ItemGroupCreate";
 
 export default function ItemGroupList() {
@@ -107,8 +106,7 @@ export default function ItemGroupList() {
 
   return (
     <div style={{ display: 'flex', height: '100vh', background: '#f8fafc' }}>
-      <Sidebar currentModule="items" />
-
+      
       <div style={{ flex: 1, overflowY: 'auto', padding: '32px 40px' }}>
         <style>{`
           @keyframes spin {

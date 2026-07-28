@@ -15,7 +15,7 @@ const defaultItem = {
   total: 0.00,
 };
 
-const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
+const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false }) => {
   // Use internal state if props are not provided
   const [internalItems, setInternalItems] = useState(
     items || [{ ...defaultItem }]
@@ -131,7 +131,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
 
     internalItems.forEach((item) => {
       currentTotalQty += parseFloat(item.qty) || 0;
-      currentSubtotal += parseFloat(item.total) || 0;
+      currentSubtotal += parseFloat(item.amount) || 0;
     });
 
     const newTotals = {
@@ -231,10 +231,12 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
   return (
     <div className="so-card">
       {/* Header */}
-      <div className="so-card-header">
-        <div className="so-section-badge">4</div>
-        <span className="so-card-title">Item Details</span>
-      </div>
+      {!hideHeader && (
+        <div className="so-card-header">
+          {sectionNumber !== undefined && <div className="so-section-badge">{sectionNumber}</div>}
+          <span className="so-card-title">Item Details</span>
+        </div>
+      )}
 
       {/* Dynamic Table Section */}
       <div className="so-table-wrap">
@@ -248,7 +250,6 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
               <th style={{ minWidth: 100 }}>Qty *</th>
               <th style={{ minWidth: 120 }}>Rate (AED)</th>
               <th style={{ minWidth: 120 }}>Amount (AED)</th>
-              <th style={{ minWidth: 120 }}>Total (AED)</th>
               <th style={{ width: 70, textAlign: "center" }}>⚙️</th>
             </tr>
           </thead>
@@ -410,14 +411,6 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem }) => {
                 </td>
 
 
-
-                {/* Total Read-only */}
-                <td>
-                  <div className="ro-cell" style={{ justifyContent: "space-between", background: "#ecfdf5", color: "#047857", fontWeight: 500, border: "1px solid #d1fae5" }}>
-                    <span style={{ fontSize: 11, opacity: 0.8 }}>AED</span>
-                    <span>{item.total || '0.00'}</span>
-                  </div>
-                </td>
 
                 {/* Action Buttons */}
                 <td>

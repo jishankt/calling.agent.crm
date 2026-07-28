@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PriceListModal from "./PriceListModal";
-import Sidebar from "../Sidebar";
 
 export default function PriceListList({ currentModule, onModuleChange }) {
   const navigate = useNavigate();
@@ -409,8 +408,7 @@ export default function PriceListList({ currentModule, onModuleChange }) {
       `}</style>
 
       <div className="app-container">
-        <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-        <div className="main-content">
+                <div className="main-content">
           <div className="page-container">
             
             {/* Top Bar */}

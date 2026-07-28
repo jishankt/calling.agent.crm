@@ -14,7 +14,7 @@ import {
   Camera,
   ArrowLeft,
   ArrowRight,
-  UploadCloud,
+  UploadCloud, Grid,
   LayoutDashboard, Info, Users, Link, Activity, GitBranch, History, GripVertical, Settings, Check
 } from "lucide-react";
 import "react-datepicker/dist/react-datepicker.css";
@@ -423,35 +423,11 @@ input:checked + .slider:before { transform: translateX(14px); }
   overflow-y: auto;
   flex-shrink: 0;
   padding: 24px;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
 }
-  .right-sidebar:hover {
-  scrollbar-color: #d8dee8 transparent;
-}
-.right-sidebar::-webkit-scrollbar-thumb {
-  background: transparent;
-}
-.right-sidebar:hover::-webkit-scrollbar-thumb {
-  background: #d8dee8;
-}
-  .right-area::-webkit-scrollbar {
-  width: 5px;
-}
-.right-area::-webkit-scrollbar-track {
-  background: transparent;
-}
-.right-area::-webkit-scrollbar-thumb {
-  background: #d8dee8;
-  border-radius: 10px;
-}
-.right-area::-webkit-scrollbar-thumb:hover {
-  background: #b8c2d0;
-}
-
 .right-area {
-  scrollbar-width: thin;
-  scrollbar-color: #d8dee8 transparent;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
 }
   .sidebar-section-title {
   display: flex;
@@ -6118,29 +6094,40 @@ export default function LeadScreen() {
 
         // Check if it starts with a plus sign
         if (mobileStr.startsWith('+')) {
-          // Extract country code (assuming it's the first 2-4 digits after +)
-          const match = mobileStr.match(/^\+(\d{1,4})(.*)$/);
-          if (match) {
-            parsedCode = '+' + match[1];
-            // Clean the remaining number - keep only digits
-            parsedNumber = match[2].replace(/\D/g, '');
+          if (mobileStr.includes(" ")) {
+            const parts = mobileStr.split(" ");
+            parsedCode = parts[0];
+            parsedNumber = parts.slice(1).join(" ").replace(/[^\d\s]/g, "");
           } else {
-            parsedNumber = mobileStr.replace(/\D/g, '');
+            if (mobileStr.startsWith('+91')) {
+              parsedCode = '+91';
+              parsedNumber = mobileStr.substring(3).replace(/[^\d\s]/g, '');
+            } else {
+              // Extract country code (assuming it's the first 2-4 digits after +)
+              const match = mobileStr.match(/^\+(\d{1,4})(.*)$/);
+              if (match) {
+                parsedCode = '+' + match[1];
+                // Clean the remaining number - allow digits and spaces
+                parsedNumber = match[2].replace(/[^\d\s]/g, '');
+              } else {
+                parsedNumber = mobileStr.replace(/[^\d\s]/g, '');
+              }
+            }
           }
         } else if (mobileStr.includes(" ")) {
           // Handle space-separated format (legacy)
           const parts = mobileStr.split(" ");
           parsedCode = parts[0];
-          parsedNumber = parts.slice(1).join(" ").replace(/\D/g, '');
+          parsedNumber = parts.slice(1).join(" ").replace(/[^\d\s]/g, '');
         } else {
-          // Just digits
-          parsedNumber = mobileStr.replace(/\D/g, '');
+          // Just digits and spaces
+          parsedNumber = mobileStr.replace(/[^\d\s]/g, '');
         }
       }
 
       setForm({
         image: raw.image || "",
-        series: raw.series || "CRM-LEAD-.YYYY.-",
+        series: raw.series || "",
         salutation: raw.salutation || "",
         firstName: raw.first_name || "",
         middleName: raw.middle_name || "",
@@ -6270,8 +6257,29 @@ export default function LeadScreen() {
 
       // Clean mobile number if it's being updated
       if (field === "mobileNo" && value) {
-        // Just ensure it's only digits. The previous regex was deleting valid input.
-        updated.mobileNo = value.toString().replace(/\D/g, "");
+        const valStr = value.toString().trim();
+        if (valStr.startsWith('+')) {
+          if (valStr.includes(" ")) {
+            const parts = valStr.split(" ");
+            updated.countryCode = parts[0];
+            updated.mobileNo = parts.slice(1).join(" ").replace(/[^\d\s]/g, "");
+          } else {
+            if (valStr.startsWith('+91')) {
+              updated.countryCode = '+91';
+              updated.mobileNo = valStr.substring(3).replace(/[^\d\s]/g, "");
+            } else {
+              const match = valStr.match(/^\+(\d{1,4})(.*)$/);
+              if (match) {
+                updated.countryCode = '+' + match[1];
+                updated.mobileNo = match[2].replace(/[^\d\s]/g, "");
+              } else {
+                updated.mobileNo = valStr.replace(/[^\d\s]/g, "");
+              }
+            }
+          }
+        } else {
+          updated.mobileNo = valStr.replace(/[^\d\s]/g, "");
+        }
       }
 
       if (field === "gender" && value) {
@@ -7760,7 +7768,7 @@ export default function LeadScreen() {
                       <Plus size={14} /> Invite user
                     </button> */}
                     <button
-                      onClick={() => { setColleagueSearch(''); setShowAssignColleagueModal(true); }}
+                      onClick={() => { setShowAssignColleagueModal(true); }}
                       style={{ padding: '6px 12px', borderRadius: '6px', border: 'none', background: '#1e293b', color: '#fff', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                       <Plus size={14} /> Assign colleague
                     </button>
@@ -8823,6 +8831,11 @@ export default function LeadScreen() {
 
             {/* Vertical Sub-Tabs */}
             <div style={{ background: '#fff', borderRadius: '12px', padding: leftSidebarCollapsed ? '16px 8px' : '16px 12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              {!leftSidebarCollapsed && (
+                <div style={{ padding: '0 12px 12px 12px', marginBottom: '4px', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  <Grid size={16} /> DETAILS
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => { setActiveTab('Details'); setActiveTopTab('overview'); }}
@@ -10398,6 +10411,17 @@ export default function LeadScreen() {
 
 
 
+      {showAddToDoModal && (
+        <AddToDoModal
+          leadId={id}
+          onClose={() => setShowAddToDoModal(false)}
+          onSubmit={(data) => {
+            console.log("Add To Do submitted:", data);
+            setShowAddToDoModal(false);
+          }}
+        />
+      )}
+
       {showAssignColleagueModal && (
         <div
           onClick={(e) => { if (e.target === e.currentTarget) setShowAssignColleagueModal(false); }}
@@ -10692,7 +10716,8 @@ export default function LeadScreen() {
             territory: 'All Territories',
             salutation: form?.salutation || '',
             gender: form?.gender || '',
-            mobile_no: form?.mobileNo || '',
+            mobile_no: form?.mobileNo ? `${form?.countryCode || ''} ${form?.mobileNo}`.trim() : '',
+            primary_contact_number: form?.mobileNo ? `${form?.countryCode || ''} ${form?.mobileNo}`.trim() : '',
             email_id: form?.email || '',
             phone_no: form?.phone || '',
             whatsapp_no: form?.whatsapp || '',
@@ -10799,41 +10824,6 @@ export default function LeadScreen() {
       />
 
       {/* Form Builder Modal */}
-      <SidebarFormBuilderModal
-        isOpen={showFormBuilder}
-        onClose={() => setShowFormBuilder(false)}
-        initialLayout={getActiveSidebarLayout()}
-        onSave={async (newLayout) => await saveSidebarLayout(newLayout)}
-        onAddCustomField={async (fieldData) => {
-          const token = localStorage.getItem('access_token');
-          const payload = {
-            doctype: "Lead",
-            section: fieldData.section,
-            label: fieldData.label,
-            fieldname: fieldData.fieldname,
-            fieldtype: fieldData.fieldtype,
-            options: fieldData.options,
-          };
-          await fetch(`${API_BASE_URL}/custom-fields`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-            body: JSON.stringify(payload)
-          });
-          await fetchCustomFields();
-          fetchPropertySetters();
-        }}
-        onDeleteCustomField={async (fieldname) => {
-          const token = localStorage.getItem('access_token');
-          const cfRecord = customFields.find(cf => cf.fieldname === fieldname);
-          if (cfRecord?.id) {
-            await fetch(`${API_BASE_URL}/custom-fields/${cfRecord.id}`, {
-              method: "DELETE", headers: { "Authorization": `Bearer ${token}` }
-            });
-            await fetchCustomFields();
-            fetchPropertySetters();
-          }
-        }}
-      />
     </>
   );
 }

@@ -13,7 +13,6 @@ import {
   Layers
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 import AccountModal from "./AccountModal";
 
 export default function AccountList() {
@@ -196,8 +195,7 @@ const getCurrencyName = (account) => {
 
   return (
     <div style={{ display: "flex", height: "100vh", background: "#f8fafc" }}>
-      <Sidebar currentModule="accounts" />
-
+      
       <div style={{ flex: 1, overflowY: "auto", padding: "32px 40px" }}>
         <style>{`
           @keyframes spin {

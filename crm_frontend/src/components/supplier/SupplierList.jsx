@@ -8,7 +8,6 @@ import {
 import "./SupplierList.css";
 import CustomizeFormModal from '../CustomizeFormModal';
 import { SUPPLIER_DEFAULT_SECTIONS } from './SupplierDefaults';
-import Sidebar from '../Sidebar';
 
 export default function SupplierList() {
   const navigate = useNavigate();
@@ -89,8 +88,7 @@ export default function SupplierList() {
 
   return (
     <div className="app-container" style={{ display: 'flex', height: 'calc(100vh - 72px)', overflow: 'hidden' }}>
-      <Sidebar currentModule="Buying" navigate={navigate} />
-      <div className="main-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f8f9fa' }}>
+            <div className="main-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#f8f9fa' }}>
         <div className="supplier-list-viewport-wrapper" style={{ overflow: 'auto', flex: 1 }}>
       
       {/* 🌿 TOP ACTION BAR PANEL WITH THE "+ CREATE" ACTION TRIGGER BUTTON */}

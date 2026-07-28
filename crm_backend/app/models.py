@@ -576,6 +576,7 @@ class Customer(Base):
     # Communication
     email_id = Column(String(255), index=True, nullable=True)
     mobile_no = Column(String(20), index=True, nullable=True)
+    primary_contact_number = Column(String(50), nullable=True)
     phone_no = Column(String(20), nullable=True)
     whatsapp_no = Column(String(20), nullable=True)
     website = Column(String(255), nullable=True)
@@ -3054,6 +3055,132 @@ class DeliveryNoteSalesTeam(Base):
     incentives             = Column(Float, default=0.0)
 
     delivery_note = relationship("DeliveryNote", back_populates="sales_team")
+
+class SalesReturn(Base):
+    __tablename__ = "sales_returns"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    # Header fields
+    series       = Column(String, nullable=True)
+    date         = Column(Date, nullable=True)
+    posting_time = Column(String, nullable=True)
+    is_return    = Column(Boolean, default=False)
+    customer     = Column(String, index=True, nullable=False)
+
+    # Accounting Dimensions
+    cost_center  = Column(String, nullable=True)
+    project      = Column(String, nullable=True)
+
+    # Currency & Price
+    currency     = Column(String, default="AED")
+    price_list   = Column(String, nullable=True)
+
+    # Tax
+    tax_category          = Column(String, nullable=True)
+    sales_taxes_template  = Column(String, nullable=True)
+
+    # Totals
+    total_quantity             = Column(Float, default=0.0)
+    subtotal                   = Column(Float, default=0.0)
+    total_taxes                = Column(Float, default=0.0)
+    net_total                  = Column(Float, default=0.0)
+    grand_total                = Column(Float, default=0.0)
+    additional_discount_amount  = Column(Float, default=0.0)
+    additional_discount_percent = Column(Float, default=0.0)
+    additional_discount_on      = Column(String, nullable=True)
+
+    # Address & Contact
+    customer_address      = Column(String, nullable=True)
+    contact_person        = Column(String, nullable=True)
+    territory             = Column(String, nullable=True)
+    shipping_address_name = Column(String, nullable=True)
+    dispatch_address_name = Column(String, nullable=True)
+    customer_gstin        = Column(String, nullable=True)
+    company_address_name    = Column(String, nullable=True)
+    company_contact_person  = Column(String, nullable=True)
+    company_trn             = Column(String, nullable=True)
+    company_address_display = Column(Text, nullable=True)
+
+    # Terms
+    tc_name    = Column(String, nullable=True)
+    tc_details = Column(Text, nullable=True)
+
+    # More Info
+    source                         = Column(String, nullable=True)
+    campaign                       = Column(String, nullable=True)
+    inter_company_order_reference   = Column(String, nullable=True)
+    company                        = Column(String, nullable=True)
+    amended_from                   = Column(String, nullable=True)
+    letter_head                    = Column(String, nullable=True)
+    
+    # Additional Fields
+    assigned_to                    = Column(String, nullable=True)
+    set_source_warehouse           = Column(String, nullable=True)
+    tags                           = Column(Text, nullable=True)
+    ignore_pricing_rule            = Column(Boolean, default=False)
+    group_same_items               = Column(Boolean, default=False)
+
+    doc_status = Column(String, default="Draft")
+
+    # Relationships
+    items      = relationship("SalesReturnItem", back_populates="sales_return", cascade="all, delete-orphan")
+    sales_taxes = relationship("SalesReturnTax",  back_populates="sales_return", cascade="all, delete-orphan")
+    sales_team = relationship("SalesReturnSalesTeam",  back_populates="sales_return", cascade="all, delete-orphan")
+    attachments = Column(JSON, nullable=True)
+
+
+class SalesReturnItem(Base):
+    __tablename__ = "sales_return_items"
+
+    id               = Column(Integer, primary_key=True, index=True)
+    sales_return_id = Column(Integer, ForeignKey("sales_returns.id", ondelete="CASCADE"), nullable=False)
+
+    item_code   = Column(String(100), nullable=False)
+    item_name   = Column(String(255), nullable=True)
+    description = Column(Text, nullable=True)
+    qty         = Column(Float, default=0.0)
+    rate        = Column(Float, default=0.0)
+    amount      = Column(Float, default=0.0)
+    total       = Column(Float, default=0.0)
+    uom         = Column(String(50), nullable=True)
+
+    sales_return = relationship("SalesReturn", back_populates="items")
+
+
+class SalesReturnTax(Base):
+    __tablename__ = "sales_return_taxes"
+
+    id               = Column(Integer, primary_key=True, index=True)
+    sales_return_id = Column(Integer, ForeignKey("sales_returns.id", ondelete="CASCADE"), nullable=False)
+
+    tax_type    = Column(String, nullable=True)
+    account_head = Column(String, nullable=True)
+    tax_rate    = Column(Float, default=0.0)
+    amount      = Column(Float, default=0.0)
+    total       = Column(Float, default=0.0)
+
+    sales_return = relationship("SalesReturn", back_populates="sales_taxes")
+
+    @property
+    def type(self):
+        return self.tax_type
+
+
+class SalesReturnSalesTeam(Base):
+    __tablename__ = "sales_return_sales_team"
+
+    id               = Column(Integer, primary_key=True, index=True)
+    sales_return_id = Column(Integer, ForeignKey("sales_returns.id", ondelete="CASCADE"), nullable=False)
+
+    sales_person           = Column(String, nullable=True)
+    contribution           = Column(Float, default=0.0)
+    contribution_net_total = Column(Float, default=0.0)
+    commission_rate        = Column(Float, default=0.0)
+    incentives             = Column(Float, default=0.0)
+
+    sales_return = relationship("SalesReturn", back_populates="sales_team")
+
 
 class PropertySetter(Base):
     __tablename__ = "property_setters"

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Sidebar from '../Sidebar';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -505,8 +504,7 @@ const CalendarPage = () => {
   return (
     <div className="calendar-page">
       <style>{styles}</style>
-      <Sidebar currentModule="calendar" />
-      
+            
       <div className="calendar-main">
         <div className="calendar-header">
           <div className="header-left">

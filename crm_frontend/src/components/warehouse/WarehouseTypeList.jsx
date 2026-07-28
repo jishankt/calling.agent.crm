@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import WarehouseTypeModal from "./WarehouseTypeModal";
-import Sidebar from "../Sidebar";
 
 export default function WarehouseTypeList({ currentModule, onModuleChange }) {
     const navigate = useNavigate();
@@ -367,8 +366,7 @@ export default function WarehouseTypeList({ currentModule, onModuleChange }) {
             `}</style>
 
             <div className="app-container">
-                <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-                <div className="main-content">
+                                <div className="main-content">
                     <div className="page-container">
                         
                         {/* Top Bar */}

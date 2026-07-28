@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 
 /* ─────────────────────────── STYLES ─────────────────────────── */
 const css = `
@@ -262,8 +261,12 @@ const SalesPersonList = () => {
   const [filterName, setFilterName] = useState("");
 
   useEffect(() => {
+    const token = localStorage.getItem("token") || localStorage.getItem("access_token");
     axios
-      .get(`${API_BASE_URL}/sales-persons/`, { params: { limit: 200 } })
+      .get(`${API_BASE_URL}/sales-persons/`, { 
+          params: { limit: 200 },
+          headers: { Authorization: `Bearer ${token}` }
+      })
       .then(res => setPersons(res.data))
       .catch(err => console.error(err))
       .finally(() => setLoading(false));
@@ -334,8 +337,7 @@ const SalesPersonList = () => {
     <>
       <style>{css}</style>
       <div className="sl-root">
-        <Sidebar currentModule="salesperson" />
-
+        
         {/* ── Main Area ── */}
         <div className="sl-main">
 

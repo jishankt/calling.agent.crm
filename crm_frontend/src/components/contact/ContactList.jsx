@@ -19,7 +19,6 @@ import {
   HelpCircle
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import Sidebar from "../Sidebar";
 
 export default function ContactList({ currentModule = "contacts", onModuleChange }) {
   const navigate = useNavigate();
@@ -567,8 +566,7 @@ export default function ContactList({ currentModule = "contacts", onModuleChange
       `}</style>
 
       <div className="app-container">
-        <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-        <div className="main-content">
+                <div className="main-content">
           <div className="contacts-page-root">
             <div className="header">
               <div className="header-left">

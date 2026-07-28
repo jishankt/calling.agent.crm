@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import Sidebar from "../Sidebar";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 
@@ -716,8 +715,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     <>
       <style>{css}</style>
       <div className="app-container">
-        <Sidebar currentModule={currentModule} />
-        <div className="main-content">
+                <div className="main-content">
           <div className="top-bar">
             <h2 className="page-title">Opportunities</h2>
             <div className="top-bar-actions">

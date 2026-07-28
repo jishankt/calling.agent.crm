@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PaymentTermsTemplateModal from "./PaymentTermsTemplateModal";
-import Sidebar from "../Sidebar";
 
 export default function PaymentTermsTemplateList({ currentModule, onModuleChange }) {
     const navigate = useNavigate();
@@ -515,8 +514,7 @@ export default function PaymentTermsTemplateList({ currentModule, onModuleChange
             `}</style>
 
             <div className="app-container">
-                <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-                <div className="main-content">
+                                <div className="main-content">
                     <div className="page-container">
                         <div className="top-bar">
                             <h1 className="page-title">Payment Terms Templates</h1>

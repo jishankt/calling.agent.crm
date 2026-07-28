@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import WarehouseModal from "./WarehouseModal";
-import Sidebar from "../Sidebar";
 
 const css = `
   /* Modern Design System - Frappe Inspired */
@@ -879,8 +878,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
             <>
                 <style>{css}</style>
                 <div className="app-container">
-                    <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-                    <div className="main-content">
+                                        <div className="main-content">
                         <div className="loading-container"><div className="spinner" /></div>
                     </div>
                 </div>
@@ -893,8 +891,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
             <>
                 <style>{css}</style>
                 <div className="app-container">
-                    <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-                    <div className="main-content">
+                                        <div className="main-content">
                         <div className="error-container">
                             <div className="error-message">
                                 Error: {error}
@@ -911,8 +908,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
         <>
             <style>{css}</style>
             <div className="app-container">
-                <Sidebar currentModule={currentModule} onModuleChange={onModuleChange} />
-
+                
                 <div className="main-content">
                     {/* Top Bar */}
                     <div className="top-bar">
