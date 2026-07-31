@@ -19,7 +19,10 @@ def make_autoname(series_format: str, db: Session) -> str:
     if "DD" in final_key:
         final_key = final_key.replace(".DD.", now.strftime("%d")).replace("DD", now.strftime("%d"))
 
-    # 2. Separate Base Prefix String from Hash Length Block
+    # 2. Cleanup consecutive separators caused by variables (e.g. `.-.` -> `-`)
+    final_key = final_key.replace(".-.", "-").replace("-.", "-").replace("..", ".")
+    
+    # 3. Separate Base Prefix String from Hash Length Block
     hash_match = re.search(r'(#+)', final_key)
     if not hash_match:
         hash_count = 5

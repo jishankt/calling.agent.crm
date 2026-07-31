@@ -1,0 +1,151 @@
+import React, { useState, useRef, useEffect } from "react";
+
+const SearchableSelect = ({ 
+  value, 
+  onChange, 
+  options, // array of { value: '...', label: '...' } or strings
+  placeholder = "Select...",
+  isReadOnly = false,
+  onCreateNew,
+  createNewText = "+ Create New",
+  className = "so-select" // class used for native selects in these forms
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState(value || "");
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    setSearch(value || "");
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setSearch(value || "");
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [value]);
+
+  // Filter options based on search
+  const filteredOptions = options.filter((opt) => {
+    const optLabel = typeof opt === 'string' ? opt : (opt.label || opt.value || "");
+    return optLabel.toLowerCase().includes(search.toLowerCase());
+  });
+
+  return (
+    <div ref={dropdownRef} style={{ position: "relative", width: "100%" }}>
+      {/* The input behaves as both display value and search bar */}
+      <input
+        type="text"
+        className={className}
+        placeholder={placeholder}
+        value={search}
+        disabled={isReadOnly}
+        readOnly={isReadOnly}
+        onChange={(e) => {
+          if (!isOpen) setIsOpen(true);
+          setSearch(e.target.value);
+          // Allow backspacing to completely clear the selection
+          if (e.target.value === "") {
+             onChange("");
+          }
+        }}
+        onFocus={() => {
+          if (!isReadOnly) setIsOpen(true);
+        }}
+        onClick={() => {
+          if (!isReadOnly) setIsOpen(true);
+        }}
+        style={{
+          cursor: isReadOnly ? "not-allowed" : "text",
+          width: "100%",
+          ...(isReadOnly ? { background: "#f8fafc", color: "#64748b" } : {})
+        }}
+      />
+      
+      {/* Dropdown Menu */}
+      {isOpen && !isReadOnly && (
+        <div
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            right: 0,
+            background: "white",
+            border: "1px solid #e2e8f0",
+            borderRadius: "6px",
+            boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+            marginTop: "4px",
+            zIndex: 50,
+            maxHeight: "250px",
+            overflowY: "auto"
+          }}
+        >
+          {/* Options List */}
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((opt, idx) => {
+              const optValue = typeof opt === 'string' ? opt : opt.value;
+              const optLabel = typeof opt === 'string' ? opt : opt.label;
+              // Skip rendering "CREATE_NEW" if it accidentally slipped into the options list
+              if (optValue === "CREATE_NEW") return null;
+
+              return (
+                <div
+                  key={idx}
+                  onClick={() => {
+                    onChange(optValue);
+                    setSearch(optLabel);
+                    setIsOpen(false);
+                  }}
+                  style={{
+                    padding: "10px 12px",
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    color: "#334155",
+                    borderBottom: "1px solid #f1f5f9"
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#e2e8f0")}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                >
+                  {optLabel}
+                </div>
+              );
+            })
+          ) : (
+            <div style={{ padding: "10px 12px", color: "#94a3b8", fontSize: "13px" }}>
+              No matches found
+            </div>
+          )}
+          
+          {/* Sticky Create New Button */}
+          {onCreateNew && (
+            <div
+              onClick={() => {
+                setIsOpen(false);
+                onCreateNew();
+              }}
+              style={{
+                padding: "10px 12px",
+                cursor: "pointer",
+                fontWeight: "bold",
+                color: "#099268",
+                fontSize: "13px",
+                borderTop: "1px solid #e2e8f0",
+                background: "#f8fafc"
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#e2e8f0")}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
+            >
+              {createNewText}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default SearchableSelect;

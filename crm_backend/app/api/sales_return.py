@@ -189,7 +189,7 @@ def update_sales_return(note_id: int, note: schemas.SalesReturnCreate, db: Sessi
             is_submitting = True
 
         # Update scalar fields
-        update_data = note.dict(exclude={"items", "sales_taxes"})
+        update_data = note.dict(exclude={"items", "sales_taxes", "sales_team"})
         if 'series' in update_data:
             del update_data['series']
         if 'amended_from' in update_data:

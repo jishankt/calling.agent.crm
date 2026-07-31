@@ -11,6 +11,7 @@ import CreateUserModal from "../user/CreateUserModal";
 import ItemTable from "../item/ItemTable";
 import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
+import RecordSidebar from "../common/RecordSidebar";
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -730,7 +731,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     if (savedItemsStr) {
       try {
         savedItems = JSON.parse(savedItemsStr);
-      } catch (e) {}
+      } catch (e) { }
     }
     if (!savedItems) {
       savedItems = [{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }];
@@ -753,7 +754,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           };
           savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
         }
-      } catch (e) {}
+      } catch (e) { }
       sessionStorage.removeItem('itemTableCreatedItem');
       sessionStorage.removeItem('itemTableRowIndex');
     }
@@ -831,8 +832,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
           const data = await addrRes.json();
           const allAddrs = Array.isArray(data) ? data : (data.data || []);
-          
-          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => 
+
+          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l =>
             l.link_doctype === 'Lead' && (String(l.link_name) === String(formData.party) || String(l.link_name) === String(formData.leadName) || String(l.link_name) === String(formData.lead_id))
           ));
           if (linkedAddresses.length > 0) {
@@ -1279,21 +1280,21 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       const fetchLinkedAddresses = async () => {
         try {
           const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-          
+
           const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, {
-            headers: { Authorization: Bearer  + token }
+            headers: { Authorization: Bearer + token }
           });
           if (!addrRes.ok) return;
           const addrData = await addrRes.json();
           const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
-          
-          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l => 
+
+          const linkedAddresses = allAddrs.filter(a => a.links && a.links.some(l =>
             l.link_doctype === 'Lead' && (
-              String(l.link_name) === String(formData.leadName) || 
+              String(l.link_name) === String(formData.leadName) ||
               String(l.link_title) === String(formData.leadName)
             )
           ));
-          
+
           const mapped = linkedAddresses.map(a => ({
             id: a.id,
             address_id: a.id,
@@ -1309,7 +1310,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
             is_billing_address: a.is_billing_address || false,
             postal_code: a.postal_code || '',
           }));
-          
+
           if (mapped.length > 0) {
             setAddresses(mapped);
           }
@@ -1557,6 +1558,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       opportunity_type: formData.opportunityType,
       opportunity_owner: formData.opportunityOwner,
       assigned_to: formData.assignedTo,
+      tags: formData.tags,
       no_of_employees: formData.noOfEmployees,
       industry: formData.industry,
       annual_revenue: formData.annualRevenue ? parseFloat(formData.annualRevenue) : 0,
@@ -1704,6 +1706,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         opportunityType: pageInitialData.opportunityType || pageInitialData.opportunity_type || '',
         opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || '',
         assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
+        tags: pageInitialData.tags || '',
 
         // 4. Organization Details
         noOfEmployees: pageInitialData.noOfEmployees || pageInitialData.no_of_employees || pageInitialData.employee_count || '',
@@ -1847,7 +1850,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <div
                             onClick={() => {
                               setIsTopCreateMenuOpen(false);
-                              const quotationData = { opportunity_id: pageInitialData?.id, lead_id: formData.opportunityFrom === 'Lead' ? (formData.leadName || formData.company) : null, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || 'USD', territory: formData.territory || '', sales_person: formData.assignedTo || '', addresses: addresses || [] };
+                              const quotationData = { opportunity_id: pageInitialData?.id, lead_id: formData.opportunityFrom === 'Lead' ? (formData.leadName || formData.company) : null, party: formData.leadName || formData.company, customer_name: formData.leadName || formData.company, company: formData.company, email: formData.contactEmail, phone: formData.contactPhone, currency: formData.currency || '', territory: formData.territory || '', sales_person: formData.assignedTo || '', addresses: addresses || [] };
                               sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                               navigate(`/quotations/new`);
                             }}
@@ -1956,186 +1959,18 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                 {/* Meta Items (Assigned To, Attachments, etc.) */}
                 <div className="meta-items">
-
-                  {/* Assigned To */}
-                  <div className="meta-row" onClick={() => setIsOwnerAdvSearchOpen(true)}>
-                    <div className="meta-row-left">
-                      <User size={18} />
-                      <span>Assigned To</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '12px', color: '#64748b' }}>
-                        {formData.assignedTo ? formData.assignedTo.split('@')[0].substring(0, 8) + "..." : 'Unassigned'}
-                      </span>
-                      <button type="button" className="meta-add" onClick={(e) => {
-                        e.stopPropagation();
-                        setShowAddToDoModal(true);
-                      }}>
-                        <Plus size={16} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Attachments */}
-                  <div className="meta-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div className="meta-row-left">
-                        <Paperclip size={18} />
-                        <span>Attachments</span>
-                      </div>
-                      <button
-                        type="button"
-                        className="meta-add"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // Hidden file input ട്രിഗർ ചെയ്യുന്നു
-                          document.getElementById('create-attachment-upload').click();
-                        }}
-                      >
-                        <Plus size={16} />
-                      </button>
-                    </div>
-
-                    {/* സെലക്ട് ചെയ്ത ഫയലുകൾ താഴെ കാണിക്കാൻ */}
-                    {pendingAttachments.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px' }}>
-                        {pendingAttachments.map((file, index) => (
-                          <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #e2e8f0' }}>
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{file.name}</span>
-                            <button type="button" onClick={() => removePendingAttachment(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Tags */}
-                  {/* Tags */}
-                  <div className="meta-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div className="meta-row-left">
-                        <Tag size={18} />
-                        <span>Tags</span>
-                      </div>
-                      <div className="dropdown-container-class" data-dropdown-id="tagsDropdown" style={{ position: 'relative' }}>
-                        <button type="button" className="meta-add" onClick={() => setShowTagsDropdown(!showTagsDropdown)}>
-                          <Plus size={16} />
-                        </button>
-
-                        {showTagsDropdown && (
-                          <div style={{
-                            position: 'absolute', top: '100%', right: '-16px', width: '220px', zIndex: 150,
-                            background: '#fff', border: '1.5px solid #dee2e6', borderRadius: '12px',
-                            marginTop: '8px', padding: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                            cursor: 'default'
-                          }} onClick={(e) => e.stopPropagation()}>
-                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b', marginBottom: '12px' }}>Tags</div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                              {tags.length > 0 ? (
-                                tags.map(tag => (
-                                  <div
-                                    key={tag.id}
-                                    style={{
-                                      display: 'inline-flex', alignItems: 'center', gap: '6px',
-                                      padding: '4px 10px', background: '#f1f5f9', borderRadius: '16px',
-                                      fontSize: '12px', fontWeight: 500, color: '#334155'
-                                    }}
-                                  >
-                                    {tag.tag_name || tag.name}
-                                    <button
-                                      type="button"
-                                      onClick={(e) => { e.stopPropagation(); handleRemoveTag(tag.id); }}
-                                      style={{
-                                        background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                        display: 'flex', alignItems: 'center', color: '#94a3b8'
-                                      }}
-                                      onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                                      onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
-                                    >
-                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <line x1="18" y1="6" x2="6" y2="18" />
-                                        <line x1="6" y1="6" x2="18" y2="18" />
-                                      </svg>
-                                    </button>
-                                  </div>
-                                ))
-                              ) : (
-                                <div style={{ fontSize: '12px', color: '#94a3b8', width: '100%', textAlign: 'center', padding: '8px 0' }}>
-                                  No tags added yet
-                                </div>
-                              )}
-                            </div>
-                            <div style={{ display: 'flex', gap: '8px' }}>
-                              <input
-                                type="text"
-                                value={newTagInput}
-                                onChange={(e) => setNewTagInput(e.target.value)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
-                                placeholder="Add a tag..."
-                                style={{
-                                  flex: 1, minWidth: 0, padding: '8px 12px', border: '1px solid #e2e8f0', borderRadius: '8px',
-                                  fontSize: '13px', outline: 'none'
-                                }}
-                                onFocus={(e) => e.target.style.borderColor = '#4361ee'}
-                                onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
-                              />
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); handleAddTag(); }}
-                                style={{
-                                  padding: '8px 12px', background: '#099268', color: '#fff', border: 'none',
-                                  borderRadius: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer'
-                                }}
-                              >
-                                Add
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {tags.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
-                        {tags.map(tag => (
-                          <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
-                            {tag.tag_name || tag.name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Share */}
-                  <div className="meta-row">
-                    <div className="meta-row-left">
-                      <Share2 size={18} />
-                      <span>Share</span>
-                    </div>
-                    <button type="button" className="meta-add" onClick={() => setShowShareModal(true)}>
-                      <Plus size={16} />
-                    </button>
-                  </div>
-
-                  <div className="meta-divider" />
-
-                  {/* Footer Stats & Follow Button */}
-                  <div className="meta-footer">
-                    <div style={{ display: 'flex', gap: '20px', fontSize: '14px', color: '#64748b' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Heart size={16} />
-                        <span>0</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <MessageSquare size={16} />
-                        <span>0</span>
-                      </div>
-                    </div>
-                    {/* <button type="button" className="follow-btn" style={{ marginTop: '16px' }}>
-                      FOLLOW
-                    </button> */}
-                  </div>
-
+                  
+                    <RecordSidebar
+                      doctype="opportunities"
+                      docId={isEditMode ? pageInitialData.id : "new"}
+                      assignedTo={formData.assignedTo || ""}
+                      onAssignedTo={(email) => setFormData(prev => ({ ...prev, assignedTo: email }))}
+                      ownerOptions={ownerOptions}
+                      tags={formData.tags || ""}
+                      onTagsChange={(newTags) => {
+                        setFormData(prev => ({ ...prev, tags: newTags }));
+                      }}
+                    />
                 </div>
               </div>
 
@@ -4295,7 +4130,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <button
                             type="button"
                             onClick={() => {
-                            
+
                               const selectedData = itemsFullData.find(i => (i.item_code || i.name) === opt);
                               handleItemChange(activeItemAdvSearch, 'item_code', opt);
                               if (selectedData) {
@@ -4465,8 +4300,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       {showShareModal && (
         <ShareModal
           onClose={() => setShowShareModal(false)}
-          entityType="Opportunity"
-          entityId={pageInitialData?.id || ""}
+          entityType="opportunities"
+          entityId={pageInitialData?.id || "new"}
+          leadSeries="Opportunity"
         />
       )}
 

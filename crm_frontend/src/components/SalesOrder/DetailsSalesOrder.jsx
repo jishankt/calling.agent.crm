@@ -1,10 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { ChevronDown, Plus } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
+import ShareModal from "../lead/ShareModal";
+import RecordSidebar from "../common/RecordSidebar";
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
+import SalesPersonTable from "../salesperson/SalesPersonTable";
+import SearchableSelect from "../common/SearchableSelect";
 
 const DetailsSalesOrder = () => {
   const { id } = useParams();
@@ -103,6 +108,11 @@ const DetailsSalesOrder = () => {
   const [shareEmails, setShareEmails] = useState([]);
   const [shareInput, setShareInput] = useState("");
   const [isShareInputOpen, setIsShareInputOpen] = useState(false);
+
+  // Connections State
+  const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
+  const [salesInvoiceCount, setSalesInvoiceCount] = useState(0);
+  const [deliveryNoteCount, setDeliveryNoteCount] = useState(0);
 
   const handleAddTag = () => {
     const trimmed = tagInput.trim();
@@ -219,11 +229,12 @@ const DetailsSalesOrder = () => {
 
             let customerLinkedAddrs = [];
             let soMapped = [];
+            let allAddrs = [];
             try {
               const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
               if (addrRes.ok) {
                 const addrData = await addrRes.json();
-                const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
+                allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
 
                 // Find addresses linked to this specific Sales Order
                 if (id) {
@@ -346,24 +357,6 @@ const DetailsSalesOrder = () => {
     navigate("/addresses/new");
   };
 
-  const handleAddSalesTeamRow = () => {
-    setSalesTeam([...salesTeam, { id: Date.now(), sales_person: "", contribution: 0, contribution_net_total: 0, commission_rate: 0, incentives: 0 }]);
-  };
-
-  const handleRemoveSalesTeamRow = (id) => {
-    setSalesTeam(salesTeam.filter(row => row.id !== id));
-  };
-
-  const handleSalesTeamChange = (id, field, value) => {
-    setSalesTeam(prev => prev.map(row => {
-      if (row.id !== id) return row;
-      const updated = { ...row, [field]: value };
-      return updated;
-    }));
-  };
-
-
-
   // Fetch all required data on component mount
 
   // SessionStorage Persistence & Return State Handling
@@ -419,15 +412,7 @@ const DetailsSalesOrder = () => {
 
       try {
 
-        // Fetch Territories
-        fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-          .then(res => res.ok ? res.json() : [])
-          .then(data => {
-            if (Array.isArray(data)) setTerritories(data);
-            else if (data && Array.isArray(data.data)) setTerritories(data.data);
-            else setTerritories([]);
-          })
-          .catch(err => console.error("Error fetching territories:", err));
+        // Removed territories fetch as it's not used in this component
 
         // Fetch Users for Assigned To owner search (matching CreateOpportunityPage pattern)
         fetch(`${API_BASE_URL}/users`, { method: "GET", headers })
@@ -681,8 +666,26 @@ const DetailsSalesOrder = () => {
           }
 
           setOrderId(data.id || data.name);
+          justSaved.current = true;
           setIsSaved(true);
           setIsDirty(false);
+
+          // Fetch Connections
+          try {
+            fetch(`${API_BASE_URL}/sales-invoices/count-by-sales-order/${id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
+              .then(res => res.json())
+              .then(data => {
+                setSalesInvoiceCount(data.count || 0);
+              }).catch(() => setSalesInvoiceCount(0));
+
+            fetch(`${API_BASE_URL}/delivery-notes/count-by-sales-order/${id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
+              .then(res => res.json())
+              .then(data => {
+                setDeliveryNoteCount(data.count || 0);
+              }).catch(() => setDeliveryNoteCount(0));
+          } catch (e) {
+            console.error("Error fetching connections counts:", e);
+          }
         }
       } catch (err) {
         console.error("Error loading order details:", err);
@@ -870,7 +873,7 @@ const DetailsSalesOrder = () => {
       tc_details: tcDetails,
       sales_team: salesTeam,
       assigned_to: assignedTo, // New
-      tags: tags, // New
+      tags: Array.isArray(tags) ? tags.join(",") : tags, // New
       doc_status: docStatus
     };
 
@@ -921,24 +924,25 @@ const DetailsSalesOrder = () => {
 
       // 2. Handle File Uploads after order is successfully saved/updated
       if (pendingAttachments.length > 0 && currentOrderId) {
-        const formDataUpload = new FormData();
-        pendingAttachments.forEach(file => {
-          formDataUpload.append("files", file);
-        });
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        for (const file of pendingAttachments) {
+          const formDataUpload = new FormData();
+          formDataUpload.append("file", file); // Must be "file" (singular)
 
-        // NOTE: Ensure your FastAPI backend has an endpoint for this
-        const uploadRes = await fetch(`${API_BASE_URL}/sales-orders/${currentOrderId}/upload`, {
-          method: "POST",
-          // Do NOT set Content-Type header manually here; let the browser set the boundary for multipart/form-data
-          body: formDataUpload
-        });
+          const uploadRes = await fetch(`${API_BASE_URL}/document-attachments/sales-orders/${currentOrderId}`, {
+            method: "POST",
+            headers: {
+              ...(token && { "Authorization": `Bearer ${token}` })
+            },
+            body: formDataUpload
+          });
 
-        if (!uploadRes.ok) {
-          console.error("Failed to upload attachments");
-        } else {
-          // Clear attachments from state if they are fully uploaded and handled by backend
-          setPendingAttachments([]);
+          if (!uploadRes.ok) {
+            console.error(`Failed to upload attachment: ${file.name}`);
+          }
         }
+        // Clear attachments from state if they are fully uploaded
+        setPendingAttachments([]);
       }
 
       alert("Sales Order Saved Successfully!");
@@ -972,7 +976,7 @@ const DetailsSalesOrder = () => {
         tc_details: tcDetails,
         sales_team: salesTeam,
         assigned_to: assignedTo,
-        tags: tags,
+        tags: Array.isArray(tags) ? tags.join(",") : tags,
         doc_status: "Submitted"
       };
 
@@ -991,16 +995,31 @@ const DetailsSalesOrder = () => {
 
   const handleCancelDocument = async () => {
     try {
+      const itemsPayload = items.map(item => ({
+        item_code: item.item_code,
+        item_name: item.item_name || "",
+        qty: parseFloat(item.qty) || 0,
+        rate: parseFloat(item.rate) || 0,
+        amount: parseFloat(item.amount) || 0,
+        tax: item.tax !== undefined ? item.tax : 0,
+        discount: item.discount !== undefined ? item.discount : 0,
+        total: parseFloat(item.total || item.amount) || 0
+      }));
+      const salesTaxesPayload = sales_taxes.map(tax => ({
+        ...tax,
+        type: tax.type || tax.tax_type || ""
+      }));
       const payload = {
         ...formData,
+        amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
-        items,
-        sales_taxes,
+        items: itemsPayload,
+        sales_taxes: salesTaxesPayload,
         payment_schedule,
         tc_details: tcDetails,
         sales_team: salesTeam,
         assigned_to: assignedTo,
-        tags: tags,
+        tags: Array.isArray(tags) ? tags.join(",") : tags,
         doc_status: "Cancelled"
       };
 
@@ -1011,7 +1030,10 @@ const DetailsSalesOrder = () => {
         body: JSON.stringify(payload)
       });
       if (res.ok) setDocStatus("Cancelled");
-      else alert("Failed to cancel document");
+      else {
+        const err = await res.json().catch(() => ({}));
+        alert(`Failed to cancel document: ${err.detail || res.status}`);
+      }
     } catch (e) {
       alert("Error connecting to server");
     }
@@ -1250,7 +1272,7 @@ const DetailsSalesOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses } } })}
+                        onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Sales Invoice
                       </div>
@@ -1258,7 +1280,7 @@ const DetailsSalesOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses } } })}
+                        onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Delivery Note
                       </div>
@@ -1307,149 +1329,76 @@ const DetailsSalesOrder = () => {
                   {link.label}
                 </button>
               ))}
+              {/* 👇 Connections (Dropdown in Sidebar) 👇 */}
+              <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
+                <button
+                  type="button"
+                  className={`so-nav-link ${activeSection === 'Connections' ? 'active' : ''}`}
+                  onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
+                >
+                  <span>Connections</span>
+                  <ChevronDown
+                    size={16}
+                    style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
+                  />
+                </button>
+
+                {isSidebarConnectionsOpen && (
+                  <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
+
+                    {/* Sales Invoice */}
+                    <div
+                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                      onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                    >
+                      <span onClick={() => { navigate(`/sales-invoices?sales_order_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Invoice</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesInvoiceCount}</span>
+                        <button type="button" onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/sales-invoices/new?sales_order_id=${id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
+                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                      </div>
+                    </div>
+
+                    {/* Delivery Note */}
+                    <div
+                      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                      onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                    >
+                      <span onClick={() => { navigate(`/delivery-notes?sales_order_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Note</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{deliveryNoteCount}</span>
+                        <button type="button" onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/delivery-notes/new?sales_order_id=${id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
+                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                      </div>
+                    </div>
+
+                  </div>
+                )}
+              </div>
+              {/* 👆 Connections Dropdown കഴിഞ്ഞു 👆 */}
             </div>
 
             <div className="so-meta-divider" />
 
-            <div className="so-meta-list">
-              {/* ASSIGNED TO */}
-              {/* Assigned To */}
-              <div className="so-meta-item" onClick={() => setShowAddToDoModal(true)}>
-                <div className="so-meta-item-left">
-                  <span className="so-meta-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                      <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
-                  </span>
-                  Assigned To
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>
-                    {assignedTo ? assignedTo.split('@')[0].substring(0, 8) + "..." : ''}
-                  </span>
-                  <button type="button" className="so-meta-add" onClick={(e) => {
-                    e.stopPropagation();
-                    setShowAddToDoModal(true);
-                  }}>
-                    +
-                  </button>
-                </div>
-              </div>
-
-
-              {/* ATTACHMENTS */}
-              <div key="attachments-container" className="so-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div className="so-meta-item-left">
-                    <span className="so-meta-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
-                    </span>
-                    Attachments
-                  </div>
-                  <button
-                    type="button"
-                    className="so-meta-add"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      document.getElementById('so-attachment-upload').click();
-                    }}
-                  >
-                    +
-                  </button>
-                </div>
-
-                {/* Selected files list */}
-                {pendingAttachments.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px' }}>
-                    {pendingAttachments.map((file, index) => (
-                      <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #e2e8f0' }}>
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{file.name}</span>
-                        <button type="button" onClick={() => removePendingAttachment(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* TAGS */}
-              <div key="tags-container" className="so-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div className="so-meta-item-left">
-                    <span className="so-meta-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                    </span>
-                    Tags
-                  </div>
-                  <button type="button" className="so-meta-add" onClick={() => setIsTagInputOpen(v => !v)}>
-                    +
-                  </button>
-                </div>
-                {isTagInputOpen && (
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                    <input
-                      type="text"
-                      value={tagInput}
-                      onChange={e => setTagInput(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
-                      placeholder="Add a tag..."
-                      autoFocus
-                      style={{ flex: 1, fontSize: '12px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
-                    />
-                    <button type="button" onClick={handleAddTag} style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '6px', background: '#099268', color: '#fff', border: 'none', cursor: 'pointer' }}>Add</button>
-                  </div>
-                )}
-                {tags.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
-                    {tags.map(tag => (
-                      <span key={tag} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#e0f2f1', color: '#065f46', fontSize: '11px', padding: '2px 8px', borderRadius: '12px', fontWeight: 500 }}>
-                        {tag}
-                        <button type="button" onClick={() => handleRemoveTag(tag)} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', padding: 0, lineHeight: 1, fontWeight: 'bold', fontSize: '13px' }}>×</button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* SHARE */}
-              <div key="share-container" className="so-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div className="so-meta-item-left">
-                    <span className="so-meta-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                    </span>
-                    Share
-                  </div>
-                  <button type="button" className="so-meta-add" onClick={() => setIsShareInputOpen(v => !v)}>
-                    +
-                  </button>
-                </div>
-                {isShareInputOpen && (
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                    <input
-                      type="email"
-                      value={shareInput}
-                      onChange={e => setShareInput(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddShare(); } }}
-                      placeholder="Enter email to share..."
-                      autoFocus
-                      style={{ flex: 1, fontSize: '12px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
-                    />
-                    <button type="button" onClick={handleAddShare} style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '6px', background: '#099268', color: '#fff', border: 'none', cursor: 'pointer' }}>Share</button>
-                  </div>
-                )}
-                {shareEmails.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
-                    {shareEmails.map(email => (
-                      <span key={email} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', background: '#eff6ff', color: '#1e40af', fontSize: '11px', padding: '3px 8px', borderRadius: '6px' }}>
-                        {email}
-                        <button type="button" onClick={() => handleRemoveShare(email)} style={{ background: 'none', border: 'none', color: '#1e40af', cursor: 'pointer', padding: 0, lineHeight: 1, fontWeight: 'bold', fontSize: '13px', marginLeft: '6px' }}>×</button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
+            <div className="so-meta-list" style={{ padding: '16px' }}>
+              <RecordSidebar
+                doctype="sales-orders"
+                docId={id}
+                assignedTo={assignedTo || ""}
+                onAssignedTo={(email) => setAssignedTo(email)}
+                ownerOptions={ownerOptions}
+                tags={Array.isArray(tags) ? tags.join(", ") : ""}
+                onTagsChange={(newTags) => {
+                  setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
+                }}
+              />
             </div>
           </aside>
 
@@ -1473,28 +1422,15 @@ const DetailsSalesOrder = () => {
 
                         <div className="so-fg so-span2">
                           <label className="so-label">Customer <span className="so-star">*</span></label>
-                          <select
-                            className="so-select"
-                            name="customer"
+                          <SearchableSelect
                             value={formData.customer}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/create-customer");
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                            required
-                          >
-                            <option value="" disabled>Select a customer...</option>
-                            {customers.map((cust, index) => (
-                              <option key={cust.id || index} value={cust.customer_name || cust.name || cust.id}>
-                                {cust.customer_name || cust.name}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Customer</option>
-                          </select>
+                            onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                            options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                            placeholder="Select a customer..."
+                            isReadOnly={isReadOnly}
+                            onCreateNew={() => navigate("/create-customer")}
+                            createNewText="+ Create a new Customer"
+                          />
                         </div>
 
                         <div className="so-fg">
@@ -1582,51 +1518,27 @@ const DetailsSalesOrder = () => {
                       <div className="so-two-col">
                         <div className="so-fg">
                           <label className="so-label">Project</label>
-                          <select
-                            className="so-select"
-                            name="project"
+                          <SearchableSelect
                             value={formData.project}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/create-project", { state: { returnTo: location.pathname } });
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                          >
-                            <option value="" disabled>Select Project...</option>
-                            {projects.map((item, index) => (
-                              <option key={item.id || index} value={item.project_name || item.name || item.id}>
-                                {item.project_name || item.name}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Project</option>
-                          </select>
+                            onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                            options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                            placeholder="Select Project..."
+                            isReadOnly={isReadOnly}
+                            onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                            createNewText="+ Create a new Project"
+                          />
                         </div>
                         <div className="so-fg">
                           <label className="so-label">Cost Center</label>
-                          <select
-                            className="so-select"
-                            name="cost_center"
+                          <SearchableSelect
                             value={formData.cost_center}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/cost-centers/new", { state: { returnUrl: "/sales-orders/new" } });
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                          >
-                            <option value="" disabled>Select Cost Center...</option>
-                            {costCenters.map((item, index) => (
-                              <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
-                                {item.cost_center_name || item.costCenterName || item.id}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Cost Center</option>
-                          </select>
+                            onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                            options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName }))}
+                            placeholder="Select Cost Center..."
+                            isReadOnly={isReadOnly}
+                            onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: "/sales-orders/new" } })}
+                            createNewText="+ Create a new Cost Center"
+                          />
                         </div>
 
                         {/* --- Currency Dropdown --- */}
@@ -1658,56 +1570,33 @@ const DetailsSalesOrder = () => {
                         {/* --- Price List Dropdown --- */}
                         <div className="so-fg">
                           <label className="so-label">Price List</label>
-                          <select
-                            className="so-select"
-                            name="price_list"
+                          <SearchableSelect
                             value={formData.price_list}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/price-lists/new", { state: { returnUrl: "/sales-orders/new" } });
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                          >
-                            <option value="" disabled>Select Price List...</option>
-                            {priceLists.map((item, index) => (
-                              <option key={item.id || index} value={item.name || item.price_list_name || item.id}>
-                                {item.name || item.price_list_name}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Price List</option>
-                          </select>
+                            onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
+                            options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                            placeholder="Select Price List..."
+                            isReadOnly={isReadOnly}
+                            onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/sales-orders/new" } })}
+                            createNewText="+ Create a new Price List"
+                          />
                         </div>
 
                         {/* --- Mode of Payment Dropdown --- */}
                         <div className="so-fg">
                           <label className="so-label">Mode of Payment</label>
-                          <select
-                            className="so-select"
-                            name="mode_of_payment"
+                          <SearchableSelect
                             value={formData.mode_of_payment}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/create-mop", { state: { returnUrl: "/sales-orders/new" } });
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                          >
-                            <option value="" disabled>Select Mode of Payment...</option>
-                            {formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment) && (
-                              <option value={formData.mode_of_payment}>{formData.mode_of_payment}</option>
-                            )}
-                            {paymentModes.map((item, index) => (
-                              <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
-                                {item.mode_name || item.name || item.mode_of_payment}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Mode of Payment</option>
-                          </select>
+                            onChange={(val) => handleChange({ target: { name: "mode_of_payment", value: val } })}
+                            options={[
+                              ...(formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment)
+                                ? [{ value: formData.mode_of_payment, label: formData.mode_of_payment }] : []),
+                              ...paymentModes.map(m => ({ value: m.mode_name || m.name || m.mode_of_payment || m.id, label: m.mode_name || m.name || m.mode_of_payment }))
+                            ]}
+                            placeholder="Select Mode of Payment..."
+                            isReadOnly={isReadOnly}
+                            onCreateNew={() => navigate("/create-mop", { state: { returnUrl: "/sales-orders/new" } })}
+                            createNewText="+ Create a new Mode of Payment"
+                          />
                         </div>
 
                       </div>
@@ -1728,60 +1617,40 @@ const DetailsSalesOrder = () => {
                         {/* --- Tax Category Dropdown --- */}
                         <div className="so-fg">
                           <label className="so-label">Tax Category</label>
-                          <select
-                            className="so-select"
-                            name="tax_category"
+                          <SearchableSelect
                             value={formData.tax_category}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/create-tax-category", { state: { returnUrl: "/sales-orders/new" } });
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                          >
-                            <option value="" disabled>Select Tax Category...</option>
-                            {formData.tax_category && formData.tax_category !== "CREATE_NEW" && !taxCategories.some(t => (t.title || t.name || t.tax_category_name || t.id) === formData.tax_category) && (
-                              <option value={formData.tax_category}>{formData.tax_category}</option>
-                            )}
-                            {taxCategories.map((item, index) => (
-                              <option key={item.id || index} value={item.title || item.name || item.tax_category_name || item.id}>
-                                {item.title || item.name || item.tax_category_name}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Tax Category</option>
-                          </select>
+                            onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
+                            options={[
+                              ...(formData.tax_category && formData.tax_category !== "CREATE_NEW" && !taxCategories.some(t => (t.title || t.name || t.tax_category_name || t.id) === formData.tax_category)
+                                ? [{ value: formData.tax_category, label: formData.tax_category }] : []),
+                              ...taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))
+                            ]}
+                            placeholder="Select Tax Category..."
+                            isReadOnly={isReadOnly}
+                            onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: "/sales-orders/new" } })}
+                            createNewText="+ Create a new Tax Category"
+                          />
                         </div>
 
                         {/* --- Sales Taxes Template Dropdown --- */}
                         <div className="so-fg">
                           <label className="so-label">Sales Taxes Template</label>
-                          <select
-                            className="so-select"
-                            name="sales_taxes_template"
+                          <SearchableSelect
                             value={formData.sales_taxes_template}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-orders/new" } });
-                              } else {
-                                handleChange(e);
-                                fetchAndApplyTaxTemplate(e.target.value, salesTaxesTemplates, setSalesTaxes);
-                              }
+                            onChange={(val) => {
+                              handleChange({ target: { name: "sales_taxes_template", value: val } });
+                              fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setSalesTaxes);
                             }}
-                          >
-                            <option value="" disabled>Select Sales Taxes Template...</option>
-                            {formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template) && (
-                              <option value={formData.sales_taxes_template}>{formData.sales_taxes_template}</option>
-                            )}
-                            {salesTaxesTemplates.map((item, index) => (
-                              <option key={item.id || index} value={item.title || item.name || item.id}>
-                                {item.title || item.name}
-                              </option>
-                            ))}
-
-                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Sales Taxes Template</option>
-                          </select>
+                            options={[
+                              ...(formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template)
+                                ? [{ value: formData.sales_taxes_template, label: formData.sales_taxes_template }] : []),
+                              ...salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))
+                            ]}
+                            placeholder="Select Sales Taxes Template..."
+                            isReadOnly={isReadOnly}
+                            onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-orders/new" } })}
+                            createNewText="+ Create a new Sales Taxes Template"
+                          />
                         </div>
 
                       </div>
@@ -2165,82 +2034,13 @@ const DetailsSalesOrder = () => {
                           <div className="so-section-badge">9</div>
                           <span className="so-card-title">Sales Team</span>
                         </div>
-
-                        <div className="so-table-wrap">
-                          <table className="so-table">
-                            <thead>
-                              <tr>
-                                <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
-                                <th style={{ width: 44 }}>No.</th>
-                                <th>Sales Person <span className="so-star">*</span></th>
-                                <th style={{ textAlign: "right" }}>Contribution (%)</th>
-                                <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
-                                <th style={{ textAlign: "right" }}>Commission Rate</th>
-                                <th style={{ textAlign: "right" }}>Incentives</th>
-                                <th style={{ width: 36 }}></th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {salesTeam.length === 0 ? (
-                                <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
-                              ) : salesTeam.map((row, idx) => (
-                                <tr key={row.id}>
-                                  <td><input type="checkbox" disabled={isReadOnly} /></td>
-                                  <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                                  <td>
-                                    <input
-                                      className="so-ti"
-                                      value={row.sales_person}
-                                      onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
-                                      placeholder="Select Sales Person..."
-                                    />
-
-                                  </td>
-
-                                  <td>
-                                    <input
-                                      type="number"
-                                      className="so-ti num"
-                                      value={row.contribution}
-                                      onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
-                                    />
-                                  </td>
-
-                                  <td>
-                                    <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                      {row.contribution_net_total.toFixed(2)}
-                                    </div>
-                                  </td>
-
-                                  <td>
-                                    <input
-                                      type="number"
-                                      className="so-ti num"
-                                      value={row.commission_rate}
-                                      onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
-                                    />
-                                  </td>
-
-                                  <td>
-                                    <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                      {row.incentives.toFixed(2)}
-                                    </div>
-                                  </td>
-
-                                  <td>
-                                    {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        <div style={{ marginTop: 12 }}>
-                          {!isReadOnly && <button type="button" className="so-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
-                        </div>
+                        <SalesPersonTable
+                          salesTeam={salesTeam}
+                          setSalesTeam={setSalesTeam}
+                          isReadOnly={isReadOnly}
+                          prefix="so"
+                        />
                       </div>
-
                     </>
                   )
                 }

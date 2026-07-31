@@ -1256,7 +1256,7 @@ const INITIAL_FORM = {
   noOfEmployees: "1-10",
   industry: "",
   fax: "",
-  currency: "USD",
+  currency: "",
   marketSegment: "",
   city: "",
   stateProvince: "",

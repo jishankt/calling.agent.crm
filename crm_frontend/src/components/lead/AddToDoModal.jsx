@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import ReactDOM from "react-dom";
 import { X } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -137,7 +138,7 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
     });
   };
 
-  return (
+  return ReactDOM.createPortal(
     <div
       onClick={onClose}
       style={{
@@ -463,6 +464,7 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

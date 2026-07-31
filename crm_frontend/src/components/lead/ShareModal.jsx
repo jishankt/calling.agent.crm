@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { API_BASE_URL } from "../../config";
 
 export default function ShareModal({ onClose, leadId, leadSeries, entityType, entityId }) {
@@ -31,7 +32,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
   // Fetch current permissions
   const fetchPermissions = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -58,7 +59,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
   // Fetch users
   const fetchUsers = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/users`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -101,7 +102,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
   // Update existing permission
   const updatePermission = async (permissionId, field, value) => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}/${permissionId}`, {
         method: 'PUT',
         headers: {
@@ -124,7 +125,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
   // Update everyone permission
   const updateEveryonePermission = async (field, value) => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       // Try to find existing everyone permission
       const everyone = permissions.find(p => p.user_email === "Everyone" || p.user_id === -1);
       
@@ -175,7 +176,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
     if (!selectedUser) return;
     
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}`, {
         method: 'POST',
         headers: {
@@ -202,6 +203,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
           can_submit: false,
           can_share: false
         });
+        onClose();
       }
     } catch (err) {
       console.error("Failed to add permission:", err);
@@ -213,7 +215,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
     if (!window.confirm("Are you sure you want to remove this permission?")) return;
     
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}/${permissionId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
@@ -247,7 +249,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
     </div>
   );
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
       style={{
@@ -536,21 +538,23 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
         }}>
           <button
             onClick={handleAddPermission}
+            disabled={!selectedUser}
             style={{
               padding: "10px 32px",
-              background: "#111827", color: "white",
+              background: !selectedUser ? "#9ca3af" : "#111827", color: "white",
               border: "none", borderRadius: "10px",
               fontSize: "14px", fontWeight: 600,
-              cursor: "pointer", fontFamily: "inherit",
+              cursor: !selectedUser ? "not-allowed" : "pointer", fontFamily: "inherit",
               transition: "background 0.12s",
             }}
-            onMouseEnter={e => e.currentTarget.style.background = "#1f2937"}
-            onMouseLeave={e => e.currentTarget.style.background = "#111827"}
+            onMouseEnter={e => { if (selectedUser) e.currentTarget.style.background = "#1f2937"; }}
+            onMouseLeave={e => { if (selectedUser) e.currentTarget.style.background = "#111827"; }}
           >
             Add
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

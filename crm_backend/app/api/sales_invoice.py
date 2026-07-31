@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import exc
 from typing import List, Optional
@@ -100,13 +100,23 @@ def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session 
 def read_sales_invoices(
     skip: int = 0, 
     limit: int = 100, 
-    sales_order_id: Optional[int] = Query(None),
+    sales_order_id: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
     query = db.query(models.SalesInvoice)
     if sales_order_id:
-        query = query.join(models.ItemTableDetails).filter(models.ItemTableDetails.sales_order_id == sales_order_id)
+        query = query.filter(models.SalesInvoice.sales_order == sales_order_id)
     return query.offset(skip).limit(limit).all()
+
+@router.get("/count-by-sales-order/{sales_order_id}")
+def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    result = db.execute(
+        text(f"SELECT count(*) FROM {schema}.sales_invoices WHERE sales_order = :so_id"),
+        {"so_id": sales_order_id}
+    ).scalar()
+    return {"count": result or 0}
 
 @router.get("/{invoice_id}", response_model=schemas.SalesInvoice)
 def read_sales_invoice(invoice_id: int, db: Session = Depends(get_db)):

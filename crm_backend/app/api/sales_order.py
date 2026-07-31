@@ -50,6 +50,7 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
             inter_company_order_reference=order.inter_company_order_reference,
             company=order.company,
             assigned_to=order.assigned_to,
+            tags=order.tags,
             amended_from=order.amended_from,
             sales_partner=order.sales_partner,
             commission_rate=order.commission_rate,
@@ -170,9 +171,7 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
 
         is_submitting = order.doc_status == "Submitted" and db_order.doc_status == "Draft"
 
-        for key, value in order.dict(exclude={"items", "sales_taxes", "payment_schedule", "sales_team"}).items():
-            if key == "series" and value and "#" in value:
-                value = make_autoname(value, db)
+        for key, value in order.dict(exclude={"items", "sales_taxes", "payment_schedule", "sales_team", "series"}).items():
             setattr(db_order, key, value)
 
         if is_submitting and db_order.amended_from:

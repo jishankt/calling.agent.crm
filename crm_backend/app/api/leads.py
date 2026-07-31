@@ -574,52 +574,57 @@ async def create_todo(
     db: Session = Depends(get_db), 
     current_user: dict = Depends(get_current_user)
 ):
-    # Verify lead exists
-    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
-    if not lead:
-        raise HTTPException(status_code=404, detail="Lead not found")
-    
-    # Check permission
-    user_role = current_user.get("role")
-    user_email = current_user.get("email")
-    
-    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
-        if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
-            raise HTTPException(status_code=403, detail="Not authorized to add todos to this lead")
-    
-    # Create as a Task
-    title = f"Todo: {todo.priority}"
-    if todo.comment:
-        title = f"Todo: {todo.comment[:50]}{'...' if len(todo.comment) > 50 else ''}"
-    
-    db_todo = models.Task(
-        lead_id=lead_id,
-        title=f"Todo: {todo.priority}",
-        description=todo.comment or "",
-        due_date=todo.due_date if todo.due_date else None,
-        assigned_to=todo.assigned_to,
-        assigned_group=todo.assigned_group,
-        priority=todo.priority,
-        status="Open",
-        created_by=user_email,
-        created_at=get_utc_now()
-    )
-    
-    db.add(db_todo)
-    db.commit()
-    db.refresh(db_todo)
-    
-    # Log activity
-    log_activity(
-        db=db,
-        entity_type="Lead",
-        entity_id=lead_id,
-        action="TASK",
-        description=f"added a todo '{todo.priority}' task",
-        user_email=user_email
-    )
-    
-    return db_todo
+    try:
+        # Verify lead exists
+        lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+        if not lead:
+            raise HTTPException(status_code=404, detail="Lead not found")
+        
+        # Check permission
+        user_role = current_user.get("role")
+        user_email = current_user.get("email")
+        
+        if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
+            if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
+                raise HTTPException(status_code=403, detail="Not authorized to add todos to this lead")
+        
+        # Create as a Task
+        title = f"Todo: {todo.priority}"
+        if todo.comment:
+            title = f"Todo: {todo.comment[:50]}{'...' if len(todo.comment) > 50 else ''}"
+        
+        db_todo = models.Task(
+            lead_id=lead_id,
+            title=f"Todo: {todo.priority}",
+            description=todo.comment or "",
+            due_date=todo.due_date if todo.due_date else None,
+            assigned_to=todo.assigned_to,
+            assigned_group=todo.assigned_group,
+            priority=todo.priority,
+            status="Open",
+            created_by=user_email,
+            created_at=get_utc_now()
+        )
+        
+        db.add(db_todo)
+        db.commit()
+        db.refresh(db_todo)
+        
+        # Log activity
+        log_activity(
+            db=db,
+            entity_type="Lead",
+            entity_id=lead_id,
+            action="TASK",
+            description=f"added a todo '{todo.priority}' task",
+            user_email=user_email
+        )
+        
+        return db_todo
+    except Exception as e:
+        import traceback
+        error_msg = "".join(traceback.format_exception(type(e), e, e.__traceback__))
+        raise HTTPException(status_code=500, detail=error_msg)
 
 @router.get("/api/leads/{lead_id}/tasks", response_model=List[schemas.TaskResponse])
 async def get_lead_tasks(

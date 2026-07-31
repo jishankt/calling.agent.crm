@@ -673,7 +673,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
         <>
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-                .ac-overlay { position: fixed; inset: 0; background: #f5f4fb; display: flex; align-items: stretch; justify-content: center; z-index: 1000; }
+                .ac-overlay { position: fixed; top: 64px; left: 0; right: 0; bottom: 0; background: #f5f4fb; display: flex; align-items: stretch; justify-content: center; z-index: 1000; }
                 .ac-modal { background: #f5f4fb; width: 100%; height: 100%; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; overflow: hidden; }
                 .ac-header { padding: 20px 40px; border-bottom: 1px solid #e4e2f0; background: #fff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
                 .ac-header-left { display: flex; align-items: center; gap: 14px; }

@@ -100,6 +100,18 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
         db.flush() # Flush address links and items just in case
         db.refresh(db_opportunity)
         
+        # Map attachments uploaded during creation (doc_id="new") to this actual opportunity
+        db.query(models.DocumentAttachment).filter(
+            models.DocumentAttachment.doc_type == "opportunities",
+            models.DocumentAttachment.doc_id == "new"
+        ).update({"doc_id": db_opportunity.id})
+
+        # Map shares/permissions created during creation (doc_id="new") to this actual opportunity
+        db.query(models.DocumentPermission).filter(
+            models.DocumentPermission.doc_type == "opportunities",
+            models.DocumentPermission.doc_id == "new"
+        ).update({"doc_id": db_opportunity.id})
+
         # Format addresses and items for response
         resp_opp = schemas.OpportunityResponse.model_validate(db_opportunity)
         

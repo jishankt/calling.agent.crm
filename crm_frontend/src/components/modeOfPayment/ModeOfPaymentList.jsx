@@ -440,11 +440,7 @@ export default function ModeOfPaymentList({ currentModule, onModuleChange }) {
                 <button className="icon-btn" onClick={fetchModes} title="Refresh">
                   <RefreshCw size={16} />
                 </button>
-                <button className="btn btn-primary" onClick={() => {
-                  setIsEditing(false);
-                  setEditData(null);
-                  setShowCreateModal(true);
-                }}>
+                <button className="btn btn-primary" onClick={() => navigate('/mode-of-payment/new')}>
                   <Plus size={16} />
                   Add Mode of Payment
                 </button>

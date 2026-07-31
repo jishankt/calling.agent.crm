@@ -667,7 +667,7 @@ export default function WarehouseModal({ isOpen, onClose, onSubmit, initialData,
 
                 .wh-overlay {
                     position: fixed;
-                    inset: 0;
+                    top: 64px; left: 0; right: 0; bottom: 0;
                     background: #f5f4fb;
                     display: flex;
                     align-items: stretch;

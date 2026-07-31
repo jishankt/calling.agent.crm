@@ -42,6 +42,7 @@ class UserCreate(BaseModel):
     employee_type: str
     
     company_id: Optional[str] = None
+    assigned_to: Optional[str] = None
 
 class UserUpdate(BaseModel):
     model_config = ConfigDict(extra='allow')
@@ -58,6 +59,7 @@ class UserUpdate(BaseModel):
     employee_type: Optional[str] = None
     gender: Optional[str] = None
     birth_date: Optional[str] = None
+    assigned_to: Optional[str] = None
     language: Optional[str] = None
     timezone: Optional[str] = None
     app_password: Optional[str] = None
@@ -74,6 +76,7 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     designation: Optional[str]
     position: Optional[str]
+    assigned_to: Optional[str] = None
 
 class LeadBase(BaseModel):
     # Main Information
@@ -949,6 +952,7 @@ class CustomerBase(BaseModel):
     employee_count: Optional[int] = None
     freeze_reason: Optional[str] = None
     notes: Optional[str] = None
+    tags: Optional[str] = None
     is_frozen: Optional[bool] = None
     is_blacklisted: Optional[bool] = None
     is_internal_customer: Optional[bool] = None
@@ -999,6 +1003,7 @@ class CustomerUpdate(BaseModel):
     employee_count: Optional[int] = None
     freeze_reason: Optional[str] = None
     notes: Optional[str] = None
+    tags: Optional[str] = None
     is_frozen: Optional[bool] = None
     is_blacklisted: Optional[bool] = None
     is_internal_customer: Optional[bool] = None
@@ -2566,6 +2571,8 @@ class MoreInfoDataSchema(BaseModel):
 
 class QuotationCreate(BaseModel):
     quotation_owner: Optional[str] = None
+    assigned_to: Optional[str] = None
+    tags: Optional[str] = None
     # Header fields
     series: str
     date: date
@@ -2603,6 +2610,8 @@ class QuotationCreate(BaseModel):
 class QuotationResponse(BaseModel):
     id: int
     quotation_owner: Optional[str] = None
+    assigned_to: Optional[str] = None
+    tags: Optional[str] = None
     
     # Header fields
     series: str
@@ -3143,6 +3152,8 @@ class SalesTeamSchema(BaseModel):
 
 # --- Main Form Schema ---
 class SalesOrderCreate(BaseModel):
+    assigned_to: Optional[str] = None
+    tags: Optional[str] = None
     customer: str
     delivery_date: Optional[date] = None
     order_type: Optional[str] = None
@@ -3208,10 +3219,6 @@ class SalesOrderCreate(BaseModel):
     sales_taxes: List[TaxSchema]
     sales_team: Optional[List[SalesTeamSchema]] = []
     payment_schedule: Optional[List[PaymentScheduleSchema]] = []
-    tags: Optional[List[str]] = []
-    assigned_to: Optional[str] = None
-
-
 class SalesOrder(SalesOrderCreate):
     id: int
 
@@ -3783,6 +3790,7 @@ class SalesInvoiceAdvanceSchema(BaseModel):
 class SalesInvoiceCreate(BaseModel):
     doc_status: Optional[str] = "Draft"
     assigned_to: Optional[str] = None
+    tags: Optional[str] = None
     customer: str
     date: Union[date, str]
     posting_time: Optional[str] = None
@@ -3795,6 +3803,7 @@ class SalesInvoiceCreate(BaseModel):
     is_rate_adjustment: bool = False
     discount_approval: Optional[str] = None
     series: Optional[str] = None
+    sales_order: Optional[str] = None
     cost_center: Optional[str] = None
     project: Optional[str] = None
     scan_barcode: Optional[str] = None
@@ -3819,6 +3828,7 @@ class SalesInvoiceCreate(BaseModel):
     additional_discount_amount: float = 0.0
     payment_terms: Optional[str] = None
     tc_name: Optional[str] = None
+    tc_details: Optional[str] = None
     letter_head: Optional[str] = None
     group_same_items: bool = False
     
@@ -3891,6 +3901,7 @@ class DeliveryNoteCreate(BaseModel):
     posting_time: Optional[str] = None
     is_return:    bool = False
     customer:     str
+    sales_order:  Optional[str] = None
 
     # Accounting Dimensions
     cost_center: Optional[str] = None

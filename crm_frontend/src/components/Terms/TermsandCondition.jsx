@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import SearchableSelect from "../common/SearchableSelect";
 
 export default function TermsandCondition({
   tcName,
@@ -34,6 +35,35 @@ export default function TermsandCondition({
     }
   }, [tcDetails]);
 
+  // Fallback: If we have a tcName but NO tcDetails (e.g. an older record saved before tc_details was added to the backend payload),
+  // auto-fetch the terms and populate the details so the user doesn't see an empty box!
+  useEffect(() => {
+    if (tcName && !tcDetails && termsList && termsList.length > 0) {
+      const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === tcName);
+      if (selectedTerm && selectedTerm.terms_and_conditions) {
+        onTcDetailsChange(selectedTerm.terms_and_conditions);
+      }
+    }
+  }, [tcName, tcDetails, termsList, onTcDetailsChange]);
+
+  // Auto-select newly created terms from sessionStorage
+  useEffect(() => {
+    const newlyCreatedTerm = sessionStorage.getItem('newlyCreatedTerms');
+    if (newlyCreatedTerm && termsList && termsList.length > 0) {
+      const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === newlyCreatedTerm);
+      if (selectedTerm) {
+        onTcNameChange(newlyCreatedTerm);
+        const content = selectedTerm.terms_and_conditions || "";
+        onTcDetailsChange(content);
+        if (tcEditorRef.current) {
+          tcEditorRef.current.innerHTML = content;
+        }
+        sessionStorage.removeItem('newlyCreatedTerms');
+      }
+    }
+  }, [termsList, onTcNameChange, onTcDetailsChange]);
+
+
   return (
     <div>
       <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>
@@ -44,36 +74,30 @@ export default function TermsandCondition({
         <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
           Terms
         </label>
-        <select
-          className="so-select"
-          name="tc_name"
+        <SearchableSelect
           value={tcName || ""}
-          onChange={(e) => {
-            if (e.target.value === "CREATE_NEW") {
-              navigate("/terms/new");
-            } else {
-              onTcNameChange(e.target.value);
-              const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === e.target.value);
-              if (selectedTerm && selectedTerm.terms_and_conditions) {
-                onTcDetailsChange(selectedTerm.terms_and_conditions);
-                if (tcEditorRef.current) {
-                  tcEditorRef.current.innerHTML = selectedTerm.terms_and_conditions;
-                }
+          options={termsList.map((term) => ({ value: term.title, label: term.title }))}
+          onChange={(val) => {
+            onTcNameChange(val);
+            const selectedTerm = termsList.find(t => (t.title || t.name || t.id).toString() === val);
+            if (selectedTerm) {
+              const content = selectedTerm.terms_and_conditions || "";
+              onTcDetailsChange(content);
+              if (tcEditorRef.current) {
+                tcEditorRef.current.innerHTML = content;
+              }
+            } else if (val === "") {
+              onTcDetailsChange("");
+              if (tcEditorRef.current) {
+                tcEditorRef.current.innerHTML = "";
               }
             }
           }}
-          disabled={isReadOnly}
-        >
-          <option value="" disabled>Select Terms...</option>
-          {termsList.map((term) => (
-            <option key={term.id} value={term.title}>
-              {term.title}
-            </option>
-          ))}
-          <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
-            + Create a new Terms and Conditions
-          </option>
-        </select>
+          isReadOnly={isReadOnly}
+          placeholder="Select Terms..."
+          onCreateNew={() => navigate("/terms/new")}
+          createNewText="+ Create a new Terms and Conditions"
+        />
       </div>
 
       <div className="so-fg">

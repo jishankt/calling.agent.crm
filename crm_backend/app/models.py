@@ -58,6 +58,19 @@ class User(Base):
     role = Column(String, default="user")
     roles = Column(JSON, nullable=True, default=list)
     trial_ends_at = Column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def assigned_to(self):
+        if isinstance(self.custom_fields, dict):
+            return self.custom_fields.get("assigned_to")
+        return None
+
+    @assigned_to.setter
+    def assigned_to(self, value):
+        cf = dict(self.custom_fields) if self.custom_fields else {}
+        cf["assigned_to"] = value
+        self.custom_fields = cf
+
     company_id = Column(String, ForeignKey("companies.id"), nullable=True)
     company = relationship("Company", back_populates="users", foreign_keys=[company_id])
 
@@ -617,6 +630,7 @@ class Customer(Base):
     verification_date = Column(DateTime, nullable=True)
     freeze_reason = Column(Text, nullable=True)
     notes = Column(Text, nullable=True)
+    tags = Column(String(500), nullable=True)
     # Internal Controls
     is_frozen = Column(Boolean, default=False)
     is_blacklisted = Column(Boolean, default=False)
@@ -1588,7 +1602,9 @@ class Task(Base):
     __tablename__ = "tasks"
     
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    lead_id = Column(String, nullable=True)
+    lead_id = Column(String, nullable=True) # Kept for backward compatibility
+    reference_type = Column(String, nullable=True) # e.g. 'users', 'opportunities', 'quotations'
+    reference_id = Column(String, nullable=True)   # The UUID of the referenced document
     title = Column(String, nullable=False)
     description = Column(Text, nullable=True)
     due_date = Column(DateTime, nullable=True)
@@ -1614,6 +1630,8 @@ class Quotation(Base):
     
     # Ownership
     quotation_owner = Column(String, index=True, nullable=True)
+    assigned_to = Column(String, nullable=True)
+    tags = Column(String(500), nullable=True)
     
     # Header Fields
     series = Column(String)
@@ -2174,6 +2192,8 @@ class SalesOrder(Base):
     __tablename__ = "sales_orders"
 
     id = Column(Integer, primary_key=True, index=True)
+    assigned_to = Column(String, nullable=True)
+    tags = Column(String(500), nullable=True)
     customer = Column(String, index=True, nullable=False)
     delivery_date = Column(Date)
     order_type = Column(String)
@@ -2240,7 +2260,7 @@ class SalesOrder(Base):
         cascade="all, delete-orphan"
     )
 
-    payment_schedules = relationship(
+    payment_schedule = relationship(
         "SalesOrderPaymentSchedule",
         back_populates="sales_order",
         cascade="all, delete-orphan"
@@ -2314,7 +2334,7 @@ class SalesOrderPaymentSchedule(Base):
     invoice_portion = Column(String, nullable=True)
     payment_amount = Column(Float)
 
-    sales_order = relationship("SalesOrder", back_populates="payment_schedules")
+    sales_order = relationship("SalesOrder", back_populates="payment_schedule")
 
 
 class SalesOrderTeam(Base):
@@ -2822,6 +2842,7 @@ class SalesInvoice(Base):
     id = Column(Integer, primary_key=True, index=True)
     doc_status = Column(String, default="Draft")
     assigned_to = Column(String, nullable=True)
+    tags = Column(String(500), nullable=True)
     customer = Column(String, index=True, nullable=False)
     date = Column(Date, nullable=False)
     posting_time = Column(String)
@@ -2834,6 +2855,7 @@ class SalesInvoice(Base):
     is_rate_adjustment = Column(Boolean, default=False)
     discount_approval = Column(String)
     series = Column(String)
+    sales_order = Column(String, nullable=True)
     cost_center = Column(String)
     project = Column(String)
     scan_barcode = Column(String)
@@ -2858,6 +2880,7 @@ class SalesInvoice(Base):
     additional_discount_amount = Column(Float, default=0.0)
     payment_terms = Column(String)
     tc_name = Column(String)
+    tc_details = Column(Text)
     letter_head = Column(String)
     group_same_items = Column(Boolean, default=False)
     customer_address = Column(String)
@@ -2946,6 +2969,7 @@ class DeliveryNote(Base):
     # Accounting Dimensions
     cost_center  = Column(String, nullable=True)
     project      = Column(String, nullable=True)
+    sales_order  = Column(String, nullable=True)
 
     # Currency & Price
     currency     = Column(String, default="AED")

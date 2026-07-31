@@ -6156,7 +6156,7 @@ export default function LeadScreen() {
         industry: raw.industry || "",
         fax: raw.fax || "",
         marketSegment: raw.market_segment || "",
-        currency: raw.currency || "USD",
+        currency: raw.currency || "",
         city: raw.city || "",
         stateProvince: raw.state_province || "",
         country: raw.country || "India",
@@ -6559,8 +6559,9 @@ export default function LeadScreen() {
       source: form?.source,
       leadSource: form?.source,
       opportunityOwner: form?.leadOwner,
-      assignedTo: form?.assigned_to,
-      assigned_to: form?.assigned_to,
+      assignedTo: "",
+      assigned_to: "",
+      tags: "",
       lead_id: id,
       industry: form?.industry,
       marketSegment: form?.marketSegment,  // Make sure this is correctly mapped
@@ -9742,7 +9743,7 @@ export default function LeadScreen() {
                     </div>
                   </div>
 
-                  <div style={{ padding: '16px' }}>
+                  
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', minHeight: '28px', alignItems: 'center' }}>
                       {tags && tags.length > 0 ? tags.map(tag => (
                         <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
@@ -9752,7 +9753,6 @@ export default function LeadScreen() {
                         <span style={{ fontSize: '13px', color: '#94a3b8' }}>No tags added yet. Click Add Tags to add one.</span>
                       )}
                     </div>
-                  </div>
                 </div>
 
                 {/* Notes Section Container */}
@@ -10712,7 +10712,7 @@ export default function LeadScreen() {
           initialData={{
             customer_name: fullName || form?.organizationName || form?.firstName || '',
             customer_type: 'Individual',
-            customer_group: 'All Customer Groups',
+            customer_group: '',
             territory: 'All Territories',
             salutation: form?.salutation || '',
             gender: form?.gender || '',
@@ -10758,7 +10758,7 @@ export default function LeadScreen() {
           onClose={() => setShowAddToDoModal(false)}
           onSubmit={async (todoData) => {
             try {
-              const token = localStorage.getItem('access_token');
+              const token = localStorage.getItem('token') || localStorage.getItem('access_token');
               const response = await fetch(`${API_BASE_URL}/leads/${id}/todos`, {
                 method: 'POST',
                 headers: {

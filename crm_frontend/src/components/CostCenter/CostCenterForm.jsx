@@ -636,7 +636,7 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
   return (
     <>
       <style>{css}</style>
-      <div className="cc-page" style={isModal ? { position: 'fixed', inset: 0, zIndex: 1000, background: '#f4f5fa', overflowY: 'auto' } : {}}>
+      <div className="cc-page" style={isModal ? { position: 'fixed', top: '64px', left: 0, right: 0, bottom: 0, zIndex: 1000, background: '#f4f5fa', overflowY: 'auto' } : {}}>
 
         {/* Sticky Header */}
         <div className="cc-header">

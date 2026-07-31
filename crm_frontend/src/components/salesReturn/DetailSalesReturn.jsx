@@ -4,6 +4,9 @@ import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import { API_BASE_URL } from "../../config";
 import TermsandCondition from "../Terms/TermsandCondition";
+import SalesPersonTable from "../salesperson/SalesPersonTable";
+import SearchableSelect from "../common/SearchableSelect";
+import RecordSidebar from "../common/RecordSidebar";
 
 const DetailSalesReturn = () => {
     const navigate = useNavigate();
@@ -339,6 +342,7 @@ const DetailSalesReturn = () => {
     const [isOwnerAdvSearchOpen, setIsOwnerAdvSearchOpen] = useState(false);
     const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
     const [pendingAttachments, setPendingAttachments] = useState([]);
+    const [sidebarRefresh, setSidebarRefresh] = useState(0);
 
     // Tags state
     const [tags, setTags] = useState([]);
@@ -621,6 +625,8 @@ const DetailSalesReturn = () => {
                         setIsSaved(true);
                         setSalesReturnId(data.id);
                         setDocStatus(data.doc_status || "Draft");
+                        if (data.assigned_to) setAssignedTo(data.assigned_to);
+                        if (data.tags) setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
                         if (data.tc_name) {
                             const term = termsList.find(t => t.title === data.tc_name);
                             if (term) setTcDetails(term.terms_and_conditions || "");
@@ -635,18 +641,7 @@ const DetailSalesReturn = () => {
     }, [routeId]);
 
     // Handlers
-    const handleAddSalesTeamRow = () => {
-        setSalesTeam([...salesTeam, { id: Date.now(), sales_person: "", contribution: 0, contribution_net_total: 0, commission_rate: 0, incentives: 0 }]);
-    };
-    const handleRemoveSalesTeamRow = (id) => {
-        setSalesTeam(salesTeam.filter(row => row.id !== id));
-    };
-    const handleSalesTeamChange = (id, field, value) => {
-        setSalesTeam(prev => prev.map(row => {
-            if (row.id !== id) return row;
-            return { ...row, [field]: value };
-        }));
-    };
+
 
     // Collapsible States
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
@@ -951,6 +946,22 @@ const DetailSalesReturn = () => {
                 if (response.ok) {
                     justSaved.current = true;
                     setIsDirty(false);
+                    // Upload pending attachments
+                    const currentId = routeId || deliveryNoteId;
+                    if (pendingAttachments.length > 0 && currentId) {
+                        const uploadToken = localStorage.getItem("access_token") || localStorage.getItem("token");
+                        for (const file of pendingAttachments) {
+                            const formDataUpload = new FormData();
+                            formDataUpload.append("file", file);
+                            await fetch(`${API_BASE_URL}/document-attachments/sales-returns/${currentId}`, {
+                                method: "POST",
+                                headers: { ...(uploadToken && { "Authorization": `Bearer ${uploadToken}` }) },
+                                body: formDataUpload
+                            });
+                        }
+                        setPendingAttachments([]);
+                        setSidebarRefresh(prev => prev + 1);
+                    }
                     alert("Sales Return updated successfully!");
                 } else {
                     const err = await response.json();
@@ -1032,7 +1043,7 @@ const DetailSalesReturn = () => {
             console.log("Cancelling document with payload:", payload);
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
             const headers = { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) };
-            
+
             const res = await fetch(`${API_BASE_URL}/sales-returns/${routeId || deliveryNoteId}/`, {
                 method: "PUT", headers, body: JSON.stringify(payload)
             });
@@ -1171,141 +1182,22 @@ const DetailSalesReturn = () => {
                             onChange={handlePendingFileUpload}
                         />
 
-                        <div className="dn-meta-list">
-                            {/* Assigned To */}
-                            <div className="dn-meta-item" onClick={() => setIsOwnerAdvSearchOpen(true)} style={{ cursor: 'pointer' }}>
-                                <div className="dn-meta-item-left">
-                                    <span className="dn-meta-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                            <circle cx="12" cy="7" r="4"></circle>
-                                        </svg>
-                                    </span>
-                                    Assigned To
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span style={{ fontSize: '12px', color: '#64748b' }}>
-                                        {assignedToName ? assignedToName.substring(0, 10) + "..." : (assignedTo ? assignedTo.split('@')[0].substring(0, 10) + "..." : '')}
-                                    </span>
-                                    <button type="button" className="dn-meta-add" onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsOwnerAdvSearchOpen(true);
-                                    }}>
-                                        +
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Attachments */}
-                            <div key="attachments-container" className="dn-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div className="dn-meta-item-left">
-                                        <span className="dn-meta-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
-                                        </span>
-                                        Attachments
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className="dn-meta-add"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            document.getElementById('dn-attachment-upload').click();
-                                        }}
-                                    >
-                                        +
-                                    </button>
-                                </div>
-
-                                {pendingAttachments.length > 0 && (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '10px' }}>
-                                        {pendingAttachments.map((file, index) => (
-                                            <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '6px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #e2e8f0' }}>
-                                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{file.name}</span>
-                                                <button type="button" onClick={() => removePendingAttachment(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Tags */}
-                            <div key="tags-container" className="dn-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div className="dn-meta-item-left">
-                                        <span className="dn-meta-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
-                                        </span>
-                                        Tags
-                                    </div>
-                                    <button type="button" className="dn-meta-add" onClick={() => setIsTagInputOpen(v => !v)}>
-                                        +
-                                    </button>
-                                </div>
-                                {isTagInputOpen && (
-                                    <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                                        <input
-                                            type="text"
-                                            value={tagInput}
-                                            onChange={e => setTagInput(e.target.value)}
-                                            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
-                                            placeholder="Add a tag..."
-                                            autoFocus
-                                            style={{ flex: 1, fontSize: '12px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
-                                        />
-                                        <button type="button" onClick={handleAddTag} style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '6px', background: '#099268', color: '#fff', border: 'none', cursor: 'pointer' }}>Add</button>
-                                    </div>
-                                )}
-                                {tags.length > 0 && (
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
-                                        {tags.map(tag => (
-                                            <span key={tag} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#e0f2f1', color: '#065f46', fontSize: '11px', padding: '2px 8px', borderRadius: '12px', fontWeight: 500 }}>
-                                                {tag}
-                                                <button type="button" onClick={() => handleRemoveTag(tag)} style={{ background: 'none', border: 'none', color: '#065f46', cursor: 'pointer', padding: 0, lineHeight: 1, fontWeight: 'bold', fontSize: '13px' }}>×</button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Share */}
-                            <div key="share-container" className="dn-meta-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div className="dn-meta-item-left">
-                                        <span className="dn-meta-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                                        </span>
-                                        Share
-                                    </div>
-                                    <button type="button" className="dn-meta-add" onClick={() => setIsShareInputOpen(v => !v)}>
-                                        +
-                                    </button>
-                                </div>
-                                {isShareInputOpen && (
-                                    <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                                        <input
-                                            type="email"
-                                            value={shareInput}
-                                            onChange={e => setShareInput(e.target.value)}
-                                            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddShare(); } }}
-                                            placeholder="Email address..."
-                                            autoFocus
-                                            style={{ flex: 1, fontSize: '12px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none' }}
-                                        />
-                                        <button type="button" onClick={handleAddShare} style={{ fontSize: '12px', padding: '4px 10px', borderRadius: '6px', background: '#099268', color: '#fff', border: 'none', cursor: 'pointer' }}>Share</button>
-                                    </div>
-                                )}
-                                {shareEmails.length > 0 && (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
-                                        {shareEmails.map(email => (
-                                            <div key={email} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '4px 8px', borderRadius: '6px', fontSize: '11px', border: '1px solid #e2e8f0', color: '#334155' }}>
-                                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</span>
-                                                <button type="button" onClick={() => handleRemoveShare(email)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 'bold' }}>×</button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                        <div className="dn-meta-list" style={{ padding: '16px' }}>
+                            <RecordSidebar
+                                doctype="sales-returns"
+                                docId={routeId}
+                                assignedTo={assignedTo || ""}
+                                onAssignedTo={(email) => setAssignedTo(email)}
+                                ownerOptions={ownerOptions}
+                                tags={Array.isArray(tags) ? tags.join(", ") : ""}
+                                onTagsChange={(newTags) => {
+                                    setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
+                                }}
+                                pendingAttachments={pendingAttachments}
+                                onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                                onRemovePendingAttachment={(idx) => setPendingAttachments(prev => prev.filter((_, i) => i !== idx))}
+                                refreshTrigger={sidebarRefresh}
+                            />
                         </div>
                     </aside>
 
@@ -1336,27 +1228,15 @@ const DetailSalesReturn = () => {
 
                                             <div className="dn-fg">
                                                 <label className="dn-label">Customer <span className="dn-star">*</span></label>
-                                                <select
-                                                    className="dn-select"
-                                                    name="customer"
+                                                <SearchableSelect
                                                     value={formData.customer}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
-                                                            navigate("/create-customer", { state: { returnUrl: "/sales-returns/new" } });
-                                                        } else {
-                                                            handleChange(e);
-                                                        }
-                                                    }}
-                                                    required
-                                                >
-                                                    <option value="" disabled>Select a customer...</option>
-                                                    {customers.map((cust, index) => (
-                                                        <option key={cust.id || index} value={cust.customer_name || cust.name || cust.id}>
-                                                            {cust.customer_name || cust.name}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Customer</option>
-                                                </select>
+                                                    onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                    options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                                    placeholder="Select a customer..."
+                                                    isReadOnly={isReadOnly}
+                                                    onCreateNew={() => navigate("/create-customer", { state: { returnUrl: "/sales-returns/new" } })}
+                                                    createNewText="+ Create a new Customer"
+                                                />
                                             </div>
 
 
@@ -1388,49 +1268,27 @@ const DetailSalesReturn = () => {
                                             <div className="dn-two-col">
                                                 <div className="dn-fg">
                                                     <label className="dn-label">Cost Center <span className="dn-star">*</span></label>
-                                                    <select
-                                                        className="dn-select"
-                                                        name="cost_center"
+                                                    <SearchableSelect
                                                         value={formData.cost_center}
-                                                        onChange={(e) => {
-                                                            if (e.target.value === "CREATE_NEW") {
-                                                                navigate("/cost-centers/new", { state: { returnUrl: "/sales-returns/new" } });
-                                                            } else {
-                                                                handleChange(e);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <option value="" disabled>Select Cost Center...</option>
-                                                        {costCenters.map((item, index) => (
-                                                            <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
-                                                                {item.cost_center_name || item.costCenterName || item.id}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Cost Center</option>
-                                                    </select>
+                                                        onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                                        options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName }))}
+                                                        placeholder="Select Cost Center..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: "/sales-returns/new" } })}
+                                                        createNewText="+ Create a new Cost Center"
+                                                    />
                                                 </div>
                                                 <div className="dn-fg">
                                                     <label className="dn-label">Project</label>
-                                                    <select
-                                                        className="dn-select"
-                                                        name="project"
+                                                    <SearchableSelect
                                                         value={formData.project}
-                                                        onChange={(e) => {
-                                                            if (e.target.value === "CREATE_NEW") {
-                                                                navigate("/create-project", { state: { returnTo: location.pathname } });
-                                                            } else {
-                                                                handleChange(e);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <option value="" disabled>Select Project...</option>
-                                                        {projects.map((item, index) => (
-                                                            <option key={item.id || index} value={item.project_name || item.name || item.id}>
-                                                                {item.project_name || item.name}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Project</option>
-                                                    </select>
+                                                        onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                                        options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                                        placeholder="Select Project..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                                                        createNewText="+ Create a new Project"
+                                                    />
                                                 </div>
                                             </div>
                                         )}
@@ -1471,26 +1329,15 @@ const DetailSalesReturn = () => {
                                                 </div>
                                                 <div className="dn-fg">
                                                     <label className="dn-label">Price List <span className="dn-star">*</span></label>
-                                                    <select
-                                                        className="dn-select"
-                                                        name="price_list"
+                                                    <SearchableSelect
                                                         value={formData.price_list}
-                                                        onChange={(e) => {
-                                                            if (e.target.value === "CREATE_NEW") {
-                                                                navigate("/price-lists/new", { state: { returnUrl: "/sales-returns/new" } });
-                                                            } else {
-                                                                handleChange(e);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <option value="" disabled>Select Price List...</option>
-                                                        {priceLists.map((item, index) => (
-                                                            <option key={item.id || index} value={item.name || item.price_list_name || item.id}>
-                                                                {item.name || item.price_list_name}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Price List</option>
-                                                    </select>
+                                                        onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
+                                                        options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                                        placeholder="Select Price List..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/sales-returns/new" } })}
+                                                        createNewText="+ Create a new Price List"
+                                                    />
                                                 </div>
 
                                             </div>
@@ -1550,60 +1397,34 @@ const DetailSalesReturn = () => {
                                         <div className="dn-two-col" style={{ marginBottom: 16 }}>
                                             <div className="dn-fg">
                                                 <label className="dn-label">Tax Category</label>
-                                                <select
-                                                    className="dn-select"
-                                                    name="tax_category"
+                                                <SearchableSelect
                                                     value={formData.tax_category}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
-                                                            navigate("/create-tax-category", { state: { returnUrl: "/sales-returns/new" } });
-                                                        } else {
-                                                            handleChange(e);
-                                                        }
-                                                    }}
-                                                >
-                                                    <option value="" disabled>Select Tax Category...</option>
-                                                    {formData.tax_category && formData.tax_category !== "CREATE_NEW" && !taxCategories.some(t => (t.title || t.name || t.tax_category_name || t.id) === formData.tax_category) && (
-                                                        <option value={formData.tax_category}>{formData.tax_category}</option>
-                                                    )}
-                                                    {taxCategories.map((item, index) => (
-                                                        <option key={item.id || index} value={item.title || item.name || item.tax_category_name || item.id}>
-                                                            {item.title || item.name || item.tax_category_name}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Tax Category</option>
-                                                </select>
+                                                    onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
+                                                    options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                                    placeholder="Select Tax Category..."
+                                                    isReadOnly={isReadOnly}
+                                                    onCreateNew={() => navigate("/create-tax-category", { state: { returnUrl: "/sales-returns/new" } })}
+                                                    createNewText="+ Create a new Tax Category"
+                                                />
                                             </div>
                                             <div className="dn-fg">
                                                 <label className="dn-label">Sales Taxes and Charges Template</label>
-                                                <select
-                                                    className="dn-select"
-                                                    name="sales_taxes_template"
+                                                <SearchableSelect
                                                     value={formData.sales_taxes_template}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
-                                                            navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-returns/new" } });
+                                                    onChange={(val) => {
+                                                        handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                                        if (val === "") {
+                                                            setSalesTaxes([]);
                                                         } else {
-                                                            handleChange(e);
-                                                            if (e.target.value === "") {
-                                                                setSalesTaxes([]);
-                                                            } else {
-                                                                fetchAndApplyTaxTemplate(e.target.value, salesTaxesTemplates, setSalesTaxes);
-                                                            }
+                                                            fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setSalesTaxes);
                                                         }
                                                     }}
-                                                >
-                                                    <option value="" disabled>Select Template...</option>
-                                                    {formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template) && (
-                                                        <option value={formData.sales_taxes_template}>{formData.sales_taxes_template}</option>
-                                                    )}
-                                                    {salesTaxesTemplates.map((item, index) => (
-                                                        <option key={item.id || index} value={item.title || item.name || item.id}>
-                                                            {item.title || item.name}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Template</option>
-                                                </select>
+                                                    options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                    placeholder="Select Template..."
+                                                    isReadOnly={isReadOnly}
+                                                    onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: "/sales-returns/new" } })}
+                                                    createNewText="+ Create a new Template"
+                                                />
                                             </div>
                                         </div>
 
@@ -1781,12 +1602,12 @@ const DetailSalesReturn = () => {
 
                                     <div>
                                         <TermsandCondition
-                                          tcName={formData.tc_name}
-                                          onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val }})}
-                                          tcDetails={tcDetails}
-                                          onTcDetailsChange={setTcDetails}
-                                          termsList={termsList}
-                                          isReadOnly={isReadOnly}
+                                            tcName={formData.tc_name}
+                                            onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                            tcDetails={tcDetails}
+                                            onTcDetailsChange={setTcDetails}
+                                            termsList={termsList}
+                                            isReadOnly={isReadOnly}
                                         />
                                     </div>
                                 </div>
@@ -1800,79 +1621,12 @@ const DetailSalesReturn = () => {
                                             <span className="dn-card-title">Sales Team</span>
                                         </div>
 
-                                        <div className="dn-table-wrap">
-                                            <table className="dn-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th style={{ width: 36 }}><input type="checkbox" disabled={isReadOnly} /></th>
-                                                        <th style={{ width: 44 }}>No.</th>
-                                                        <th>Sales Person <span className="dn-star">*</span></th>
-                                                        <th style={{ textAlign: "right" }}>Contribution (%)</th>
-                                                        <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
-                                                        <th style={{ textAlign: "right" }}>Commission Rate</th>
-                                                        <th style={{ textAlign: "right" }}>Incentives</th>
-                                                        <th style={{ width: 36 }}></th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {salesTeam.length === 0 ? (
-                                                        <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}>No Sales Team Added</td></tr>
-                                                    ) : salesTeam.map((row, idx) => (
-                                                        <tr key={row.id}>
-                                                            <td><input type="checkbox" disabled={isReadOnly} /></td>
-                                                            <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
-
-                                                            <td>
-                                                                <input
-                                                                    className="dn-ti"
-                                                                    value={row.sales_person}
-                                                                    onChange={e => handleSalesTeamChange(row.id, "sales_person", e.target.value)}
-                                                                    placeholder="Select Sales Person..."
-                                                                />
-
-                                                            </td>
-
-                                                            <td>
-                                                                <input
-                                                                    type="number"
-                                                                    className="dn-ti num"
-                                                                    value={row.contribution}
-                                                                    onChange={e => handleSalesTeamChange(row.id, "contribution", parseFloat(e.target.value) || 0)}
-                                                                />
-                                                            </td>
-
-                                                            <td>
-                                                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                                                    {row.contribution_net_total.toFixed(2)}
-                                                                </div>
-                                                            </td>
-
-                                                            <td>
-                                                                <input
-                                                                    type="number"
-                                                                    className="dn-ti num"
-                                                                    value={row.commission_rate}
-                                                                    onChange={e => handleSalesTeamChange(row.id, "commission_rate", parseFloat(e.target.value) || 0)}
-                                                                />
-                                                            </td>
-
-                                                            <td>
-                                                                <div className="ro-cell" style={{ justifyContent: "flex-end" }}>
-                                                                    {row.incentives.toFixed(2)}
-                                                                </div>
-                                                            </td>
-
-                                                            <td>
-                                                                {!isReadOnly && <button type="button" className="del-btn" onClick={() => handleRemoveSalesTeamRow(row.id)}>✕</button>}
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                        <div style={{ marginTop: 12 }}>
-                                            {!isReadOnly && <button type="button" className="dn-btn-ghost" onClick={handleAddSalesTeamRow}>Add Row</button>}
-                                        </div>
+                                        <SalesPersonTable
+                                            salesTeam={salesTeam}
+                                            setSalesTeam={setSalesTeam}
+                                            isReadOnly={isReadOnly}
+                                            prefix="dn"
+                                        />
                                     </div>
 
 

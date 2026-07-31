@@ -1,0 +1,352 @@
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import axios from "axios";
+import { API_BASE_URL } from "../../config";
+
+const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCreateNew }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const dropdownRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    setSearch(value || "");
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+        setSearch(value || "");
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [value]);
+
+  const filteredOptions = options.filter(opt => 
+    opt.sales_person_name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className={`${prefix}-autocomplete-wrapper`} ref={dropdownRef} style={{ position: "relative" }}>
+      <input
+        className={`${prefix}-ti`}
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setIsOpen(true);
+        }}
+        onFocus={() => setIsOpen(true)}
+        placeholder="Select Sales Person..."
+        disabled={isReadOnly}
+        style={{ width: "100%" }}
+      />
+      {isOpen && !isReadOnly && (
+        <div className={`${prefix}-autocomplete-dropdown`} style={{
+          position: "absolute",
+          top: "100%",
+          left: 0,
+          right: 0,
+          backgroundColor: "#fff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "6px",
+          boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+          zIndex: 50,
+          marginTop: "4px",
+          maxHeight: "250px",
+          display: "flex",
+          flexDirection: "column"
+        }}>
+          <div style={{ overflowY: "auto", flex: 1, padding: "4px" }}>
+            {filteredOptions.length > 0 ? filteredOptions.map(opt => (
+              <div
+                key={opt.id}
+                onClick={() => {
+                  onChange(opt.sales_person_name);
+                  setIsOpen(false);
+                }}
+                style={{
+                  padding: "8px 12px",
+                  cursor: "pointer",
+                  borderRadius: "4px",
+                  fontSize: "14px",
+                  color: "#334155",
+                  transition: "background-color 0.1s"
+                }}
+                onMouseEnter={(e) => e.target.style.backgroundColor = "#f8fafc"}
+                onMouseLeave={(e) => e.target.style.backgroundColor = "transparent"}
+              >
+                {opt.sales_person_name}
+              </div>
+            )) : (
+              <div style={{ padding: "8px 12px", fontSize: "14px", color: "#94a3b8" }}>No matches found</div>
+            )}
+          </div>
+          <div 
+            onClick={() => {
+               if (onCreateNew) onCreateNew();
+            }}
+            style={{
+              padding: "10px 12px",
+              borderTop: "1px solid #e2e8f0",
+              color: "#099268",
+              fontWeight: 500,
+              cursor: "pointer",
+              fontSize: "14px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              backgroundColor: "#fff",
+              borderBottomLeftRadius: "6px",
+              borderBottomRightRadius: "6px",
+              transition: "background-color 0.1s"
+            }}
+            onMouseEnter={(e) => e.target.style.backgroundColor = "#f0fdf4"}
+            onMouseLeave={(e) => e.target.style.backgroundColor = "#fff"}
+          >
+            + Create New Sales Person
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default function SalesPersonTable({
+  salesTeam,
+  setSalesTeam,
+  isReadOnly,
+  prefix = "so",
+}) {
+  const [salesPersonsList, setSalesPersonsList] = useState([]);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const tableRef = useRef(null);
+
+  useEffect(() => {
+    // If we have saved sales team state, restore it.
+    const savedTeamStr = sessionStorage.getItem("savedSalesTeam");
+    let currentTeam = salesTeam; // fallback
+
+    if (savedTeamStr) {
+      try {
+        currentTeam = JSON.parse(savedTeamStr);
+        setSalesTeam(currentTeam);
+      } catch (e) {
+        console.error("Failed to parse savedSalesTeam", e);
+      }
+      sessionStorage.removeItem("savedSalesTeam");
+    }
+
+    if (location.state?.newSalesPerson) {
+      const pendingRowId = sessionStorage.getItem("pendingSalesPersonRowId");
+      if (pendingRowId) {
+        // We use currentTeam so we apply the new sales person on top of the restored state
+        setSalesTeam((prev) => {
+          const baseTeam = savedTeamStr ? currentTeam : prev;
+          return baseTeam.map((r) =>
+            r.id.toString() === pendingRowId
+              ? { ...r, sales_person: location.state.newSalesPerson }
+              : r
+          );
+        });
+        sessionStorage.removeItem("pendingSalesPersonRowId");
+        
+        // Scroll to the table gracefully
+        setTimeout(() => {
+          if (tableRef.current) {
+            tableRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 300);
+
+        // Clear the state so a refresh doesn't trigger it again
+        navigate(location.pathname, { replace: true, state: {} });
+      }
+    }
+  }, [location.state, location.pathname, navigate, setSalesTeam]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+    axios
+      .get(`${API_BASE_URL}/sales-persons/`, {
+        params: { limit: 200 },
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => setSalesPersonsList(res.data))
+      .catch((err) => console.error("Error fetching sales persons:", err));
+  }, []);
+
+  const handleAddSalesTeamRow = () => {
+    setSalesTeam([
+      ...salesTeam,
+      {
+        id: Date.now(),
+        sales_person: "",
+        contribution: 0,
+        contribution_net_total: 0,
+        commission_rate: 0,
+        incentives: 0,
+      },
+    ]);
+  };
+
+  const handleRemoveSalesTeamRow = (id) => {
+    setSalesTeam(salesTeam.filter((row) => row.id !== id));
+  };
+
+  const handleSalesTeamChange = (id, field, value) => {
+    setSalesTeam((prev) =>
+      prev.map((row) => {
+        if (row.id !== id) return row;
+        return { ...row, [field]: value };
+      })
+    );
+  };
+
+  return (
+    <div ref={tableRef}>
+      <div className={`${prefix}-table-wrap`} style={{ overflow: "visible" }}>
+        <table className={`${prefix}-table`}>
+          <thead>
+            <tr>
+              <th style={{ width: 36 }}>
+                <input type="checkbox" disabled={isReadOnly} />
+              </th>
+              <th style={{ width: 44 }}>No.</th>
+              <th>
+                Sales Person <span className={`${prefix}-star`}>*</span>
+              </th>
+              <th style={{ textAlign: "right" }}>Contribution (%)</th>
+              <th style={{ textAlign: "right" }}>Contribution to Net Total</th>
+              <th style={{ textAlign: "right" }}>Commission Rate</th>
+              <th style={{ textAlign: "right" }}>Incentives</th>
+              <th style={{ width: 36 }}></th>
+            </tr>
+          </thead>
+          <tbody>
+            {salesTeam.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  style={{ textAlign: "center", padding: "20px", color: "#94a3b8" }}
+                >
+                  No Sales Team Added
+                </td>
+              </tr>
+            ) : (
+              salesTeam.map((row, idx) => (
+                <tr key={row.id}>
+                  <td>
+                    <input type="checkbox" disabled={isReadOnly} />
+                  </td>
+                  <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+
+                  <td>
+                    <SalesPersonSelect
+                      value={row.sales_person}
+                      options={salesPersonsList}
+                      prefix={prefix}
+                      isReadOnly={isReadOnly}
+                      onCreateNew={() => {
+                        sessionStorage.setItem("savedSalesTeam", JSON.stringify(salesTeam));
+                        sessionStorage.setItem("pendingSalesPersonRowId", row.id);
+                        navigate("/salesperson/new", { state: { returnUrl: location.pathname } });
+                      }}
+                      onChange={(val) => {
+                        const person = salesPersonsList.find((p) => p.sales_person_name === val);
+                        setSalesTeam((prev) =>
+                          prev.map((r) => {
+                            if (r.id !== row.id) return r;
+                            return {
+                              ...r,
+                              sales_person: val,
+                              commission_rate: person?.commission_rate ?? r.commission_rate
+                            };
+                          })
+                        );
+                      }}
+                    />
+                  </td>
+
+                  <td>
+                    <input
+                      type="number"
+                      className={`${prefix}-ti num`}
+                      value={row.contribution}
+                      onChange={(e) =>
+                        handleSalesTeamChange(
+                          row.id,
+                          "contribution",
+                          parseFloat(e.target.value) || 0
+                        )
+                      }
+                      disabled={isReadOnly}
+                    />
+                  </td>
+
+                  <td>
+                    <div
+                      className="ro-cell"
+                      style={{ justifyContent: "flex-end" }}
+                    >
+                      {row.contribution_net_total.toFixed(2)}
+                    </div>
+                  </td>
+
+                  <td>
+                    <input
+                      type="number"
+                      className={`${prefix}-ti num`}
+                      value={row.commission_rate}
+                      onChange={(e) =>
+                        handleSalesTeamChange(
+                          row.id,
+                          "commission_rate",
+                          parseFloat(e.target.value) || 0
+                        )
+                      }
+                      disabled={isReadOnly}
+                    />
+                  </td>
+
+                  <td>
+                    <div
+                      className="ro-cell"
+                      style={{ justifyContent: "flex-end" }}
+                    >
+                      {row.incentives.toFixed(2)}
+                    </div>
+                  </td>
+
+                  <td>
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        className="del-btn"
+                        onClick={() => handleRemoveSalesTeamRow(row.id)}
+                      >
+                        ✖
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ marginTop: 12 }}>
+        {!isReadOnly && (
+          <button
+            type="button"
+            className={`${prefix}-btn-ghost`}
+            onClick={handleAddSalesTeamRow}
+          >
+            Add Row
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

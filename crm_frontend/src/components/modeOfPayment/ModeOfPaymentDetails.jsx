@@ -277,7 +277,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
   if (!mode) return null;
 
   return (
-    <div className="mode-detail-page" style={isModal ? { position: 'fixed', inset: 0, zIndex: 1000 } : {}}>
+    <div className="mode-detail-page" style={isModal ? { position: 'fixed', top: '64px', left: 0, right: 0, bottom: 0, zIndex: 1000 } : {}}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -289,7 +289,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           overflow: hidden;
         }
 
-        .sidebar {
+        .mop-sidebar {
           width: 280px;
           background: white;
           border-right: 1px solid #e2e8f0;
@@ -325,14 +325,14 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           stroke-width: 1.5;
         }
 
-        .main-content {
+        .mop-main-content {
           flex: 1;
           display: flex;
           flex-direction: column;
           overflow: hidden;
         }
 
-        .topbar {
+        .mop-topbar {
           height: 72px;
           background: white;
           border-bottom: 1px solid #e2e8f0;
@@ -667,7 +667,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           .data-grid {
             grid-template-columns: 1fr;
           }
-          .topbar {
+          .mop-topbar {
             padding: 0 16px;
             flex-direction: column;
             height: auto;
@@ -677,13 +677,13 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           .scroll-area {
             padding: 16px;
           }
-          .sidebar {
+          .mop-sidebar {
             display: none;
           }
         }
       `}</style>
 
-      <div className="sidebar">
+      <div className="mop-sidebar">
         <div className="sidebar-header">
           <div className="mode-avatar">
             <CreditCard size={42} />
@@ -695,8 +695,8 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
         </div>
       </div>
 
-      <div className="main-content">
-        <div className="topbar">
+      <div className="mop-main-content">
+        <div className="mop-topbar">
           <div className="topbar-left">
             <button className="icon-btn" onClick={() => navigate('/mode-of-payment')}>
               <ChevronLeft size={18} />

@@ -435,8 +435,8 @@ async def update_user_details(
     if data.timezone is not None:
         existing_user.timezone = data.timezone
 
-        # USER FOUR
-
+    if getattr(data, "assigned_to", None) is not None:
+        existing_user.assigned_to = data.assigned_to
 
     if data.app_password is not None:
         if not is_admin:
@@ -459,7 +459,9 @@ async def update_user_details(
     all_data = data.model_dump()
     custom_fields_data = {k: v for k, v in all_data.items() if k not in base_fields}
     if custom_fields_data:
-        existing_user.custom_fields = custom_fields_data
+        cf = dict(existing_user.custom_fields) if isinstance(existing_user.custom_fields, dict) else {}
+        cf.update(custom_fields_data)
+        existing_user.custom_fields = cf
 
     db.commit()
     db.refresh(existing_user)

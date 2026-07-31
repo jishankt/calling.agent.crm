@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 // Import all necessary modal components
+import RecordSidebar from "../common/RecordSidebar";
 import NewSourcePage from "../subModals/NewSourcePage";
 import NewTerritoryPage from "../territory/NewTerritoryPage";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
@@ -1308,7 +1309,7 @@ export default function CustomerDetailScreen() {
       setForm({
         customer_name: data.customer_name || "",
         customer_type: data.customer_type || "Individual",
-        customer_group: data.customer_group || "All Customer Groups",
+        customer_group: data.customer_group || "",
         territory: data.territory || "All Territories",
         salutation: data.salutation || "",
         gender: data.gender || "",
@@ -1338,6 +1339,7 @@ export default function CustomerDetailScreen() {
         disabled: data.disabled || false,
         is_frozen: data.is_frozen || false,
         freeze_reason: data.freeze_reason || "",
+        tags: data.tags || "",
         primary_address_id: data.primary_address_id || null,
         primary_address_text: data.primary_address_text || "",
         addresses: data.addresses || [],
@@ -1474,7 +1476,7 @@ export default function CustomerDetailScreen() {
       const updateData = {
         customer_name: form.customer_name || "",
         customer_type: form.customer_type || "Individual",
-        customer_group: form.customer_group || "All Customer Groups",
+        customer_group: form.customer_group || "",
         territory: form.territory || "All Territories",
         salutation: form.salutation || null,
         gender: form.gender || null,
@@ -1504,6 +1506,7 @@ export default function CustomerDetailScreen() {
         disabled: form.disabled || false,
         is_frozen: form.is_frozen || false,
         freeze_reason: form.freeze_reason || null,
+        tags: form.tags || "",
         // FIX: Convert undefined to null for these fields
         primary_address_id: form.primary_address_id || null,
         primary_contact_id: form.primary_contact_id || null,
@@ -1900,17 +1903,19 @@ export default function CustomerDetailScreen() {
           </div>
 
           <div className="meta-items">
-            <div className="meta-row">
-              <div className="meta-row-left"><User size={18} /><span>Assigned To</span></div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>{form.sales_person || form.account_manager || 'Unassigned'}</span>
-                <button className="meta-add"><Plus size={16} /></button>
-              </div>
+            <div style={{ padding: '0 16px' }}>
+              <RecordSidebar
+                doctype="customers"
+                docId={id}
+                assignedTo={form.sales_person || form.account_manager}
+                onAssignedTo={(val) => handleChange("sales_person", val)}
+                tags={form.tags || ""}
+                onTagsChange={(val) => handleChange("tags", val)}
+                ownerOptions={[]}
+                sharedWith={[]}
+              />
             </div>
-            <div className="meta-row"><div className="meta-row-left"><Paperclip size={18} /><span>Attachments</span></div><button className="meta-add"><Plus size={16} /></button></div>
-            <div className="meta-row"><div className="meta-row-left"><Tag size={18} /><span>Tags</span></div><button className="meta-add"><Plus size={16} /></button></div>
-            <div className="meta-row"><div className="meta-row-left"><Share2 size={18} /><span>Share</span></div><button className="meta-add"><Plus size={16} /></button></div>
-            <div className="meta-divider" />
+            <div className="meta-divider" style={{ marginTop: '20px' }} />
             <div className="meta-footer">
               <div style={{ display: 'flex', gap: '20px', fontSize: '14px', color: '#64748b' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Heart size={16} /><span>0</span></div>

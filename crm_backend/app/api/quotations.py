@@ -47,6 +47,8 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             tax_template=data.tax_template,
             disable_rounded_total=data.disable_rounded_total,
             amended_from=data.amended_from,
+            assigned_to=data.assigned_to,
+            tags=data.tags,
             
             currency=data.currency,
             price_list=data.price_list,
@@ -267,6 +269,8 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db_quotation.exchange_rate = data.exchange_rate
         db_quotation.ignore_pricing_rule = data.ignore_pricing_rule
         db_quotation.amended_from = data.amended_from
+        db_quotation.assigned_to = data.assigned_to
+        db_quotation.tags = data.tags
         
         # Update Totals
         db_quotation.total_qty = data.totals.total_qty

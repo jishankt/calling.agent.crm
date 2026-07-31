@@ -8,7 +8,7 @@ Delivery Note API — CRUD endpoints
 """
 
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -160,6 +160,16 @@ def list_delivery_notes(db: Session = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching delivery notes: {str(e)}")
 
+@router.get("/api/delivery-notes/count-by-sales-order/{sales_order_id}")
+def count_delivery_notes_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    result = db.execute(
+        text(f"SELECT count(*) FROM {schema}.delivery_notes WHERE sales_order = :so_id"),
+        {"so_id": sales_order_id}
+    ).scalar()
+    return {"count": result or 0}
+
 
 # ──────────────────────────────────────────────────────────────
 # GET SINGLE
@@ -189,7 +199,7 @@ def update_delivery_note(note_id: int, note: schemas.DeliveryNoteCreate, db: Ses
             is_submitting = True
 
         # Update scalar fields
-        update_data = note.dict(exclude={"items", "sales_taxes"})
+        update_data = note.dict(exclude={"items", "sales_taxes", "sales_team"})
         if 'series' in update_data:
             del update_data['series']
         if 'amended_from' in update_data:

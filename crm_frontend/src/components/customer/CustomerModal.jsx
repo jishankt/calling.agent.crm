@@ -1302,7 +1302,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     } catch (err) {
       console.error("Failed to fetch customer groups:", err);
     }
-    return ["All Customer Groups", "Premium", "Regular", "Wholesale", "Government", "International"];
+    return ["Premium", "Regular", "Wholesale", "Government", "International"];
   };
 
   // Refresh functions
@@ -1582,7 +1582,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         ...formData,
         customer_name: editingCustomer.customer_name || "",
         customer_type: editingCustomer.customer_type || "Individual",
-        customer_group: editingCustomer.customer_group || "All Customer Groups",
+        customer_group: editingCustomer.customer_group || "",
         territory: editingCustomer.territory || "All Territories",
         salutation: editingCustomer.salutation || "",
         gender: editingCustomer.gender || "",
@@ -1934,7 +1934,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       return;
     }
 
-    if (!formData.customer_group || formData.customer_group === "All Customer Groups") {
+    if (!formData.customer_group || formData.customer_group === "") {
       setError("Please select a specific Customer Group");
       return;
     }

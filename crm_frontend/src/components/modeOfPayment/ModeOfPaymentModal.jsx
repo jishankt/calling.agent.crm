@@ -686,7 +686,7 @@ export default function CustomerGroupModal({ isOpen, onClose, onSubmit, initialD
 
                 .cg-overlay {
                     position: fixed;
-                    inset: 0;
+                    top: 64px; left: 0; right: 0; bottom: 0;
                     background: #f5f4fb;
                     display: flex;
                     align-items: stretch;

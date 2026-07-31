@@ -490,7 +490,7 @@ const CreateQuotation = () => {
   const fetchNamingSeriesPool = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const response = await axios.get(`${API_BASE_URL}/naming-series-setup/Quotation`, {
+      const response = await axios.get(`${API_BASE_URL}/naming-series-setup/Quotation?t=${new Date().getTime()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.data && response.data.series_list) {
@@ -1196,7 +1196,7 @@ const CreateQuotation = () => {
   };
 
   const handleTermsChange = (e) => {
-    setTermsData({ ...termsData, [e.target.name]: e.target.value });
+    setTermsData(prev => ({ ...prev, [e.target.name]: e.target.value }));
 
     if (e.target.name === 'payment_terms_template' && e.target.value) {
       const templateName = e.target.value;

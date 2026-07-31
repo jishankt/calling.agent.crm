@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import RolePermissionModal from "../rolePermissions/RolePermissionModal";
+import RecordSidebar from "../common/RecordSidebar";
 
 const EyeIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
@@ -712,8 +713,9 @@ export default function UserDetailPage({ currentModule }) {
     // Permission states
     const [currentUser, setCurrentUser] = useState(null);
     const [canEdit, setCanEdit] = useState(false);
-    const [canEditRoles, setCanEditRoles] = useState(false); // ← add this
+    const [canEditRoles, setCanEditRoles] = useState(false);
     const [selectedRoles, setSelectedRoles] = useState([]);
+    const [ownerOptions, setOwnerOptions] = useState([]);
 
     const [availableRoles] = useState([
         { value: "user", label: "User", description: "Basic access" },
@@ -840,6 +842,8 @@ export default function UserDetailPage({ currentModule }) {
                 position: u.position || "",
                 employee_type: u.employee_type || "",
                 is_active: u.is_active !== false,
+                assigned_to: u.assigned_to || "",
+                tags: u.tags || "",
             });
 
             // Set canEdit dynamically based on actual loaded user email
@@ -867,6 +871,23 @@ export default function UserDetailPage({ currentModule }) {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        const fetchUsers = async () => {
+            try {
+                const res = await fetch(`${API_BASE_URL}/users`, {
+                    headers: { 'Authorization': `Bearer ${token()}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    setOwnerOptions(data.users || data || []);
+                }
+            } catch (err) {
+                console.error("Error fetching users:", err);
+            }
+        };
+        fetchUsers();
+    }, []);
 
     const toggleRole = (roleValue) => {
         if (!canEditRoles) return; // ← was canEdit
@@ -965,6 +986,8 @@ export default function UserDetailPage({ currentModule }) {
                 language: formData.language,
                 timezone: formData.timezone,
                 app_password: formData.appPassword,
+                assigned_to: formData.assigned_to,
+                tags: formData.tags,
             };
 
             // Only send role if current user is admin
@@ -1139,21 +1162,16 @@ export default function UserDetailPage({ currentModule }) {
                             </span>
                         </div>
 
-                        <div className="meta-panel">
-                            {[
-                                { label: 'Assigned To', icon: <UserIcon /> },
-                                { label: 'Attachments', icon: <AttachmentIcon /> },
-                                { label: 'Tags', icon: <TagIcon /> },
-                                { label: 'Share', icon: <ShareIcon /> },
-                            ].map(item => (
-                                <div className="meta-item" key={item.label}>
-                                    <span className="meta-item-label">
-                                        {item.icon} {item.label}
-                                    </span>
-                                    <span className="meta-add">+</span>
-                                </div>
-                            ))}
-                        </div>
+                        <RecordSidebar
+                            doctype="users"
+                            docId={userId}
+                            assignedTo={formData.assigned_to || ""}
+                            onAssignedTo={(email) => setFormData(prev => ({ ...prev, assigned_to: email }))}
+                            ownerOptions={ownerOptions}
+                            tags={formData.tags || ""}
+                            onTagsChange={(newTags) => setFormData(prev => ({ ...prev, tags: newTags }))}
+                            sharedWith={[]}
+                        />
 
                         <div className="activity-panel">
                             <div className="stats-row">
