@@ -14,6 +14,7 @@ function NamingSeries() {
   const docTypesList = [
     "Supplier",  // Supplier Master Module
     "Lead",      // Lead Intake Module
+    "Opportunity",
     "Quotation",
     "Sales Order",
     "Delivery Note",
@@ -34,7 +35,9 @@ function NamingSeries() {
     setLoading(true);
     try {
       // Integrated the dynamic API_BASE_URL cleanly here
-      const response = await fetch(`${API_BASE_URL}/naming-series-setup/${selectedDocType}`);
+      const response = await fetch(`${API_BASE_URL}/naming-series-setup/${selectedDocType}?t=${new Date().getTime()}`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+      });
       const data = await response.json();
       setSeriesRawText(data.series_list || '');
     } catch (err) {
@@ -55,7 +58,10 @@ function NamingSeries() {
       // Replaced localhost string with your environment-aware API_BASE_URL configuration
       const response = await fetch(`${API_BASE_URL}/naming-series-setup/update`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        },
         body: JSON.stringify({
           doctype: selectedDocType,
           series_list: seriesRawText,
@@ -85,8 +91,8 @@ function NamingSeries() {
       <div style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <h1 style={{ fontSize: '24px', fontWeight: '700', color: '#1f2937', margin: 0 }}>Document Naming Settings</h1>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '12px' }}>
-          <button 
-            onClick={handleSave} 
+          <button
+            onClick={handleSave}
             style={{ padding: '8px 24px', borderRadius: '6px', border: 'none', backgroundColor: '#00897b', color: '#fff', fontWeight: '600', cursor: 'pointer', fontSize: '14px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}
             disabled={loading}
           >
@@ -97,7 +103,7 @@ function NamingSeries() {
 
       {/* Main Structural Card Component Box */}
       <div style={{ maxWidth: '1000px', margin: '0 auto', backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        
+
         {/* Accordion Layout Header Section */}
         <div style={{ padding: '18px 24px', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}>
           <span style={{ fontSize: '15px', fontWeight: '600', color: '#374151' }}>Setup Series for transactions</span>
@@ -110,7 +116,7 @@ function NamingSeries() {
 
           {/* Dynamic Alert Status banner notification overlay */}
           {message.text && (
-            <div style={{ 
+            <div style={{
               padding: '12px 16px', borderRadius: '6px', marginBottom: '20px', fontSize: '14px',
               backgroundColor: message.type === 'success' ? '#e6f4ea' : '#fce8e6',
               color: message.type === 'success' ? '#137333' : '#c5221f',
@@ -123,8 +129,8 @@ function NamingSeries() {
           {/* Block 1: Target Module Transaction/DocType Select Field Menu */}
           <div style={{ marginBottom: '24px', maxWidth: '500px' }}>
             <label style={{ fontSize: '13px', color: '#4b5563', display: 'block', marginBottom: '8px' }}>Select Transaction</label>
-            <select 
-              value={selectedDocType} 
+            <select
+              value={selectedDocType}
               onChange={(e) => setSelectedDocType(e.target.value)}
               style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none', backgroundColor: '#fff', fontSize: '14px', color: '#111827', cursor: 'pointer' }}
             >
@@ -146,14 +152,14 @@ function NamingSeries() {
                 value={seriesRawText}
                 onChange={(e) => setSeriesRawText(e.target.value)}
                 placeholder={"SUP-.YYYY.-.#####\nGLOBAL-SUP-.#####"}
-                style={{ 
-                  width: '100%', maxWidth: '600px', padding: '12px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none', 
+                style={{
+                  width: '100%', maxWidth: '600px', padding: '12px', borderRadius: '6px', border: '1px solid #d1d5db', outline: 'none',
                   fontFamily: 'monospace', fontSize: '14px', boxSizing: 'border-box', lineHeight: '1.6', color: '#111827', backgroundColor: '#fafafa'
                 }}
                 disabled={loading}
               />
               <div style={{ fontSize: '13px', color: '#6b7280', marginTop: '8px', lineHeight: '1.4' }}>
-                * The first series in the list will be the <b>default</b> format for this transaction.<br/>
+                * The first series in the list will be the <b>default</b> format for this transaction.<br />
                 * Use <b>.YYYY.</b> for year, <b>.MM.</b> for month, and consecutive hashes like <b>#####</b> for auto-number padding.
               </div>
             </div>

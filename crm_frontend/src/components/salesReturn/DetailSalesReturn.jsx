@@ -1626,6 +1626,7 @@ const DetailSalesReturn = () => {
                                             setSalesTeam={setSalesTeam}
                                             isReadOnly={isReadOnly}
                                             prefix="dn"
+                                            netTotal={formData.net_total || 0}
                                         />
                                     </div>
 

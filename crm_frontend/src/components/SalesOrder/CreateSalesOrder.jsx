@@ -668,7 +668,7 @@ const CreateSalesOrder = () => {
           .catch(err => console.error("Error fetching customers:", err));
 
         // 2. Fetch Naming Series
-        fetch(`${API_BASE_URL}/naming-series-setup/Sales Order`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/naming-series-setup/Sales Order?t=${new Date().getTime()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : {})
           .then(data => {
             if (data && data.series_list) {
@@ -924,7 +924,13 @@ const CreateSalesOrder = () => {
       sales_taxes: salesTaxesPayload,
       payment_schedule: paymentSchedulePayload,
       tc_details: tcDetails,
-      sales_team: salesTeam,
+      sales_team: salesTeam.map(st => ({
+        ...st,
+        contribution: parseFloat(st.contribution) || 0,
+        contribution_net_total: parseFloat(st.contribution_net_total) || 0,
+        commission_rate: parseFloat(st.commission_rate) || 0,
+        incentives: parseFloat(st.incentives) || 0
+      })),
       assigned_to: assignedTo, // New
       tags: Array.isArray(tags) ? tags.join(", ") : tags, // New
       doc_status: docStatus
@@ -1035,7 +1041,13 @@ const CreateSalesOrder = () => {
         sales_taxes: salesTaxesPayload,
         payment_schedule: paymentSchedulePayload,
         tc_details: tcDetails,
-        sales_team: salesTeam,
+        sales_team: salesTeam.map(st => ({
+          ...st,
+          contribution: parseFloat(st.contribution) || 0,
+          contribution_net_total: parseFloat(st.contribution_net_total) || 0,
+          commission_rate: parseFloat(st.commission_rate) || 0,
+          incentives: parseFloat(st.incentives) || 0
+        })),
         assigned_to: assignedTo,
         tags: Array.isArray(tags) ? tags.join(", ") : tags,
         doc_status: "Submitted"
@@ -1071,7 +1083,13 @@ const CreateSalesOrder = () => {
         sales_taxes,
         payment_schedule: paymentSchedulePayload,
         tc_details: tcDetails,
-        sales_team: salesTeam,
+        sales_team: salesTeam.map(st => ({
+          ...st,
+          contribution: parseFloat(st.contribution) || 0,
+          contribution_net_total: parseFloat(st.contribution_net_total) || 0,
+          commission_rate: parseFloat(st.commission_rate) || 0,
+          incentives: parseFloat(st.incentives) || 0
+        })),
         assigned_to: assignedTo,
         tags: Array.isArray(tags) ? tags.join(", ") : tags,
         doc_status: "Cancelled"
@@ -1323,7 +1341,7 @@ const CreateSalesOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule } } })}
+                        onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Sales Invoice
                       </div>
@@ -1331,7 +1349,7 @@ const CreateSalesOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule } } })}
+                        onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Delivery Note
                       </div>
@@ -1879,6 +1897,7 @@ const CreateSalesOrder = () => {
                         setSalesTeam={setSalesTeam}
                         isReadOnly={isReadOnly}
                         prefix="so"
+                        netTotal={formData.net_total || 0}
                       />
                     </div>
                   </>

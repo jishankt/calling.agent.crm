@@ -104,7 +104,7 @@ const CreateDeliveryNote = () => {
 
     const [items, setItems] = useState(() => {
         let initialItems = [{ id: Date.now(), item_code: "", qty: 0, rate: 0, amount: 0, serial_batch_bundle: "" }];
-        
+
         if (location.state?.sourceData?.items && Array.isArray(location.state.sourceData.items)) {
             initialItems = location.state.sourceData.items;
         } else {
@@ -230,7 +230,7 @@ const CreateDeliveryNote = () => {
             const fetchLinkedAddresses = async () => {
                 try {
                     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-                    
+
                     const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
                     const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
 
@@ -1554,7 +1554,7 @@ const CreateDeliveryNote = () => {
                                     </div>
                                     <TermsandCondition
                                         tcName={formData.tc_name}
-                                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val }})}
+                                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
                                         tcDetails={tcDetails}
                                         onTcDetailsChange={setTcDetails}
                                         termsList={termsList}
@@ -1571,11 +1571,12 @@ const CreateDeliveryNote = () => {
                                             <span className="dn-card-title">Sales Team</span>
                                         </div>
 
-                                        <SalesPersonTable 
-                                            salesTeam={salesTeam} 
-                                            setSalesTeam={setSalesTeam} 
-                                            isReadOnly={isReadOnly} 
-                                            prefix="dn" 
+                                        <SalesPersonTable
+                                            salesTeam={salesTeam}
+                                            setSalesTeam={setSalesTeam}
+                                            isReadOnly={isReadOnly}
+                                            prefix="dn"
+                                            netTotal={formData.net_total || 0}
                                         />
                                     </div>
 

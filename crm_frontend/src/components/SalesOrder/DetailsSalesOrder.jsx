@@ -189,12 +189,14 @@ const DetailsSalesOrder = () => {
 
   // Auto-fetch addresses when customer is selected or order is loaded
   useEffect(() => {
+    let ignore = false;
     if (formData.customer) {
       const fetchLinkedAddresses = async () => {
         try {
           const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-          const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
+          const customerStr = String(formData.customer).toLowerCase();
+          const selectedCustomerObj = customers.find(c => String(c.customer_name || c.name || c.id).toLowerCase() === customerStr);
           const customerIdToFetch = formData.customer_id || (selectedCustomerObj ? selectedCustomerObj.id : formData.customer);
 
           if (customerIdToFetch) {
@@ -227,6 +229,8 @@ const DetailsSalesOrder = () => {
               console.error("Error fetching customer addresses:", err);
             }
 
+            if (ignore) return;
+
             let customerLinkedAddrs = [];
             let soMapped = [];
             let allAddrs = [];
@@ -253,19 +257,35 @@ const DetailsSalesOrder = () => {
               console.error("Error fetching global addresses:", err);
             }
 
+            if (ignore) return;
+
             setAddresses(prev => {
               const combined = [...mapped];
 
               // Merge addresses linked to the Sales Order
               soMapped.forEach(soAddr => {
-                if (!combined.find(c => c.id === soAddr.id || c.address_title === soAddr.address_title)) {
-                  combined.push(soAddr);
+                if (!combined.find(c => String(c.id) === String(soAddr.id) || String(c.address_title).toLowerCase() === String(soAddr.address_title).toLowerCase())) {
+                  combined.push({
+                    id: soAddr.id,
+                    address_id: soAddr.id,
+                    address_title: soAddr.address_title || '',
+                    address_type: soAddr.address_type || 'Office',
+                    city: soAddr.city || '',
+                    state: soAddr.state || '',
+                    country: soAddr.country || 'India',
+                    address_line1: soAddr.address_line1 || soAddr.street || soAddr.building_name || '',
+                    address_line2: soAddr.address_line2 || soAddr.area || '',
+                    is_primary_address: soAddr.is_primary_address || false,
+                    is_shipping_address: soAddr.is_shipping_address || false,
+                    is_billing_address: soAddr.is_billing_address || false,
+                    postal_code: soAddr.postal_code || '',
+                  });
                 }
               });
 
               // Merge addresses linked to the Customer
               customerLinkedAddrs.forEach(cAddr => {
-                if (!combined.find(c => c.id === cAddr.id || c.address_title === cAddr.address_title)) {
+                if (!combined.find(c => String(c.id) === String(cAddr.id) || String(c.address_title).toLowerCase() === String(cAddr.address_title).toLowerCase())) {
                   combined.push({
                     id: cAddr.id,
                     address_id: cAddr.id,
@@ -284,47 +304,50 @@ const DetailsSalesOrder = () => {
                 }
               });
 
-              // Fallback: If an address was explicitly saved in customer_address but not formally linked
-              if (formData.customer_address) {
-                const searchStr = String(formData.customer_address).toLowerCase();
-                const fallbackAddr = allAddrs.find(a =>
-                  String(a.address_title).toLowerCase() === searchStr ||
-                  String(a.id) === searchStr
-                );
-                console.log("Fallback Address Search:", {
-                  searchStr,
-                  found: !!fallbackAddr,
-                  allAddrsCount: allAddrs.length,
-                  allAddrsTitles: allAddrs.map(a => a.address_title)
-                });
-                if (fallbackAddr && !combined.find(c => String(c.id) === String(fallbackAddr.id) || String(c.address_title).toLowerCase() === searchStr)) {
-                  combined.push({
-                    id: fallbackAddr.id,
-                    address_id: fallbackAddr.id,
-                    address_title: fallbackAddr.address_title || '',
-                    address_type: fallbackAddr.address_type || 'Billing',
-                    city: fallbackAddr.city || '',
-                    state: fallbackAddr.state || '',
-                    country: fallbackAddr.country || 'India',
-                    address_line1: fallbackAddr.address_line1 || fallbackAddr.street || fallbackAddr.building_name || '',
-                    address_line2: fallbackAddr.address_line2 || fallbackAddr.area || '',
-                    is_primary_address: true,
-                    is_shipping_address: fallbackAddr.address_title === formData.shipping_address_name,
-                    is_billing_address: fallbackAddr.is_billing_address || false,
-                    postal_code: fallbackAddr.postal_code || '',
-                  });
+              // Fallback: If an address was explicitly saved in any of the address fields but not formally linked
+              const addressFieldsToCheck = [
+                { field: formData.customer_address, type: 'Billing', is_primary: true, is_shipping: false, is_dispatch: false },
+                { field: formData.shipping_address_name, type: 'Shipping', is_primary: false, is_shipping: true, is_dispatch: false },
+                { field: formData.dispatch_address_name, type: 'Dispatch', is_primary: false, is_shipping: false, is_dispatch: true }
+              ];
+
+              addressFieldsToCheck.forEach(({ field, type, is_primary, is_shipping, is_dispatch }) => {
+                if (field) {
+                  const searchStr = String(field).toLowerCase();
+                  const fallbackAddr = allAddrs.find(a =>
+                    String(a.address_title).toLowerCase() === searchStr ||
+                    String(a.id) === searchStr
+                  );
+                  if (fallbackAddr && !combined.find(c => String(c.id) === String(fallbackAddr.id) || String(c.address_title).toLowerCase() === searchStr)) {
+                    combined.push({
+                      id: fallbackAddr.id,
+                      address_id: fallbackAddr.id,
+                      address_title: fallbackAddr.address_title || '',
+                      address_type: fallbackAddr.address_type || type,
+                      city: fallbackAddr.city || '',
+                      state: fallbackAddr.state || '',
+                      country: fallbackAddr.country || 'India',
+                      address_line1: fallbackAddr.address_line1 || fallbackAddr.street || fallbackAddr.building_name || '',
+                      address_line2: fallbackAddr.address_line2 || fallbackAddr.area || '',
+                      is_primary_address: is_primary || fallbackAddr.is_primary_address || false,
+                      is_shipping_address: is_shipping || fallbackAddr.is_shipping_address || false,
+                      is_billing_address: fallbackAddr.is_billing_address || false,
+                      postal_code: fallbackAddr.postal_code || '',
+                    });
+                  }
                 }
-              }
+              });
 
               return combined;
             });
           }
         } catch (err) {
-          console.error("Error fetching linked addresses:", err);
+          if (!ignore) console.error("Error fetching linked addresses:", err);
         }
       };
       fetchLinkedAddresses();
     }
+    return () => { ignore = true; };
   }, [formData.customer, customers, id, formData.series]);
 
   const filteredSearchOptions = addressOptions.filter(addr =>
@@ -536,7 +559,7 @@ const DetailsSalesOrder = () => {
           .catch(err => console.error("Error fetching customers:", err));
 
         // 2. Fetch Naming Series
-        fetch(`${API_BASE_URL}/naming-series-setup/Sales Order`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/naming-series-setup/Sales Order?t=${new Date().getTime()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : {})
           .then(data => {
             if (data && data.series_list) {
@@ -871,7 +894,13 @@ const DetailsSalesOrder = () => {
       sales_taxes: salesTaxesPayload,
       payment_schedule,
       tc_details: tcDetails,
-      sales_team: salesTeam,
+      sales_team: salesTeam.map(st => ({
+        ...st,
+        contribution: parseFloat(st.contribution) || 0,
+        contribution_net_total: parseFloat(st.contribution_net_total) || 0,
+        commission_rate: parseFloat(st.commission_rate) || 0,
+        incentives: parseFloat(st.incentives) || 0
+      })),
       assigned_to: assignedTo, // New
       tags: Array.isArray(tags) ? tags.join(",") : tags, // New
       doc_status: docStatus
@@ -974,7 +1003,13 @@ const DetailsSalesOrder = () => {
         sales_taxes: salesTaxesPayload,
         payment_schedule,
         tc_details: tcDetails,
-        sales_team: salesTeam,
+        sales_team: salesTeam.map(st => ({
+          ...st,
+          contribution: parseFloat(st.contribution) || 0,
+          contribution_net_total: parseFloat(st.contribution_net_total) || 0,
+          commission_rate: parseFloat(st.commission_rate) || 0,
+          incentives: parseFloat(st.incentives) || 0
+        })),
         assigned_to: assignedTo,
         tags: Array.isArray(tags) ? tags.join(",") : tags,
         doc_status: "Submitted"
@@ -1017,7 +1052,13 @@ const DetailsSalesOrder = () => {
         sales_taxes: salesTaxesPayload,
         payment_schedule,
         tc_details: tcDetails,
-        sales_team: salesTeam,
+        sales_team: salesTeam.map(st => ({
+          ...st,
+          contribution: parseFloat(st.contribution) || 0,
+          contribution_net_total: parseFloat(st.contribution_net_total) || 0,
+          commission_rate: parseFloat(st.commission_rate) || 0,
+          incentives: parseFloat(st.incentives) || 0
+        })),
         assigned_to: assignedTo,
         tags: Array.isArray(tags) ? tags.join(",") : tags,
         doc_status: "Cancelled"
@@ -2039,6 +2080,7 @@ const DetailsSalesOrder = () => {
                           setSalesTeam={setSalesTeam}
                           isReadOnly={isReadOnly}
                           prefix="so"
+                          netTotal={formData.net_total || 0}
                         />
                       </div>
                     </>

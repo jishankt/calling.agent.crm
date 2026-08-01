@@ -6,16 +6,30 @@ import { API_BASE_URL } from "../../config";
 const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCreateNew }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
   const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     setSearch(value || "");
   }, [value]);
 
+  const updateDropdownPosition = () => {
+    if (inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width
+      });
+    }
+  };
+
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target) &&
+          inputRef.current && !inputRef.current.contains(e.target)) {
         setIsOpen(false);
         setSearch(value || "");
       }
@@ -24,13 +38,26 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [value]);
 
-  const filteredOptions = options.filter(opt => 
+  useEffect(() => {
+    if (!isOpen) return;
+    updateDropdownPosition();
+    const handleScroll = () => updateDropdownPosition();
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [isOpen]);
+
+  const filteredOptions = options.filter(opt =>
     opt.sales_person_name.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
-    <div className={`${prefix}-autocomplete-wrapper`} ref={dropdownRef} style={{ position: "relative" }}>
+    <div className={`${prefix}-autocomplete-wrapper`} style={{ position: "relative" }}>
       <input
+        ref={inputRef}
         className={`${prefix}-ti`}
         value={search}
         onChange={(e) => {
@@ -43,17 +70,16 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
         style={{ width: "100%" }}
       />
       {isOpen && !isReadOnly && (
-        <div className={`${prefix}-autocomplete-dropdown`} style={{
-          position: "absolute",
-          top: "100%",
-          left: 0,
-          right: 0,
+        <div ref={dropdownRef} className={`${prefix}-autocomplete-dropdown`} style={{
+          position: "fixed",
+          top: dropdownPosition.top + "px",
+          left: dropdownPosition.left + "px",
+          width: dropdownPosition.width + "px",
           backgroundColor: "#fff",
           border: "1px solid #e2e8f0",
           borderRadius: "6px",
           boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-          zIndex: 50,
-          marginTop: "4px",
+          zIndex: 9999,
           maxHeight: "250px",
           display: "flex",
           flexDirection: "column"
@@ -83,9 +109,9 @@ const SalesPersonSelect = ({ value, onChange, options, prefix, isReadOnly, onCre
               <div style={{ padding: "8px 12px", fontSize: "14px", color: "#94a3b8" }}>No matches found</div>
             )}
           </div>
-          <div 
+          <div
             onClick={() => {
-               if (onCreateNew) onCreateNew();
+              if (onCreateNew) onCreateNew();
             }}
             style={{
               padding: "10px 12px",
@@ -118,11 +144,40 @@ export default function SalesPersonTable({
   setSalesTeam,
   isReadOnly,
   prefix = "so",
+  netTotal = 0,
 }) {
   const [salesPersonsList, setSalesPersonsList] = useState([]);
   const navigate = useNavigate();
   const location = useLocation();
   const tableRef = useRef(null);
+
+  useEffect(() => {
+    let hasChanges = false;
+    const updatedTeam = salesTeam.map(row => {
+      const contribution = parseFloat(row.contribution) || 0;
+      const commissionRate = parseFloat(row.commission_rate) || 0;
+      
+      const calcContributionNetTotal = (netTotal * contribution) / 100;
+      const calcIncentives = (calcContributionNetTotal * commissionRate) / 100;
+      
+      if (
+        Math.abs((row.contribution_net_total || 0) - calcContributionNetTotal) > 0.001 ||
+        Math.abs((row.incentives || 0) - calcIncentives) > 0.001
+      ) {
+        hasChanges = true;
+        return {
+          ...row,
+          contribution_net_total: calcContributionNetTotal,
+          incentives: calcIncentives
+        };
+      }
+      return row;
+    });
+
+    if (hasChanges) {
+      setSalesTeam(updatedTeam);
+    }
+  }, [salesTeam, netTotal, setSalesTeam]);
 
   useEffect(() => {
     // If we have saved sales team state, restore it.
@@ -152,7 +207,7 @@ export default function SalesPersonTable({
           );
         });
         sessionStorage.removeItem("pendingSalesPersonRowId");
-        
+
         // Scroll to the table gracefully
         setTimeout(() => {
           if (tableRef.current) {
@@ -183,9 +238,9 @@ export default function SalesPersonTable({
       {
         id: Date.now(),
         sales_person: "",
-        contribution: 0,
+        contribution: "",
         contribution_net_total: 0,
-        commission_rate: 0,
+        commission_rate: "",
         incentives: 0,
       },
     ]);
@@ -206,7 +261,7 @@ export default function SalesPersonTable({
 
   return (
     <div ref={tableRef}>
-      <div className={`${prefix}-table-wrap`} style={{ overflow: "visible" }}>
+      <div className={`${prefix}-table-wrap`}>
         <table className={`${prefix}-table`}>
           <thead>
             <tr>
@@ -273,12 +328,12 @@ export default function SalesPersonTable({
                     <input
                       type="number"
                       className={`${prefix}-ti num`}
-                      value={row.contribution}
+                      value={row.contribution === "" ? "" : row.contribution}
                       onChange={(e) =>
                         handleSalesTeamChange(
                           row.id,
                           "contribution",
-                          parseFloat(e.target.value) || 0
+                          e.target.value === "" ? "" : (parseFloat(e.target.value) || 0)
                         )
                       }
                       disabled={isReadOnly}
@@ -290,7 +345,7 @@ export default function SalesPersonTable({
                       className="ro-cell"
                       style={{ justifyContent: "flex-end" }}
                     >
-                      {row.contribution_net_total.toFixed(2)}
+                      {row.contribution_net_total ? row.contribution_net_total.toFixed(2) : "0.00"}
                     </div>
                   </td>
 
@@ -298,12 +353,12 @@ export default function SalesPersonTable({
                     <input
                       type="number"
                       className={`${prefix}-ti num`}
-                      value={row.commission_rate}
+                      value={row.commission_rate === "" ? "" : row.commission_rate}
                       onChange={(e) =>
                         handleSalesTeamChange(
                           row.id,
                           "commission_rate",
-                          parseFloat(e.target.value) || 0
+                          e.target.value === "" ? "" : (parseFloat(e.target.value) || 0)
                         )
                       }
                       disabled={isReadOnly}

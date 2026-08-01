@@ -1420,6 +1420,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const [newFieldType, setNewFieldType] = useState("Data");
   const [newFieldOptions, setNewFieldOptions] = useState("");
 
+  const [seriesOptions, setSeriesOptions] = useState([]);
+  const [seriesLoading, setSeriesLoading] = useState(false);
+
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(true);
 
@@ -1663,6 +1666,33 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     layout[sectionIdx].fields[fieldIdx].label = tempLabelValue.trim();
     setEditingLabelField(null);
     await saveCustomLayout(layout);
+  };
+
+  const fetchSeriesOptions = async () => {
+    setSeriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/naming-series-setup/Lead?t=${new Date().getTime()}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.series_list) {
+          const seriesArray = data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+          if (!seriesArray.includes('CRM-LEAD-.YYYY.-')) {
+            seriesArray.unshift('CRM-LEAD-.YYYY.-');
+          }
+          setSeriesOptions(seriesArray);
+          if (!formData.series || formData.series === 'CRM-LEAD-.YYYY.-') {
+            setFormData(prev => ({ ...prev, series: seriesArray[0] || "" }));
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching series:", err);
+    } finally {
+      setSeriesLoading(false);
+    }
   };
 
   const fetchGenderOptions = async () => {
@@ -2040,6 +2070,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
   useEffect(() => {
     fetchUsers();
+    fetchSeriesOptions();
     fetchGenderOptions();
     fetchSalutationOptions();
     fetchSourceOptions();
@@ -2099,7 +2130,18 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return (
           <div className="form-group" key="series">
             <label>{label}</label>
-            <input type="text" value={formData.series} onChange={(e) => handleChange("series", e.target.value)} />
+            {seriesLoading ? <input type="text" className="searchable-input" value="Loading series..." disabled /> : (
+              <select
+                value={formData.series}
+                onChange={(e) => handleChange("series", e.target.value)}
+                className="searchable-input"
+              >
+                <option value="">Select Series</option>
+                {seriesOptions.map(opt => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            )}
           </div>
         );
       case "jobTitle":

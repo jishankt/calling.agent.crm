@@ -933,7 +933,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       try {
         const token = localStorage.getItem('access_token');
         // 'Opportunity' doctype-ന്റെ naming series എടുക്കാൻ:
-        const response = await fetch(`${API_BASE_URL}/naming-series-setup/Opportunity`, {
+        const response = await fetch(`${API_BASE_URL}/naming-series-setup/Opportunity?t=${new Date().getTime()}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
@@ -1959,18 +1959,18 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                 {/* Meta Items (Assigned To, Attachments, etc.) */}
                 <div className="meta-items">
-                  
-                    <RecordSidebar
-                      doctype="opportunities"
-                      docId={isEditMode ? pageInitialData.id : "new"}
-                      assignedTo={formData.assignedTo || ""}
-                      onAssignedTo={(email) => setFormData(prev => ({ ...prev, assignedTo: email }))}
-                      ownerOptions={ownerOptions}
-                      tags={formData.tags || ""}
-                      onTagsChange={(newTags) => {
-                        setFormData(prev => ({ ...prev, tags: newTags }));
-                      }}
-                    />
+
+                  <RecordSidebar
+                    doctype="opportunities"
+                    docId={isEditMode ? pageInitialData.id : "new"}
+                    assignedTo={formData.assignedTo || ""}
+                    onAssignedTo={(email) => setFormData(prev => ({ ...prev, assignedTo: email }))}
+                    ownerOptions={ownerOptions}
+                    tags={formData.tags || ""}
+                    onTagsChange={(newTags) => {
+                      setFormData(prev => ({ ...prev, tags: newTags }));
+                    }}
+                  />
                 </div>
               </div>
 

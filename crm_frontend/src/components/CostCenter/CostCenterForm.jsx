@@ -105,10 +105,10 @@ function SearchableSelect({
             <div
               ref={dropdownRef}
               style={{
-                position: 'fixed',
-                top: dropdownPosition.top + 'px',
-                left: dropdownPosition.left + 'px',
-                width: dropdownPosition.width + 'px',
+                position: 'absolute',
+                top: 'calc(100% + 4px)',
+                left: 0,
+                right: 0,
                 zIndex: 1101,
                 background: '#ffffff',
                 border: '1.5px solid #e2e8f0',
@@ -294,7 +294,7 @@ const css = `
     background: #fff;
     border: 1px solid #e4e2f0;
     border-radius: 16px;
-    overflow: hidden;
+    overflow: visible;
     margin-bottom: 24px;
     max-width: 100%;
   }
@@ -306,6 +306,7 @@ const css = `
     padding: 16px 24px;
     border-bottom: 1px solid #f0eef8;
     background: #fefefe;
+    border-radius: 16px 16px 0 0;
   }
 
   .cc-section-number {

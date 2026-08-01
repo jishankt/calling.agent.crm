@@ -242,7 +242,10 @@ const CreateSalesInvoice = () => {
     const [addressSearchQuery, setAddressSearchQuery] = useState('');
     const [showAddressDropdown, setShowAddressDropdown] = useState(false);
     const [addressOptions, setAddressOptions] = useState([]);
-    const skipFirstAddressAutoPopulate = useRef(!!(location.state?.sourceData?.addresses || location.state?.invoiceData));
+    const skipFirstAddressAutoPopulate = useRef(
+        (location.state?.sourceData?.addresses?.length > 0) || 
+        !!location.state?.invoiceData
+    );
 
     useEffect(() => {
         if (!formData.customer || !customers || customers.length === 0) {
@@ -474,7 +477,13 @@ const CreateSalesInvoice = () => {
                 items: items.filter(item => item.item_code),
                 sales_taxes: taxes.filter(tax => tax.type),
                 payment_schedule: paymentSchedulePayload,
-                sales_team: salesTeam.filter(team => team.sales_person),
+                sales_team: salesTeam.filter(team => team.sales_person).map(st => ({
+                    ...st,
+                    contribution: parseFloat(st.contribution) || 0,
+                    contribution_net_total: parseFloat(st.contribution_net_total) || 0,
+                    commission_rate: parseFloat(st.commission_rate) || 0,
+                    incentives: parseFloat(st.incentives) || 0
+                })),
                 advances: advances.filter(adv => adv.advance_amount > 0),
                 assigned_to: assignedTo,
                 tags: Array.isArray(tags) ? tags.join(",") : tags,
@@ -513,6 +522,7 @@ const CreateSalesInvoice = () => {
                         setSidebarRefresh(prev => prev + 1);
                     }
                     alert("Sales Invoice Saved Successfully!");
+                    navigate(`/sales-invoices/${currentInvoiceId}`);
                 } else {
                     const err = await response.text();
                     alert(`Error saving invoice: ${err}`);
@@ -1032,8 +1042,8 @@ const CreateSalesInvoice = () => {
                         <div className="so-meta-divider"></div>
 
                         <div className="so-meta-list">
-                            
-                              <RecordSidebar
+
+                            <RecordSidebar
                                 doctype="sales-invoices"
                                 docId={invoiceId || "new"}
                                 assignedTo={assignedTo || ""}
@@ -1041,13 +1051,13 @@ const CreateSalesInvoice = () => {
                                 ownerOptions={ownerOptions}
                                 tags={Array.isArray(tags) ? tags.join(", ") : ""}
                                 onTagsChange={(newTags) => {
-                                  setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
+                                    setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
                                 }}
                                 pendingAttachments={pendingAttachments}
                                 onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
                                 onRemovePendingAttachment={removePendingAttachment}
                                 refreshTrigger={sidebarRefresh}
-                              />
+                            />
                         </div>
                     </aside>
 
@@ -1506,12 +1516,12 @@ const CreateSalesInvoice = () => {
 
                                         {/* Terms & Conditions */}
                                         <TermsandCondition
-                                          tcName={formData.tc_name}
-                                          onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val }})}
-                                          tcDetails={tcDetails}
-                                          onTcDetailsChange={setTcDetails}
-                                          termsList={termsList}
-                                          isReadOnly={false}
+                                            tcName={formData.tc_name}
+                                            onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                            tcDetails={tcDetails}
+                                            onTcDetailsChange={setTcDetails}
+                                            termsList={termsList}
+                                            isReadOnly={false}
                                         />
                                     </div>
                                 )}
@@ -1525,11 +1535,12 @@ const CreateSalesInvoice = () => {
                                                 <span className="so-card-title">Sales Team</span>
                                             </div>
 
-                                            <SalesPersonTable 
-                                                salesTeam={salesTeam} 
-                                                setSalesTeam={setSalesTeam} 
-                                                isReadOnly={isReadOnly} 
-                                                prefix="so" 
+                                            <SalesPersonTable
+                                                salesTeam={salesTeam}
+                                                setSalesTeam={setSalesTeam}
+                                                isReadOnly={isReadOnly}
+                                                prefix="so"
+                                                netTotal={formData.net_total || 0}
                                             />
                                         </div>
 

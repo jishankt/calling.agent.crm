@@ -10,19 +10,19 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
   const [completeBy, setCompleteBy] = useState("");
   const [priority, setPriority] = useState("");
   const [comment, setComment] = useState("");
-  
+
   // Dropdown states
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [userGroups, setUserGroups] = useState([]);
   const [groupsLoading, setGroupsLoading] = useState(true);
-  
+
   // Search states
   const [userSearchTerm, setUserSearchTerm] = useState("");
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [groupSearchTerm, setGroupSearchTerm] = useState("");
   const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
-  
+
   const dropdownRef = useRef(null);
   const groupDropdownRef = useRef(null);
   const inputRef = useRef(null);
@@ -80,11 +80,11 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
-          inputRef.current && !inputRef.current.contains(event.target)) {
+        inputRef.current && !inputRef.current.contains(event.target)) {
         setIsUserDropdownOpen(false);
       }
       if (groupDropdownRef.current && !groupDropdownRef.current.contains(event.target) &&
-          groupInputRef.current && !groupInputRef.current.contains(event.target)) {
+        groupInputRef.current && !groupInputRef.current.contains(event.target)) {
         setIsGroupDropdownOpen(false);
       }
     };
@@ -145,7 +145,7 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
         position: "fixed", inset: 0,
         background: "rgba(0,0,0,0.5)",
         display: "flex", alignItems: "center", justifyContent: "center",
-        zIndex: 1300,
+        zIndex: 9999,
       }}
     >
       <div
@@ -186,7 +186,7 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
 
         {/* Body */}
         <div style={{ padding: "28px 32px" }}>
-          
+
           {/* Assign to me checkbox */}
           <div style={{ marginBottom: "20px" }}>
             <label style={{

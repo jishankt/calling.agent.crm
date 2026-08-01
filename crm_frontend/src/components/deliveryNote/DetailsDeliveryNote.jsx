@@ -1608,12 +1608,12 @@ const DetailsDeliveryNote = () => {
 
                                     {/* Terms & Conditions */}
                                     <TermsandCondition
-                                      tcName={formData.tc_name}
-                                      onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val }})}
-                                      tcDetails={tcDetails}
-                                      onTcDetailsChange={setTcDetails}
-                                      termsList={termsList}
-                                      isReadOnly={isReadOnly}
+                                        tcName={formData.tc_name}
+                                        onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                        tcDetails={tcDetails}
+                                        onTcDetailsChange={setTcDetails}
+                                        termsList={termsList}
+                                        isReadOnly={isReadOnly}
                                     />
                                 </div>
                             )}
@@ -1626,11 +1626,12 @@ const DetailsDeliveryNote = () => {
                                             <span className="dn-card-title">Sales Team</span>
                                         </div>
 
-                                        <SalesPersonTable 
-                                            salesTeam={salesTeam} 
-                                            setSalesTeam={setSalesTeam} 
-                                            isReadOnly={isReadOnly} 
-                                            prefix="dn" 
+                                        <SalesPersonTable
+                                            salesTeam={salesTeam}
+                                            setSalesTeam={setSalesTeam}
+                                            isReadOnly={isReadOnly}
+                                            prefix="dn"
+                                            netTotal={formData.net_total || 0}
                                         />
                                     </div>
 
