@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const CreateProject = () => {
   const navigate = useNavigate();
@@ -130,7 +131,7 @@ const CreateProject = () => {
     };
 
     try {
-      const response = await fetch("/api/create-project", {
+      const response = await fetch(`${API_BASE_URL}/create-project`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

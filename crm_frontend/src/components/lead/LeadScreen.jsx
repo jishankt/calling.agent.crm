@@ -10699,7 +10699,7 @@ export default function LeadScreen() {
           leadSeries={lead?.series || "Lead"}
         />
       )}
-      {showCreateCustomerModal && (
+     {showCreateCustomerModal && (
         <CustomerModal
           isOpen={showCreateCustomerModal}
           onClose={() => setShowCreateCustomerModal(false)}
@@ -10708,6 +10708,7 @@ export default function LeadScreen() {
             setShowCreateCustomerModal(false);
             // You can add a success message or refresh customer count here
             alert('Customer created successfully!');
+            window.location.href = '/customers';
           }}
           initialData={{
             customer_name: fullName || form?.organizationName || form?.firstName || '',

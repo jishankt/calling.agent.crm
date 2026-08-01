@@ -1077,6 +1077,14 @@ const CreateDeliveryNote = () => {
                                             boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
                                         }}>
                                             <div
+                                                onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
+                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px" }}
+                                                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                                onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                            >
+                                                Sales Invoice
+                                            </div>
+                                            <div
                                                 onMouseDown={() => navigate('/create-sales-return', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
                                                 style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px" }}
                                                 onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
