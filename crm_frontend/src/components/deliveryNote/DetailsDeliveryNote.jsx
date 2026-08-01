@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddressModal from "../addressList/AddressModal";
@@ -15,7 +16,6 @@ const DetailsDeliveryNote = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [activeSection, setActiveSection] = useState("details");
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
 
     const [isRestored] = useState(() => !!sessionStorage.getItem(`dnDetailsFormData_${id}`));
 

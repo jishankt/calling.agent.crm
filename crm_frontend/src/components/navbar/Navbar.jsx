@@ -580,6 +580,17 @@ const PAGES = [
   { title: "Sales Invoices", path: "/sales-invoices", icon: "SI", keywords: ["sales invoice", "sales invoices", "invoice", "invoices"] },
   { title: "Delivery Notes", path: "/delivery-notes", icon: "DN", keywords: ["delivery note", "delivery notes", "note", "notes"] },
   { title: "Fiscal Year List", path: "/fiscal-year", icon: "FY", keywords: ["fiscal", "year", "fiscal year", "financial"] },
+
+  { title: "Payment Entries", path: "/payment-entries", icon: "PE", keywords: ["payment", "payment entry", "payment entries"] },
+  { title: "Purchase Taxes Template List", path: "/purchase-taxes-templates", icon: "PTTL", keywords: ["purchase", "tax", "template", "list", "purchase tax template list"] },
+  { title: "Bank Accounts List", path: "/bank-accounts", icon: "BA", keywords: ["bank account", "bank accounts", "account", "accounts"] },
+  { title: "Banks List", path: "/banks", icon: "B", keywords: ["bank", "bank list", "list"] },
+  { title: "Bank Account Types List", path: "/bank-account-types", icon: "BAT", keywords: ["bank account type", "bank account types", "account type", "account types"] },
+  { title: "Bank Account Subtypes List", path: "/bank-account-subtypes", icon: "BAST", keywords: ["bank account subtype", "bank account subtypes", "account subtype", "account subtypes"] },
+  { title: "Employees List", path: "/employee-list", icon: "E", keywords: ["employee", "employees", "staff", "team"] },
+  { title: "Lead Settings", path: "/lead-settings", icon: "LS", keywords: ["lead", "leads", "settings", "lead settings"] },
+  
+
 ];
 
 const STORAGE_KEY = "search_history";

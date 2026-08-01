@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const CreateProjectTemplate = () => {
   const navigate = useNavigate();
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
-
   // Strict field matching applied to state
   const [formData, setFormData] = useState({
     name: "",

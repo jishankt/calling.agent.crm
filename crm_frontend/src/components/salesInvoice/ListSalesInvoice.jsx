@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const ListSalesInvoice = () => {
     const navigate = useNavigate();
@@ -20,7 +21,7 @@ const ListSalesInvoice = () => {
                 "Authorization": `Bearer ${token}`
             };
 
-            const response = await fetch("http://127.0.0.1:8000/api/sales-invoices/", {
+            const response = await fetch(`${API_BASE_URL}/sales-invoices/`, {
                 method: "GET",
                 headers: headers
             });
@@ -49,7 +50,7 @@ const ListSalesInvoice = () => {
 
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const response = await fetch(`http://127.0.0.1:8000/api/sales-invoices/${id}/`, {
+            const response = await fetch(`${API_BASE_URL}/sales-invoices/${id}/`, {
                 method: 'DELETE',
                 headers: {
                     "Authorization": `Bearer ${token}`
@@ -80,7 +81,7 @@ const ListSalesInvoice = () => {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             
             const deletePromises = selectedInvoices.map(id => 
-                fetch(`http://127.0.0.1:8000/api/sales-invoices/${id}/`, {
+                fetch(`${API_BASE_URL}/sales-invoices/${id}/`, {
                     method: 'DELETE',
                     headers: {
                         "Authorization": `Bearer ${token}`

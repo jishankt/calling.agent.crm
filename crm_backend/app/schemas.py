@@ -494,8 +494,7 @@ class CurrencyResponse(CurrencyBase):
     
     class Config:
         from_attributes = True
-        
- # --- TERRITORY SCHEMAS ---
+        # --- TERRITORY SCHEMAS ---
 
 class TerritoryTargetCreate(BaseModel):
     item_group: Optional[str] = None
@@ -521,6 +520,7 @@ class TerritoryCreate(BaseModel):
     parent_territory: Optional[str] = None
     is_group: Optional[bool] = False
     territory_manager: Optional[str] = None
+    country: Optional[str] = None
     targets: Optional[list[TerritoryTargetCreate]] = []
 
 class TerritoryUpdate(BaseModel):
@@ -528,6 +528,7 @@ class TerritoryUpdate(BaseModel):
     parent_territory: Optional[str] = None
     is_group: Optional[bool] = None
     territory_manager: Optional[str] = None
+    country: Optional[str] = None
     targets: Optional[list[TerritoryTargetCreate]] = None
 
 class TerritoryResponse(BaseModel):
@@ -536,12 +537,15 @@ class TerritoryResponse(BaseModel):
     parent_territory: Optional[str] = None
     is_group: bool
     territory_manager: Optional[str] = None
+    country: Optional[str] = None
     targets: Optional[list[TerritoryTargetResponse]] = []
     created_at: datetime
     updated_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
+
+
         
 # Market Segment Schemas
 class MarketSegmentCreate(BaseModel):
@@ -3383,6 +3387,15 @@ class SalesTaxesTemplateCreate(BaseModel):
     tax_category: Optional[str] = None
     taxes: List[TaxTemplateDetailSchema]
 
+class PurchaseTaxesTemplateCreate(BaseModel):
+    title: str
+    company: str
+    is_default: bool = False
+    disabled: bool = False
+    is_inter_state: bool = False
+    tax_category: Optional[str] = None
+    taxes: List[TaxTemplateDetailSchema]
+
 
 
 
@@ -4094,6 +4107,353 @@ class PropertySetterCreate(PropertySetterBase):
 
 class PropertySetter(PropertySetterBase):
     id: int
+    
+    class Config:
+        from_attributes = True
+
+
+
+
+
+# PAYMENT ENTRY SCHEMAS
+
+
+from pydantic import BaseModel
+from typing import List, Optional
+
+class PaymentEntryTaxBase(BaseModel):
+    type: str
+    account_head: str
+    tax_rate: float = 0.0
+    amount: float = 0.0
+    total: float = 0.0
+
+class PaymentEntryTaxCreate(PaymentEntryTaxBase):
+    pass
+
+class PaymentEntryTax(PaymentEntryTaxBase):
+    id: int
+    payment_entry_id: int
+
+    class Config:
+        from_attributes = True
+
+
+class PaymentEntryBase(BaseModel):
+    series: str
+    posting_date: str
+    payment_type: str
+    mode_of_payment: Optional[str] = None
+
+    party_type: Optional[str] = None
+    party: Optional[str] = None
+    party_name: Optional[str] = None
+
+    account_paid_from: Optional[str] = None
+    account_paid_to: Optional[str] = None
+
+    sales_taxes_template: Optional[str] = None
+    purchase_taxes_template: Optional[str] = None
+    apply_tax_withholding: bool = False
+
+    amended_from: Optional[str] = None
+    company_bank_account: Optional[str] = None
+    party_bank_account: Optional[str] = None
+    contact: Optional[str] = None
+    party_balance: Optional[float] = 0.0
+    account_currency_from: Optional[str] = None
+    account_balance_from: Optional[float] = 0.0
+    project: Optional[str] = None
+    cost_center: Optional[str] = None
+    docstatus: Optional[str] = "Draft"
+
+
+class PaymentEntryCreate(PaymentEntryBase):
+    taxes: List[PaymentEntryTaxCreate] = []
+
+class PaymentEntry(PaymentEntryBase):
+    id: int
+    taxes: List[PaymentEntryTax] = []
+
+    class Config:
+        from_attributes = True
+
+
+# Bank Account Schemas
+
+class BankAccountBase(BaseModel):
+    account_name: str
+    company_account: str
+    company: Optional[str] = None
+    bank: str
+    account_type: Optional[str] = None
+    account_subtype: Optional[str] = None
+    disabled: bool = False
+    is_default_account: bool = False
+    is_company_account: bool = False
+    iban: Optional[str] = None
+    branch_code: Optional[str] = None
+    bank_account_no: Optional[str] = None
+    last_integration_date: Optional[date] = None
+
+class BankAccountCreate(BankAccountBase):
+    pass
+
+class BankAccountUpdate(BankAccountBase):
+    account_name: Optional[str] = None
+    company_account: Optional[str] = None
+    bank: Optional[str] = None
+
+class BankAccountResponse(BankAccountBase):
+    id: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        orm_mode = True
+        from_attributes = True
+
+# --- Bank Transaction Mapping Schemas ---
+class BankTransactionMappingBase(BaseModel):
+    field_in_bank_transaction: str
+    column_in_bank_file: str
+
+class BankTransactionMappingCreate(BankTransactionMappingBase):
+    pass
+
+class BankTransactionMappingResponse(BankTransactionMappingBase):
+    id: int
+    bank_id: int
+
+    class Config:
+        from_attributes = True
+        orm_mode = True
+
+# --- Bank Schemas ---
+class BankBase(BaseModel):
+    bank_name: str
+    website: Optional[str] = None
+    swift_number: Optional[str] = None
+
+class BankCreate(BankBase):
+    transaction_mapping: List[BankTransactionMappingCreate] = []
+
+class BankUpdate(BankBase):
+    bank_name: Optional[str] = None
+    transaction_mapping: Optional[List[BankTransactionMappingCreate]] = None
+
+class BankResponse(BankBase):
+    id: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    transaction_mappings: List[BankTransactionMappingResponse] = []
+
+    class Config:
+        from_attributes = True
+        orm_mode = True
+
+# --- Bank Account Type Schemas ---
+class BankAccountTypeBase(BaseModel):
+    account_type: str
+
+class BankAccountTypeCreate(BankAccountTypeBase):
+    pass
+
+class BankAccountTypeUpdate(BaseModel):
+    account_type: Optional[str] = None
+
+class BankAccountTypeResponse(BankAccountTypeBase):
+    id: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+        orm_mode = True
+
+# --- Bank Account Subtype Schemas ---
+class BankAccountSubtypeBase(BaseModel):
+    account_subtype: str
+
+class BankAccountSubtypeCreate(BankAccountSubtypeBase):
+    pass
+
+class BankAccountSubtypeUpdate(BaseModel):
+    account_subtype: Optional[str] = None
+
+class BankAccountSubtypeResponse(BankAccountSubtypeBase):
+    id: int
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+        orm_mode = True
+
+
+# EMPLOYEE SCHEMAS
+
+from typing import Optional, List
+from pydantic import BaseModel
+from datetime import date, datetime
+
+class EmployeeEducationalQualificationBase(BaseModel):
+    school: Optional[str] = None
+    qualification: Optional[str] = None
+    level: Optional[str] = None
+    year: Optional[str] = None
+    
+    class Config:
+        orm_mode = True
+
+class EmployeePreviousWorkExperienceBase(BaseModel):
+    company: Optional[str] = None
+    designation: Optional[str] = None
+    salary: Optional[str] = None
+    address: Optional[str] = None
+    
+    class Config:
+        orm_mode = True
+
+class EmployeeHistoryInCompanyBase(BaseModel):
+    branch: Optional[str] = None
+    department: Optional[str] = None
+    designation: Optional[str] = None
+    from_date: Optional[date] = None
+    to_date: Optional[date] = None
+    
+    class Config:
+        orm_mode = True
+
+class EmployeeBase(BaseModel):
+    series: Optional[str] = "HR-EMP-"
+    first_name: str
+    middle_name: Optional[str] = None
+    last_name: Optional[str] = None
+    gender: Optional[str] = None
+    date_of_birth: Optional[date] = None
+    salutation: Optional[str] = None
+    status: Optional[str] = "Active"
+    user_id: Optional[str] = None
+    company: Optional[str] = "KEPLER TECH LLC"
+    department: Optional[str] = None
+    employment_type: Optional[str] = None
+    designation: Optional[str] = None
+    reports_to: Optional[str] = None
+    branch: Optional[str] = None
+    grade: Optional[str] = None
+    
+    date_of_joining: Optional[date] = None
+    confirmation_date: Optional[date] = None
+    notice_days: Optional[int] = None
+    job_applicant: Optional[str] = None
+    contract_end_date: Optional[date] = None
+    date_of_retirement: Optional[date] = None
+    offer_date: Optional[date] = None
+    
+    mobile: Optional[str] = None
+    personal_email: Optional[str] = None
+    prefered_contact_email: Optional[str] = None
+    personal_mobile_number: Optional[str] = None
+    company_email: Optional[str] = None
+    unsubscribed: Optional[bool] = False
+    reference_mobile_number: Optional[str] = None
+    current_address: Optional[str] = None
+    permanent_address: Optional[str] = None
+    current_address_is: Optional[str] = None
+    permanent_address_is: Optional[str] = None
+    
+    emergency_contact_name: Optional[str] = None
+    emergency_phone: Optional[str] = None
+    relation: Optional[str] = None
+    
+    attendance_device_id: Optional[str] = None
+    holiday_list: Optional[str] = None
+    default_shift: Optional[str] = None
+    expense_approver: Optional[str] = None
+    leave_approver: Optional[str] = None
+    shift_request_approver: Optional[str] = None
+    
+    ctc: Optional[float] = None
+    salary_currency: Optional[str] = "AED"
+    salary_mode: Optional[str] = None
+    employee_advance_account: Optional[str] = None
+    payroll_cost_center: Optional[str] = None
+    basic_salary: Optional[float] = None
+    hra: Optional[float] = None
+    ta: Optional[float] = None
+    
+    marital_status: Optional[str] = None
+    blood_group: Optional[str] = None
+    family_background: Optional[str] = None
+    health_details: Optional[str] = None
+    health_insurance_provider: Optional[str] = None
+    passport_number: Optional[str] = None
+    passport_date_of_issue: Optional[date] = None
+    passport_valid_upto: Optional[date] = None
+    passport_place_of_issue: Optional[str] = None
+    visa_number: Optional[str] = None
+    visa_start_date: Optional[date] = None
+    visa_valid_upto: Optional[date] = None
+    visa_issuing_department: Optional[str] = None
+    labour_card_number: Optional[str] = None
+    labour_card_starting_date: Optional[date] = None
+    labour_card_valid_upto: Optional[date] = None
+    labour_card_issuing_department: Optional[str] = None
+    driving_licence_number: Optional[str] = None
+    driving_licence_issue_date: Optional[date] = None
+    driving_licence_expiry_date: Optional[date] = None
+    driving_licence_place_of_issue: Optional[str] = None
+    emirates_id: Optional[str] = None
+    emirates_id_date_of_issue: Optional[date] = None
+    emirates_id_valid_upto: Optional[date] = None
+    emirates_id_department_of_issue: Optional[str] = None
+    
+    visa_attached: Optional[bool] = False
+    emirates_id_attached: Optional[bool] = False
+    labour_card_attached: Optional[bool] = False
+    passport_attached: Optional[bool] = False
+    driving_license_attached: Optional[bool] = False
+    insurance_attached: Optional[bool] = False
+    
+    bio: Optional[str] = None
+    educational_qualifications: Optional[List[EmployeeEducationalQualificationBase]] = []
+    previous_work_experience: Optional[List[EmployeePreviousWorkExperienceBase]] = []
+    history_in_company: Optional[List[EmployeeHistoryInCompanyBase]] = []
+    resignation_letter_date: Optional[date] = None
+    exit_interview_held_on: Optional[date] = None
+    leave_encashed: Optional[str] = None
+    relieving_date: Optional[date] = None
+    new_workplace: Optional[str] = None
+    reason_for_leaving: Optional[str] = None
+    feedback: Optional[str] = None
+
+class EmployeeCreate(EmployeeBase):
+    pass
+
+class EmployeeUpdate(EmployeeBase):
+    first_name: Optional[str] = None
+
+class EmployeeRead(EmployeeBase):
+    id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        orm_mode = True
+
+
+class UserAreaMappingCreate(BaseModel):
+    user_ids: list[int]
+    country: str
+    territory: str
+
+class UserAreaMappingResponse(BaseModel):
+    id: int
+    user_id: int
+    country: str
+    territory: str
+    created_at: datetime
     
     class Config:
         from_attributes = True

@@ -1960,7 +1960,7 @@ export default function CustomerDetailScreen() {
 
                       <SearchableSelect options={gendersData.map(g => g.name)} value={form.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." entityName="Gender" onCreateNew={() => openSubModal('new-gender')} onAdvancedSearch={() => openAdvSearch("gender")} canNavigate={true} onNavigateToDetail={handleNavigateToGender} label="Gender" />
 
-                      <div className="info-field"><label className="info-label">Customer Since</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></div>
+                      <div className="info-field"><label className="info-label">Customer Since</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                     </div>
                   </div>
                 </div>
@@ -2005,7 +2005,7 @@ export default function CustomerDetailScreen() {
 
                       <div className="info-field"><label className="info-label">Tax Registration No / TRN</label><input className="field-input" value={form.tax_registration_no} onChange={e => handleChange("tax_registration_no", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Trade License No</label><input className="field-input" value={form.trade_license_no} onChange={e => handleChange("trade_license_no", e.target.value)} /></div>
-                      <div className="info-field"><label className="info-label">Trade License Expiry</label><input type="date" className="field-input" value={form.trade_license_expiry} onChange={e => handleChange("trade_license_expiry", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} /></div>
+                      <div className="info-field"><label className="info-label">Trade License Expiry</label><input type="date" className="field-input" value={form.trade_license_expiry} onChange={e => handleChange("trade_license_expiry", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                       <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_tax_payer} onChange={e => handleChange("is_tax_payer", e.target.checked)} /><span>Yes, registered for tax</span></label></div>
                     </div>
                   </div>
@@ -2062,11 +2062,7 @@ export default function CustomerDetailScreen() {
                     options={linkedAddressesData.map(a =>
                       `${a.address_type}: ${a.address_line1 || a.building_name || ''} ${a.address_line2 || a.street || ''}, ${a.city || ''}`
                     )}
-                    value={form.primary_address_id ?
-                      (() => {
-                        const a = linkedAddressesData.find(a => a.id === form.primary_address_id);
-                        return a ? `${a.address_type}: ${a.address_line1 || a.building_name || ''}, ${a.city || ''}` : "";
-                      })() : ""}
+                    value=""
                     // When selecting an address from SearchableSelect
                     onChange={(val) => {
                       const address = linkedAddressesData.find(a =>
@@ -2150,11 +2146,7 @@ export default function CustomerDetailScreen() {
                     options={linkedContactsData.map(c =>
                       `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
                     )}
-                    value={form.primary_contact_id ?
-                      (() => {
-                        const c = linkedContactsData.find(c => c.id === form.primary_contact_id);
-                        return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
-                      })() : ""}
+                    value=""
                     onChange={(val) => {
                       const contact = linkedContactsData.find(c =>
                         `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` === val
@@ -2309,7 +2301,7 @@ export default function CustomerDetailScreen() {
                                     type="date"
                                     value={editingDoc.issue_date || ''}
                                     onChange={e => setEditingDoc({ ...editingDoc, issue_date: e.target.value })}
-                                    onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
+                                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                                   />
                                 </td>
                                 <td>
@@ -2319,7 +2311,7 @@ export default function CustomerDetailScreen() {
                                     type="date"
                                     value={editingDoc.expiry_date || ''}
                                     onChange={e => setEditingDoc({ ...editingDoc, expiry_date: e.target.value })}
-                                    onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }}
+                                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                                   />
                                 </td>
                                 <td>

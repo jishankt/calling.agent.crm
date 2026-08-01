@@ -1960,6 +1960,24 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         : `${API_BASE_URL}/customers`;
       const method = editingCustomer ? "PUT" : "POST";
 
+      let submitAddresses = [...(formData.addresses || [])];
+      if (formData.primary_address_id) {
+        const addr = linkedAddressesData.find(a => a.id === formData.primary_address_id);
+        if (addr) {
+          submitAddresses = submitAddresses.filter(a => a.id !== addr.id);
+          submitAddresses.push({ ...addr, is_primary_address: true });
+        }
+      }
+
+      let submitContacts = [...(formData.contacts || [])];
+      if (formData.primary_contact_id) {
+        const contact = linkedContactsData.find(c => c.id === formData.primary_contact_id);
+        if (contact) {
+          submitContacts = submitContacts.filter(c => c.id !== contact.id);
+          submitContacts.push({ ...contact, is_primary_contact: true });
+        }
+      }
+
       const submitData = {
         ...formData,
         credit_limit: formData.credit_limit ? parseFloat(formData.credit_limit) : null,
@@ -1968,6 +1986,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         trade_license_expiry: formData.trade_license_expiry || null,
         primary_contact_id: formData.primary_contact_id,
         primary_address_id: formData.primary_address_id,
+        addresses: submitAddresses,
+        contacts: submitContacts,
         documents: formData.documents.map(doc => ({
           ...doc,
           document_number: doc.document_number || null,

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 import { ChevronDown, Plus } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -61,7 +62,6 @@ const DetailsSalesOrder = () => {
   const [sales_taxes, setSalesTaxes] = useState([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
   const [payment_schedule, setPaymentSchedule] = useState([]);
   const [tcDetails, setTcDetails] = useState("");
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
 
   // State variables for fetched data
   const [customers, setCustomers] = useState([]);

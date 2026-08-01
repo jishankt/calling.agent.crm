@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const ListTerms = () => {
   const [termsList, setTermsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const DetailTerms = () => {
   const { id } = useParams();
@@ -18,7 +19,6 @@ const DetailTerms = () => {
     underline: false 
   });
   const tcEditorRef = useRef(null);
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');

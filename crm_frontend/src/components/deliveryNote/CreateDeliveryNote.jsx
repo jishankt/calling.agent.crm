@@ -17,7 +17,6 @@ const CreateDeliveryNote = () => {
     const [searchParams] = useSearchParams();
     const salesOrderIdParam = searchParams.get("sales_order_id") || "";
     const [activeSection, setActiveSection] = useState("details");
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
 
     const [formData, setFormData] = useState(() => {
         const defaultState = {

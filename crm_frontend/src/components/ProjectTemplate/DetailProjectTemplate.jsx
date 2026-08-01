@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const DetailProjectTemplate = () => {
   const { id } = useParams();
@@ -12,7 +13,6 @@ const DetailProjectTemplate = () => {
     project_type: "",
   });
   const [tasks, setTasks] = useState([]);
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
 
   // Get initials for avatar
   const getInitials = (name) => {

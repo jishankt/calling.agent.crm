@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const ListDeliveryNote = () => {
     const navigate = useNavigate();
@@ -8,7 +9,6 @@ const ListDeliveryNote = () => {
     const [error, setError] = useState(null);
     const [selectedNotes, setSelectedNotes] = useState([]);
     const [deleteLoading, setDeleteLoading] = useState(false);
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
 
     useEffect(() => {
         fetchNotes();

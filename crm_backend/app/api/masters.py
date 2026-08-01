@@ -566,6 +566,7 @@ def get_territories(db: Session = Depends(get_db), current_user: dict = Depends(
             "parent_territory": t.parent_territory,
             "is_group": t.is_group,
             "territory_manager": t.territory_manager,
+            "country": t.country,
             "created_at": t.created_at,
             "updated_at": t.updated_at,
             "targets": targets
@@ -587,70 +588,85 @@ def get_territory(territory_id: int, db: Session = Depends(get_db), current_user
 
 
 
+
+
+
 @router.post("/api/territories", response_model=schemas.TerritoryResponse)
 def create_territory(
     data: schemas.TerritoryCreate,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    # Check for duplicate territory name
-    if not has_permission(db, current_user["role"], "Territory", "create"):
-        raise HTTPException(403, "No permission to create territories")
-    existing = db.query(Territory).filter(Territory.territory_name == data.territory_name).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Territory already exists")
-    
-    # Create new territory
-    new_territory = Territory(
-        territory_name=data.territory_name,
-        parent_territory=data.parent_territory,
-        is_group=data.is_group,
-        territory_manager=data.territory_manager
-    )
-    db.add(new_territory)
-    db.flush()  # Get the ID without committing
-    
-    # Add targets if provided
-    targets = []
-    for target in (data.targets or []):
-        new_target = TerritoryTarget(
-            territory_id=new_territory.id,
-            item_group=target.item_group,
-            fiscal_year=target.fiscal_year,
-            target_qty=target.target_qty,
-            target_amount=target.target_amount,
-            target_distribution=target.target_distribution
+    try:
+        # Check for duplicate territory name
+        if not has_permission(db, current_user["role"], "Territory", "create"):
+            raise HTTPException(403, "No permission to create territories")
+        existing = db.query(Territory).filter(Territory.territory_name == data.territory_name).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Territory already exists")
+        
+        # Create new territory
+        new_territory = Territory(
+            territory_name=data.territory_name,
+            parent_territory=data.parent_territory,
+            is_group=data.is_group,
+            territory_manager=data.territory_manager,
+            country=data.country
         )
-        db.add(new_target)
-        targets.append(new_target)
-    
-    db.commit()
-
-    
-    # Build the response dictionary manually
-    targets_response = []
-    for t in targets:
-        targets_response.append({
-            "id": t.id,
-            "territory_id": t.territory_id,
-            "item_group": t.item_group,
-            "fiscal_year": t.fiscal_year,
-            "target_qty": t.target_qty,
-            "target_amount": float(t.target_amount) if t.target_amount else 0,
-            "target_distribution": t.target_distribution
-        })
-    
-    # Return a dictionary that matches schemas.TerritoryResponse schema
-    return {
-        "id": new_territory.id,
-        "territory_name": new_territory.territory_name,
-        "parent_territory": new_territory.parent_territory,
-        "is_group": new_territory.is_group,
-        "territory_manager": new_territory.territory_manager,
-        "created_at": new_territory.created_at,
-        "updated_at": new_territory.updated_at,
-        "targets": targets_response
-    }
+        db.add(new_territory)
+        db.flush()  # Get the ID without committing
+        
+        # Add targets if provided
+        targets = []
+        for target in (data.targets or []):
+            new_target = TerritoryTarget(
+                territory_id=new_territory.id,
+                item_group=target.item_group,
+                fiscal_year=target.fiscal_year,
+                target_qty=target.target_qty,
+                target_amount=target.target_amount,
+                target_distribution=target.target_distribution
+            )
+            db.add(new_target)
+            targets.append(new_target)
+        
+        db.commit()
+        db.refresh(new_territory)
+        
+        # Build the response dictionary manually
+        targets_response = []
+        saved_targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == new_territory.id).all()
+        for t in saved_targets:
+            targets_response.append({
+                "id": t.id,
+                "territory_id": t.territory_id,
+                "item_group": t.item_group,
+                "fiscal_year": t.fiscal_year,
+                "target_qty": float(t.target_qty) if t.target_qty else 0,
+                "target_amount": float(t.target_amount) if t.target_amount else 0,
+                "target_distribution": t.target_distribution
+            })
+        
+        # Return a dictionary that matches schemas.TerritoryResponse schema
+        return {
+            "id": new_territory.id,
+            "territory_name": new_territory.territory_name,
+            "parent_territory": new_territory.parent_territory,
+            "is_group": new_territory.is_group,
+            "territory_manager": new_territory.territory_manager,
+            "country": new_territory.country,
+            "created_at": new_territory.created_at,
+            "updated_at": new_territory.updated_at,
+            "targets": targets_response
+        }
+    except HTTPException as he:
+        db.rollback()
+        raise he
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e) + "\n" + traceback.format_exc())
 
 
 
@@ -671,6 +687,7 @@ def update_territory(
     if data.parent_territory is not None: t.parent_territory = data.parent_territory
     if data.is_group is not None: t.is_group = data.is_group
     if data.territory_manager is not None: t.territory_manager = data.territory_manager
+    if data.country is not None: t.country = data.country
     
     # Replace targets if provided
     if data.targets is not None:

@@ -379,6 +379,7 @@ class Territory(Base):
     parent_territory = Column(String(100), nullable=True)  # stores name of parent
     is_group = Column(Boolean, default=False)
     territory_manager = Column(String(100), nullable=True)  # for reference only
+    country = Column(String(100), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -2506,6 +2507,32 @@ class SalesTaxesTemplateDetail(Base):
     template = relationship("SalesTaxesTemplate", back_populates="taxes")
 
 
+class PurchaseTaxesTemplate(Base):
+    __tablename__ = "purchase_taxes_templates"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, index=True, nullable=False)
+    company = Column(String, nullable=False)
+    is_default = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+    is_inter_state = Column(Boolean, default=False)
+    tax_category = Column(String, nullable=True)
+    
+    taxes = relationship("PurchaseTaxesTemplateDetail", back_populates="template", cascade="all, delete-orphan")
+
+class PurchaseTaxesTemplateDetail(Base):
+    __tablename__ = "purchase_taxes_template_details"
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey("purchase_taxes_templates.id"))
+    
+    type = Column(String, nullable=False)
+    account_head = Column(String, nullable=False)
+    tax_rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    
+    template = relationship("PurchaseTaxesTemplate", back_populates="taxes")
+
+
 
 class PrintFormat(Base):
     """
@@ -3214,3 +3241,319 @@ class PropertySetter(Base):
     fieldname = Column(String(100), nullable=False)
     property = Column(String(50), nullable=False)  # e.g., 'hidden', 'label', 'insert_after'
     value = Column(String, nullable=True)
+
+
+
+
+
+
+# PAYMENT ENTRY
+
+
+from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey
+from sqlalchemy.orm import relationship
+
+# --- Payment Entry Models ---
+class PaymentEntry(Base):
+    __tablename__ = "payment_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    series = Column(String, index=True, nullable=False)
+    posting_date = Column(String, nullable=False)
+    payment_type = Column(String, nullable=False)  # Receive, Pay, Internal Transfer
+    mode_of_payment = Column(String, nullable=True)
+
+    party_type = Column(String, nullable=True)     # Customer, Supplier, Employee
+    party = Column(String, nullable=True)
+    party_name = Column(String, nullable=True)
+
+    account_paid_from = Column(String, nullable=True)
+    account_paid_to = Column(String, nullable=True)
+
+    sales_taxes_template = Column(String, nullable=True)
+    purchase_taxes_template = Column(String, nullable=True)
+    apply_tax_withholding = Column(Boolean, default=False)
+
+    project = Column(String, nullable=True)
+    cost_center = Column(String, nullable=True)
+    
+    docstatus = Column(String, default="Draft")
+    amended_from = Column(String, nullable=True)
+    company_bank_account = Column(String, nullable=True)
+    party_bank_account = Column(String, nullable=True)
+    contact = Column(String, nullable=True)
+    party_balance = Column(Float, default=0.0)
+    account_currency_from = Column(String, nullable=True)
+    account_balance_from = Column(Float, default=0.0)
+
+    # Relationship to Taxes child table
+    taxes = relationship(
+        "PaymentEntryTax",
+        back_populates="payment_entry",
+        cascade="all, delete-orphan"
+    )
+
+
+class PaymentEntryTax(Base):
+    __tablename__ = "payment_entry_taxes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    payment_entry_id = Column(Integer, ForeignKey("payment_entries.id", ondelete="CASCADE"))
+    type = Column(String, nullable=False)          # Actual, On Net Total
+    account_head = Column(String, nullable=False)
+    tax_rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+
+    payment_entry = relationship("PaymentEntry", back_populates="taxes")
+
+    
+# --- Bank Account ---
+class BankAccount(Base):
+    __tablename__ = "bank_accounts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account_name = Column(String, index=True, nullable=False)
+    company_account = Column(String, index=True, nullable=False)
+    company = Column(String, index=True, nullable=True)
+    bank = Column(String, nullable=False)
+    account_type = Column(String, nullable=True)
+    account_subtype = Column(String, nullable=True)
+    disabled = Column(Boolean, default=False)
+    is_default_account = Column(Boolean, default=False)
+    is_company_account = Column(Boolean, default=False)
+    iban = Column(String, nullable=True)
+    branch_code = Column(String, nullable=True)
+    bank_account_no = Column(String, nullable=True)
+    last_integration_date = Column(Date, nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+# --- Bank ---
+class Bank(Base):
+    __tablename__ = "banks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bank_name = Column(String, index=True, nullable=False)
+    website = Column(String, nullable=True)
+    swift_number = Column(String, nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    transaction_mappings = relationship(
+        "BankTransactionMapping", 
+        back_populates="bank",
+        cascade="all, delete-orphan"
+    )
+
+class BankTransactionMapping(Base):
+    __tablename__ = "bank_transaction_mappings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bank_id = Column(Integer, ForeignKey("banks.id", ondelete="CASCADE"))
+    field_in_bank_transaction = Column(String, nullable=False)
+    column_in_bank_file = Column(String, nullable=False)
+
+    bank = relationship("Bank", back_populates="transaction_mappings")
+
+
+# --- Bank Account Type ---
+class BankAccountType(Base):
+    __tablename__ = "bank_account_types"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account_type = Column(String, index=True, nullable=False)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+# --- Bank Account Subtype ---
+class BankAccountSubtype(Base):
+    __tablename__ = "bank_account_subtypes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account_subtype = Column(String, index=True, nullable=False)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+
+# EMPLOYEE TABLES
+
+
+class EmployeeEducationalQualification(Base):
+    __tablename__ = "employee_educational_qualifications"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(String, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False)
+    school = Column(String)
+    qualification = Column(String)
+    level = Column(String)
+    year = Column(String)
+    
+    employee = relationship("Employee", back_populates="educational_qualifications")
+
+
+class EmployeePreviousWorkExperience(Base):
+    __tablename__ = "employee_previous_work_experiences"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(String, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False)
+    company = Column(String)
+    designation = Column(String)
+    salary = Column(String)
+    address = Column(String)
+    
+    employee = relationship("Employee", back_populates="previous_work_experience")
+
+
+class EmployeeHistoryInCompany(Base):
+    __tablename__ = "employee_history_in_company"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    employee_id = Column(String, ForeignKey("employees.id", ondelete="CASCADE"), nullable=False)
+    branch = Column(String)
+    department = Column(String)
+    designation = Column(String)
+    from_date = Column(Date)
+    to_date = Column(Date)
+    
+    employee = relationship("Employee", back_populates="history_in_company")
+
+
+# EMPLOYEE
+
+class Employee(Base):
+    __tablename__ = "employees"
+    
+    id = Column(String, primary_key=True, index=True) # Usually HR-EMP-001 or UUID
+    series = Column(String, default="HR-EMP-")
+    first_name = Column(String, nullable=False)
+    middle_name = Column(String)
+    last_name = Column(String)
+    gender = Column(String)
+    date_of_birth = Column(Date)
+    salutation = Column(String)
+    status = Column(String, default="Active")
+    user_id = Column(String)
+    company = Column(String, default="KEPLER TECH LLC")
+    department = Column(String)
+    employment_type = Column(String)
+    designation = Column(String)
+    reports_to = Column(String)
+    branch = Column(String)
+    grade = Column(String)
+    
+    # Joining Details
+    date_of_joining = Column(Date)
+    confirmation_date = Column(Date)
+    notice_days = Column(Integer)
+    job_applicant = Column(String)
+    contract_end_date = Column(Date)
+    date_of_retirement = Column(Date)
+    offer_date = Column(Date)
+    
+    # Contact Details
+    mobile = Column(String)
+    personal_email = Column(String)
+    prefered_contact_email = Column(String)
+    personal_mobile_number = Column(String)
+    company_email = Column(String)
+    unsubscribed = Column(Boolean, default=False)
+    reference_mobile_number = Column(String)
+    current_address = Column(Text)
+    permanent_address = Column(Text)
+    current_address_is = Column(String)
+    permanent_address_is = Column(String)
+    
+    # Emergency Contact
+    emergency_contact_name = Column(String)
+    emergency_phone = Column(String)
+    relation = Column(String)
+    
+    # Attendance & Leaves
+    attendance_device_id = Column(String)
+    holiday_list = Column(String)
+    default_shift = Column(String)
+    expense_approver = Column(String)
+    leave_approver = Column(String)
+    shift_request_approver = Column(String)
+    
+    # Salary
+    ctc = Column(Float)
+    salary_currency = Column(String, default="AED")
+    salary_mode = Column(String)
+    employee_advance_account = Column(String)
+    payroll_cost_center = Column(String)
+    basic_salary = Column(Float)
+    hra = Column(Float)
+    ta = Column(Float)
+    
+    # Personal Details
+    marital_status = Column(String)
+    blood_group = Column(String)
+    family_background = Column(Text)
+    health_details = Column(Text)
+    health_insurance_provider = Column(String)
+    passport_number = Column(String)
+    passport_date_of_issue = Column(Date)
+    passport_valid_upto = Column(Date)
+    passport_place_of_issue = Column(String)
+    visa_number = Column(String)
+    visa_start_date = Column(Date)
+    visa_valid_upto = Column(Date)
+    visa_issuing_department = Column(String)
+    labour_card_number = Column(String)
+    labour_card_starting_date = Column(Date)
+    labour_card_valid_upto = Column(Date)
+    labour_card_issuing_department = Column(String)
+    driving_licence_number = Column(String)
+    driving_licence_issue_date = Column(Date)
+    driving_licence_expiry_date = Column(Date)
+    driving_licence_place_of_issue = Column(String)
+    emirates_id = Column(String)
+    emirates_id_date_of_issue = Column(Date)
+    emirates_id_valid_upto = Column(Date)
+    emirates_id_department_of_issue = Column(String)
+    
+    # Attachments flags
+    visa_attached = Column(Boolean, default=False)
+    emirates_id_attached = Column(Boolean, default=False)
+    labour_card_attached = Column(Boolean, default=False)
+    passport_attached = Column(Boolean, default=False)
+    driving_license_attached = Column(Boolean, default=False)
+    insurance_attached = Column(Boolean, default=False)
+    
+    # Profile
+    bio = Column(Text)
+    
+    educational_qualifications = relationship("EmployeeEducationalQualification", back_populates="employee", cascade="all, delete-orphan")
+    previous_work_experience = relationship("EmployeePreviousWorkExperience", back_populates="employee", cascade="all, delete-orphan")
+    history_in_company = relationship("EmployeeHistoryInCompany", back_populates="employee", cascade="all, delete-orphan")
+
+    
+    # Exit
+    resignation_letter_date = Column(Date)
+    exit_interview_held_on = Column(Date)
+    leave_encashed = Column(String)
+    relieving_date = Column(Date)
+    new_workplace = Column(String)
+    reason_for_leaving = Column(Text)
+    feedback = Column(Text)
+    
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, onupdate=func.now())
+
+
+class UserAreaMapping(Base):
+    __tablename__ = "user_area_mappings"
+    __table_args__ = {"schema": "public"}
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    country = Column(String(100), nullable=False)
+    territory = Column(String(100), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
