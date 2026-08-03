@@ -10708,6 +10708,7 @@ export default function LeadScreen() {
             setShowCreateCustomerModal(false);
             // You can add a success message or refresh customer count here
             alert('Customer created successfully!');
+            window.location.href = '/customers';
           }}
           initialData={{
             customer_name: fullName || form?.organizationName || form?.firstName || '',

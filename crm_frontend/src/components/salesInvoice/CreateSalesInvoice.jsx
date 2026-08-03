@@ -11,6 +11,8 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 
+import { API_BASE_URL } from "../../config";
+
 const CreateSalesInvoice = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -209,7 +211,7 @@ const CreateSalesInvoice = () => {
     const [taxCategories, setTaxCategories] = useState([]);
     const [salesTaxesTemplates, setSalesTaxesTemplates] = useState([]);
     const [accounts, setAccounts] = useState([]);
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
+
 
     const navLinks = ["Details", "Payments", "Address", "Terms", "More Info"];
 

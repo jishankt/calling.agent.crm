@@ -4,6 +4,7 @@ from pydantic import model_validator
 from pydantic import Field
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List, Any, Union
+import datetime as dt
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict 
 from typing import Optional
@@ -3383,6 +3384,15 @@ class SalesTaxesTemplateCreate(BaseModel):
     tax_category: Optional[str] = None
     taxes: List[TaxTemplateDetailSchema]
 
+class PurchaseTaxesTemplateCreate(BaseModel):
+    title: str
+    company: str
+    is_default: bool = False
+    disabled: bool = False
+    is_inter_state: bool = False
+    tax_category: Optional[str] = None
+    taxes: List[TaxTemplateDetailSchema]
+
 
 
 
@@ -4094,6 +4104,109 @@ class PropertySetterCreate(PropertySetterBase):
 
 class PropertySetter(PropertySetterBase):
     id: int
+    
+    class Config:
+        from_attributes = True
+
+# ---------------------------------------------------------
+# PURCHASE ORDER SCHEMAS
+# ---------------------------------------------------------
+
+class PurchaseOrderItemBase(BaseModel):
+    item_code: Optional[str] = None
+    qty: Optional[float] = 0.0
+    uom: Optional[str] = None
+    rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+
+class PurchaseOrderItemCreate(PurchaseOrderItemBase):
+    pass
+
+class PurchaseOrderItem(PurchaseOrderItemBase):
+    id: int
+    purchase_order_id: int
+    class Config:
+        from_attributes = True
+
+class PurchaseOrderTaxBase(BaseModel):
+    type: Optional[str] = None
+    account_head: Optional[str] = None
+    tax_rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+
+class PurchaseOrderTaxCreate(PurchaseOrderTaxBase):
+    pass
+
+class PurchaseOrderTax(PurchaseOrderTaxBase):
+    id: int
+    purchase_order_id: int
+    class Config:
+        from_attributes = True
+
+class PurchaseOrderPaymentScheduleBase(BaseModel):
+    payment_term: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[dt.date] = None
+    invoice_portion: Optional[float] = 0.0
+    payment_amount: Optional[float] = 0.0
+
+class PurchaseOrderPaymentScheduleCreate(PurchaseOrderPaymentScheduleBase):
+    pass
+
+class PurchaseOrderPaymentSchedule(PurchaseOrderPaymentScheduleBase):
+    id: int
+    purchase_order_id: int
+    class Config:
+        from_attributes = True
+
+class PurchaseOrderBase(BaseModel):
+    series: Optional[str] = None
+    date: Optional[dt.date] = None
+    supplier: Optional[str] = None
+    required_by: Optional[dt.date] = None
+    apply_tax_withholding_amount: Optional[bool] = False
+    is_subcontracted: Optional[bool] = False
+    cost_center: Optional[str] = None
+    project: Optional[str] = None
+    scan_barcode: Optional[str] = None
+    set_target_warehouse: Optional[str] = None
+    total_quantity: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    purchase_taxes_and_charges_template: Optional[str] = None
+    total_taxes_and_charges: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
+    disable_rounded_total: Optional[bool] = True
+    advance_paid: Optional[float] = 0.0
+    payment_terms: Optional[str] = None
+    tc_name: Optional[str] = None
+    permit_number: Optional[str] = None
+    reverse_charge_applicable: Optional[str] = "N"
+    recoverable_standard_rated_expenses: Optional[str] = None
+    print_heading: Optional[str] = None
+    print_language: Optional[str] = None
+    from_date: Optional[dt.date] = None
+    to_date: Optional[dt.date] = None
+    is_internal_supplier: Optional[bool] = False
+    status: Optional[str] = "Draft"
+    amended_from: Optional[str] = None
+
+class PurchaseOrderCreate(PurchaseOrderBase):
+    items: Optional[List[PurchaseOrderItemCreate]] = []
+    taxes: Optional[List[PurchaseOrderTaxCreate]] = []
+    payment_schedule: Optional[List[PurchaseOrderPaymentScheduleCreate]] = []
+    addresses: Optional[List[dict]] = []
+
+class PurchaseOrder(PurchaseOrderBase):
+    id: int
+    created_at: Optional[datetime] = None
+    items: Optional[List[PurchaseOrderItem]] = []
+    taxes: Optional[List[PurchaseOrderTax]] = []
+    payment_schedule: Optional[List[PurchaseOrderPaymentSchedule]] = []
+    addresses: Optional[List[AddressResponse]] = []
     
     class Config:
         from_attributes = True

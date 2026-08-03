@@ -245,9 +245,9 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
             <tr>
               <th style={{ width: 36, textAlign: "center" }}><input type="checkbox" /></th>
               <th style={{ width: 44, textAlign: "center" }}>#</th>
-              <th style={{ minWidth: 150 }}>Item Code</th>
+              <th style={{ minWidth: 150 }}>Item Code <span style={{ color: 'red' }}>*</span></th>
               <th style={{ minWidth: 200 }}>Description</th>
-              <th style={{ minWidth: 100 }}>Qty *</th>
+              <th style={{ minWidth: 100 }}>Qty <span style={{ color: 'red' }}>*</span></th>
               <th style={{ minWidth: 120 }}>Rate (AED)</th>
               <th style={{ minWidth: 120 }}>Amount (AED)</th>
               <th style={{ width: 70, textAlign: "center" }}>⚙️</th>

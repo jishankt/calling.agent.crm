@@ -56,8 +56,10 @@ from app.api import auth, dashboard, leads, opportunities, users, companies, act
 from app.api import address
 from app.api import cost_center, Item_attributes
 from app.api import sales_order
+from app.api import purchase_order
 from app.api import project
 from app.api import cost_center
+from app.api import purchase_tax_template
 from app.api import project_template
 from app.api import terms
 from app.api import print_format_router
@@ -298,10 +300,12 @@ app.include_router(warehouse_type.router)
 app.include_router(account.router)
 app.include_router(supplier.router)
 app.include_router(tax_template.router)
+app.include_router(purchase_tax_template.router)
 # Removed conflicting router: app.include_router(sales_taxes_template.router)
 app.include_router(cost_center.router)
 app.include_router(Item_attributes.router)
 app.include_router(sales_order.router)
+app.include_router(purchase_order.router)
 app.include_router(project.router)
 app.include_router(cost_center.router)
 app.include_router(project_template.router)

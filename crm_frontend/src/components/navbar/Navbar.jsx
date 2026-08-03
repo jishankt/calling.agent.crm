@@ -566,11 +566,13 @@ const PAGES = [
   { title: "Item Attributes", path: "/item-attributes", icon: "IA", keywords: ["item attribute", "attributes", "variants", "properties"] },
   { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center", "cost centers", "accounting", "finance", "budget", "department"] },
   { title: "Sales Orders", path: "/sales-orders", icon: "SO", keywords: ["sales order", "sales orders", "order list", "so"] },
+  { title: "Purchase Orders", path: "/purchase-orders", icon: "PO", keywords: ["purchase order", "purchase orders", "order list", "po"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
   { title: "Cost Center List", path: "/cost-centers", icon: "CC", keywords: ["cost", "center", "cost list", "cc", "costcenter"] },
   { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"] },
   { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"] },
   { title: "Sales Taxes and Charges Template", path: "/sales-taxes-templates", icon: "S", keywords: ["tax template", "sales tax", "charges template", "accounting taxes"] },
+  { title: "Purchase Taxes and Charges Template", path: "/purchase-taxes-templates", icon: "P", keywords: ["tax template", "purchase tax", "charges template", "accounting taxes"] },
   { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
   { title: "Project Type", path: "/project-types", icon: "PT", keywords: ["project", "type", "pt", "projecttype"] },
   { title: "Departments", path: "/departments", icon: "DP", keywords: ["department", "departments", "dept", "dp"] },
@@ -631,7 +633,10 @@ const getPageTitle = (pathname) => {
   if (pathname === "/cost-centers") return "Cost Centers";
   if (pathname === "/sales-orders") return "Sales Orders";
   if (pathname === "/sales-orders/new") return "Create Sales Order";
+  if (pathname === "/purchase-orders") return "Purchase Orders";
+  if (pathname === "/purchase-orders/new") return "Create Purchase Order";
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
+  if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
   if (pathname === "/print-format-list") return "Print Format";
 
 

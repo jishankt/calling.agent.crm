@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const CreateProject = () => {
   const navigate = useNavigate();
@@ -130,7 +131,7 @@ const CreateProject = () => {
     };
 
     try {
-      const response = await fetch("/api/create-project", {
+      const response = await fetch(`${API_BASE_URL}/create-project`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -144,7 +145,7 @@ const CreateProject = () => {
         alert("Project saved successfully into Database!");
         sessionStorage.setItem('newlyCreatedProject', formData.projectName);
         if (location.state && location.state.returnTo) {
-          navigate(location.state.returnTo, { state: { newProject: formData.projectName } });
+          navigate(location.state.returnTo, { state: { ...location.state, newProject: formData.projectName } });
         } else {
           window.location.href = "/projects"; 
         }

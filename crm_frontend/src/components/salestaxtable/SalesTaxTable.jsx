@@ -258,6 +258,25 @@ const SalesTaxTable = ({
     const [localAccounts, setLocalAccounts] = useState([]);
 
     React.useEffect(() => {
+        if (accounts.length === 0 && localAccounts.length === 0) {
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+            if (!token) return;
+            fetch(`${API_BASE_URL}/accounts`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(res => res.ok ? res.json() : [])
+            .then(data => {
+                if (Array.isArray(data)) {
+                    setLocalAccounts(data);
+                } else if (data && Array.isArray(data.data)) {
+                    setLocalAccounts(data.data);
+                }
+            })
+            .catch(err => console.error("Error fetching accounts:", err));
+        }
+    }, [accounts.length]);
+
+    React.useEffect(() => {
         if (isReadOnly || !subtotal) return;
 
         let needsUpdate = false;

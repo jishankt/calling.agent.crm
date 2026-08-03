@@ -1,7 +1,7 @@
 
 import { API_BASE_URL } from "../../config";
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { User, Plus, Paperclip, Tag, Share2, MoreHorizontal } from "lucide-react";
 import ShareModal from "../lead/ShareModal";
 import AddToDoModal from "../lead/AddToDoModal";
@@ -11,6 +11,7 @@ import "./SupplierPage.css";
 
 export default function SupplierPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -437,6 +438,18 @@ export default function SupplierPage() {
 
       if (response.ok) {
         const result = await response.json();
+        
+        if (location.state && location.state.returnTo && !id) {
+          navigate(location.state.returnTo, {
+            state: {
+              ...location.state,
+              newSupplierValue: result.supplier_name || result.name || formData.supplier_name
+            },
+            replace: true
+          });
+          return;
+        }
+
         const itemReturnUrl = sessionStorage.getItem('itemReturnUrl');
 
         if (itemReturnUrl && !id) {

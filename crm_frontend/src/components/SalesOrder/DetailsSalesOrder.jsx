@@ -11,6 +11,8 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 
+import { API_BASE_URL } from "../../config";
+
 const DetailsSalesOrder = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -61,7 +63,7 @@ const DetailsSalesOrder = () => {
   const [sales_taxes, setSalesTaxes] = useState([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
   const [payment_schedule, setPaymentSchedule] = useState([]);
   const [tcDetails, setTcDetails] = useState("");
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
+
 
   // State variables for fetched data
   const [customers, setCustomers] = useState([]);
@@ -886,13 +888,21 @@ const DetailsSalesOrder = () => {
       type: tax.type || tax.tax_type || ""
     }));
 
+    const paymentSchedulePayload = payment_schedule.map(ps => ({
+      ...ps,
+      payment_term: ps.payment_term ? String(ps.payment_term) : "",
+      due_date: ps.due_date === "" ? null : ps.due_date,
+      invoice_portion: String(ps.invoice_portion || "0"),
+      payment_amount: Number(ps.payment_amount || 0)
+    }));
+
     const payload = {
       ...formData,
       amended_from: formData.amended_from ? String(formData.amended_from) : null,
       delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
       items: itemsPayload,
       sales_taxes: salesTaxesPayload,
-      payment_schedule,
+      payment_schedule: paymentSchedulePayload,
       tc_details: tcDetails,
       sales_team: salesTeam.map(st => ({
         ...st,
@@ -995,13 +1005,21 @@ const DetailsSalesOrder = () => {
         type: tax.type || tax.tax_type || ""
       }));
 
+      const paymentSchedulePayload = payment_schedule.map(ps => ({
+        ...ps,
+        payment_term: ps.payment_term ? String(ps.payment_term) : "",
+        due_date: ps.due_date === "" ? null : ps.due_date,
+        invoice_portion: String(ps.invoice_portion || "0"),
+        payment_amount: Number(ps.payment_amount || 0)
+      }));
+
       const payload = {
         ...formData,
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items: itemsPayload,
         sales_taxes: salesTaxesPayload,
-        payment_schedule,
+        payment_schedule: paymentSchedulePayload,
         tc_details: tcDetails,
         sales_team: salesTeam.map(st => ({
           ...st,
@@ -1044,13 +1062,20 @@ const DetailsSalesOrder = () => {
         ...tax,
         type: tax.type || tax.tax_type || ""
       }));
+      const paymentSchedulePayload = payment_schedule.map(ps => ({
+        ...ps,
+        payment_term: ps.payment_term ? String(ps.payment_term) : "",
+        due_date: ps.due_date === "" ? null : ps.due_date,
+        invoice_portion: String(ps.invoice_portion || "0"),
+        payment_amount: Number(ps.payment_amount || 0)
+      }));
       const payload = {
         ...formData,
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items: itemsPayload,
         sales_taxes: salesTaxesPayload,
-        payment_schedule,
+        payment_schedule: paymentSchedulePayload,
         tc_details: tcDetails,
         sales_team: salesTeam.map(st => ({
           ...st,

@@ -1,0 +1,131 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app import models, schemas
+from app.database import engine, get_db
+
+models.Base.metadata.create_all(bind=engine)
+
+router = APIRouter()
+
+@router.post("/api/purchase-taxes-templates")
+def create_tax_template(data: schemas.PurchaseTaxesTemplateCreate, db: Session = Depends(get_db)):
+    try:
+        # 1. Save Header
+        db_template = models.PurchaseTaxesTemplate(
+            title=data.title,
+            company=data.company,
+            is_default=data.is_default,
+            disabled=data.disabled,
+            is_inter_state=data.is_inter_state,
+            tax_category=data.tax_category
+        )
+        db.add(db_template)
+        db.commit()
+        db.refresh(db_template)
+
+        # 2. Save Child Taxes
+        for tax in data.taxes:
+            db_tax = models.PurchaseTaxesTemplateDetail(
+                template_id=db_template.id,
+                type=tax.type,
+                account_head=tax.account_head,
+                tax_rate=tax.tax_rate,
+                amount=tax.amount,
+                total=tax.total
+            )
+            db.add(db_tax)
+        
+        db.commit()
+        return {"message": "Template saved successfully", "template_id": db_template.id}
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+
+
+
+@router.get("/api/purchase-taxes-templates")
+def get_all_tax_templates(db: Session = Depends(get_db)):
+    try:
+        templates = db.query(models.PurchaseTaxesTemplate).order_by(models.PurchaseTaxesTemplate.id.desc()).all()
+        return templates
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/purchase-taxes-templates/{id}")
+def get_tax_template_details(id: int, db: Session = Depends(get_db)):
+    from sqlalchemy.orm import joinedload
+    template = db.query(models.PurchaseTaxesTemplate).options(joinedload(models.PurchaseTaxesTemplate.taxes)).filter(models.PurchaseTaxesTemplate.id == id).first()
+    
+    if not template:
+        raise HTTPException(status_code=404, detail="Template not found")
+        
+    return {
+        "id": template.id,
+        "title": template.title,
+        "company": template.company,
+        "is_default": template.is_default,
+        "disabled": template.disabled,
+        "is_inter_state": template.is_inter_state,
+        "tax_category": template.tax_category,
+        "taxes": [
+            {
+                "id": t.id,
+                "type": t.type,
+                "account_head": t.account_head,
+                "tax_rate": t.tax_rate,
+                "amount": t.amount,
+                "total": t.total
+            } for t in template.taxes
+        ]
+    }
+
+@router.put("/api/purchase-taxes-templates/{id}")
+def update_tax_template(id: int, data: schemas.PurchaseTaxesTemplateCreate, db: Session = Depends(get_db)):
+    try:
+        db_template = db.query(models.PurchaseTaxesTemplate).filter(models.PurchaseTaxesTemplate.id == id).first()
+        if not db_template:
+            raise HTTPException(status_code=404, detail="Template not found")
+            
+        db_template.title = data.title
+        db_template.company = data.company
+        db_template.is_default = data.is_default
+        db_template.disabled = data.disabled
+        db_template.is_inter_state = data.is_inter_state
+        db_template.tax_category = data.tax_category
+        
+        # Delete old taxes and insert new ones
+        db.query(models.PurchaseTaxesTemplateDetail).filter(models.PurchaseTaxesTemplateDetail.template_id == id).delete()
+        
+        for tax in data.taxes:
+            db_tax = models.PurchaseTaxesTemplateDetail(
+                template_id=id,
+                type=tax.type,
+                account_head=tax.account_head,
+                tax_rate=tax.tax_rate,
+                amount=tax.amount,
+                total=tax.total
+            )
+            db.add(db_tax)
+            
+        db.commit()
+        db.refresh(db_template)
+        return db_template
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.delete("/api/purchase-taxes-templates/{id}", status_code=204)
+def delete_tax_template(id: int, db: Session = Depends(get_db)):
+    try:
+        db_template = db.query(models.PurchaseTaxesTemplate).filter(models.PurchaseTaxesTemplate.id == id).first()
+        if not db_template:
+            raise HTTPException(status_code=404, detail="Template not found")
+        db.delete(db_template)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))

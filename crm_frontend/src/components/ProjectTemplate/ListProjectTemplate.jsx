@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
+import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 
 const ListProjectTemplate = () => {
   const [templates, setTemplates] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
-  const API_BASE_URL = "http://127.0.0.1:8000/api";
+
 
   useEffect(() => {
     const fetchTemplates = async () => {

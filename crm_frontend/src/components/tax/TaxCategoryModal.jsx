@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
     X,
     Tag,
@@ -16,6 +17,8 @@ const INITIAL_FORM = {
 export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initialData, isEditing }) {
     const [formData, setFormData] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
+    const location = useLocation();
 
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -59,9 +62,18 @@ export default function TaxCategoryModal({ isOpen=true, onClose, onSubmit, initi
             });
 
             if (response.ok) {
-                onSubmit(await response.json());
+                const createdData = await response.json();
+                if (onSubmit) onSubmit(createdData);
                 if (!isEditing) setFormData(INITIAL_FORM);
-                onClose();
+                
+                if (location.state?.returnUrl || location.state?.returnTo) {
+                    const returnTo = location.state.returnUrl || location.state.returnTo;
+                    navigate(returnTo, { state: { ...location.state, newTaxCategoryValue: createdData.title } });
+                } else if (onClose) {
+                    onClose();
+                } else {
+                    navigate(-1);
+                }
             } else {
                 const err = await response.json();
                 alert(err.detail || "Error saving tax category");

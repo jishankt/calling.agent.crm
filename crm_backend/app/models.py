@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import (
     Column, String, Integer, DateTime, ForeignKey, Boolean, 
     Float, Date, Text, JSON, Numeric, UniqueConstraint, Table, Index,
-    Enum as SAEnum, Identity
+    Enum as SAEnum, Identity, cast
 )
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship, Mapped, mapped_column, backref
@@ -1619,7 +1619,7 @@ class Task(Base):
 # --- QUOTATION & RELATED MODELS ---
 
 
-from sqlalchemy import Column, Integer, String, Float, Boolean, Date, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, Table, Text, Time, cast
 from sqlalchemy.orm import relationship
 from app.database import Base # Ensure this import matches your project structure
 
@@ -2506,6 +2506,32 @@ class SalesTaxesTemplateDetail(Base):
     template = relationship("SalesTaxesTemplate", back_populates="taxes")
 
 
+class PurchaseTaxesTemplate(Base):
+    __tablename__ = "purchase_taxes_templates"
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, index=True, nullable=False)
+    company = Column(String, nullable=False)
+    is_default = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+    is_inter_state = Column(Boolean, default=False)
+    tax_category = Column(String, nullable=True)
+    
+    taxes = relationship("PurchaseTaxesTemplateDetail", back_populates="template", cascade="all, delete-orphan")
+
+class PurchaseTaxesTemplateDetail(Base):
+    __tablename__ = "purchase_taxes_template_details"
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey("purchase_taxes_templates.id"))
+    
+    type = Column(String, nullable=False)
+    account_head = Column(String, nullable=False)
+    tax_rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    
+    template = relationship("PurchaseTaxesTemplate", back_populates="taxes")
+
+
 
 class PrintFormat(Base):
     """
@@ -3214,3 +3240,92 @@ class PropertySetter(Base):
     fieldname = Column(String(100), nullable=False)
     property = Column(String(50), nullable=False)  # e.g., 'hidden', 'label', 'insert_after'
     value = Column(String, nullable=True)
+
+# ---------------------------------------------------------
+# PURCHASE ORDER MODELS
+# ---------------------------------------------------------
+
+class PurchaseOrder(Base):
+    __tablename__ = "purchase_orders"
+    id = Column(Integer, primary_key=True, index=True)
+    series = Column(String, index=True, nullable=True)
+    date = Column(Date, nullable=True)
+    supplier = Column(String, nullable=True)
+    required_by = Column(Date, nullable=True)
+    apply_tax_withholding_amount = Column(Boolean, default=False)
+    is_subcontracted = Column(Boolean, default=False)
+    cost_center = Column(String, nullable=True)
+    project = Column(String, nullable=True)
+    scan_barcode = Column(String, nullable=True)
+    set_target_warehouse = Column(String, nullable=True)
+    total_quantity = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    tax_category = Column(String, nullable=True)
+    shipping_rule = Column(String, nullable=True)
+    incoterm = Column(String, nullable=True)
+    purchase_taxes_and_charges_template = Column(String, nullable=True)
+    total_taxes_and_charges = Column(Float, default=0.0)
+    grand_total = Column(Float, default=0.0)
+    disable_rounded_total = Column(Boolean, default=True)
+    advance_paid = Column(Float, default=0.0)
+    payment_terms = Column(String, nullable=True)
+    tc_name = Column(String, nullable=True)
+    permit_number = Column(String, nullable=True)
+    reverse_charge_applicable = Column(String, default="N")
+    recoverable_standard_rated_expenses = Column(String, nullable=True)
+    print_heading = Column(String, nullable=True)
+    print_language = Column(String, nullable=True)
+    from_date = Column(Date, nullable=True)
+    to_date = Column(Date, nullable=True)
+    is_internal_supplier = Column(Boolean, default=False)
+    status = Column(String, default="Draft")
+    amended_from = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    items = relationship("PurchaseOrderItem", back_populates="purchase_order", cascade="all, delete-orphan")
+    taxes = relationship("PurchaseOrderTax", back_populates="purchase_order", cascade="all, delete-orphan")
+    payment_schedule = relationship("PurchaseOrderPaymentSchedule", back_populates="purchase_order", cascade="all, delete-orphan")
+
+    addresses: Mapped[List["Address"]] = relationship(
+        "Address",
+        secondary="address_links",
+        primaryjoin="and_(AddressLink.link_doctype=='Purchase Order', foreign(AddressLink.link_name)==cast(PurchaseOrder.id, String))",
+        secondaryjoin="Address.id==foreign(AddressLink.address_id)",
+        viewonly=True
+    )
+
+class PurchaseOrderItem(Base):
+    __tablename__ = "purchase_order_items"
+    id = Column(Integer, primary_key=True, index=True)
+    purchase_order_id = Column(Integer, ForeignKey("purchase_orders.id", ondelete="CASCADE"))
+    item_code = Column(String, nullable=True)
+    qty = Column(Float, default=0.0)
+    uom = Column(String, nullable=True)
+    rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    
+    purchase_order = relationship("PurchaseOrder", back_populates="items")
+
+class PurchaseOrderTax(Base):
+    __tablename__ = "purchase_order_taxes"
+    id = Column(Integer, primary_key=True, index=True)
+    purchase_order_id = Column(Integer, ForeignKey("purchase_orders.id", ondelete="CASCADE"))
+    type = Column(String, nullable=True)
+    account_head = Column(String, nullable=True)
+    tax_rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    
+    purchase_order = relationship("PurchaseOrder", back_populates="taxes")
+
+class PurchaseOrderPaymentSchedule(Base):
+    __tablename__ = "purchase_order_payment_schedules"
+    id = Column(Integer, primary_key=True, index=True)
+    purchase_order_id = Column(Integer, ForeignKey("purchase_orders.id", ondelete="CASCADE"))
+    payment_term = Column(String, nullable=True)
+    description = Column(String, nullable=True)
+    due_date = Column(Date, nullable=True)
+    invoice_portion = Column(Float, default=0.0)
+    payment_amount = Column(Float, default=0.0)
+    
+    purchase_order = relationship("PurchaseOrder", back_populates="payment_schedule")

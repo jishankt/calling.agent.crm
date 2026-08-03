@@ -11,13 +11,15 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 
+
+
 const CreateDeliveryNote = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [searchParams] = useSearchParams();
     const salesOrderIdParam = searchParams.get("sales_order_id") || "";
     const [activeSection, setActiveSection] = useState("details");
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
+
 
     const [formData, setFormData] = useState(() => {
         const defaultState = {
@@ -915,7 +917,10 @@ const CreateDeliveryNote = () => {
                         setPendingAttachments([]);
                         setSidebarRefresh(prev => prev + 1);
                     }
-                    alert("Delivery Note saved successfully!");
+                    sessionStorage.removeItem('dnCreateFormData');
+                    sessionStorage.removeItem('dnCreateItemsData');
+                    sessionStorage.removeItem('dnCreateSalesTaxesData');
+                    navigate(`/delivery-notes/${newId}`);
                 } else {
                     const err = await response.json();
                     console.error("Save Error:", err);

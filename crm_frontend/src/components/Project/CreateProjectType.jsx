@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const CreateProjectType = () => {
   const navigate = useNavigate();
@@ -16,8 +17,6 @@ const CreateProjectType = () => {
     tags: false, 
     share: false 
   });
-  const API_BASE_URL = "/api";
-
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
   const handleChange = (e) => {

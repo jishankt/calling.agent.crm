@@ -11,6 +11,8 @@ import SalesPersonTable from "../salesperson/SalesPersonTable";
 import CustomerModal from "../customer/CustomerModal";
 import SearchableSelect from "../common/SearchableSelect";
 
+import { API_BASE_URL } from "../../config";
+
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -129,7 +131,7 @@ const DetailsSalesInvoice = () => {
     const [taxCategories, setTaxCategories] = useState([]);
     const [salesTaxesTemplates, setSalesTaxesTemplates] = useState([]);
     const [accounts, setAccounts] = useState([]);
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
+
 
     const navLinks = ["Details", "Payments", "Address", "Terms", "More Info"];
 
@@ -418,7 +420,13 @@ const DetailsSalesInvoice = () => {
                 ...cleanData,
                 items: items.filter(item => item.item_code),
                 sales_taxes: taxes.filter(tax => tax.type),
-                payment_schedule: payment_schedule,
+                payment_schedule: payment_schedule.map(ps => ({
+                    ...ps,
+                    payment_term: ps.payment_term ? String(ps.payment_term) : "",
+                    due_date: ps.due_date === "" ? null : ps.due_date,
+                    invoice_portion: String(ps.invoice_portion || "0"),
+                    payment_amount: Number(ps.payment_amount || 0)
+                })),
                 sales_team: salesTeam.filter(team => team.sales_person).map(st => ({
                     ...st,
                     contribution: parseFloat(st.contribution) || 0,
@@ -476,7 +484,13 @@ const DetailsSalesInvoice = () => {
             }
             payload.items = items.filter(item => item.item_code);
             payload.sales_taxes = taxes.filter(tax => tax.type);
-            payload.payment_schedule = payment_schedule;
+            payload.payment_schedule = payment_schedule.map(ps => ({
+                ...ps,
+                payment_term: ps.payment_term ? String(ps.payment_term) : "",
+                due_date: ps.due_date === "" ? null : ps.due_date,
+                invoice_portion: String(ps.invoice_portion || "0"),
+                payment_amount: Number(ps.payment_amount || 0)
+            }));
             payload.sales_team = salesTeam.filter(team => team.sales_person);
             payload.advances = advances.filter(adv => adv.advance_amount > 0);
 
@@ -513,7 +527,13 @@ const DetailsSalesInvoice = () => {
             }
             payload.items = items.filter(item => item.item_code);
             payload.sales_taxes = taxes.filter(tax => tax.type);
-            payload.payment_schedule = payment_schedule;
+            payload.payment_schedule = payment_schedule.map(ps => ({
+                ...ps,
+                payment_term: ps.payment_term ? String(ps.payment_term) : "",
+                due_date: ps.due_date === "" ? null : ps.due_date,
+                invoice_portion: String(ps.invoice_portion || "0"),
+                payment_amount: Number(ps.payment_amount || 0)
+            }));
             payload.sales_team = salesTeam.filter(team => team.sales_person);
             payload.advances = advances.filter(adv => adv.advance_amount > 0);
 

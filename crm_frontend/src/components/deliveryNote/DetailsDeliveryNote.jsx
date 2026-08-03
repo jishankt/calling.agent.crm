@@ -10,12 +10,13 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 
+
 const DetailsDeliveryNote = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const [activeSection, setActiveSection] = useState("details");
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
+
 
     const [isRestored] = useState(() => !!sessionStorage.getItem(`dnDetailsFormData_${id}`));
 
@@ -103,21 +104,19 @@ const DetailsDeliveryNote = () => {
                         data.posting_time = timePart.split('.')[0];
                     }
 
-                    if (!isRestored) {
-                        setFormData(data);
-                        if (data.items) setItems(data.items);
-                        if (data.sales_taxes) setSalesTaxes(data.sales_taxes);
-                        if (data.sales_team) setSalesTeam(data.sales_team);
-                        if (data.tc_details) setTcDetails(data.tc_details);
-                        if (data.assigned_to) setAssignedTo(data.assigned_to);
-                        if (data.tags) setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
-                    }
+                    setFormData(data);
+                    if (data.items) setItems(data.items);
+                    if (data.sales_taxes) setSalesTaxes(data.sales_taxes);
+                    if (data.sales_team) setSalesTeam(data.sales_team);
+                    if (data.tc_details) setTcDetails(data.tc_details);
+                    if (data.assigned_to) setAssignedTo(data.assigned_to);
+                    if (data.tags) setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
 
                     if (data.doc_status) setDocStatus(data.doc_status);
 
                     setDeliveryNoteId(data.id || data.name);
                     setIsSaved(true);
-                    if (!isRestored) setIsDirty(false);
+                    setIsDirty(false);
                 } else {
                     console.error("Failed to fetch delivery note details");
                 }
@@ -1218,6 +1217,9 @@ const DetailsDeliveryNote = () => {
                                             <div className="dn-fg">
                                                 <label className="dn-label">Series <span className="dn-star">*</span></label>
                                                 <select className="dn-select" name="series" value={formData.series} onChange={handleChange}>
+                                                    {formData.series && !seriesOptions.includes(formData.series) && (
+                                                        <option value={formData.series}>{formData.series}</option>
+                                                    )}
                                                     {seriesOptions.map((s, idx) => (
                                                         <option key={idx} value={s}>{s}</option>
                                                     ))}
