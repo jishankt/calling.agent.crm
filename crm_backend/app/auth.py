@@ -525,6 +525,7 @@ def setup_tenant_database(db: Session, schema_name: str):
                 parent_territory VARCHAR(100),
                 is_group BOOLEAN DEFAULT FALSE,
                 territory_manager VARCHAR(100),
+                country VARCHAR(100) NOT NULL,
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP WITH TIME ZONE
             );
@@ -1274,3 +1275,327 @@ def setup_tenant_database(db: Session, schema_name: str):
                 incentives NUMERIC(15, 6) DEFAULT 0.0
             );
         """))
+
+
+
+
+
+        # PAYMENT ENTRY
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.payment_entries (
+                id SERIAL PRIMARY KEY,
+                series VARCHAR NOT NULL,
+                posting_date VARCHAR NOT NULL,
+                payment_type VARCHAR NOT NULL,
+                mode_of_payment VARCHAR,
+                party_type VARCHAR,
+                party VARCHAR,
+                party_name VARCHAR,
+                account_paid_from VARCHAR,
+                account_paid_to VARCHAR,
+                sales_taxes_template VARCHAR,
+                purchase_taxes_template VARCHAR,
+                apply_tax_withholding BOOLEAN DEFAULT FALSE,
+                project VARCHAR,
+                cost_center VARCHAR,
+                docstatus VARCHAR DEFAULT 'Draft',
+                amended_from VARCHAR,
+                company_bank_account VARCHAR,
+                party_bank_account VARCHAR,
+                contact VARCHAR,
+                party_balance FLOAT DEFAULT 0.0,
+                account_currency_from VARCHAR,
+                account_balance_from FLOAT DEFAULT 0.0
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.payment_entry_taxes (
+                id SERIAL PRIMARY KEY,
+                payment_entry_id INTEGER REFERENCES {schema_name}.payment_entries(id) ON DELETE CASCADE,
+                type VARCHAR NOT NULL,
+                account_head VARCHAR NOT NULL,
+                tax_rate FLOAT DEFAULT 0.0,
+                amount FLOAT DEFAULT 0.0,
+                total FLOAT DEFAULT 0.0
+            );
+        """))
+
+        # TAX TEMPLATES (Sales & Purchase)
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_taxes_templates (
+                id SERIAL PRIMARY KEY,
+                title VARCHAR NOT NULL,
+                company VARCHAR NOT NULL,
+                is_default BOOLEAN DEFAULT FALSE,
+                disabled BOOLEAN DEFAULT FALSE,
+                is_inter_state BOOLEAN DEFAULT FALSE,
+                tax_category VARCHAR
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.sales_taxes_template_details (
+                id SERIAL PRIMARY KEY,
+                template_id INTEGER REFERENCES {schema_name}.sales_taxes_templates(id) ON DELETE CASCADE,
+                type VARCHAR NOT NULL,
+                account_head VARCHAR NOT NULL,
+                tax_rate FLOAT DEFAULT 0.0,
+                amount FLOAT DEFAULT 0.0,
+                total FLOAT DEFAULT 0.0
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.purchase_taxes_templates (
+                id SERIAL PRIMARY KEY,
+                title VARCHAR NOT NULL,
+                company VARCHAR NOT NULL,
+                is_default BOOLEAN DEFAULT FALSE,
+                disabled BOOLEAN DEFAULT FALSE,
+                is_inter_state BOOLEAN DEFAULT FALSE,
+                tax_category VARCHAR
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.purchase_taxes_template_details (
+                id SERIAL PRIMARY KEY,
+                template_id INTEGER REFERENCES {schema_name}.purchase_taxes_templates(id) ON DELETE CASCADE,
+                type VARCHAR NOT NULL,
+                account_head VARCHAR NOT NULL,
+                tax_rate FLOAT DEFAULT 0.0,
+                amount FLOAT DEFAULT 0.0,
+                total FLOAT DEFAULT 0.0
+            );
+        """))
+
+        # 30. bank_accounts
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.bank_accounts (
+                id SERIAL PRIMARY KEY,
+                account_name VARCHAR NOT NULL,
+                company_account VARCHAR NOT NULL,
+                company VARCHAR,
+                bank VARCHAR NOT NULL,
+                account_type VARCHAR,
+                account_subtype VARCHAR,
+                disabled BOOLEAN DEFAULT FALSE,
+                is_default_account BOOLEAN DEFAULT FALSE,
+                is_company_account BOOLEAN DEFAULT FALSE,
+                iban VARCHAR,
+                branch_code VARCHAR,
+                bank_account_no VARCHAR,
+                last_integration_date DATE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 31. banks
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.banks (
+                id SERIAL PRIMARY KEY,
+                bank_name VARCHAR NOT NULL,
+                website VARCHAR,
+                swift_number VARCHAR,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 32. bank_transaction_mappings
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.bank_transaction_mappings (
+                id SERIAL PRIMARY KEY,
+                bank_id INTEGER REFERENCES {schema_name}.banks(id) ON DELETE CASCADE,
+                field_in_bank_transaction VARCHAR NOT NULL,
+                column_in_bank_file VARCHAR NOT NULL
+            );
+        """))
+
+        # 33. bank_account_types
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.bank_account_types (
+                id SERIAL PRIMARY KEY,
+                account_type VARCHAR NOT NULL,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # 34. bank_account_subtypes
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.bank_account_subtypes (
+                id SERIAL PRIMARY KEY,
+                account_subtype VARCHAR NOT NULL,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+
+
+
+
+        
+        # --- Employees Table ---
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.employees (
+                id VARCHAR PRIMARY KEY,
+                series VARCHAR DEFAULT 'HR-EMP-',
+                first_name VARCHAR NOT NULL,
+                middle_name VARCHAR,
+                last_name VARCHAR,
+                gender VARCHAR,
+                date_of_birth DATE,
+                salutation VARCHAR,
+                status VARCHAR DEFAULT 'Active',
+                user_id VARCHAR,
+                company VARCHAR DEFAULT 'KEPLER TECH LLC',
+                department VARCHAR,
+                employment_type VARCHAR,
+                designation VARCHAR,
+                reports_to VARCHAR,
+                branch VARCHAR,
+                grade VARCHAR,
+                
+                date_of_joining DATE,
+                confirmation_date DATE,
+                notice_days INTEGER,
+                job_applicant VARCHAR,
+                contract_end_date DATE,
+                date_of_retirement DATE,
+                offer_date DATE,
+                
+                mobile VARCHAR,
+                personal_email VARCHAR,
+                prefered_contact_email VARCHAR,
+                personal_mobile_number VARCHAR,
+                company_email VARCHAR,
+                unsubscribed BOOLEAN DEFAULT FALSE,
+                reference_mobile_number VARCHAR,
+                current_address TEXT,
+                permanent_address TEXT,
+                current_address_is VARCHAR,
+                permanent_address_is VARCHAR,
+                
+                emergency_contact_name VARCHAR,
+                emergency_phone VARCHAR,
+                relation VARCHAR,
+                
+                attendance_device_id VARCHAR,
+                holiday_list VARCHAR,
+                default_shift VARCHAR,
+                expense_approver VARCHAR,
+                leave_approver VARCHAR,
+                shift_request_approver VARCHAR,
+                
+                ctc DOUBLE PRECISION,
+                salary_currency VARCHAR DEFAULT 'AED',
+                salary_mode VARCHAR,
+                employee_advance_account VARCHAR,
+                payroll_cost_center VARCHAR,
+                basic_salary DOUBLE PRECISION,
+                hra DOUBLE PRECISION,
+                ta DOUBLE PRECISION,
+                
+                marital_status VARCHAR,
+                blood_group VARCHAR,
+                family_background TEXT,
+                health_details TEXT,
+                health_insurance_provider VARCHAR,
+                passport_number VARCHAR,
+                passport_date_of_issue DATE,
+                passport_valid_upto DATE,
+                passport_place_of_issue VARCHAR,
+                visa_number VARCHAR,
+                visa_start_date DATE,
+                visa_valid_upto DATE,
+                visa_issuing_department VARCHAR,
+                labour_card_number VARCHAR,
+                labour_card_starting_date DATE,
+                labour_card_valid_upto DATE,
+                labour_card_issuing_department VARCHAR,
+                driving_licence_number VARCHAR,
+                driving_licence_issue_date DATE,
+                driving_licence_expiry_date DATE,
+                driving_licence_place_of_issue VARCHAR,
+                emirates_id VARCHAR,
+                emirates_id_date_of_issue DATE,
+                emirates_id_valid_upto DATE,
+                emirates_id_department_of_issue VARCHAR,
+                
+                visa_attached BOOLEAN DEFAULT FALSE,
+                emirates_id_attached BOOLEAN DEFAULT FALSE,
+                labour_card_attached BOOLEAN DEFAULT FALSE,
+                passport_attached BOOLEAN DEFAULT FALSE,
+                driving_license_attached BOOLEAN DEFAULT FALSE,
+                insurance_attached BOOLEAN DEFAULT FALSE,
+                
+                bio TEXT,
+                resignation_letter_date DATE,
+                exit_interview_held_on DATE,
+                leave_encashed VARCHAR,
+                relieving_date DATE,
+                new_workplace VARCHAR,
+                reason_for_leaving TEXT,
+                feedback TEXT,
+                
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE
+            );
+        """))
+
+        # --- Employee Profile Tables ---
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.employee_educational_qualifications (
+                id SERIAL PRIMARY KEY,
+                employee_id VARCHAR REFERENCES {schema_name}.employees(id) ON DELETE CASCADE,
+                school VARCHAR,
+                qualification VARCHAR,
+                level VARCHAR,
+                year VARCHAR
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.employee_previous_work_experiences (
+                id SERIAL PRIMARY KEY,
+                employee_id VARCHAR REFERENCES {schema_name}.employees(id) ON DELETE CASCADE,
+                company VARCHAR,
+                designation VARCHAR,
+                salary VARCHAR,
+                address VARCHAR
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.employee_history_in_company (
+                id SERIAL PRIMARY KEY,
+                employee_id VARCHAR REFERENCES {schema_name}.employees(id) ON DELETE CASCADE,
+                branch VARCHAR,
+                department VARCHAR,
+                designation VARCHAR,
+                from_date DATE,
+                to_date DATE
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS public.user_area_mappings (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+                country VARCHAR(100) NOT NULL,
+                territory VARCHAR(100) NOT NULL,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        db.commit()
+
+        return True
+    except Exception as e:
+        db.rollback()
+        print(f"Error Initializing Tenant: {e}")
+        return False

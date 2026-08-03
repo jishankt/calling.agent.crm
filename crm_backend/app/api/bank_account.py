@@ -1,0 +1,64 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from typing import List
+from .. import models, schemas
+from ..database import get_db
+
+router = APIRouter(
+    prefix="/api/bank-accounts",
+    tags=["Bank Accounts"]
+)
+
+@router.post("/", response_model=schemas.BankAccountResponse, status_code=status.HTTP_201_CREATED)
+def create_bank_account(account: schemas.BankAccountCreate, db: Session = Depends(get_db)):
+    db_account = models.BankAccount(**account.model_dump(exclude_unset=True))
+    db.add(db_account)
+    try:
+        db.commit()
+        db.refresh(db_account)
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+    return db_account
+
+@router.get("/", response_model=List[schemas.BankAccountResponse])
+def get_bank_accounts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    return db.query(models.BankAccount).offset(skip).limit(limit).all()
+
+@router.get("/{account_id}", response_model=schemas.BankAccountResponse)
+def get_bank_account(account_id: int, db: Session = Depends(get_db)):
+    db_account = db.query(models.BankAccount).filter(models.BankAccount.id == account_id).first()
+    if db_account is None:
+        raise HTTPException(status_code=404, detail="Bank Account not found")
+    return db_account
+
+@router.put("/{account_id}", response_model=schemas.BankAccountResponse)
+def update_bank_account(account_id: int, account_update: schemas.BankAccountUpdate, db: Session = Depends(get_db)):
+    db_account = db.query(models.BankAccount).filter(models.BankAccount.id == account_id).first()
+    if db_account is None:
+        raise HTTPException(status_code=404, detail="Bank Account not found")
+    
+    update_data = account_update.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        setattr(db_account, key, value)
+        
+    try:
+        db.commit()
+        db.refresh(db_account)
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+    return db_account
+
+@router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_bank_account(account_id: int, db: Session = Depends(get_db)):
+    db_account = db.query(models.BankAccount).filter(models.BankAccount.id == account_id).first()
+    if db_account is None:
+        raise HTTPException(status_code=404, detail="Bank Account not found")
+    
+    db.delete(db_account)
+    try:
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))

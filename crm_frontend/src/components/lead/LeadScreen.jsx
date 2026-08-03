@@ -10699,7 +10699,7 @@ export default function LeadScreen() {
           leadSeries={lead?.series || "Lead"}
         />
       )}
-      {showCreateCustomerModal && (
+     {showCreateCustomerModal && (
         <CustomerModal
           isOpen={showCreateCustomerModal}
           onClose={() => setShowCreateCustomerModal(false)}

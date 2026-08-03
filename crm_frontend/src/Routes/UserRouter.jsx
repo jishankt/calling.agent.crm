@@ -169,6 +169,34 @@ import ListDeliveryNote from '../components/deliveryNote/ListDeliveryNote'
 import DetailsDeliveryNote from '../components/deliveryNote/DetailsDeliveryNote'
 import Sidebar from '../components/Sidebar'
 
+
+import CreatePaymentEntry from '../components/PaymentEntry/CreatePaymentEntry'
+import ListPaymentEntry from '../components/PaymentEntry/ListPaymentEntry'
+import DetailsPaymentEntry from '../components/PaymentEntry/DetailsPaymentEntry'
+import TaxTableComponent from '../components/taxTable/TaxTableComponent'
+import CreatePurchaseTaxesChargesTemplate from '../components/TaxTemplate/CreatePurchaseTaxesChargesTemplate'
+import ListPurchaseTaxesTemplate from '../components/TaxTemplate/ListPurchaseTaxesTemplate'
+import DetailPurchaseTaxesTemplate from '../components/TaxTemplate/DetailPurchaseTaxesTemplate'
+
+import CreateBankAccount from '../components/bankAccount/CreateBankAccount'
+import ListBankAccount from '../components/bankAccount/ListBankAccount'
+import DetailsBankAccount from '../components/bankAccount/DetailsBankAccount'
+import CreateBank from '../components/bank/CreateBank'
+import ListBank from '../components/bank/ListBank'
+import DetailsBank from '../components/bank/DetailsBank'
+import CreateBankAccountType from '../components/bankAccountType/CreateBankAccountType'
+import ListBankAccountType from '../components/bankAccountType/ListBankAccountType'
+import DetailsBankAccountType from '../components/bankAccountType/DetailsBankAccountType'
+import CreateBankAccountSubtype from '../components/bankAccountSubtype/CreateBankAccountSubtype'
+import ListBankAccountSubtype from '../components/bankAccountSubtype/ListBankAccountSubtype'
+import DetailsBankAccountSubtype from '../components/bankAccountSubtype/DetailsBankAccountSubtype'
+
+import CreateEmployee from '../components/employee/CreateEmployee'
+import ListEmployee from '../components/employee/ListEmployee';
+import DetailsEmployee from '../components/employee/DetailsEmployee';
+
+import LeadSettings from '../components/lead/LeadSettings'
+
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -430,6 +458,43 @@ function UserRouter() {
         <Route path="/create-sales-return" element={<CreateSalesReturn />} />
         <Route path="/sales-returns/:id" element={<DetailSalesReturn />} />
         <Route path="/delivery-notes/:id" element={<DetailsDeliveryNote />} />
+
+
+
+        <Route path="/payment-entries" element={<ListPaymentEntry />} />
+        <Route path="/payment-entries/new" element={<CreatePaymentEntry />} />
+        <Route path="/payment-entries/:id" element={<DetailsPaymentEntry />} />
+
+        <Route path="/tax-table" element={<TaxTableComponent />} />
+        <Route path="/purchase-taxes-templates" element={<ListPurchaseTaxesTemplate />} />
+        <Route path="/purchase-taxes-templates/new" element={<CreatePurchaseTaxesChargesTemplate />} />
+        <Route path="/purchase-taxes-templates/:id" element={<DetailPurchaseTaxesTemplate />} />
+
+        <Route path="/bank-accounts/new" element={<CreateBankAccount />} />
+        <Route path="/bank-accounts" element={<ListBankAccount />} />
+        <Route path="/bank-accounts/:id" element={<DetailsBankAccount />} />
+
+        <Route path="/banks/new" element={<CreateBank />} />
+        <Route path="/banks" element={<ListBank />} />
+        <Route path="/banks/:id" element={<DetailsBank />} />
+
+        <Route path="/bank-account-types/new" element={<CreateBankAccountType />} />
+        <Route path="/bank-account-types" element={<ListBankAccountType />} />
+        <Route path="/bank-account-types/:id" element={<DetailsBankAccountType />} />
+
+        <Route path="/bank-account-subtypes/new" element={<CreateBankAccountSubtype />} />
+        <Route path="/bank-account-subtypes" element={<ListBankAccountSubtype />} />
+        <Route path="/bank-account-subtypes/:id" element={<DetailsBankAccountSubtype />} />
+
+
+        <Route path='/employee-list' element={<ListEmployee />} />
+        <Route path='/employee-create' element={<CreateEmployee />} />
+        <Route path='/employee-details/:id' element={<DetailsEmployee />} />
+
+        <Route path='/lead-settings' element={<LeadSettings />} />
+
+
+
       </Route>
     </Routes>
   );

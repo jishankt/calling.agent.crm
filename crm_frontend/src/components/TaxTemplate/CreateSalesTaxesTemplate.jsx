@@ -146,7 +146,11 @@ const CreateSalesTaxesTemplate = () => {
       }
     } catch (error) {
       console.error("Error saving template:", error);
-      setError(error.response?.data?.detail || "Failed to save template. Please check the console.");
+      const detail = error.response?.data?.detail;
+      setError(
+        Array.isArray(detail) ? detail.map(d => `${d.loc ? d.loc[d.loc.length-1] + ': ' : ''}${d.msg}`).join(', ') 
+        : (typeof detail === 'string' ? detail : "Failed to save template. Please check the console.")
+      );
     } finally {
       setLoading(false);
     }

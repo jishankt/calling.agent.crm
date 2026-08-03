@@ -1,0 +1,145 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from typing import List
+from app import models, schemas
+from app.database import engine, get_db, create_all_tables_in_all_schemas
+
+create_all_tables_in_all_schemas()
+
+router = APIRouter(prefix="/api/payment-entries", tags=["Payment Entries"])
+
+
+@router.post("/", response_model=schemas.PaymentEntry)
+def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db)):
+    db_payment_entry = models.PaymentEntry(
+        series=payload.series,
+        posting_date=payload.posting_date,
+        payment_type=payload.payment_type,
+        mode_of_payment=payload.mode_of_payment,
+        party_type=payload.party_type,
+        party=payload.party,
+        party_name=payload.party_name,
+        account_paid_from=payload.account_paid_from,
+        account_paid_to=payload.account_paid_to,
+        sales_taxes_template=payload.sales_taxes_template,
+        purchase_taxes_template=payload.purchase_taxes_template,
+        apply_tax_withholding=payload.apply_tax_withholding,
+        project=payload.project,
+        cost_center=payload.cost_center,
+        docstatus=payload.docstatus,
+        amended_from=payload.amended_from,
+        company_bank_account=payload.company_bank_account,
+        party_bank_account=payload.party_bank_account,
+        contact=payload.contact,
+        party_balance=payload.party_balance,
+        account_currency_from=payload.account_currency_from,
+        account_balance_from=payload.account_balance_from
+    )
+
+    for tax in payload.taxes:
+        db_tax = models.PaymentEntryTax(**tax.model_dump())
+        db_payment_entry.taxes.append(db_tax)
+
+    try:
+        db.add(db_payment_entry)
+        db.commit()
+        db.refresh(db_payment_entry)
+        return db_payment_entry
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Failed to create Payment Entry: {str(e)}")
+
+
+@router.get("/{payment_entry_id}", response_model=schemas.PaymentEntry)
+def read_payment_entry(payment_entry_id: int, db: Session = Depends(get_db)):
+    payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
+    if not payment_entry:
+        raise HTTPException(status_code=404, detail="Payment Entry not found")
+    return payment_entry
+
+
+@router.get("/", response_model=List[schemas.PaymentEntry])
+def list_payment_entries(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    return db.query(models.PaymentEntry).offset(skip).limit(limit).all()
+
+
+@router.put("/{payment_entry_id}", response_model=schemas.PaymentEntry)
+def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db)):
+    db_payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
+    if not db_payment_entry:
+        raise HTTPException(status_code=404, detail="Payment Entry not found")
+
+    if db_payment_entry.docstatus == "Cancelled":
+        raise HTTPException(status_code=400, detail="Cannot edit a Cancelled document.")
+        
+    if db_payment_entry.docstatus == "Submitted" and payload.docstatus != "Cancelled":
+        raise HTTPException(status_code=400, detail="Cannot edit a Submitted document.")
+
+    db_payment_entry.series = payload.series
+    db_payment_entry.posting_date = payload.posting_date
+    db_payment_entry.payment_type = payload.payment_type
+    db_payment_entry.mode_of_payment = payload.mode_of_payment
+    db_payment_entry.party_type = payload.party_type
+    db_payment_entry.party = payload.party
+    db_payment_entry.party_name = payload.party_name
+    db_payment_entry.account_paid_from = payload.account_paid_from
+    db_payment_entry.account_paid_to = payload.account_paid_to
+    db_payment_entry.sales_taxes_template = payload.sales_taxes_template
+    db_payment_entry.purchase_taxes_template = payload.purchase_taxes_template
+    db_payment_entry.apply_tax_withholding = payload.apply_tax_withholding
+    db_payment_entry.project = payload.project
+    db_payment_entry.cost_center = payload.cost_center
+    db_payment_entry.docstatus = payload.docstatus
+    db_payment_entry.company_bank_account = payload.company_bank_account
+    db_payment_entry.party_bank_account = payload.party_bank_account
+    db_payment_entry.contact = payload.contact
+    db_payment_entry.party_balance = payload.party_balance
+    db_payment_entry.account_currency_from = payload.account_currency_from
+    db_payment_entry.account_balance_from = payload.account_balance_from
+
+    db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
+    db.commit()
+
+    for tax in payload.taxes:
+        db_tax = models.PaymentEntryTax(**tax.model_dump(), payment_entry_id=payment_entry_id)
+        db.add(db_tax)
+
+    try:
+        db.commit()
+        db.refresh(db_payment_entry)
+        return db_payment_entry
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Failed to update Payment Entry: {str(e)}")
+
+
+@router.delete("/{payment_entry_id}", status_code=204)
+def delete_payment_entry(payment_entry_id: int, db: Session = Depends(get_db)):
+    db_payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
+    if not db_payment_entry:
+        raise HTTPException(status_code=404, detail="Payment Entry not found")
+        
+    db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
+    
+    try:
+        db.delete(db_payment_entry)
+        db.commit()
+        return None
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Cannot delete Payment Entry because it is referenced by other records.")
+
+@router.post("/{payment_entry_id}/amend")
+def amend_payment_entry(payment_entry_id: int, db: Session = Depends(get_db)):
+    db_payment_entry = db.query(models.PaymentEntry).filter(models.PaymentEntry.id == payment_entry_id).first()
+    if not db_payment_entry:
+        raise HTTPException(status_code=404, detail="Payment Entry not found")
+        
+    if db_payment_entry.docstatus != "Cancelled" and db_payment_entry.docstatus != "2" and db_payment_entry.docstatus != 2:
+        raise HTTPException(status_code=400, detail="Only Cancelled payment entries can be amended")
+    
+    db_payment_entry.docstatus = "Draft"
+    db_payment_entry.amended_from = str(db_payment_entry.id)
+    db.commit()
+    return {"message": "Payment entry amended successfully"}

@@ -7,7 +7,7 @@ from fastapi import Request
 from jose import jwt
 import re
 
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:admin@localhost:5432/KyleCrm"
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -28,6 +28,15 @@ def set_search_path(session, transaction, connection):
 
 Base = declarative_base()
 
+def create_all_tables_in_all_schemas():
+    from app import models
+    with engine.begin() as conn:
+        res = conn.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"))
+        schema_names = [row[0] for row in res.fetchall()]
+        for schema in schema_names:
+            conn.execute(text(f"SET search_path TO {schema}"))
+            models.Base.metadata.create_all(bind=conn)
+            
 def get_db(request: Request = None):
     db = SessionLocal()
     db.active_schema = "public"

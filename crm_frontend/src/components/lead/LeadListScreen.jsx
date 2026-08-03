@@ -505,9 +505,9 @@ export default function LeadListScreen({ currentModule }) {
     navigate(`/lead/${lead.id}${lead.company_schema ? `?schema=${lead.company_schema}` : ''}`);
   };
 
-  // --- Filtering Logic ---
+// --- Filtering Logic ---
   const filteredLeads = leads.filter(lead => {
-    if (!canViewLead(permissions, lead.lead_owner, permissions.email)) return false;
+    if (!canViewLead(permissions, lead.assigned_to, permissions.email)) return false;
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
     const matchesId = filters.id === '' || lead.id?.toString().includes(filters.id);
     const matchesName = filters.name === '' || lead.name?.toLowerCase().includes(filters.name.toLowerCase());

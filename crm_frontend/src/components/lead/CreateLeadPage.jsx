@@ -1391,19 +1391,19 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       } catch (e) { }
     }
     const baseForm = initialData || INITIAL_FORM;
-    if (!baseForm.company) {
-      // ✅ Try localStorage first, then fall back to JWT token
-      let companyName = localStorage.getItem("setup_company_name") || "";
-      if (!companyName) {
-        try {
-          const token = localStorage.getItem('access_token');
-          if (token) {
-            const decoded = JSON.parse(atob(token.split('.')[1]));
-            companyName = decoded.company_name || "";
-          }
-        } catch (e) { }
-      }
-      return { ...baseForm, company: companyName };
+    if (!baseForm.company || !baseForm.leadOwner) {
+      // Try localStorage first, then fall back to JWT token
+      let companyName = baseForm.company || localStorage.getItem("setup_company_name") || "";
+      let currentUserEmail = baseForm.leadOwner || "";
+      try {
+        const token = localStorage.getItem('access_token');
+        if (token) {
+          const decoded = JSON.parse(atob(token.split('.')[1]));
+          if (!companyName) companyName = decoded.company_name || "";
+          if (!currentUserEmail) currentUserEmail = decoded.sub || "";
+        }
+      } catch (e) { }
+      return { ...baseForm, company: companyName, leadOwner: currentUserEmail };
     }
     return baseForm;
   });

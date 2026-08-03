@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
   Trash2,
@@ -16,8 +16,80 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
+function SearchableDropdown({ options = [], value, onChange, placeholder, loading = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+        inputRef.current && !inputRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredOptions = options.filter(opt =>
+    (opt || "").toString().toLowerCase().includes((searchTerm || "").toLowerCase())
+  );
+
+  return (
+    <div style={{ position: 'relative', width: '100%' }} ref={dropdownRef}>
+      <input
+        ref={inputRef}
+        type="text"
+        className="territory-input"
+        value={isOpen ? searchTerm : (value || "")}
+        onClick={() => !loading && setIsOpen(true)}
+        onChange={(e) => {
+          setSearchTerm(e.target.value);
+          if (!isOpen) setIsOpen(true);
+        }}
+        placeholder={loading ? "Loading..." : placeholder}
+        disabled={loading}
+      />
+      {isOpen && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, right: 0,
+          background: '#fff', border: '1.5px solid #e4e2f0',
+          borderRadius: '12px', margin: '4px 0 0 0', zIndex: 10,
+          maxHeight: '200px', overflowY: 'auto',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
+        }}>
+          {filteredOptions.length > 0 ? (
+            filteredOptions.slice(0, 50).map(opt => (
+              <div
+                key={opt}
+                style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', borderBottom: '1px solid #f0eef8' }}
+                onClick={() => {
+                  onChange(opt);
+                  setIsOpen(false);
+                  setSearchTerm("");
+                }}
+                onMouseOver={(e) => e.target.style.background = '#f5f4fb'}
+                onMouseOut={(e) => e.target.style.background = '#fff'}
+              >
+                {opt}
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '10px 16px', color: '#9b98b8', fontSize: '13px' }}>No results found</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = location.state?.returnTo;
+  
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -25,14 +97,34 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const [parentTerritory, setParentTerritory] = useState("");
   const [isGroup, setIsGroup] = useState(false);
   const [manager, setManager] = useState("");
-  const [targets, setTargets] = useState([]);
+  const [country, setCountry] = useState("");
+  const [targets, setTargets] = useState([{ item_group: "", fiscal_year: new Date().getFullYear().toString(), target_qty: 0, target_amount: 0 }]);
   const [allTerritories, setAllTerritories] = useState([]);
+  
+  const [countryOptions, setCountryOptions] = useState([]);
+  const [countriesLoading, setCountriesLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       fetchTerritories();
+      fetchCountries();
     }
   }, [isOpen]);
+
+  const fetchCountries = async () => {
+    setCountriesLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${API_BASE_URL}/countries`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setCountryOptions(data.map(c => c.country_name));
+      }
+    } catch (err) { console.error(err); }
+    finally { setCountriesLoading(false); }
+  };
 
   const fetchTerritories = async () => {
     try {
@@ -64,6 +156,10 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
       setError("Territory identifier is required");
       return;
     }
+    if (!country) {
+      setError("Country is required");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -79,21 +175,23 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
         body: JSON.stringify({
           territory_name: territoryName,
           parent_territory: parentTerritory || null,
+          country: country || null,
           is_group: isGroup,
           territory_manager: manager || null,
           targets: targets
         }),
       });
 
-      // AFTER
       if (response.ok) {
         const saved = await response.json();
         if (onSuccess) {
           onSuccess(saved.territory_name || territoryName);
+        }
+        alert("Territory Created Successfully!");
+        if (onClose) {
+          onClose();
         } else {
-          sessionStorage.setItem('newlyCreatedTerritory', saved.territory_name || territoryName);
-          if (onClose) onClose();
-          else navigate(-1);
+          navigate(returnTo || '/territories');
         }
       } else {
         const errData = await response.json();
@@ -109,14 +207,15 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
   const handleClose = () => {
     setTerritoryName("");
     setParentTerritory("");
+    setCountry("");
     setIsGroup(false);
     setManager("");
-    setTargets([]);
+    setTargets([{ item_group: "", fiscal_year: new Date().getFullYear().toString(), target_qty: 0, target_amount: 0 }]);
     setError("");
     if (onClose) {
       onClose();
     } else {
-      navigate(-1);
+      navigate(returnTo || -1);
     }
   };
 
@@ -248,7 +347,7 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
 
         /* Container */
         .territory-container {
-          max-width: 900px;
+          max-width: 100%;
           margin: 0 auto;
         }
 
@@ -621,7 +720,7 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
                 </div>
                 <div className="territory-card-body">
                   <div className="territory-grid">
-                    <div className="territory-group territory-group-full">
+                    <div className="territory-group">
                       <label className="territory-label territory-label-required">Territory Identifier</label>
                       <input
                         type="text"
@@ -633,11 +732,14 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
                       />
                     </div>
                     <div className="territory-group">
-                      <label className="territory-label">Parent Hierarchy</label>
-                      <select className="territory-select" value={parentTerritory} onChange={(e) => setParentTerritory(e.target.value)}>
-                        <option value="">Top Level (Global)</option>
-                        {allTerritories.map(t => <option key={t.id} value={t.territory_name}>{t.territory_name}</option>)}
-                      </select>
+                      <label className="territory-label territory-label-required">Country</label>
+                      <SearchableDropdown
+                        options={countryOptions}
+                        value={country}
+                        onChange={(val) => setCountry(val)}
+                        placeholder="Select Country..."
+                        loading={countriesLoading}
+                      />
                     </div>
                     <div className="territory-group">
                       <label className="territory-label">Territory Manager</label>
@@ -650,24 +752,23 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
                       />
                     </div>
                     <div className="territory-group">
-                      <label className="territory-label">Classification</label>
-                      <div className={`territory-toggle ${isGroup ? 'active' : ''}`} onClick={() => setIsGroup(!isGroup)}>
-                        <div className="territory-toggle-left">
-                          <Layers size={18} color={isGroup ? "#0e8a66" : "#9b98b8"} />
-                          <span className="territory-toggle-text">{isGroup ? "Sector Group (Internal)" : "Operational Unit"}</span>
-                        </div>
-                        {isGroup && <CheckCircle2 size={16} color="#0e8a66" />}
-                      </div>
+                      <label className="territory-label">Parent Hierarchy</label>
+                      <select className="territory-select" value={parentTerritory} onChange={(e) => setParentTerritory(e.target.value)}>
+                        <option value="">Top Level (Global)</option>
+                        {(country ? allTerritories.filter(t => t.country === country) : allTerritories).map(t => <option key={t.id} value={t.territory_name}>{t.territory_name}</option>)}
+                      </select>
                     </div>
+                  
+
                   </div>
                 </div>
               </div>
 
-              {/* Card 2: Performance Targets */}
+              {/* Card 2: Territory Targets */}
               <div className="territory-card">
                 <div className="territory-card-header">
                   <div className="territory-card-number">2</div>
-                  <div className="territory-card-title">Performance Targets</div>
+                  <div className="territory-card-title">Territory Targets</div>
                 </div>
                 <div className="territory-card-body">
                   <div className="territory-targets-header">

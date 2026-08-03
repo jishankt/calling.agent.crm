@@ -51,8 +51,8 @@ async def dashboard(
         
     else:
         # Regular users (sales_user, support_agent, user) see only their own records
-        print(f"User access - showing only records owned by {user_email}")
-        leads_query = leads_query.filter(models.Lead.lead_owner == user_email)
+        print(f"User access - showing only records assigned to {user_email}")
+        leads_query = leads_query.filter(models.Lead.assigned_to == user_email)
         opportunities_query = opportunities_query.filter(
             models.Opportunity.opportunity_owner == user_email
         )

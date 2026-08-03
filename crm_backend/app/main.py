@@ -27,6 +27,7 @@ bcrypt.checkpw = _patched_checkpw
 if not hasattr(bcrypt, "__about__"):
     bcrypt.__about__ = type('About', (object,), {'__version__': bcrypt.__version__})
 
+from app.database import engine, get_db, create_all_tables_in_all_schemas
 from app.api import quotations
 from app.api import item
 from typing import Optional
@@ -77,6 +78,14 @@ from typing import Optional, Dict, Any
 from app.api import sales_invoice
 from app.api import delivery_note
 from app.api import sales_return
+
+from app.api import payment_entry
+from app.api import bank_account
+from app.api import bank
+from app.api import bank_account_type
+from app.api import bank_account_subtypes
+from app.api import employees
+from app.api import lead_settings
 
 
 def get_utc_now():
@@ -320,6 +329,15 @@ app.include_router(sales_invoice.router)
 app.include_router(delivery_note.router)
 app.include_router(sales_return.router)
 
+app.include_router(bank_account.router)
+app.include_router(bank.router)
+app.include_router(bank_account_type.router)
+app.include_router(bank_account_subtypes.router)
+app.include_router(payment_entry.router)
+app.include_router(employees.router)
+app.include_router(lead_settings.router)
+
+
 class CustomFieldCreate(BaseModel):
     doctype: str
     section: str
@@ -357,7 +375,7 @@ app.include_router(system_settings.router)
 
 
 
-
+create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)
 

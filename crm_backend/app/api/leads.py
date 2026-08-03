@@ -2,7 +2,7 @@ from app.permissions import has_permission
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from sqlalchemy import func, text, create_engine
+from sqlalchemy import func, text, create_engine, or_
 from typing import Optional, List, Annotated
 from uuid import UUID
 from datetime import datetime, timezone, timedelta
@@ -275,9 +275,24 @@ async def create_lead(
     lead_dict["created_at"] = get_utc_now()  # Add UTC created_at
     lead_dict["updated_at"] = get_utc_now()  # Add UTC updated_at 
     
-    # Allow frontend to pass lead_owner, do not auto-populate with logged-in user unless empty
+    # Set lead_owner to the user who creates it (or what frontend passes)
     if not lead_dict.get("lead_owner"):
-        lead_dict["lead_owner"] = current_user.get("email")    
+        lead_dict["lead_owner"] = current_user.get("email") 
+        
+    # Auto-assign 'assigned_to' based on Territory mapping
+    if not lead_dict.get("assigned_to") and lead_dict.get("country") and lead_dict.get("territory"):
+        from app.models import UserAreaMapping, User
+        # Find if a user is mapped to this country and territory (case insensitive)
+        mapping = db.query(UserAreaMapping).filter(
+            UserAreaMapping.country.ilike(lead_dict["country"]),
+            UserAreaMapping.territory.ilike(lead_dict["territory"])
+        ).first()
+        
+        if mapping:
+            mapped_user = db.query(User).filter(User.id == mapping.user_id).first()
+            if mapped_user and mapped_user.email:
+                lead_dict["assigned_to"] = mapped_user.email
+        
     new_lead = models.Lead(**lead_dict)
 
     if lead_data.first_name:
@@ -324,16 +339,10 @@ async def get_leads(
     
     query = db.query(models.Lead)
     
-    # If user is not admin, only show their own leads
+    # If user is not admin, only show leads assigned to them
     if user_role not in ["super_admin", "admin", "System Admin", "Administrator"]:
-        # Check if read_if_owner is True or just filter by owner
-        if perm and perm.read_if_owner:
-            print(f" Showing only leads owned by: {user_email}")
-            query = query.filter(models.Lead.lead_owner == user_email)
-        else:
-            # Even if read_if_owner is False, non-admins should only see their own leads
-            print(f" Filtering leads for: {user_email}")
-            query = query.filter(models.Lead.lead_owner == user_email)
+        print(f" Filtering leads for assignee: {user_email}")
+        query = query.filter(models.Lead.assigned_to == user_email)
     
     try:
         leads = query.order_by(models.Lead.created_at.desc()).all()
@@ -362,7 +371,7 @@ async def get_lead(
     user_role = current_user.get("role")
     user_email = current_user.get("email")
     
-    if not has_permission(db, user_role, "Lead", "read", db_lead.lead_owner, user_email):
+    if not has_permission(db, user_role, "Lead", "read", db_lead.assigned_to, user_email):
         raise HTTPException(status_code=403, detail="Permission denied")
     
     return db_lead
@@ -383,7 +392,7 @@ async def update_lead(
     team = db_lead.custom_fields.get("team", []) if isinstance(db_lead.custom_fields, dict) else []
     is_editor = any(t.get("email") == current_user["email"] and t.get("role") == "Editor" for t in team)
     
-    if not is_editor and not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
+    if not is_editor and not has_permission(db, current_user["role"], "Lead", "write", db_lead.assigned_to, current_user["email"]):
         raise HTTPException(403, "Not authorized to edit this lead")
 
     # Production-level ownership check
@@ -391,7 +400,7 @@ async def update_lead(
     user_email = current_user.get("email")
 
     if user_role not in ["super_admin", "admin", "sales_manager"]:
-        if db_lead.lead_owner != user_email and not is_editor:
+        if db_lead.assigned_to != user_email and not is_editor:
             raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
             
     # Check for unique email to avoid raw 500 UniqueViolation errors during updates
@@ -511,7 +520,7 @@ async def delete_lead(
     if not db_lead:
         raise HTTPException(404, "Lead not found")
 
-    if not has_permission(db, current_user["role"], "Lead", "delete", db_lead.lead_owner, current_user["email"]):
+    if not has_permission(db, current_user["role"], "Lead", "delete", db_lead.assigned_to, current_user["email"]):
         raise HTTPException(403, "Not authorized to delete this lead")
 
     db.delete(db_lead)
