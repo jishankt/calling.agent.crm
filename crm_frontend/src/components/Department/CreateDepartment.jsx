@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
 const CreateDepartment = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     department_name: '',
     company: '',
@@ -74,7 +75,13 @@ const CreateDepartment = () => {
       }
       const data = await response.json();
       alert(`Department saved successfully! ID: ${data.id}`);
-      navigate("/departments");
+      sessionStorage.setItem('newlyCreatedDepartment', formData.department_name);
+      
+      if (location.state && location.state.returnTo) {
+        navigate(location.state.returnTo);
+      } else {
+        navigate("/departments");
+      }
     } catch (error) {
       setError(error.message);
       console.error(error);

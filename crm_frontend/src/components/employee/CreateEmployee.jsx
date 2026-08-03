@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../../config";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import AddToDoModal from "../lead/AddToDoModal";
 import NewGenderPage from "../subModals/NewGenderPage";
@@ -97,6 +97,7 @@ function SearchableDropdown({
 
 const CreateEmployee = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [activeSection, setActiveSection] = useState("Overview");
   const [activeSubModal, setActiveSubModal] = useState(null);
   const openSubModal = (modalName) => setActiveSubModal(modalName);
@@ -165,6 +166,9 @@ const CreateEmployee = () => {
   const [costCenters, setCostCenters] = useState([]);
   const [currencies, setCurrencies] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [namingSeriesList, setNamingSeriesList] = useState([]);
+  const [designations, setDesignations] = useState([]);
+  const [departments, setDepartments] = useState([]);
 
   const [eduQualifications, setEduQualifications] = useState([]);
   const [prevWorkExperience, setPrevWorkExperience] = useState([]);
@@ -176,14 +180,15 @@ const CreateEmployee = () => {
         const token = localStorage.getItem('token');
         const headers = { Authorization: `Bearer ${token}` };
         
-        const [genRes, salRes, usrRes, compRes, costRes, currRes, accRes] = await Promise.all([
+        const [genRes, salRes, usrRes, compRes, costRes, currRes, accRes, namingRes] = await Promise.all([
           axios.get(`${API_BASE_URL}/genders`, { headers }),
           axios.get(`${API_BASE_URL}/salutations`, { headers }),
           axios.get(`${API_BASE_URL}/users`, { headers }),
           axios.get(`${API_BASE_URL}/companies`, { headers }),
           axios.get(`${API_BASE_URL}/cost-centers`, { headers }).catch(() => ({ data: [] })),
           axios.get(`${API_BASE_URL}/currencies`, { headers }).catch(() => ({ data: [] })),
-          axios.get(`${API_BASE_URL}/accounts`, { headers }).catch(() => ({ data: [] }))
+          axios.get(`${API_BASE_URL}/accounts`, { headers }).catch(() => ({ data: [] })),
+          axios.get(`${API_BASE_URL}/naming-series-setup/Employee`, { headers }).catch(() => ({ data: {} }))
         ]);
         
         setGenders(genRes.data || []);
@@ -193,6 +198,24 @@ const CreateEmployee = () => {
         setCostCenters(costRes.data?.data || costRes.data || []);
         setCurrencies(currRes.data?.data || currRes.data || []);
         setAccounts(accRes.data?.data || accRes.data || []);
+        
+        if (namingRes.data && namingRes.data.series_list) {
+            const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+            setNamingSeriesList(seriesArray);
+        }
+        
+        setDesignations(desigRes.data?.data || desigRes.data || []);
+        setDepartments(deptRes.data?.data || deptRes.data || []);
+        setFormData(prev => {
+            const currentSeries = prev.series;
+            if (namingRes.data && namingRes.data.series_list) {
+                const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+                if (!currentSeries || !seriesArray.includes(currentSeries)) {
+                    return { ...prev, series: seriesArray.length > 0 ? seriesArray[0] : "" };
+                }
+            }
+            return prev;
+        });
       } catch (err) {
         console.error("Failed to fetch dropdown data", err);
       }
@@ -200,101 +223,132 @@ const CreateEmployee = () => {
     fetchDropdowns();
   }, []);
 
-  const [formData, setFormData] = useState({
-    series: "HR-EMP-",
-    first_name: "",
-    middle_name: "",
-    last_name: "",
-    gender: "",
-    date_of_birth: "",
-    salutation: "",
-    status: "Active",
-    user_id: "",
-    company: "",
-    department: "",
-    employment_type: "",
-    designation: "",
-    reports_to: "",
-    branch: "",
-    grade: "",
-    date_of_joining: "",
-    confirmation_date: "",
-    notice_days: "",
-    job_applicant: "",
-    contract_end_date: "",
-    date_of_retirement: "",
-    offer_date: "",
-    mobile: "",
-    personal_email: "",
-    prefered_contact_email: "",
-    personal_mobile_number: "",
-    company_email: "",
-    unsubscribed: false,
-    reference_mobile_number: "",
-    current_address: "",
-    permanent_address: "",
-    current_address_is: "",
-    permanent_address_is: "",
-    emergency_contact_name: "",
-    emergency_phone: "",
-    relation: "",
-    attendance_device_id: "",
-    holiday_list: "",
-    default_shift: "",
-    expense_approver: "",
-    leave_approver: "",
-    shift_request_approver: "",
-    ctc: "",
-    salary_currency: "AED",
-    salary_mode: "",
-    employee_advance_account: "",
-    payroll_cost_center: "",
-    basic_salary: "",
-    hra: "",
-    ta: "",
-    marital_status: "",
-    blood_group: "",
-    family_background: "",
-    health_details: "",
-    health_insurance_provider: "",
-    passport_number: "",
-    passport_date_of_issue: "",
-    passport_valid_upto: "",
-    passport_place_of_issue: "",
-    visa_number: "",
-    visa_start_date: "",
-    visa_valid_upto: "",
-    visa_issuing_department: "",
-    labour_card_number: "",
-    labour_card_starting_date: "",
-    labour_card_valid_upto: "",
-    labour_card_issuing_department: "",
-    driving_licence_number: "",
-    driving_licence_issue_date: "",
-    driving_licence_expiry_date: "",
-    driving_licence_place_of_issue: "",
-    emirates_id: "",
-    emirates_id_date_of_issue: "",
-    emirates_id_valid_upto: "",
-    emirates_id_department_of_issue: "",
-    visa_attached: false,
-    emirates_id_attached: false,
-    labour_card_attached: false,
-    passport_attached: false,
-    driving_license_attached: false,
-    insurance_attached: false,
-    bio: "",
-    resignation_letter_date: "",
-    exit_interview_held_on: "",
-    leave_encashed: "",
-    relieving_date: "",
-    new_workplace: "",
-    reason_for_leaving: "",
-    feedback: "",
+  useEffect(() => {
+    const newDept = sessionStorage.getItem('newlyCreatedDepartment');
+    if (newDept) {
+      setFormData(prev => ({ ...prev, department: newDept }));
+      setDepartments(prev => {
+        if (!prev.includes(newDept)) return [...prev, newDept];
+        return prev;
+      });
+      sessionStorage.removeItem('newlyCreatedDepartment');
+      sessionStorage.removeItem('empFormData'); // clean up as it was restored
+    }
+  }, []);
+
+  const [formData, setFormData] = useState(() => {
+    const saved = sessionStorage.getItem('empFormData');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error("Failed to parse empFormData", e);
+      }
+    }
+    return {
+      series: "HR-EMP-",
+      first_name: "",
+      middle_name: "",
+      last_name: "",
+      gender: "",
+      date_of_birth: "",
+      salutation: "",
+      status: "Active",
+      user_id: "",
+      company: "",
+      department: "",
+      employment_type: "",
+      designation: "",
+      reports_to: "",
+      branch: "",
+      grade: "",
+      date_of_joining: "",
+      confirmation_date: "",
+      notice_days: "",
+      job_applicant: "",
+      contract_end_date: "",
+      date_of_retirement: "",
+      offer_date: "",
+      mobile: "",
+      personal_email: "",
+      prefered_contact_email: "",
+      personal_mobile_number: "",
+      company_email: "",
+      unsubscribed: false,
+      reference_mobile_number: "",
+      current_address: "",
+      permanent_address: "",
+      current_address_is: "",
+      permanent_address_is: "",
+      emergency_contact_name: "",
+      emergency_phone: "",
+      relation: "",
+      attendance_device_id: "",
+      holiday_list: "",
+      default_shift: "",
+      expense_approver: "",
+      leave_approver: "",
+      shift_request_approver: "",
+      ctc: "",
+      salary_currency: "AED",
+      salary_mode: "",
+      employee_advance_account: "",
+      payroll_cost_center: "",
+      basic_salary: "",
+      hra: "",
+      ta: "",
+      marital_status: "",
+      blood_group: "",
+      family_background: "",
+      health_details: "",
+      health_insurance_provider: "",
+      passport_number: "",
+      passport_date_of_issue: "",
+      passport_valid_upto: "",
+      passport_place_of_issue: "",
+      visa_number: "",
+      visa_start_date: "",
+      visa_valid_upto: "",
+      visa_issuing_department: "",
+      labour_card_number: "",
+      labour_card_starting_date: "",
+      labour_card_valid_upto: "",
+      labour_card_issuing_department: "",
+      driving_licence_number: "",
+      driving_licence_issue_date: "",
+      driving_licence_expiry_date: "",
+      driving_licence_place_of_issue: "",
+      emirates_id: "",
+      emirates_id_date_of_issue: "",
+      emirates_id_valid_upto: "",
+      emirates_id_department_of_issue: "",
+      visa_attached: false,
+      emirates_id_attached: false,
+      labour_card_attached: false,
+      passport_attached: false,
+      driving_license_attached: false,
+      insurance_attached: false,
+      bio: "",
+      resignation_letter_date: "",
+      exit_interview_held_on: "",
+      leave_encashed: "",
+      relieving_date: "",
+      new_workplace: "",
+      reason_for_leaving: "",
+      feedback: "",
+    };
   });
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    
+    if (value === "CREATE_NEW") {
+        if (name === "series") {
+            navigate("/naming-series", { state: { returnTo: location.pathname } });
+        }
+        return;
+    }
+
     setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
   };
 
@@ -627,7 +681,14 @@ const CreateEmployee = () => {
                     <div className="emp-fg">
                       <label className="emp-label">Series <span className="emp-star">*</span></label>
                       <select className="emp-select" name="series" value={formData.series} onChange={handleChange} required>
-                        <option value="HR-EMP-">HR-EMP-</option>
+                        <option value="" disabled>Select Series</option>
+                        {formData.series && formData.series !== "CREATE_NEW" && !namingSeriesList.includes(formData.series) && (
+                            <option value={formData.series}>{formData.series}</option>
+                        )}
+                        {namingSeriesList.map((s, idx) => (
+                            <option key={idx} value={s}>{s}</option>
+                        ))}
+                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Naming Series</option>
                       </select>
                     </div>
                     <div className="emp-fg">
@@ -725,7 +786,13 @@ const CreateEmployee = () => {
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Designation</label>
-                      <input type="text" className="emp-input" name="designation" value={formData.designation} onChange={handleChange} />
+                      <SearchableDropdown
+                        options={designations.map(d => typeof d === 'string' ? d : (d.designation_name || d.name || d.designation))}
+                        value={formData.designation}
+                        onChange={(val) => setFormData(prev => ({ ...prev, designation: val }))}
+                        placeholder="Select Designation"
+                        entityName="Designation"
+                      />
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Branch</label>
@@ -733,7 +800,17 @@ const CreateEmployee = () => {
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Department</label>
-                      <input type="text" className="emp-input" name="department" value={formData.department} onChange={handleChange} />
+                      <SearchableDropdown
+                        options={departments.map(d => typeof d === 'string' ? d : (d.department_name || d.name || d.department))}
+                        value={formData.department}
+                        onChange={(val) => setFormData(prev => ({ ...prev, department: val }))}
+                        placeholder="Select Department"
+                        entityName="Department"
+                        onCreateNew={() => {
+                          sessionStorage.setItem('empFormData', JSON.stringify(formData));
+                          navigate('/departments/new', { state: { returnTo: location.pathname } });
+                        }}
+                      />
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Reports to</label>
@@ -1619,8 +1696,10 @@ const CreateEmployee = () => {
     
       {showAddToDoModal && (
         <AddToDoModal
+          isOpen={showAddToDoModal}
           onClose={() => setShowAddToDoModal(false)}
-          onSubmit={(data) => {
+          onAdd={(data) => {
+            console.log("Added To Do", data);
             if (data.assignedTo) {
               setAssignedTo(data.assignedTo);
               setAssignedToName(data.assignedTo.split('@')[0]);

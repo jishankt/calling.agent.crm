@@ -260,37 +260,22 @@ const DetailsPaymentEntry = () => {
 
         // Account
         const newAccount = nextState.newAccount || sessionStorage.getItem('newlyCreatedAccount');
+        const accountTargetField = sessionStorage.getItem('accountTargetField');
         if (newAccount) {
-            if (formData.payment_type === "Receive" && !formData.account_paid_to) {
-                setFormData(prev => ({ ...prev, account_paid_to: newAccount }));
-            } else if ((formData.payment_type === "Pay" || formData.payment_type === "Internal Transfer") && !formData.account_paid_from) {
-                setFormData(prev => ({ ...prev, account_paid_from: newAccount }));
-            } else if (formData.payment_type === "Internal Transfer" && !formData.account_paid_to) {
-                setFormData(prev => ({ ...prev, account_paid_to: newAccount }));
+            if (accountTargetField) {
+                setFormData(prev => ({ ...prev, [accountTargetField]: newAccount }));
+                sessionStorage.removeItem('accountTargetField');
+            } else {
+                if (formData.payment_type === "Receive" && !formData.account_paid_to) {
+                    setFormData(prev => ({ ...prev, account_paid_to: newAccount }));
+                } else if ((formData.payment_type === "Pay" || formData.payment_type === "Internal Transfer") && !formData.account_paid_from) {
+                    setFormData(prev => ({ ...prev, account_paid_from: newAccount }));
+                } else if (formData.payment_type === "Internal Transfer" && !formData.account_paid_to) {
+                    setFormData(prev => ({ ...prev, account_paid_to: newAccount }));
+                }
             }
             delete nextState.newAccount;
             sessionStorage.removeItem('newlyCreatedAccount');
-            updated = true;
-        }
-
-        // Sales Taxes Template
-        const newSalesTaxTpl = nextState.newSalesTaxesTemplate || sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
-        if (newSalesTaxTpl && !nextState.isPurchaseTax && formData.payment_type !== "Pay") {
-            setFormData(prev => ({ ...prev, sales_taxes_template: newSalesTaxTpl }));
-            delete nextState.newSalesTaxesTemplate;
-            sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
-            updated = true;
-        }
-
-        // Purchase Taxes Template
-        const newPurchaseTaxTpl = nextState.newPurchaseTaxesTemplate || sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate') || (nextState.isPurchaseTax || formData.payment_type === "Pay" ? newSalesTaxTpl : null);
-        if (newPurchaseTaxTpl) {
-            setFormData(prev => ({ ...prev, purchase_taxes_template: newPurchaseTaxTpl }));
-            delete nextState.newPurchaseTaxesTemplate;
-            delete nextState.newSalesTaxesTemplate;
-            delete nextState.isPurchaseTax;
-            sessionStorage.removeItem('newlyCreatedPurchaseTaxesTemplate');
-            sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
             updated = true;
         }
 
@@ -299,6 +284,96 @@ const DetailsPaymentEntry = () => {
             navigate(location.pathname, { replace: true, state: nextState });
         }
     }, [location.state, location.pathname, navigate, formData.payment_type, formData.account_paid_to, formData.account_paid_from]);
+
+    // Handle newly created Sales Taxes Template
+    useEffect(() => {
+        const newSalesTpl = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+        if (newSalesTpl && salesTaxesTemplates.length > 0) {
+            setFormData(prev => ({ ...prev, sales_taxes_template: newSalesTpl }));
+            fetchAndApplyTaxTemplate(newSalesTpl, salesTaxesTemplates, setAdvanceTaxes);
+            setIsDirty(true);
+            sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+        }
+    }, [salesTaxesTemplates]);
+
+    // Handle newly created Purchase Taxes Template
+    useEffect(() => {
+        const newPurchaseTpl = sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate');
+        if (newPurchaseTpl && purchaseTaxesTemplates.length > 0) {
+            setFormData(prev => ({ ...prev, purchase_taxes_template: newPurchaseTpl }));
+            fetchAndApplyTaxTemplate(newPurchaseTpl, purchaseTaxesTemplates, setAdvanceTaxes, true);
+            setIsDirty(true);
+            sessionStorage.removeItem('newlyCreatedPurchaseTaxesTemplate');
+        }
+    }, [purchaseTaxesTemplates]);
+
+    // Handle Contact created from customer modal trick
+    useEffect(() => {
+        const newContactId = sessionStorage.getItem('newlyCreatedContactId');
+        if (newContactId && contacts.length > 0) {
+            const createdContact = contacts.find(c => String(c.id) === String(newContactId));
+            if (createdContact) {
+                const cName = createdContact.first_name ? `${createdContact.first_name} ${createdContact.last_name || ""}`.trim() : createdContact.name || createdContact.id;
+                setFormData(prev => ({ ...prev, contact: cName }));
+                setIsDirty(true);
+                sessionStorage.removeItem('newlyCreatedContactId');
+                sessionStorage.removeItem('navigatingFromCustomerModal');
+            }
+        }
+    }, [contacts]);
+
+    // Handle Account created from routing trick
+    useEffect(() => {
+        const accountTargetField = sessionStorage.getItem('accountTargetField');
+        if (accountTargetField && accounts.length > 0) {
+            const existingIdsStr = sessionStorage.getItem('existingAccountIds');
+            if (existingIdsStr) {
+                try {
+                    const existingIds = JSON.parse(existingIdsStr);
+                    const newAccount = accounts.find(a => !existingIds.includes(a.id));
+                    if (newAccount) {
+                        const aName = newAccount.account_name || newAccount.name || newAccount.id;
+                        setFormData(prev => ({ ...prev, [accountTargetField]: aName }));
+                        setIsDirty(true);
+                        sessionStorage.removeItem('accountTargetField');
+                        sessionStorage.removeItem('existingAccountIds');
+                    }
+                } catch (e) {
+                    console.error("Error parsing existingAccountIds", e);
+                }
+            }
+        }
+    }, [accounts]);
+
+    // Auto-populate Account Currency and Balance based on Payment Type and selected account
+    useEffect(() => {
+        let targetAccountName = "";
+        
+        if (formData.payment_type === "Receive") {
+            targetAccountName = formData.account_paid_from;
+        } else if (formData.payment_type === "Pay") {
+            targetAccountName = formData.account_paid_to;
+        }
+        
+        if (targetAccountName && targetAccountName !== "CREATE_NEW" && accounts.length > 0) {
+            const selectedAcc = accounts.find(a => (a.name || a.account_name || a.id) === targetAccountName);
+            if (selectedAcc) {
+                // If account_currency is a string like "INR" or "USD", use it. If it's a number (ID), fallback to "INR".
+                let currency = "INR";
+                if (selectedAcc.account_currency_name) currency = selectedAcc.account_currency_name;
+                else if (selectedAcc.currency_name) currency = selectedAcc.currency_name;
+                else if (selectedAcc.account_currency && isNaN(selectedAcc.account_currency)) currency = selectedAcc.account_currency;
+                else if (selectedAcc.currency && isNaN(selectedAcc.currency)) currency = selectedAcc.currency;
+                
+                const balance = selectedAcc.balance || selectedAcc.current_balance || 0;
+                
+                if (formData.account_currency !== currency || formData.account_balance !== balance) {
+                    setFormData(prev => ({ ...prev, account_currency: currency, account_balance: balance }));
+                    setIsDirty(true);
+                }
+            }
+        }
+    }, [formData.payment_type, formData.account_paid_from, formData.account_paid_to, accounts, formData.account_currency, formData.account_balance]);
 
     // --- Handle Payment Type Change Dynamically ---
     useEffect(() => {
@@ -343,8 +418,10 @@ const DetailsPaymentEntry = () => {
             } else if (name === "party") {
                 navigate(formData.party_type === "Customer" ? "/customers/new" : "/create-supplier", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             } else if (name === "mode_of_payment") {
-                navigate("/mode-of-payment/new", { state: { returnTo: location.pathname } });
+                navigate("/mode-of-payment/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             } else if (name === "account_paid_from" || name === "account_paid_to") {
+                sessionStorage.setItem('accountTargetField', name);
+                sessionStorage.setItem('existingAccountIds', JSON.stringify(accounts.map(a => a.id)));
                 navigate("/accounts/new", { state: { returnTo: location.pathname } });
             } else if (name === "project") {
                 navigate("/create-project", { state: { returnTo: location.pathname } });
@@ -354,7 +431,8 @@ const DetailsPaymentEntry = () => {
                 sessionStorage.setItem('bankAccountTargetField', name);
                 navigate("/bank-accounts/new", { state: { returnTo: location.pathname, targetField: name } });
             } else if (name === "contact") {
-                navigate("/create-contact", { state: { returnTo: location.pathname, targetField: name } });
+                sessionStorage.setItem('navigatingFromCustomerModal', 'true');
+                navigate("/create-contact");
             }
             return;
         }

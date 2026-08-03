@@ -47,13 +47,13 @@ function SearchableSelect({
 
     useEffect(() => {
         if (!isOpen) return;
-        
+
         const handleScroll = () => calculatePosition();
         const handleResize = () => calculatePosition();
-        
+
         window.addEventListener('scroll', handleScroll, true);
         window.addEventListener('resize', handleResize);
-        
+
         return () => {
             window.removeEventListener('scroll', handleScroll, true);
             window.removeEventListener('resize', handleResize);
@@ -410,7 +410,7 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
     useEffect(() => {
         const shouldReturn = sessionStorage.getItem("returnToAccountModal");
         const savedFormData = sessionStorage.getItem("accountModalFormData");
-        
+
         if (shouldReturn === "true" && savedFormData && isOpen) {
             try {
                 const parsed = JSON.parse(savedFormData);

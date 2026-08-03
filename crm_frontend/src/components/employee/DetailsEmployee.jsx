@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import AddToDoModal from "../lead/AddToDoModal";
 
@@ -182,8 +182,31 @@ const DetailsEmployee = () => {
     feedback: "",
   });
 
+  // Ensure Location is available
+  const location = useLocation();
+
+  useEffect(() => {
+    const newDept = sessionStorage.getItem('newlyCreatedDepartment');
+    if (newDept) {
+      setFormData(prev => ({ ...prev, department: newDept }));
+      setDepartments(prev => {
+        if (!prev.includes(newDept)) return [...prev, newDept];
+        return prev;
+      });
+      sessionStorage.removeItem('newlyCreatedDepartment');
+      sessionStorage.removeItem('empFormData'); // clean up as it was restored
+    }
+  }, []);
+
   useEffect(() => {
     const fetchEmployee = async () => {
+      const saved = sessionStorage.getItem('empFormData');
+      if (saved) {
+        try {
+          setFormData(JSON.parse(saved));
+          return;
+        } catch (e) {}
+      }
       try {
         const token = localStorage.getItem('token');
         const res = await axios.get(`${API_BASE_URL}/employees/` + id, {
@@ -268,6 +291,9 @@ const DetailsEmployee = () => {
   const [costCenters, setCostCenters] = useState([]);
   const [currencies, setCurrencies] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [namingSeriesList, setNamingSeriesList] = useState([]);
+  const [designations, setDesignations] = useState([]);
+  const [departments, setDepartments] = useState([]);
 
   useEffect(() => {
     const fetchDropdowns = async () => {
@@ -275,14 +301,15 @@ const DetailsEmployee = () => {
         const token = localStorage.getItem('token');
         const headers = { Authorization: `Bearer ${token}` };
         
-        const [genRes, salRes, usrRes, compRes, costRes, currRes, accRes] = await Promise.all([
+        const [genRes, salRes, usrRes, compRes, costRes, currRes, accRes, namingRes] = await Promise.all([
           axios.get(`${API_BASE_URL}/genders`, { headers }),
           axios.get(`${API_BASE_URL}/salutations`, { headers }),
           axios.get(`${API_BASE_URL}/users`, { headers }),
           axios.get(`${API_BASE_URL}/companies`, { headers }),
           axios.get(`${API_BASE_URL}/cost-centers`, { headers }).catch(() => ({ data: [] })),
           axios.get(`${API_BASE_URL}/currencies`, { headers }).catch(() => ({ data: [] })),
-          axios.get(`${API_BASE_URL}/accounts`, { headers }).catch(() => ({ data: [] }))
+          axios.get(`${API_BASE_URL}/accounts`, { headers }).catch(() => ({ data: [] })),
+          axios.get(`${API_BASE_URL}/naming-series-setup/Employee`, { headers }).catch(() => ({ data: {} }))
         ]);
         
         setGenders(genRes.data || []);
@@ -292,6 +319,14 @@ const DetailsEmployee = () => {
         setCostCenters(costRes.data?.data || costRes.data || []);
         setCurrencies(currRes.data?.data || currRes.data || []);
         setAccounts(accRes.data?.data || accRes.data || []);
+        
+        if (namingRes.data && namingRes.data.series_list) {
+            const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+            setNamingSeriesList(seriesArray);
+        }
+        
+        setDesignations(desigRes.data?.data || desigRes.data || []);
+        setDepartments(deptRes.data?.data || deptRes.data || []);
       } catch (err) {
         console.error("Failed to fetch dropdown data", err);
       }
@@ -302,6 +337,14 @@ const DetailsEmployee = () => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    
+    if (value === "CREATE_NEW") {
+        if (name === "series") {
+            navigate("/naming-series", { state: { returnTo: location.pathname } });
+        }
+        return;
+    }
+
     setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
   };
 
@@ -609,8 +652,15 @@ const DetailsEmployee = () => {
                   <div className="emp-grid">
                     <div className="emp-fg">
                       <label className="emp-label">Series <span className="emp-star">*</span></label>
-                      <select className="emp-select" name="series" value={formData.series} onChange={handleChange} required>
-                        <option value="HR-EMP-">HR-EMP-</option>
+                      <select className="emp-select" name="series" value={formData.series} onChange={handleChange} required disabled={formData.status === "Submitted" || formData.status === "Cancelled"}>
+                        <option value="" disabled>Select Series</option>
+                        {formData.series && formData.series !== "CREATE_NEW" && !namingSeriesList.includes(formData.series) && (
+                            <option value={formData.series}>{formData.series}</option>
+                        )}
+                        {namingSeriesList.map((s, idx) => (
+                            <option key={idx} value={s}>{s}</option>
+                        ))}
+                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Naming Series</option>
                       </select>
                     </div>
                     <div className="emp-fg">
@@ -708,7 +758,13 @@ const DetailsEmployee = () => {
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Designation</label>
-                      <input type="text" className="emp-input" name="designation" value={formData.designation} onChange={handleChange} />
+                      <SearchableDropdown
+                        options={designations.map(d => typeof d === 'string' ? d : (d.designation_name || d.name || d.designation))}
+                        value={formData.designation}
+                        onChange={(val) => setFormData(prev => ({ ...prev, designation: val }))}
+                        placeholder="Select Designation"
+                        entityName="Designation"
+                      />
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Branch</label>
@@ -716,7 +772,17 @@ const DetailsEmployee = () => {
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Department</label>
-                      <input type="text" className="emp-input" name="department" value={formData.department} onChange={handleChange} />
+                      <SearchableDropdown
+                        options={departments.map(d => typeof d === 'string' ? d : (d.department_name || d.name || d.department))}
+                        value={formData.department}
+                        onChange={(val) => setFormData(prev => ({ ...prev, department: val }))}
+                        placeholder="Select Department"
+                        entityName="Department"
+                        onCreateNew={() => {
+                          sessionStorage.setItem('empFormData', JSON.stringify(formData));
+                          navigate('/departments/new', { state: { returnTo: location.pathname } });
+                        }}
+                      />
                     </div>
                     <div className="emp-fg">
                       <label className="emp-label">Reports to</label>
@@ -1475,17 +1541,14 @@ const DetailsEmployee = () => {
     
       {showAddToDoModal && (
         <AddToDoModal
+          isOpen={showAddToDoModal}
           onClose={() => setShowAddToDoModal(false)}
-          onSubmit={(data) => {
-            if (data.assignedTo) {
-              setAssignedTo(data.assignedTo);
-              setAssignedToName(data.assignedTo.split('@')[0]);
-            }
+          onAdd={(data) => {
+            console.log("Added To Do", data);
             setShowAddToDoModal(false);
           }}
         />
       )}
-
     </>
   );
 };
