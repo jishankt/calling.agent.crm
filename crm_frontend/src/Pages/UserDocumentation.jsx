@@ -1117,8 +1117,8 @@ const getDocsContent = (setInfoDocModal) => ({
     )
   },
 
-  users: {
-    title: 'Users & Permissions',
+  role_permissions: {
+    title: 'Roles & Permissions',
     icon: <Settings size={24} />,
     content: (
       <div className="doc-section">
@@ -1257,8 +1257,30 @@ const getDocsContent = (setInfoDocModal) => ({
               <p>Each action can be restricted to <em>Owner-Only</em> (e.g., <code>read_if_owner</code>, <code>write_if_owner</code>, <code>delete_if_owner</code>). When enabled, a user can only perform that action on records where they are set as the <strong>Lead Owner</strong> or <strong>Opportunity Owner</strong>.</p>
             </div>
 
-            <h2 id="user-field-breakdown">4. User Account Fields Breakdown</h2>
-            <p>When creating or editing a User account, the form is organized into four dedicated tabs:</p>
+          </div>
+
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#overview-security">Security Model</a></li>
+              <li><a href="#system-roles">System Roles</a></li>
+              <li><a href="#permission-matrix">Permission Matrix</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  user: {
+    title: "User Management",
+    icon: <Users size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">User Management (Creating & Editing Users)</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <h2 id="user-field-breakdown">1. User Account Fields Breakdown</h2>
+            <p>When creating or editing a User account, you will see a detailed form. Here is a breakdown of the core fields available in the <strong>User Details</strong> tab under <strong>Basic Information</strong>:</p>
 
             <div className="image-container" style={{ background: '#f8fafc', padding: '16px', borderRadius: '12px', border: '1px solid #cbd5e1', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', margin: '24px 0' }}>
               <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', padding: '20px' }}>
@@ -1331,44 +1353,23 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             <div className="premium-card" style={{ marginBottom: '20px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 1: User Details</h3>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Information Fields</h3>
               <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Status (Enabled):</strong> Switch toggle to activate or suspend account access. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Enabled:</strong> Checkbox at the top to activate or suspend account access.</li>
                 <li><strong>Email Address:</strong> Unique primary login credential and notification email. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
-                <li><strong>First Name & Last Name:</strong> Full name of the team member. <em>(First Name Mandatory)</em></li>
-                <li><strong>Mobile Number:</strong> Contact phone number with country dial code prefix (e.g., +91, +1, +971).</li>
-                <li><strong>Password & Confirm Password:</strong> Account password with visibility toggle.</li>
-                <li><strong>Send Welcome Email:</strong> Automatically emails account activation instructions to the user.</li>
+                <li><strong>Mobile Number:</strong> Contact phone number. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Language:</strong> Primary system UI language for the user (e.g., English, Malayalam).</li>
+                <li><strong>First Name, Middle Name, Last Name:</strong> Full name of the user. <em style={{ color: '#ef4444' }}>(First Name Mandatory)</em></li>
+                <li><strong>Time Zone:</strong> Standard timezone offset for the user (e.g., UTC+05:30 Indian Standard Time).</li>
+                <li><strong>Role:</strong> Select the system role (User, Admin, Administrator, Manager) that defines their access level.</li>
+                <li><strong>Employee Type:</strong> Work agreement type (Full-time, Part-time, Contract, Intern, Freelancer). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Country & Location:</strong> The user's primary country and city/office location.</li>
+                <li><strong>Designation:</strong> Official job title (e.g., Sales Manager, Software Engineer).</li>
+                <li><strong>Password & Confirm Password:</strong> Minimum 6 characters password for account login. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
               </ul>
             </div>
 
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 2: Roles & Permissions</h3>
-              <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Assigned System Role:</strong> Select role (Admin, User, Custom Sales Role).</li>
-                <li><strong>Role Permissions Link:</strong> Quick action button to inspect and customize DocType permission matrix for the assigned role.</li>
-              </ul>
-            </div>
-
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 3: More Information</h3>
-              <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Employee Type:</strong> Work agreement type (Full-time, Part-time, Contract, Internship).</li>
-                <li><strong>Designation:</strong> Official job title (e.g., Senior Sales Executive).</li>
-                <li><strong>Country & Dial Code:</strong> Primary country location with searchable dial code lookup.</li>
-                <li><strong>Location / City:</strong> Primary office location or city.</li>
-              </ul>
-            </div>
-
-            <div className="premium-card" style={{ marginBottom: '24px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 4: Settings & Localization</h3>
-              <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Primary Language:</strong> System UI language with searchable modal selector (supports 50+ languages including Malayalam, English, Hindi, Spanish, Arabic).</li>
-                <li><strong>Timezone:</strong> Standard timezone offset selector (UTC-12:00 to UTC+14:00, e.g. UTC+05:30 IST).</li>
-              </ul>
-            </div>
-
-            <h2 id="user-workflows">5. Step-by-Step Workflows</h2>
+            <h2 id="user-workflows">2. Step-by-Step Workflows</h2>
 
             <h3>1. Creating a New User</h3>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
@@ -1393,15 +1394,95 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>To revoke a user's login access without deleting their historical audit records or assigned leads, edit the user account and toggle the <strong>Status (Enabled)</strong> switch to OFF.</p>
 
           </div>
-
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
-              <li><a href="#overview-security">Security Model</a></li>
-              <li><a href="#system-roles">System Roles</a></li>
-              <li><a href="#permission-matrix">Permission Matrix</a></li>
-              <li><a href="#user-field-breakdown">User Fields Breakdown</a></li>
+              <li><a href="#user-field-breakdown">Fields Breakdown</a></li>
               <li><a href="#user-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    ),
+    searchKeywords: ["user", "create user", "edit user", "employee type", "designation"]
+  },
+
+  dynamic_modules: {
+    title: 'Dynamic Modules & Doctypes',
+    icon: <Settings size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Dynamic Modules & Doctypes</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>KyleCRM introduces a powerful Metadata Driven Architecture that allows administrators to dynamically build new Modules, Data Types (Doctypes), and Fields directly from the Admin Settings, without writing a single line of code. This means you can customize the ERP to fit your exact business needs in minutes.</p>
+            
+            <h2 id="dyn-overview">1. Core Concepts (Overview)</h2>
+            <p>Instead of hardcoding every feature, KyleCRM's dynamic engine uses metadata to render tables, forms, and database schemas on the fly. There are three main concepts to understand:</p>
+            <ul className="styled-list">
+              <li><strong>Modules:</strong> These are the main categories or groups in your sidebar (e.g., HR, Asset Management, Fleet Management). A Module acts as a folder that contains related Doctypes.</li>
+              <li><strong>Doctypes (Data Types):</strong> These are the specific entities or tables within a module. For example, inside an "HR" Module, you might have "Employee", "Leave Application", and "Payroll" as Doctypes. Each Doctype automatically gets its own List View and Form View.</li>
+              <li><strong>Docfields (Fields):</strong> These are the individual properties or inputs of a Doctype. For an "Employee" Doctype, the fields would be "First Name", "Age", "Date of Joining", etc.</li>
+            </ul>
+
+            <h2 id="dyn-modules">2. How to Create a New Module</h2>
+            <p>Let's say you want to build a completely new "Vehicle Management" section for your business.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Go to <strong>Admin Settings</strong> from the bottom of the left sidebar.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click on the <em>Modules</em> tab.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click the <strong>+ New Module</strong> button.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the name (e.g., "Vehicle Management") and save it. You have now created a new category!</li>
+            </ol>
+
+            <h2 id="dyn-doctypes">3. How to Create a New Doctype</h2>
+            <p>Now, let's create a form inside that Module.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In Admin Settings, switch to the <em>Doctypes</em> tab.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click the <strong>+ Add DocType</strong> button.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the name of your form (e.g., "Vehicle Details").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select the Module you just created ("Vehicle Management") from the dropdown. This links the form to the category.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the Doctype.</li>
+            </ol>
+
+            <h2 id="dyn-fields">4. How to Add Fields (Field Manager)</h2>
+            <p>Your "Vehicle Details" form is empty. Let's add fields to it.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In the Doctypes tab, find "Vehicle Details" and click the <strong>Configure Fields</strong> button next to it.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>This opens the Field Manager. Click <strong>+ Add Field</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Field Name:</strong> E.g., "vehicle_number" (Use lowercase and underscores, no spaces).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Field Label:</strong> E.g., "Vehicle Number" (This is what the user sees on the form).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Field Type:</strong> Choose the type of data.
+                <ul style={{ listStyleType: 'circle', paddingLeft: '20px', marginTop: '8px' }}>
+                  <li><em>Data:</em> For short text (Names, Titles).</li>
+                  <li><em>Int:</em> For whole numbers (Age, Quantity).</li>
+                  <li><em>Select:</em> For a dropdown list. If you choose this, enter the options separated by commas in the Options field (e.g., "Car, Truck, Bike").</li>
+                  <li><em>Link:</em> To link to another existing Doctype (e.g., linking a Vehicle to a specific Employee).</li>
+                </ul>
+              </li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Is Mandatory:</strong> Check this box if the user MUST fill this field before saving.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save Field</strong>. Repeat this for as many fields as you need!</li>
+            </ol>
+            <p><strong>Important Step:</strong> After configuring everything, simply refresh your browser. You will immediately see your new "Vehicle Management" module in the left sidebar, complete with a working list view and form for "Vehicle Details"!</p>
+
+            <h2 id="dyn-storage">5. How Data is Stored (Technical)</h2>
+            <p>In traditional software, adding new fields requires a developer to write database migration scripts, which causes downtime. To avoid messy migrations, KyleCRM stores all custom records dynamically.</p>
+            <p>We use a single, robust <code>dynamic_documents</code> table using PostgreSQL's native <strong>JSONB</strong> capabilities. When a user submits your custom "Vehicle Details" form, the data is saved as a JSON object. This provides lightning-fast reads, searchability, and infinite flexibility without altering the core SQL schema.</p>
+            <p>When you delete a custom Doctype, the system's cascade logic will automatically clean up all associated JSONB data, keeping your database optimized.</p>
+
+            <div className="alert-box info-box">
+              <Info className="alert-icon" size={20} />
+              <p><strong>Note on Core Doctypes:</strong> Currently, the dynamic field configuration applies only to Custom Doctypes created via Admin Settings. Built-in Core Doctypes (like Lead, Opportunity, Sales Order) rely on standard rigid schemas to support advanced enterprise features and reporting.</p>
+            </div>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#dyn-overview">1. Core Concepts</a></li>
+              <li><a href="#dyn-modules">2. Creating Modules</a></li>
+              <li><a href="#dyn-doctypes">3. Creating Doctypes</a></li>
+              <li><a href="#dyn-fields">4. Adding Fields</a></li>
+              <li><a href="#dyn-storage">5. Data Storage</a></li>
             </ul>
           </div>
         </div>
@@ -1540,6 +1621,14 @@ const searchIndex = {
     'Managing Role Permissions in Bulk: Role Permission Manager modal, set DocType action rights, Save Bulk Permissions.',
     'Suspending User Access: Edit user account, toggle Status Enabled to OFF to revoke access.'
   ],
+  dynamic_modules: [
+    'Dynamic Modules & Doctypes: Build new Modules, Data Types, and Fields directly from Admin Settings.',
+    'Metadata Driven Architecture: Render tables, forms, and database schemas on the fly without writing code.',
+    'Modules: Logical groupings (e.g., HR, Asset Management). Doctypes: The specific entities or tables.',
+    'Docfields: The properties of a Doctype (e.g., Name, Age). Configure Fields using the Field Manager.',
+    'Field Types: Data, Int, Select, Link, JSON.',
+    'Data Storage: Custom records are stored in dynamic_documents using PostgreSQL native JSONB.',
+  ]
 };
 
 
@@ -1601,7 +1690,16 @@ const UserDocumentation = () => {
       label: 'Users & Permissions',
       isCategory: true,
       children: [
-        { id: 'users', label: 'Users & Roles', isLeaf: true }
+        { id: 'user', label: 'User Management', isLeaf: true },
+        { id: 'role_permissions', label: 'Roles & Permissions', isLeaf: true }
+      ]
+    },
+    {
+      id: 'admin_settings',
+      label: 'Admin Settings',
+      isCategory: true,
+      children: [
+        { id: 'dynamic_modules', label: 'Dynamic Modules & Doctypes', isLeaf: true }
       ]
     }
   ];
@@ -2300,6 +2398,8 @@ const UserDocumentation = () => {
           }
         }
       `}</style>
+
+
 
       {/* Sidebar */}
       <div className={`docs-sidebar ${sidebarOpen ? 'open' : ''}`}>

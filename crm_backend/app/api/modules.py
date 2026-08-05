@@ -1,0 +1,86 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List
+import uuid
+
+from app.database import get_db
+from app.meta_models.module import Module
+from app.meta_models.doctype import DocType
+from app.meta_schemas.module import ModuleCreate, ModuleUpdate, ModuleOut
+
+router = APIRouter(prefix="/api/modules", tags=["Modules"])
+
+@router.get("/", response_model=List[ModuleOut])
+def get_modules(db: Session = Depends(get_db)):
+    """List all modules."""
+    return db.query(Module).order_by(Module.sequence).all()
+
+@router.get("/sidebar")
+def get_sidebar(db: Session = Depends(get_db)):
+    """Fetch structured data for the dynamic sidebar."""
+    modules = db.query(Module).order_by(Module.sequence).all()
+    sidebar_data = []
+    
+    for mod in modules:
+        doctypes = db.query(DocType).filter(
+            DocType.module_id == mod.id,
+            DocType.is_active == True
+        ).order_by(DocType.sequence).all()
+        
+        # Include modules that have active doctypes or are system modules
+        if doctypes or mod.is_system:
+            sidebar_data.append({
+                "id": str(mod.id),
+                "name": mod.name,
+                "label": mod.label,
+                "icon": mod.icon,
+                "doctypes": [{
+                    "id": str(dt.id),
+                    "name": dt.name,
+                    "label": dt.label,
+                    "route": dt.route,
+                    "icon": dt.icon,
+                    "is_single": dt.is_single
+                } for dt in doctypes]
+            })
+            
+    return sidebar_data
+
+@router.post("/", response_model=ModuleOut)
+def create_module(module: ModuleCreate, db: Session = Depends(get_db)):
+    """Create a new module."""
+    db_module = Module(**module.model_dump())
+    db.add(db_module)
+    db.commit()
+    db.refresh(db_module)
+    return db_module
+
+@router.put("/{module_id}", response_model=ModuleOut)
+def update_module(module_id: uuid.UUID, module: ModuleUpdate, db: Session = Depends(get_db)):
+    """Update an existing module."""
+    db_module = db.query(Module).filter(Module.id == module_id).first()
+    if not db_module:
+        raise HTTPException(status_code=404, detail="Module not found")
+        
+    for key, value in module.model_dump(exclude_unset=True).items():
+        setattr(db_module, key, value)
+        
+    db.commit()
+    db.refresh(db_module)
+    return db_module
+
+@router.delete("/{module_id}")
+def delete_module(module_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Delete a module."""
+    db_module = db.query(Module).filter(Module.id == module_id).first()
+    if not db_module:
+        raise HTTPException(status_code=404, detail="Module not found")
+        
+    # Check if module has associated doctypes
+    has_doctypes = db.query(DocType).filter(DocType.module_id == module_id).first()
+    if has_doctypes:
+        raise HTTPException(status_code=400, detail="Cannot delete module. It has associated DocTypes. Please delete them first.")
+        
+    db.delete(db_module)
+    db.commit()
+    return {"message": "Module deleted successfully"}

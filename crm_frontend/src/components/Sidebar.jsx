@@ -1,14 +1,15 @@
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from "react-router-dom";
 
 const sidebarStyles = `
   .sidebar {
     width: 260px;
     height: 100%;
-    background: #111827;
-    color: #9ca3af;
+    background: #ffffff;
+    color: #4b5563;
     display: flex;
     flex-direction: column;
-    border-right: 1px solid #1f2937;
+    border-right: 1px solid #e5e7eb;
     transition: all 0.3s ease;
     flex-shrink: 0;
     z-index: 100;
@@ -19,14 +20,14 @@ const sidebarStyles = `
     display: flex;
     flex-direction: column;
     gap: 8px;
-    border-bottom: 1px solid #1f2937;
+    border-bottom: 1px solid #e5e7eb;
   }
 
   .sidebar-header h1 {
     font-family: 'Sora', sans-serif;
     font-size: 20px;
     font-weight: 700;
-    color: #f9fafb;
+    color: #111827;
     letter-spacing: -0.5px;
     margin: 0;
   }
@@ -54,156 +55,181 @@ const sidebarStyles = `
   }
 
   .nav-items::-webkit-scrollbar-thumb {
-    background: #374151;
+    background: #d1d5db;
     border-radius: 10px;
   }
 
   .nav-item {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #6b7280;
+    margin: 2px 16px;
+    cursor: pointer;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    font-size: 14px;
-    font-weight: 500;
-    position: relative;
-    border: 1px solid transparent;
+    gap: 8px;
+    padding: 8px 0;
+    transition: all 0.2s;
   }
 
-  .nav-item:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: #f9fafb;
-  }
-
-  .nav-item.active {
-    background: #6355dc;
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(99, 85, 220, 0.3);
+  .nav-item:hover, .nav-item.active {
+    color: #111827;
   }
 
   .nav-item svg {
-    width: 20px;
-    height: 20px;
-    stroke-width: 2;
+    width: 16px;
+    height: 16px;
     transition: all 0.2s;
   }
 
   .nav-item.active svg {
-    color: #ffffff;
+    color: #111827;
   }
 
   .sidebar-footer {
     padding: 24px;
-    border-top: 1px solid #1f2937;
+    border-top: 1px solid #e5e7eb;
     font-size: 12px;
-    color: #4b5563;
+    color: #6b7280;
     text-align: center;
+  }
+  
+  .module-group {
+    margin-bottom: 0px;
+  }
+  
+  .module-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #6b7280;
+    margin: 2px 16px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .module-title:hover {
+    color: #111827;
+  }
+  .module-title svg {
+    width: 16px;
+    height: 16px;
+  }
+  .module-title svg.chevron {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.2s;
+  }
+  .module-title.expanded svg.chevron {
+    transform: rotate(180deg);
+  }
+  .doctype-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #4b5563;
+    transition: all 0.2s;
+  }
+  .doctype-item:hover, .doctype-item.active {
+    background: #f3f4f6;
+    color: #111827;
   }
 `;
 
 const Sidebar = ({ currentModule }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [dynamicModules, setDynamicModules] = useState([]);
+  const [expandedModules, setExpandedModules] = useState({});
+
+  const toggleModule = (modName) => {
+    setExpandedModules(prev => ({
+      ...prev,
+      [modName]: !prev[modName]
+    }));
+  };
+
+  const getModuleIcon = (moduleName) => {
+    const name = (moduleName || '').toLowerCase();
+    
+    if (name.includes('hr') || name.includes('human')) {
+      return (
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+      );
+    }
+    if (name.includes('sales')) {
+      return (
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+      );
+    }
+    if (name.includes('crm') || name.includes('customer')) {
+      return (
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      );
+    }
+    if (name.includes('admin') || name.includes('setting')) {
+      return (
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      );
+    }
+    if (name.includes('inventory') || name.includes('stock')) {
+      return (
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      );
+    }
+    // Default Icon
+    return (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+      </svg>
+    );
+  };
+
+  useEffect(() => {
+    // Fetch dynamic modules and doctypes from our new API
+    fetch('http://localhost:8000/api/modules/sidebar')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setDynamicModules(data);
+      })
+      .catch(err => console.error("Error fetching dynamic sidebar:", err));
+  }, []);
 
   const menuItems = [
-    { 
-      id: 'dashboard', 
-      name: 'Dashboard', 
-      path: '/dashboard',
+    // The following hardcoded menus are hidden so the sidebar is built 
+    // 100% dynamically from the Metadata architecture (database).
+    // { id: 'leads', name: 'Leads', path: '/leadlist' ... },
+    // { id: 'opportunities', name: 'Opportunities', path: '/opportunity' ... },
+    // { id: 'users', name: 'Users', path: '/users' ... },
+    // ---------------------------------------
+    {
+      id: 'admin_settings',
+      name: 'Admin Settings',
+      path: '/app/admin/settings',
       icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-      )
-    },
-    { 
-      id: 'calendar', 
-      name: 'Calendar', 
-      path: '/calendar',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-      )
-    },
-    { 
-      id: 'leads', 
-      name: 'Leads', 
-      path: '/leadlist',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      )
-    },
-    { 
-      id: 'opportunities', 
-      name: 'Opportunities', 
-      path: '/opportunity',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-        </svg>
-      )
-    },
-    { 
-      id: 'users', 
-      name: 'Users', 
-      path: '/users',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-      )
-    },
-    { 
-      id: 'salesperson', 
-      name: 'Sales Person', 
-      path: '/salesperson',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-        </svg>
-      )
-    },
-    { 
-      id: 'quotes', 
-      name: 'Quotes', 
-      path: '/quotations',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-      )
-    },
-    { 
-      id: 'orders', 
-      name: 'Orders', 
-      path: '/sales-orders',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-        </svg>
-      )
-    },
-    { 
-      id: 'customers', 
-      name: 'Customers', 
-      path: '/customers',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-        </svg>
-      )
-    }, 
-    { 
-      id: 'reports', 
-      name: 'Reports', 
-      path: '/reports',
-      icon: (
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
       )
     },
@@ -215,12 +241,54 @@ const Sidebar = ({ currentModule }) => {
       <div className="sidebar">
         <div className="sidebar-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-             <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '24px' }} />
-             <h1>KyleCRM</h1>
+            <img src="/kylecrm.svg" alt="KyleCRM" style={{ height: '24px' }} />
+            <h1>KyleCRM</h1>
           </div>
           <p>Sales Management Hub</p>
         </div>
         <div className="nav-items">
+
+          {/* 0. Dashboard at the very top */}
+          <div
+            className={`nav-item ${currentModule === 'dashboard' ? 'active' : ''}`}
+            onClick={() => navigate('/dashboard')}
+          >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="16">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span>Dashboard</span>
+          </div>
+
+          {/* 1. Dynamic Modules from Database */}
+          {dynamicModules.length > 0 && dynamicModules.map((mod) => (
+            <div key={mod.id} className="module-group">
+              <div
+                className={`module-title ${expandedModules[mod.name] ? 'expanded' : ''}`}
+                onClick={() => toggleModule(mod.name)}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {getModuleIcon(mod.name)}
+                  <span>{mod.label}</span>
+                </div>
+                <svg className="chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+              </div>
+              {expandedModules[mod.name] && mod.doctypes && mod.doctypes.map((doc) => {
+                const isActive = location.pathname.includes(`/app/${mod.name.toLowerCase()}/${doc.name.toLowerCase()}`);
+                return (
+                  <div
+                    key={doc.id}
+                    className={`doctype-item ${isActive ? 'active' : ''}`}
+                    onClick={() => navigate(`/app/${mod.name.toLowerCase()}/${doc.name.toLowerCase()}`)}
+                  >
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="12"><circle cx="12" cy="12" r="5" strokeWidth="2" /></svg>
+                    <span>{doc.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+
+          {/* 2. Old Hardcoded Navigation */}
           {menuItems.map((item) => (
             <div
               key={item.id}
@@ -233,7 +301,7 @@ const Sidebar = ({ currentModule }) => {
           ))}
         </div>
         <div className="sidebar-footer">
-          v1.2.0
+          v2.0.0 (Dynamic)
         </div>
       </div>
     </>

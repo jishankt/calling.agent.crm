@@ -190,6 +190,11 @@ import ListEmployee from '../components/employee/ListEmployee';
 import DetailsEmployee from '../components/employee/DetailsEmployee';
 
 import LeadSettings from '../components/lead/LeadSettings'
+import UserDocumentation from '../Pages/UserDocumentation'
+
+
+import DynamicRouterComponent from './DynamicRouterComponent'
+import AdminSettings from '../Pages/AdminSettings'
 
 // ... Keep all your existing imports exactly as they are ...
 
@@ -216,6 +221,7 @@ function CrmLayout() {
     path === '/system-settings' ||
     path === '/item-details' ||
     path === '/item-table-details' ||
+    path === '/docs' ||
     path.startsWith('/print');
 
   const showSidebar = !isFormOrDetail;
@@ -478,8 +484,14 @@ function UserRouter() {
         <Route path='/employee-details/:id' element={<DetailsEmployee />} />
 
         <Route path='/lead-settings' element={<LeadSettings />} />
+        <Route path='/docs' element={<UserDocumentation />} />
 
+        {/* --- ADMIN SETTINGS --- */}
+        <Route path="/app/admin/settings" element={<AdminSettings />} />
 
+        {/* --- DYNAMIC ROUTES (Metadata Driven Architecture) --- */}
+        <Route path="/app/:moduleName/:docType" element={<DynamicRouterComponent />} />
+        <Route path="/app/:moduleName/:docType/:id" element={<DynamicRouterComponent />} />
 
       </Route>
     </Routes>
