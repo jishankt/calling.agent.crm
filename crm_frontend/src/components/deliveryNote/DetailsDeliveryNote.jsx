@@ -9,6 +9,7 @@ import AddToDoModal from '../lead/AddToDoModal';
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
+import { API_BASE_URL } from "../../config";
 
 
 const DetailsDeliveryNote = () => {

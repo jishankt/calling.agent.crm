@@ -118,6 +118,9 @@ import DetailsSalesOrder from '../components/SalesOrder/DetailsSalesOrder'
 import CreatePurchaseOrder from '../components/purchaseOrder/CreatePurchaseOrder'
 import ListPurchaseOrder from '../components/purchaseOrder/ListPurchaseOrder'
 import DetailPurchaseOrder from '../components/purchaseOrder/DetailPurchaseOrder'
+import CreatePurchaseReceipt from '../components/PurchaseReceipt/CreatePurchaseReceipt'
+import ListPurchaseReceipt from '../components/PurchaseReceipt/ListPurchaseReceipt'
+import DetailsPurchaseReceipt from '../components/PurchaseReceipt/DetailsPurchaseReceipt'
 import TaxCategoryModal from '../components/tax/TaxCategoryModal'
 import CreateProject from '../components/Project/CreateProject'
 import ListProject from '../components/Project/ListProject'
@@ -217,6 +220,7 @@ function CrmLayout() {
     path === '/system-settings' ||
     path === '/item-details' ||
     path === '/item-table-details' ||
+    path === '/employee-create' ||
     path.startsWith('/print') ||
     path.startsWith('/create-');
 
@@ -387,6 +391,10 @@ function UserRouter() {
         <Route path="/purchase-orders/new" element={<CreatePurchaseOrder />} />
         <Route path="/purchase-orders" element={<ListPurchaseOrder />} />
         <Route path="/purchase-orders/:id" element={<DetailPurchaseOrder />} />
+
+        <Route path="/purchase-receipts/new" element={<CreatePurchaseReceipt />} />
+        <Route path="/purchase-receipts" element={<ListPurchaseReceipt />} />
+        <Route path="/purchase-receipts/:id" element={<DetailsPurchaseReceipt />} />
 
         {/* Sales Person Routes */}
         <Route path="/salesperson" element={<SalesPersonList />} />

@@ -478,6 +478,7 @@ const SalesPersonForm = () => {
             });
             alert("Sales Person created successfully!");
             sessionStorage.removeItem('salesPersonCreateFormState');
+            sessionStorage.setItem('newlyCreatedSalesPerson', formData.sales_person_name);
             if (location.state?.returnUrl) {
                 navigate(location.state.returnUrl, { state: { newSalesPerson: formData.sales_person_name }, replace: true });
             } else {

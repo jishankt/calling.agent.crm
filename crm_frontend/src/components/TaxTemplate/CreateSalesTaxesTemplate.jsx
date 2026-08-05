@@ -31,12 +31,12 @@ const CreateSalesTaxesTemplate = () => {
 
   // Child Table State (Taxes)
   const [taxes, setTaxes] = useState([{
-      id: Date.now() + Math.random(),
-      type: "On Net Total",
-      account_head: "",
-      tax_rate: 0,
-      amount: 0,
-      total: 0
+    id: Date.now() + Math.random(),
+    type: "On Net Total",
+    account_head: "",
+    tax_rate: 0,
+    amount: 0,
+    total: 0
   }]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -128,15 +128,15 @@ const CreateSalesTaxesTemplate = () => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
+
     const finalData = { ...template, taxes };
-    
+
     try {
       const token = localStorage.getItem('access_token');
       const response = await axios.post(`${API_BASE_URL}/sales-taxes-templates`, finalData, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      
+
       alert("Template saved successfully!");
       if (location.state?.returnUrl) {
         sessionStorage.setItem('newlyCreatedSalesTaxesTemplate', finalData.title || response.data?.title || response.data?.name || '');
@@ -148,8 +148,8 @@ const CreateSalesTaxesTemplate = () => {
       console.error("Error saving template:", error);
       const detail = error.response?.data?.detail;
       setError(
-        Array.isArray(detail) ? detail.map(d => `${d.loc ? d.loc[d.loc.length-1] + ': ' : ''}${d.msg}`).join(', ') 
-        : (typeof detail === 'string' ? detail : "Failed to save template. Please check the console.")
+        Array.isArray(detail) ? detail.map(d => `${d.loc ? d.loc[d.loc.length - 1] + ': ' : ''}${d.msg}`).join(', ')
+          : (typeof detail === 'string' ? detail : "Failed to save template. Please check the console.")
       );
     } finally {
       setLoading(false);
@@ -674,7 +674,7 @@ const CreateSalesTaxesTemplate = () => {
                 <label>Title <span className="required-star">*</span></label>
                 <input type="text" name="title" value={template.title} onChange={handleTemplateChange} placeholder="e.g., Standard VAT, Interstate GST" />
               </div>
-              
+
               {/* 👇 Company Dropdown ഫീൽഡ് */}
               <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowCompanyMenu(false), 200)}>
                 <label>Company <span className="required-star">*</span></label>
@@ -688,7 +688,7 @@ const CreateSalesTaxesTemplate = () => {
                   onFocus={() => setShowCompanyMenu(true)}
                   placeholder="Search Company..."
                 />
-                
+
                 {showCompanyMenu && (
                   <div className="custom-dropdown-menu">
                     {companyList
@@ -718,16 +718,16 @@ const CreateSalesTaxesTemplate = () => {
                       <div style={{ padding: '10px 16px', color: '#64748b', fontSize: '13px' }}>
                         No companies found
                       </div>
-                   )}
-                    
-                    <div 
-                      className="dropdown-item" 
+                    )}
+
+                    <div
+                      className="dropdown-item"
                       style={{ borderTop: '1px solid #f1f5f9', fontWeight: 600, color: '#099268' }}
-                      onMouseDown={(e) => e.preventDefault()} 
-                      onTouchStart={(e) => e.preventDefault()} 
-                      onClick={() => { 
-                        setShowAdvancedCompanySearch(true); 
-                        setShowCompanyMenu(false); 
+                      onMouseDown={(e) => e.preventDefault()}
+                      onTouchStart={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setShowAdvancedCompanySearch(true);
+                        setShowCompanyMenu(false);
                       }}
                     >
                       Advanced Search
@@ -749,7 +749,7 @@ const CreateSalesTaxesTemplate = () => {
                   onFocus={() => setShowTaxMenu(true)}
                   placeholder="Search Tax Category..."
                 />
-                
+
                 {showTaxMenu && (
                   <div className="custom-dropdown-menu">
                     {taxCategoryList
@@ -780,16 +780,16 @@ const CreateSalesTaxesTemplate = () => {
                         No tax categories found
                       </div>
                     )}
-                    
+
                     {/* Advanced Search Button */}
-                    <div 
-                      className="dropdown-item" 
+                    <div
+                      className="dropdown-item"
                       style={{ borderTop: '1px solid #f1f5f9', fontWeight: 600, color: '#099268' }}
-                      onMouseDown={(e) => e.preventDefault()} 
-                      onTouchStart={(e) => e.preventDefault()} 
-                      onClick={() => { 
-                        setShowAdvancedTaxSearch(true); 
-                        setShowTaxMenu(false); 
+                      onMouseDown={(e) => e.preventDefault()}
+                      onTouchStart={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setShowAdvancedTaxSearch(true);
+                        setShowTaxMenu(false);
                       }}
                     >
                       Advanced Search
@@ -854,119 +854,119 @@ const CreateSalesTaxesTemplate = () => {
       </div>
 
       {/* Company Advanced Search Modal */}
-        {showAdvancedCompanySearch && (
-          <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-            <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
-                <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
-                  <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h6 className="modal-title fw-bold text-dark mb-0">Select Company</h6>
-                    <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedCompanySearch(false)}>✕</button>
-                  </div>
-                  <div className="modal-body p-3" style={{ padding: '24px' }}>
-                    <input 
-                      type="text" 
-                      className="form-control form-control-sm mb-3" 
-                      placeholder="Search Company..." 
-                      value={modalCompanySearchTerm} 
-                      onChange={(e) => setModalCompanySearchTerm(e.target.value)} 
-                      style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
-                    />
-                    <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                      <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
-                          <tr>
-                            <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Company Name</th>
-                            <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {companyList
-                            .filter(c => (c.company_name || c.name || c.title || '').toLowerCase().includes(modalCompanySearchTerm.toLowerCase()))
-                            .map((c) => {
-                              const displayName = c.company_name || c.name || c.title;
-                              return (
-                                <tr key={c.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
-                                  <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
-                                  <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
-                                    <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
-                                      handleTemplateChange({ target: { name: 'company', value: displayName } });
-                                      setShowAdvancedCompanySearch(false);
-                                      setModalCompanySearchTerm('');
-                                    }}>Select</button>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                        </tbody>
-                      </table>
-                    </div>
+      {showAdvancedCompanySearch && (
+        <>
+          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
+          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
+              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
+                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h6 className="modal-title fw-bold text-dark mb-0">Select Company</h6>
+                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedCompanySearch(false)}>✕</button>
+                </div>
+                <div className="modal-body p-3" style={{ padding: '24px' }}>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm mb-3"
+                    placeholder="Search Company..."
+                    value={modalCompanySearchTerm}
+                    onChange={(e) => setModalCompanySearchTerm(e.target.value)}
+                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
+                  />
+                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
+                        <tr>
+                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Company Name</th>
+                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {companyList
+                          .filter(c => (c.company_name || c.name || c.title || '').toLowerCase().includes(modalCompanySearchTerm.toLowerCase()))
+                          .map((c) => {
+                            const displayName = c.company_name || c.name || c.title;
+                            return (
+                              <tr key={c.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
+                                <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
+                                <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
+                                  <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
+                                    handleTemplateChange({ target: { name: 'company', value: displayName } });
+                                    setShowAdvancedCompanySearch(false);
+                                    setModalCompanySearchTerm('');
+                                  }}>Select</button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
             </div>
-          </>
-        )}
+          </div>
+        </>
+      )}
 
-        {/* Tax Category Advanced Search Modal */}
-        {showAdvancedTaxSearch && (
-          <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-            <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
-                <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
-                  <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h6 className="modal-title fw-bold text-dark mb-0">Select Tax Category</h6>
-                    <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedTaxSearch(false)}>✕</button>
-                  </div>
-                  <div className="modal-body p-3" style={{ padding: '24px' }}>
-                    <input 
-                      type="text" 
-                      className="form-control form-control-sm mb-3" 
-                      placeholder="Search Tax Category..." 
-                      value={modalTaxSearchTerm} 
-                      onChange={(e) => setModalTaxSearchTerm(e.target.value)} 
-                      style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
-                    />
-                    <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                      <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
-                          <tr>
-                            <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Tax Category Name</th>
-                            <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {taxCategoryList
-                            .filter(tc => (tc.tax_category_name || tc.name || tc.title || '').toLowerCase().includes(modalTaxSearchTerm.toLowerCase()))
-                            .map((tc) => {
-                              const displayName = tc.tax_category_name || tc.name || tc.title;
-                              return (
-                                <tr key={tc.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
-                                  <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
-                                  <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
-                                    <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
-                                      handleTemplateChange({ target: { name: 'tax_category', value: displayName } });
-                                      setShowAdvancedTaxSearch(false);
-                                      setModalTaxSearchTerm('');
-                                    }}>Select</button>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                        </tbody>
-                      </table>
-                    </div>
+      {/* Tax Category Advanced Search Modal */}
+      {showAdvancedTaxSearch && (
+        <>
+          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
+          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
+              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
+                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h6 className="modal-title fw-bold text-dark mb-0">Select Tax Category</h6>
+                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedTaxSearch(false)}>✕</button>
+                </div>
+                <div className="modal-body p-3" style={{ padding: '24px' }}>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm mb-3"
+                    placeholder="Search Tax Category..."
+                    value={modalTaxSearchTerm}
+                    onChange={(e) => setModalTaxSearchTerm(e.target.value)}
+                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
+                  />
+                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
+                        <tr>
+                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Tax Category Name</th>
+                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {taxCategoryList
+                          .filter(tc => (tc.tax_category_name || tc.name || tc.title || '').toLowerCase().includes(modalTaxSearchTerm.toLowerCase()))
+                          .map((tc) => {
+                            const displayName = tc.tax_category_name || tc.name || tc.title;
+                            return (
+                              <tr key={tc.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
+                                <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
+                                <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
+                                  <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
+                                    handleTemplateChange({ target: { name: 'tax_category', value: displayName } });
+                                    setShowAdvancedTaxSearch(false);
+                                    setModalTaxSearchTerm('');
+                                  }}>Select</button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
             </div>
-          </>
-        )}
+          </div>
+        </>
+      )}
     </>
 
-                  
+
 
   );
 };

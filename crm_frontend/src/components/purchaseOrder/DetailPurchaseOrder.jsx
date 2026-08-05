@@ -147,6 +147,7 @@ const DetailPurchaseOrder = () => {
   const [seriesOptions, setSeriesOptions] = useState([]);
   const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
   const [seriesSearchTerm, setSeriesSearchTerm] = useState("");
+  const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
 
   const [suppliers, setSuppliers] = useState([]);
   const [showSupplierModal, setShowSupplierModal] = useState(false);
@@ -165,6 +166,8 @@ const DetailPurchaseOrder = () => {
   const [showCostCenterModal, setShowCostCenterModal] = useState(false);
   const [purchaseTaxesTemplates, setPurchaseTaxesTemplates] = useState([]);
   const [taxCategories, setTaxCategories] = useState([]);
+  const [currencies, setCurrencies] = useState([]);
+  const [priceLists, setPriceLists] = useState([]);
 
   React.useEffect(() => {
     sessionStorage.setItem('poDetailFormData', JSON.stringify(form));
@@ -267,6 +270,16 @@ const DetailPurchaseOrder = () => {
           .then(res => res.ok ? res.json() : [])
           .then(data => setProjects(Array.isArray(data) ? data : (data.data || [])))
           .catch(err => console.error("Error fetching projects:", err));
+
+        fetch(`${API_BASE_URL}/currencies?t=${new Date().getTime()}`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => setCurrencies(Array.isArray(data) ? data : (data.data || [])))
+          .catch(err => console.error("Error fetching currencies:", err));
+
+        fetch(`${API_BASE_URL}/price-lists`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => setPriceLists(Array.isArray(data) ? data : (data.data || [])))
+          .catch(err => console.error("Error fetching price lists:", err));
 
         fetch(`${API_BASE_URL}/purchase-taxes-templates`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
@@ -377,6 +390,12 @@ const DetailPurchaseOrder = () => {
               is_primary_address: a.is_primary_address || false,
               is_shipping_address: a.is_shipping_address || false
             })));
+          }
+          if (data.assigned_to) {
+            setAssignedTo(data.assigned_to);
+          }
+          if (data.tags) {
+            setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
           }
         } else {
           console.error("Failed to fetch purchase order details");
@@ -580,6 +599,8 @@ const DetailPurchaseOrder = () => {
         required_by: form.required_by || null,
         from_date: form.from_date || null,
         to_date: form.to_date || null,
+        assigned_to: assignedTo || null,
+        tags: tags.length > 0 ? tags.join(", ") : null,
         items: items.map(({ id: _id, purchase_order_id: _pid, ...i }) => ({
           ...i,
           qty: Number(i.qty) || 0,
@@ -670,7 +691,37 @@ const DetailPurchaseOrder = () => {
               </div>
             )}
             {form.status === "Submitted" && (
-              <div style={{ display: "flex", gap: "10px" }}>
+              <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                <div style={{ position: "relative" }}>
+                  <button
+                    type="button"
+                    className="so-btn so-btn-primary"
+                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
+                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                  >
+                    Create
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                  {isCreateDropdownOpen && (
+                    <div style={{
+                      position: "absolute", top: "100%", right: 0, marginTop: "4px",
+                      background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
+                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
+                    }}>
+                      <div
+                        style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        onMouseDown={() => navigate('/purchase-receipts/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } })}
+                      >
+                        Purchase Receipt
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <button className="so-btn so-btn-secondary" onClick={() => handleSave("Cancelled")} style={{ color: "#ef4444", borderColor: "#fca5a5" }}>
                   Cancel Order
                 </button>
@@ -900,12 +951,37 @@ const DetailPurchaseOrder = () => {
                       {isCurrencyOpen && (
                         <div className="so-two-col" style={{ marginTop: "16px" }}>
                           <div className="so-fg">
-                            <label className="so-label">Scan Barcode</label>
-                            <input type="text" className="so-input" value={form.scan_barcode} onChange={(e) => handleChange("scan_barcode", e.target.value)} />
+                            <label className="so-label">Currency</label>
+                            <select
+                                className="so-select"
+                                name="currency"
+                                value={form.currency || ""}
+                                onChange={(e) => {
+                                    if (e.target.value === "CREATE_NEW") {
+                                        navigate("/create-currency");
+                                    } else {
+                                        handleChange("currency", e.target.value);
+                                    }
+                                }}
+                            >
+                                <option value="" disabled>Select Currency...</option>
+                                {currencies.map((item, index) => (
+                                    <option key={item.id || index} value={item.name || item.currency_name || item.id}>
+                                        {item.name || item.currency_name}
+                                    </option>
+                                ))}
+                            </select>
                           </div>
                           <div className="so-fg">
-                            <label className="so-label">Set Target Warehouse</label>
-                            <input type="text" className="so-input" value={form.set_target_warehouse} onChange={(e) => handleChange("set_target_warehouse", e.target.value)} />
+                            <label className="so-label">Price List</label>
+                            <SearchableSelect
+                                value={form.price_list}
+                                onChange={(val) => handleChange("price_list", val)}
+                                options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                placeholder="Select Price List..."
+                                onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: `/purchase-orders/${id}` } })}
+                                createNewText="+ Create a new Price List"
+                            />
                           </div>
                         </div>
                       )}
@@ -916,6 +992,16 @@ const DetailPurchaseOrder = () => {
                       <div className="so-card-header">
                         <div className="so-section-badge">4</div>
                         <span className="so-card-title">Items</span>
+                      </div>
+                      <div className="so-two-col" style={{ marginTop: "16px", marginBottom: "24px" }}>
+                        <div className="so-fg">
+                          <label className="so-label">Scan Barcode</label>
+                          <input type="text" className="so-input" value={form.scan_barcode} onChange={(e) => handleChange("scan_barcode", e.target.value)} />
+                        </div>
+                        <div className="so-fg">
+                          <label className="so-label">Set Target Warehouse</label>
+                          <input type="text" className="so-input" value={form.set_target_warehouse} onChange={(e) => handleChange("set_target_warehouse", e.target.value)} />
+                        </div>
                       </div>
                       <ItemTable items={items} setItems={setItems} />
                       <div className="so-two-col" style={{ marginTop: "24px" }}>

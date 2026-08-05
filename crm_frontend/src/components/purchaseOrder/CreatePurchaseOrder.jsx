@@ -27,15 +27,23 @@ const CreatePurchase = () => {
   const [form, setForm] = useState(() => {
     const navEntries = window.performance?.getEntriesByType?.("navigation");
     const isReload = navEntries && navEntries.length > 0 && navEntries[0].type === "reload";
+
+    const returningFromItem = !!sessionStorage.getItem('itemTableCreatedItem');
+    const returningFromTax = !!sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate');
+    const returningFromCategory = !!sessionStorage.getItem('newlyCreatedTaxCategory');
+    const returningFromPaymentTerm = !!sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+    const hasLocationState = location.state && (location.state.newProject || location.state.newSupplierValue || location.state.preservedForm);
     
-    if (isReload) {
+    const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm;
+
+    if (isReload && !isReturningFromSubpage) {
       sessionStorage.removeItem('poFormData');
       sessionStorage.removeItem('poItemsData');
       sessionStorage.removeItem('poTaxesData');
       sessionStorage.removeItem('poPaymentScheduleData');
     }
 
-    const saved = !isReload ? sessionStorage.getItem('poFormData') : null;
+    const saved = (!isReload || isReturningFromSubpage) ? sessionStorage.getItem('poFormData') : null;
     const defaultForm = {
       series: "",
       date: new Date().toISOString().split("T")[0],
@@ -173,6 +181,8 @@ const CreatePurchase = () => {
   const [showCostCenterModal, setShowCostCenterModal] = useState(false);
   const [purchaseTaxesTemplates, setPurchaseTaxesTemplates] = useState([]);
   const [taxCategories, setTaxCategories] = useState([]);
+  const [currencies, setCurrencies] = useState([]);
+  const [priceLists, setPriceLists] = useState([]);
 
   React.useEffect(() => {
     sessionStorage.setItem('poFormData', JSON.stringify(form));
@@ -255,12 +265,22 @@ const CreatePurchase = () => {
           .then(data => setProjects(Array.isArray(data) ? data : (data.data || [])))
           .catch(err => console.error("Error fetching projects:", err));
 
+        fetch(`${API_BASE_URL}/currencies?t=${new Date().getTime()}`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => setCurrencies(Array.isArray(data) ? data : (data.data || [])))
+          .catch(err => console.error("Error fetching currencies:", err));
+
+        fetch(`${API_BASE_URL}/price-lists`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => setPriceLists(Array.isArray(data) ? data : (data.data || [])))
+          .catch(err => console.error("Error fetching price lists:", err));
+
         fetch(`${API_BASE_URL}/purchase-taxes-templates`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
             const templates = Array.isArray(data) ? data : (data.data || []);
             setPurchaseTaxesTemplates(templates);
-            
+
             const newTemplate = sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate');
             if (newTemplate) {
               setForm(prev => ({ ...prev, purchase_taxes_and_charges_template: newTemplate }));
@@ -491,12 +511,18 @@ const CreatePurchase = () => {
       });
 
       if (res.ok) {
+        const responseData = await res.json();
+        const newPoId = responseData.purchase_order_id || responseData.id || responseData.name;
         alert("Purchase Order created successfully!");
         sessionStorage.removeItem('poFormData');
         sessionStorage.removeItem('poItemsData');
         sessionStorage.removeItem('poTaxesData');
         sessionStorage.removeItem('poPaymentScheduleData');
-        navigate("/purchase-orders");
+        if (newPoId) {
+          navigate(`/purchase-orders/${newPoId}`);
+        } else {
+          navigate("/purchase-orders");
+        }
       } else {
         const errData = await res.json();
         alert(`Failed to save: ${errData.detail || "Unknown error"}`);
@@ -742,12 +768,37 @@ const CreatePurchase = () => {
                     {isCurrencyOpen && (
                       <div className="so-two-col" style={{ marginTop: "16px" }}>
                         <div className="so-fg">
-                          <label className="so-label">Scan Barcode</label>
-                          <input type="text" className="so-input" value={form.scan_barcode} onChange={(e) => handleChange("scan_barcode", e.target.value)} />
+                          <label className="so-label">Currency</label>
+                          <select
+                              className="so-select"
+                              name="currency"
+                              value={form.currency || ""}
+                              onChange={(e) => {
+                                  if (e.target.value === "CREATE_NEW") {
+                                      navigate("/create-currency");
+                                  } else {
+                                      handleChange("currency", e.target.value);
+                                  }
+                              }}
+                          >
+                              <option value="" disabled>Select Currency...</option>
+                              {currencies.map((item, index) => (
+                                  <option key={item.id || index} value={item.name || item.currency_name || item.id}>
+                                      {item.name || item.currency_name}
+                                  </option>
+                              ))}
+                          </select>
                         </div>
                         <div className="so-fg">
-                          <label className="so-label">Set Target Warehouse</label>
-                          <input type="text" className="so-input" value={form.set_target_warehouse} onChange={(e) => handleChange("set_target_warehouse", e.target.value)} />
+                          <label className="so-label">Price List</label>
+                          <SearchableSelect
+                              value={form.price_list}
+                              onChange={(val) => handleChange("price_list", val)}
+                              options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                              placeholder="Select Price List..."
+                              onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/purchase-orders/new" } })}
+                              createNewText="+ Create a new Price List"
+                          />
                         </div>
                       </div>
                     )}
@@ -758,6 +809,16 @@ const CreatePurchase = () => {
                     <div className="so-card-header">
                       <div className="so-section-badge">4</div>
                       <span className="so-card-title">Items</span>
+                    </div>
+                    <div className="so-two-col" style={{ marginTop: "16px", marginBottom: "24px" }}>
+                      <div className="so-fg">
+                        <label className="so-label">Scan Barcode</label>
+                        <input type="text" className="so-input" value={form.scan_barcode} onChange={(e) => handleChange("scan_barcode", e.target.value)} />
+                      </div>
+                      <div className="so-fg">
+                        <label className="so-label">Set Target Warehouse</label>
+                        <input type="text" className="so-input" value={form.set_target_warehouse} onChange={(e) => handleChange("set_target_warehouse", e.target.value)} />
+                      </div>
                     </div>
                     <ItemTable items={items} setItems={setItems} />
                     <div className="so-two-col" style={{ marginTop: "24px" }}>

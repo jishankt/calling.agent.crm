@@ -944,7 +944,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     phone_no: initState.phone_no || "",
     whatsapp_no: "",
     website: initState.website || "",
-    addresses: [],
+    addresses: initState.addresses || [],
     contacts: [],
     tax_registration_no: "",
     tax_category: "",
@@ -968,8 +968,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     primary_contact_id: null,
     primary_contact_name: "",
     primary_contact_number: initState.primary_contact_number || "",
-    primary_address_id: null,
-    primary_address_text: "",
+    primary_address_id: initState.primary_address_id || null,
+    primary_address_text: initState.primary_address_text || "",
     documents: [],
     bank_accounts: [],
     disabled: false,
@@ -1113,7 +1113,11 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
         // If your API returns just the list, use data.
         // If it returns a paginated structure { data: [...] }, use data.data
-        setLinkedAddressesData(Array.isArray(data) ? data : (data.data || []));
+        let addresses = Array.isArray(data) ? data : (data.data || []);
+        if (initialData?.addresses?.length) {
+          addresses = [...addresses, ...initialData.addresses];
+        }
+        setLinkedAddressesData(addresses);
       }
     } catch (err) {
       console.error("Failed to fetch addresses:", err);

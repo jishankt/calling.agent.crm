@@ -305,14 +305,38 @@ const CreateQuotation = () => {
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
 
   // ---------- Items, Taxes, Terms, More Info ----------
-  const [items, setItems] = useState([{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }]);
+  const [items, setItems] = useState(() => {
+    let savedItems = [{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }];
+
+    const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+    const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+    if (createdItemStr && rowIndexStr !== null) {
+      try {
+        const createdItem = JSON.parse(createdItemStr);
+        const rowIndex = parseInt(rowIndexStr, 10);
+        if (savedItems[rowIndex]) {
+          savedItems[rowIndex] = {
+            ...savedItems[rowIndex],
+            item_code: createdItem.item_code || createdItem.name || createdItem.id,
+            item_name: createdItem.item_name || createdItem.name || "",
+            description: createdItem.description || createdItem.item_name || createdItem.name || "",
+            uom: createdItem.stock_uom_name || createdItem.uom || "Nos",
+            rate: createdItem.selling_price || createdItem.standard_rate || 0
+          };
+          savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
+        }
+      } catch (e) { }
+      sessionStorage.removeItem('itemTableCreatedItem');
+      sessionStorage.removeItem('itemTableRowIndex');
+    }
+    return savedItems;
+  });
   const [itemMasterList, setItemMasterList] = useState([]);
   const [activeItemDropdownIndex, setActiveItemDropdownIndex] = useState(null);
   const [pendingItemRowIndex, setPendingItemRowIndex] = useState(null);
   const [itemSearchText, setItemSearchText] = useState('');
   const [uomList, setUomList] = useState([]);
   const [warehouseList, setWarehouseList] = useState([]);
-  const [editingItemIndex, setEditingItemIndex] = useState(null);
   const [showColumnPicker, setShowColumnPicker] = useState(false);
   const [columnVisibility, setColumnVisibility] = useState({
     item_name: false,
@@ -683,6 +707,23 @@ const CreateQuotation = () => {
           sessionStorage.setItem('triggerTaxAutofill', newTaxCategory);
         }
 
+        const newSalesTaxTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+        if (newSalesTaxTemplate) {
+          setHeader(prev => ({ ...prev, tax_template: newSalesTaxTemplate }));
+          if (parsed.header) { parsed.header.tax_template = newSalesTaxTemplate; updatedParsed = true; }
+          sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+
+          // Re-fetch the template list and apply tax rows
+          const token = localStorage.getItem('access_token');
+          fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+            .then(res => res.json())
+            .then(freshList => {
+              setSalesTaxTemplateList(freshList);
+              fetchAndApplyTaxTemplate(newSalesTaxTemplate, freshList, setTaxes);
+            })
+            .catch(err => console.error('Error fetching sales tax templates after creation:', err));
+        }
+
         const newTerms = sessionStorage.getItem('newlyCreatedTerms');
         if (newTerms) {
           const token = localStorage.getItem('access_token');
@@ -765,6 +806,22 @@ const CreateQuotation = () => {
       if (newTaxCategory) {
         setHeader(prev => ({ ...prev, tax_category: newTaxCategory }));
         sessionStorage.removeItem('newlyCreatedTaxCategory');
+      }
+
+      const newSalesTaxTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+      if (newSalesTaxTemplate) {
+        setHeader(prev => ({ ...prev, tax_template: newSalesTaxTemplate }));
+        sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+
+        // Re-fetch the template list and apply tax rows
+        const token = localStorage.getItem('access_token');
+        fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+          .then(res => res.json())
+          .then(freshList => {
+            setSalesTaxTemplateList(freshList);
+            fetchAndApplyTaxTemplate(newSalesTaxTemplate, freshList, setTaxes);
+          })
+          .catch(err => console.error('Error fetching sales tax templates after creation:', err));
       }
 
       const newTerms = sessionStorage.getItem('newlyCreatedTerms');
@@ -983,6 +1040,25 @@ const CreateQuotation = () => {
               source: (prefillData && prefillData.source) ? prefillData.source : (leadData.source || prev.source),
             }));
 
+            if (leadData.address_line_1 || leadData.address_line_2 || leadData.city || leadData.country) {
+              setAddresses([{
+                id: "temp_lead_address",
+                address_id: "temp_lead_address",
+                address_title: partyName + " - Address",
+                address_type: leadData.address_type || "Billing",
+                address_line1: leadData.address_line_1 || "",
+                address_line2: leadData.address_line_2 || "",
+                city: leadData.city || "",
+                state: leadData.state_province || leadData.state || "",
+                country: leadData.country || "India",
+                postal_code: leadData.postal_code || "",
+                is_primary_address: true,
+                is_billing_address: true,
+                is_shipping_address: false
+              }]);
+              hasPrefilledAddresses.current = true;
+            }
+
             const itemsToUse = (prefillData && prefillData.items && prefillData.items.length > 0) ? prefillData.items : null;
             if (itemsToUse) {
               setItems(itemsToUse.map(item => ({
@@ -1018,7 +1094,10 @@ const CreateQuotation = () => {
 
         if (prefillData.territory) setMoreInfoData(prev => ({ ...prev, territory: prefillData.territory }));
         if (prefillData.opportunity_id) setMoreInfoData(prev => ({ ...prev, opportunity: prefillData.opportunity_id }));
-        if (prefillData.addresses) setAddresses(prefillData.addresses);
+        if (prefillData.addresses && prefillData.addresses.length > 0) {
+          setAddresses(prefillData.addresses);
+          hasPrefilledAddresses.current = true;
+        }
         if (prefillData.source) setMoreInfoData(prev => ({ ...prev, source: prefillData.source }));
 
         setHeader(prev => ({
@@ -2206,10 +2285,6 @@ const CreateQuotation = () => {
                       items={items}
                       setItems={setItems}
                       sectionNumber={3}
-                      onCreateNewItem={(index) => {
-                        setPendingItemRowIndex(index);
-                        setShowItemModal(true);
-                      }}
                     />
                     {/* Taxes and Charges Section */}
                     <div className="form-section-card">
@@ -2349,7 +2424,7 @@ const CreateQuotation = () => {
                                 onMouseDown={(e) => e.preventDefault()}
                                 onTouchStart={(e) => e.preventDefault()}
                                 onClick={() => {
-                                  navigate('/sales-taxes-templates/new');
+                                  navigate('/sales-taxes-templates/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
                                   setShowSalesTaxMenu(false);
                                 }}
                               >
@@ -2467,7 +2542,7 @@ const CreateQuotation = () => {
                           className="search-as-you-type-input-box"
                           placeholder="🔍 Search address title or city locations..."
                           value={addressSearchQuery}
-                          onFocus={() => { setShowAddressDropdown(true); fetchAddresses(); }}
+                          onFocus={() => { setShowAddressDropdown(true); fetchAddressesForParty(); }}
                           onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
                           onChange={(e) => setAddressSearchQuery(e.target.value)}
                           style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
@@ -3055,192 +3130,7 @@ const CreateQuotation = () => {
         </>
       )}
 
-      {/* Item Row Detail Modal */}
-      {editingItemIndex !== null && (
-        <>
-          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="modal-dialog modal-dialog-centered" style={{ width: 1000, maxWidth: '95%' }}>
-              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white', padding: '28px' }}>
-                <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '16px', marginBottom: '24px' }}>
-                  <h5 className="modal-title" style={{ fontWeight: 700, fontSize: '20px', color: '#0f172a', margin: 0 }}>Edit Item Row {editingItemIndex + 1}</h5>
-                  <button type="button" className="close" onClick={() => setEditingItemIndex(null)} style={{ border: 'none', background: 'transparent', fontSize: '28px', color: '#64748b', cursor: 'pointer' }}>&times;</button>
-                </div>
-                <div className="modal-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', maxHeight: '75vh', overflowY: 'auto' }}>
 
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Item Code</label>
-                    <input type="text" readOnly value={items[editingItemIndex]?.item_code || ''} style={{ background: '#f1f3f5' }} />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                    <label>Item Name</label>
-                    <input
-                      type="text"
-                      value={items[editingItemIndex]?.item_name || ''}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'item_name', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Quantity</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.qty || 0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'qty', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Rate</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.rate || 0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'rate', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Amount</label>
-                    <input type="text" readOnly value={items[editingItemIndex]?.amount?.toFixed(2) || '0.00'} style={{ background: '#f1f3f5' }} />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>UOM</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <select
-                        value={items[editingItemIndex]?.uom || ''}
-                        onChange={(e) => handleItemChange(editingItemIndex, 'uom', e.target.value)}
-                        style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                      >
-                        <option value="">Select UOM...</option>
-                        {uomList.map(u => (
-                          <option key={u.id} value={u.uom_name}>{u.uom_name}</option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="btn-light-sm"
-                        onClick={() => setShowUomModal(true)}
-                        style={{ padding: '8px 12px', fontSize: '16px', fontWeight: 'bold', color: '#099268' }}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Stock UOM</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <select
-                        value={items[editingItemIndex]?.stock_uom || ''}
-                        onChange={(e) => handleItemChange(editingItemIndex, 'stock_uom', e.target.value)}
-                        style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                      >
-                        <option value="">Select Stock UOM...</option>
-                        {uomList.map(u => (
-                          <option key={u.id} value={u.uom_name}>{u.uom_name}</option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="btn-light-sm"
-                        onClick={() => setShowUomModal(true)}
-                        style={{ padding: '8px 12px', fontSize: '16px', fontWeight: 'bold', color: '#099268' }}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>UOM Conversion Factor</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.conversion_factor ?? 1.0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'conversion_factor', parseFloat(e.target.value) || 1.0)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                    <label>Warehouse</label>
-                    <select
-                      value={items[editingItemIndex]?.warehouse || ''}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'warehouse', e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                    >
-                      <option value="">Select Warehouse...</option>
-                      {warehouseList.map(w => (
-                        <option key={w.id} value={w.warehouse_name}>{w.warehouse_name}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Valuation Rate</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.valuation_rate || 0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'valuation_rate', parseFloat(e.target.value) || 0)}
-                    />
-                  </div>
-
-                </div>
-                <div className="modal-footer" style={{ borderTop: '1px solid #eee', paddingTop: '16px', marginTop: '20px', display: 'flex', justifyContent: 'flex-end' }}>
-                  <button type="button" className="btn-light-sm" onClick={() => setEditingItemIndex(null)}>Close</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-
-
-      {showItemModal && (
-        <ItemModal
-          isOpen={showItemModal}
-          onClose={() => {
-            setShowItemModal(false);
-            fetchItemMaster();
-          }}
-          onSubmit={(newItem) => {
-            setShowItemModal(false);
-            fetchItemMaster();
-            // Automatically populate the row that triggered item creation
-            const rowIdx = pendingItemRowIndex;
-            if (rowIdx !== null && newItem) {
-              const updatedItems = [...items];
-              updatedItems[rowIdx] = {
-                ...updatedItems[rowIdx],
-                item_code: newItem.item_code || '',
-                item_name: newItem.item_name || '',
-                uom: newItem.stock_uom_name || newItem.sales_uom_name || '',
-                stock_uom: newItem.stock_uom_name || '',
-                valuation_rate: newItem.valuation_rate || 0,
-                rate: newItem.standard_rate || 0,
-                warehouse: newItem.default_warehouse_name || '',
-                conversion_factor: 1.0,
-                amount: (parseFloat(updatedItems[rowIdx].qty) || 0) * (newItem.standard_rate || 0),
-              };
-              setItems(updatedItems);
-            }
-            setPendingItemRowIndex(null);
-          }}
-          isEditing={false}
-        />
-      )}
-
-      {showUomModal && (
-        <UOMModal
-          isOpen={showUomModal}
-          onClose={() => {
-            setShowUomModal(false);
-            fetchUoms();
-          }}
-          isEditing={false}
-        />
-      )}
 
       {showAddressModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}>

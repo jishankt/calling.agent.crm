@@ -157,7 +157,7 @@ const CreateEmployee = () => {
   };
 
 
-  
+
   // Dropdown states
   const [genders, setGenders] = useState([]);
   const [salutations, setSalutations] = useState([]);
@@ -179,7 +179,7 @@ const CreateEmployee = () => {
       try {
         const token = localStorage.getItem('token');
         const headers = { Authorization: `Bearer ${token}` };
-        
+
         const [genRes, salRes, usrRes, compRes, costRes, currRes, accRes, namingRes] = await Promise.all([
           axios.get(`${API_BASE_URL}/genders`, { headers }),
           axios.get(`${API_BASE_URL}/salutations`, { headers }),
@@ -190,7 +190,7 @@ const CreateEmployee = () => {
           axios.get(`${API_BASE_URL}/accounts`, { headers }).catch(() => ({ data: [] })),
           axios.get(`${API_BASE_URL}/naming-series-setup/Employee`, { headers }).catch(() => ({ data: {} }))
         ]);
-        
+
         setGenders(genRes.data || []);
         setSalutations(salRes.data || []);
         setUsers(usrRes.data.users || []);
@@ -198,23 +198,23 @@ const CreateEmployee = () => {
         setCostCenters(costRes.data?.data || costRes.data || []);
         setCurrencies(currRes.data?.data || currRes.data || []);
         setAccounts(accRes.data?.data || accRes.data || []);
-        
+
         if (namingRes.data && namingRes.data.series_list) {
-            const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
-            setNamingSeriesList(seriesArray);
+          const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+          setNamingSeriesList(seriesArray);
         }
-        
+
         setDesignations(desigRes.data?.data || desigRes.data || []);
         setDepartments(deptRes.data?.data || deptRes.data || []);
         setFormData(prev => {
-            const currentSeries = prev.series;
-            if (namingRes.data && namingRes.data.series_list) {
-                const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
-                if (!currentSeries || !seriesArray.includes(currentSeries)) {
-                    return { ...prev, series: seriesArray.length > 0 ? seriesArray[0] : "" };
-                }
+          const currentSeries = prev.series;
+          if (namingRes.data && namingRes.data.series_list) {
+            const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+            if (!currentSeries || !seriesArray.includes(currentSeries)) {
+              return { ...prev, series: seriesArray.length > 0 ? seriesArray[0] : "" };
             }
-            return prev;
+          }
+          return prev;
         });
       } catch (err) {
         console.error("Failed to fetch dropdown data", err);
@@ -341,12 +341,12 @@ const CreateEmployee = () => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    
+
     if (value === "CREATE_NEW") {
-        if (name === "series") {
-            navigate("/naming-series", { state: { returnTo: location.pathname } });
-        }
-        return;
+      if (name === "series") {
+        navigate("/naming-series", { state: { returnTo: location.pathname } });
+      }
+      return;
     }
 
     setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
@@ -363,12 +363,12 @@ const CreateEmployee = () => {
           payload[key] = null;
         }
       });
-      
+
       payload.educational_qualifications = eduQualifications;
       payload.previous_work_experience = prevWorkExperience;
       payload.history_in_company = historyInCompany;
-      
-      
+
+
       const response = await axios.post(`${API_BASE_URL}/employees/`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -683,10 +683,10 @@ const CreateEmployee = () => {
                       <select className="emp-select" name="series" value={formData.series} onChange={handleChange} required>
                         <option value="" disabled>Select Series</option>
                         {formData.series && formData.series !== "CREATE_NEW" && !namingSeriesList.includes(formData.series) && (
-                            <option value={formData.series}>{formData.series}</option>
+                          <option value={formData.series}>{formData.series}</option>
                         )}
                         {namingSeriesList.map((s, idx) => (
-                            <option key={idx} value={s}>{s}</option>
+                          <option key={idx} value={s}>{s}</option>
                         ))}
                         <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Naming Series</option>
                       </select>
@@ -828,7 +828,7 @@ const CreateEmployee = () => {
                 </div>
               </form>
             )}
-            
+
             {activeSection === "Joining" && (
               <form id="employee-joining-form" onSubmit={handleSubmit}>
                 <div className="emp-card">
@@ -869,7 +869,7 @@ const CreateEmployee = () => {
                 </div>
               </form>
             )}
-            
+
             {activeSection === "Address & Contacts" && (
               <form id="employee-address-form" onSubmit={handleSubmit}>
                 <div className="emp-card">
@@ -894,7 +894,7 @@ const CreateEmployee = () => {
                         <option value="Personal Email">Personal Email</option>
                       </select>
                     </div>
-                    
+
                     <div className="emp-fg">
                       <label className="emp-label">Personal Mobile Number</label>
                       <input type="text" className="emp-input" name="personal_mobile_number" value={formData.personal_mobile_number} onChange={handleChange} />
@@ -988,7 +988,7 @@ const CreateEmployee = () => {
                       <label className="emp-label">Holiday List</label>
                       <input type="text" className="emp-input" name="holiday_list" value={formData.holiday_list} onChange={handleChange} />
                       <div className="emp-subtext" style={{ marginBottom: '8px' }}>Applicable Holiday List</div>
-                      
+
                       <label className="emp-label">Default Shift</label>
                       <input type="text" className="emp-input" name="default_shift" value={formData.default_shift} onChange={handleChange} />
                     </div>
@@ -1011,7 +1011,7 @@ const CreateEmployee = () => {
                         entityName="User"
                         onCreateNew={() => navigate('/users/create')}
                       />
-                      
+
                       <label className="emp-label" style={{ marginTop: '16px' }}>Leave Approver</label>
                       <SearchableDropdown
                         options={users.map(u => u.email)}
@@ -1322,7 +1322,7 @@ const CreateEmployee = () => {
                         <button type="button" className="emp-btn emp-btn-secondary" style={{ padding: '0 12px', height: '30px', fontSize: '13px' }}>Attach</button>
                       </div>
                     </div>
-                    
+
                     <div className="emp-fg" style={{ gap: '16px', justifyContent: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <input type="checkbox" name="visa_attached" checked={formData.visa_attached} onChange={handleChange} style={{ width: '16px', height: '16px' }} />
@@ -1682,7 +1682,7 @@ const CreateEmployee = () => {
                 {activeSection} content will be here.
               </div>
             )}
-          
+
             <input
               type="file"
               id="emp-attachment-upload"
@@ -1693,7 +1693,7 @@ const CreateEmployee = () => {
           </main>
         </div>
       </div>
-    
+
       {showAddToDoModal && (
         <AddToDoModal
           isOpen={showAddToDoModal}
@@ -1720,7 +1720,7 @@ const CreateEmployee = () => {
                   const token = localStorage.getItem('token');
                   const res = await axios.get(`${API_BASE_URL}/genders`, { headers: { Authorization: `Bearer ${token}` } });
                   setGenders(res.data || []);
-                } catch(e) {}
+                } catch (e) { }
                 setFormData(prev => ({ ...prev, gender: newGender }));
                 closeSubModal();
               }}
@@ -1739,7 +1739,7 @@ const CreateEmployee = () => {
                   const token = localStorage.getItem('token');
                   const res = await axios.get(`${API_BASE_URL}/salutations`, { headers: { Authorization: `Bearer ${token}` } });
                   setSalutations(res.data || []);
-                } catch(e) {}
+                } catch (e) { }
                 setFormData(prev => ({ ...prev, salutation: newSal }));
                 closeSubModal();
               }}

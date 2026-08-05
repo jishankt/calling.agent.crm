@@ -322,8 +322,6 @@ const ListPurchaseOrder = () => {
                         <th>Status</th>
                         <th>Date</th>
                         <th>Grand Total</th>
-                        <th>% Billed</th>
-                        <th>% Received</th>
                         <th>ID</th>
                         <th></th>
                       </tr>
@@ -331,7 +329,7 @@ const ListPurchaseOrder = () => {
                     <tbody>
                       {orders.length === 0 ? (
                         <tr>
-                          <td colSpan="9" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                          <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
                             No purchase orders found. Create one to get started!
                           </td>
                         </tr>
@@ -364,16 +362,6 @@ const ListPurchaseOrder = () => {
                             <td>{order.date || order.current_date || "21-05-2026"}</td>
                             <td style={{ color: "#475569" }}>
                               {order.currency || "AED"} {Number(order.grand_total || 0).toFixed(2)}
-                            </td>
-                            <td>
-                              <div style={{ width: '40px', height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
-                                <div style={{ width: '100%', height: '100%', background: (order.status || 'Draft') === 'Completed' ? '#22c55e' : '#e2e8f0' }}></div>
-                              </div>
-                            </td>
-                            <td>
-                              <div style={{ width: '40px', height: '6px', background: '#e2e8f0', borderRadius: '3px', overflow: 'hidden' }}>
-                                <div style={{ width: '100%', height: '100%', background: (order.status || 'Draft') === 'Completed' ? '#22c55e' : '#e2e8f0' }}></div>
-                              </div>
                             </td>
                             <td style={{ color: '#94a3b8' }}>{order.series || `PO-25-10...`}</td>
                             <td onClick={(e) => deleteOrder(e, order.id, order.status)} style={{ color: '#ef4444', cursor: 'pointer', textAlign: 'center' }}>

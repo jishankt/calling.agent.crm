@@ -450,11 +450,20 @@ const SalesTaxTable = ({
                                         disabled={isReadOnly}
                                     >
                                         <option value="" disabled>Select Account</option>
-                                        {[...accounts, ...localAccounts].map((acc, aIdx) => (
-                                            <option key={acc.id || aIdx} value={acc.account_name || acc.accountName || acc.name || acc.id}>
-                                                {acc.account_name || acc.accountName || acc.name || acc.id}
-                                            </option>
-                                        ))}
+                                        {(() => {
+                                            const allAccounts = [...accounts, ...localAccounts];
+                                            const seen = new Set();
+                                            return allAccounts.filter(acc => {
+                                                const name = acc.account_name || acc.accountName || acc.name || acc.id;
+                                                if (seen.has(name)) return false;
+                                                seen.add(name);
+                                                return true;
+                                            }).map((acc, aIdx) => (
+                                                <option key={`${acc.id}-${aIdx}`} value={acc.account_name || acc.accountName || acc.name || acc.id}>
+                                                    {acc.account_name || acc.accountName || acc.name || acc.id}
+                                                </option>
+                                            ));
+                                        })()}
                                         {!isReadOnly && (
                                             <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
                                                 + Create a new Account

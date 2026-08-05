@@ -19,7 +19,10 @@ import { API_BASE_URL } from "../../config";
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeSection, setActiveSection] = useState("details");
+  const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem('soActiveSection') || "details");
+  React.useEffect(() => {
+    sessionStorage.setItem('soActiveSection', activeSection);
+  }, [activeSection]);
   const hasPrefilledAddresses = useRef(false);
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -364,9 +367,11 @@ const CreateSalesOrder = () => {
     const nextState = location.state ? { ...location.state } : {};
 
 
-    if (nextState.newCostCenter) {
-      setFormData(prev => ({ ...prev, cost_center: nextState.newCostCenter }));
+    const newCostCenter = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+    if (newCostCenter) {
+      setFormData(prev => ({ ...prev, cost_center: newCostCenter }));
       delete nextState.newCostCenter;
+      sessionStorage.removeItem('newlyCreatedCostCenter');
       updated = true;
     }
     if (nextState.newModeOfPayment) {
@@ -390,6 +395,16 @@ const CreateSalesOrder = () => {
       delete nextState.newSalesTaxesTemplate;
       sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
       updated = true;
+
+      // Re-fetch the template list and apply tax rows
+      const token = localStorage.getItem('access_token');
+      fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(res => res.json())
+        .then(freshList => {
+          setSalesTaxesTemplates(freshList);
+          fetchAndApplyTaxTemplate(newSalesTaxTpl, freshList, setSalesTaxes);
+        })
+        .catch(err => console.error('Error fetching sales tax templates after creation:', err));
     }
 
     const newProject = nextState.newProject || sessionStorage.getItem('newlyCreatedProject');
@@ -414,6 +429,14 @@ const CreateSalesOrder = () => {
       updated = true;
     }
 
+    const newPaymentTermsTemplate = nextState.newPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+    if (newPaymentTermsTemplate) {
+      setFormData(prev => ({ ...prev, payment_terms: newPaymentTermsTemplate }));
+      delete nextState.newPaymentTermsTemplate;
+      sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+      updated = true;
+    }
+
     if (updated) {
       navigate(location.pathname, { replace: true, state: nextState });
     }
@@ -425,6 +448,7 @@ const CreateSalesOrder = () => {
       sessionStorage.removeItem('soItemsData');
       sessionStorage.removeItem('soSalesTaxesData');
       sessionStorage.removeItem('soPaymentScheduleData');
+      sessionStorage.removeItem('soActiveSection');
     };
     window.addEventListener('beforeunload', clearData);
     return () => window.removeEventListener('beforeunload', clearData);
