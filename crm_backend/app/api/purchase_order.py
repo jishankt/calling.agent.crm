@@ -17,6 +17,8 @@ def create_purchase_order(order: schemas.PurchaseOrderCreate, request: Request, 
             series=generated_series,
             date=order.date,
             supplier=order.supplier,
+            currency=order.currency,
+            price_list=order.price_list,
             required_by=order.required_by,
             apply_tax_withholding_amount=order.apply_tax_withholding_amount,
             is_subcontracted=order.is_subcontracted,
@@ -175,11 +177,7 @@ def update_purchase_order(order_id: int, order: schemas.PurchaseOrderCreate, db:
                 if match:
                     db_order.series = f"{base_series}-{next_suffix}"
                 else:
-                    if original_order.series == base_series:
-                        original_order.series = f"{base_series}-1"
-                        db_order.series = f"{base_series}-2"
-                    else:
-                        db_order.series = f"{base_series}-{next_suffix}"
+                    db_order.series = f"{base_series}-{next_suffix}"
         elif order.series is not None and db_order.series != order.series and not (db_order.status != "Draft" and is_submitting):
             db_order.series = order.series
 

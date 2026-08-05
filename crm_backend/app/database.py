@@ -7,7 +7,7 @@ from fastapi import Request
 from jose import jwt
 import re
 
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:admin@localhost:5432/KyleCrm"
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"
@@ -34,8 +34,13 @@ def create_all_tables_in_all_schemas():
         res = conn.execute(text("SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'public' OR schema_name LIKE 'comp_%'"))
         schema_names = [row[0] for row in res.fetchall()]
         for schema in schema_names:
+            # SET search_path is not enough for SQLAlchemy's create_all to know the schema
             conn.execute(text(f"SET search_path TO {schema}"))
-            models.Base.metadata.create_all(bind=conn)
+            
+            # We must use schema_translate_map so MetaData knows to create tables in 'schema'
+            # (Assuming Base models have no explicit schema defined, so they map to None)
+            connection_with_schema = conn.execution_options(schema_translate_map={None: schema})
+            models.Base.metadata.create_all(bind=connection_with_schema)
             
 def get_db(request: Request = None):
     db = SessionLocal()

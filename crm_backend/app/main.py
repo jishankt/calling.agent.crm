@@ -58,6 +58,7 @@ from app.api import address
 from app.api import cost_center, Item_attributes
 from app.api import sales_order
 from app.api import purchase_order
+from app.api import purchase_receipt
 from app.api import project
 from app.api import cost_center
 from app.api import purchase_tax_template
@@ -315,6 +316,7 @@ app.include_router(cost_center.router)
 app.include_router(Item_attributes.router)
 app.include_router(sales_order.router)
 app.include_router(purchase_order.router)
+app.include_router(purchase_receipt.router)
 app.include_router(project.router)
 app.include_router(cost_center.router)
 app.include_router(project_template.router)
@@ -580,6 +582,49 @@ try:
                             f"ALTER TABLE {schema}.companies ADD COLUMN {col} {col_type}"
                         ))
                         print(f"[OK] Added {col} to {schema}.companies")
+
+            # Check for purchase_orders missing columns
+            po_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'purchase_orders'
+                )
+            """), {"schema": schema}).scalar()
+            
+            if po_exists:
+                for col, col_type in [('currency', 'VARCHAR DEFAULT \'\''), ('price_list', 'VARCHAR DEFAULT \'\'')]:
+                    col_exists = conn.execute(text("""
+                        SELECT EXISTS (
+                            SELECT FROM information_schema.columns 
+                            WHERE table_schema = :schema AND table_name = 'purchase_orders' AND column_name = :col
+                        )
+                    """), {"schema": schema, "col": col}).scalar()
+                    
+                    if not col_exists:
+                        conn.execute(text(f"ALTER TABLE {schema}.purchase_orders ADD COLUMN {col} {col_type}"))
+                        print(f"[OK] Added {col} to {schema}.purchase_orders")
+
+            # Check for purchase_receipts missing columns
+            pr_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'purchase_receipts'
+                )
+            """), {"schema": schema}).scalar()
+            
+            if pr_exists:
+                for col, col_type in [('currency', 'VARCHAR DEFAULT \'\''), ('price_list', 'VARCHAR DEFAULT \'\'')]:
+                    col_exists = conn.execute(text("""
+                        SELECT EXISTS (
+                            SELECT FROM information_schema.columns 
+                            WHERE table_schema = :schema AND table_name = 'purchase_receipts' AND column_name = :col
+                        )
+                    """), {"schema": schema, "col": col}).scalar()
+                    
+                    if not col_exists:
+                        conn.execute(text(f"ALTER TABLE {schema}.purchase_receipts ADD COLUMN {col} {col_type}"))
+                        print(f"[OK] Added {col} to {schema}.purchase_receipts")
+
 
 except Exception as migration_err:
     print(f"[WARNING] Startup Migration Warning: {migration_err}")
