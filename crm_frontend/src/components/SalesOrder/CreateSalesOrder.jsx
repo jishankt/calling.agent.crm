@@ -1030,6 +1030,32 @@ const CreateSalesOrder = () => {
         setSidebarRefresh(prev => prev + 1);
       }
 
+      // 3. Link addresses to this Sales Order via address_links table
+      if (addresses.length > 0 && currentOrderId) {
+        const linkToken = localStorage.getItem("access_token") || localStorage.getItem("token");
+        for (const addr of addresses) {
+          const addrId = addr.address_id || addr.id;
+          if (!addrId) continue;
+          try {
+            await fetch(`${API_BASE_URL}/addresses/${addrId}/links`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(linkToken && { "Authorization": `Bearer ${linkToken}` })
+              },
+              body: JSON.stringify({
+                link_doctype: "Sales Order",
+                link_name: String(currentOrderId),
+                link_title: formData.series || `SO-${currentOrderId}`
+              })
+            });
+            // Silently ignore 400 (duplicate link already exists)
+          } catch (linkErr) {
+            console.error("Error linking address to Sales Order:", linkErr);
+          }
+        }
+      }
+
       alert("Sales Order Saved Successfully!");
 
     } catch {

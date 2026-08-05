@@ -245,7 +245,7 @@ const DetailsSalesOrder = () => {
                 // Find addresses linked to this specific Sales Order
                 if (id) {
                   soMapped = allAddrs.filter(a => a.links && a.links.some(l =>
-                    l.link_doctype === 'Sales Order' && (String(l.link_name) === String(id) || String(l.link_title) === String(formData.series))
+                    l.link_doctype === 'Sales Order' && (String(l.link_name) === String(id) || String(l.link_name) === String(formData.id) || String(l.link_name) === String(orderId) || String(l.link_title) === String(formData.series))
                   ));
                 }
 
@@ -877,6 +877,13 @@ const DetailsSalesOrder = () => {
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
 
+    // Determine address logic dynamically from the addresses state
+    const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+    const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+    const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+    const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+    const finalDispatchAddress = finalCustomerAddress || formData.dispatch_address_name;
+
     const itemsPayload = items.map(item => ({
       ...item,
       tax: item.tax !== undefined ? item.tax : 0,
@@ -899,6 +906,9 @@ const DetailsSalesOrder = () => {
     const payload = {
       ...formData,
       amended_from: formData.amended_from ? String(formData.amended_from) : null,
+      customer_address: finalCustomerAddress,
+      shipping_address_name: finalShippingAddress,
+      dispatch_address_name: finalDispatchAddress,
       delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
       items: itemsPayload,
       sales_taxes: salesTaxesPayload,
@@ -982,6 +992,32 @@ const DetailsSalesOrder = () => {
         }
         // Clear attachments from state if they are fully uploaded
         setPendingAttachments([]);
+      }
+
+      // 3. Link addresses to this Sales Order via address_links table
+      if (addresses.length > 0 && currentOrderId) {
+        const linkToken = localStorage.getItem("access_token") || localStorage.getItem("token");
+        for (const addr of addresses) {
+          const addrId = addr.address_id || addr.id;
+          if (!addrId) continue;
+          try {
+            await fetch(`${API_BASE_URL}/addresses/${addrId}/links`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(linkToken && { "Authorization": `Bearer ${linkToken}` })
+              },
+              body: JSON.stringify({
+                link_doctype: "Sales Order",
+                link_name: String(currentOrderId),
+                link_title: formData.series || `SO-${currentOrderId}`
+              })
+            });
+            // Silently ignore 400 (duplicate link already exists)
+          } catch (linkErr) {
+            console.error("Error linking address to Sales Order:", linkErr);
+          }
+        }
       }
 
       alert("Sales Order Saved Successfully!");

@@ -35,9 +35,10 @@ const CreatePurchaseReceipt = () => {
         const returningFromTax = !!sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate');
         const returningFromCategory = !!sessionStorage.getItem('newlyCreatedTaxCategory');
         const returningFromPaymentTerm = !!sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+        const returningFromWarehouse = !!sessionStorage.getItem('newlyCreatedWarehouse');
         const hasLocationState = location.state && (location.state.newProject || location.state.newSupplierValue || location.state.preservedForm);
 
-        const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm;
+        const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm || returningFromWarehouse;
 
         if (isReload && !isReturningFromSubpage) {
             sessionStorage.removeItem('prFormData');
@@ -234,6 +235,7 @@ const CreatePurchaseReceipt = () => {
     const [taxCategories, setTaxCategories] = useState([]);
     const [currencies, setCurrencies] = useState([]);
     const [priceLists, setPriceLists] = useState([]);
+    const [warehouses, setWarehouses] = useState([]);
 
     React.useEffect(() => {
         sessionStorage.setItem('prFormData', JSON.stringify(form));
@@ -252,6 +254,19 @@ const CreatePurchaseReceipt = () => {
             if (location.state.newProject) {
                 setForm(prev => ({ ...prev, project: location.state.newProject }));
                 setProjects(prev => [...prev, { name: location.state.newProject, project_name: location.state.newProject }]);
+            }
+            const newWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+            if (newWarehouse) {
+                const target = sessionStorage.getItem('warehouseCreationTarget');
+                if (target === 'accepted_warehouse') {
+                    setForm(prev => ({ ...prev, accepted_warehouse: newWarehouse }));
+                } else if (target === 'rejected_warehouse') {
+                    setForm(prev => ({ ...prev, rejected_warehouse: newWarehouse }));
+                } else {
+                    setForm(prev => ({ ...prev, accepted_warehouse: newWarehouse }));
+                }
+                sessionStorage.removeItem('newlyCreatedWarehouse');
+                sessionStorage.removeItem('warehouseCreationTarget');
             }
             window.history.replaceState({}, document.title);
         }
@@ -323,6 +338,11 @@ const CreatePurchaseReceipt = () => {
                     .then(res => res.ok ? res.json() : [])
                     .then(data => setProjects(Array.isArray(data) ? data : (data.data || [])))
                     .catch(err => console.error("Error fetching projects:", err));
+
+                fetch(`${API_BASE_URL}/warehouses`, { method: "GET", headers })
+                    .then(res => res.ok ? res.json() : [])
+                    .then(data => setWarehouses(Array.isArray(data) ? data : (data.data || [])))
+                    .catch(err => console.error("Error fetching warehouses:", err));
 
                 fetch(`${API_BASE_URL}/currencies?t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
@@ -916,11 +936,33 @@ const CreatePurchaseReceipt = () => {
                                             </div>
                                             <div className="so-fg">
                                                 <label className="so-label">Accepted Warehouse</label>
-                                                <input type="text" className="so-input" value={form.accepted_warehouse || ""} onChange={(e) => handleChange("accepted_warehouse", e.target.value)} />
+                                                <SearchableSelect
+                                                    value={form.accepted_warehouse || ""}
+                                                    onChange={(val) => handleChange("accepted_warehouse", val)}
+                                                    options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                                    placeholder="Search Warehouse..."
+                                                    onCreateNew={() => {
+                                                        sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                                        sessionStorage.setItem('warehouseCreationTarget', 'accepted_warehouse');
+                                                        navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                                                    }}
+                                                    createNewText="+ Create a new Warehouse"
+                                                />
                                             </div>
                                             <div className="so-fg">
                                                 <label className="so-label">Rejected Warehouse</label>
-                                                <input type="text" className="so-input" value={form.rejected_warehouse || ""} onChange={(e) => handleChange("rejected_warehouse", e.target.value)} />
+                                                <SearchableSelect
+                                                    value={form.rejected_warehouse || ""}
+                                                    onChange={(val) => handleChange("rejected_warehouse", val)}
+                                                    options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                                    placeholder="Search Warehouse..."
+                                                    onCreateNew={() => {
+                                                        sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                                        sessionStorage.setItem('warehouseCreationTarget', 'rejected_warehouse');
+                                                        navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                                                    }}
+                                                    createNewText="+ Create a new Warehouse"
+                                                />
 
                                                 <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569", marginTop: "16px" }}>
                                                     <input type="checkbox" checked={form.is_subcontracted} onChange={(e) => handleChange("is_subcontracted", e.target.checked)} />

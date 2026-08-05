@@ -32,9 +32,11 @@ const CreatePurchase = () => {
     const returningFromTax = !!sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate');
     const returningFromCategory = !!sessionStorage.getItem('newlyCreatedTaxCategory');
     const returningFromPaymentTerm = !!sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+    const returningFromPriceList = !!sessionStorage.getItem('newlyCreatedPriceList');
+    const returningFromWarehouse = !!sessionStorage.getItem('newlyCreatedWarehouse');
     const hasLocationState = location.state && (location.state.newProject || location.state.newSupplierValue || location.state.preservedForm);
-    
-    const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm;
+
+    const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm || returningFromPriceList || returningFromWarehouse;
 
     if (isReload && !isReturningFromSubpage) {
       sessionStorage.removeItem('poFormData');
@@ -183,6 +185,7 @@ const CreatePurchase = () => {
   const [taxCategories, setTaxCategories] = useState([]);
   const [currencies, setCurrencies] = useState([]);
   const [priceLists, setPriceLists] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
 
   React.useEffect(() => {
     sessionStorage.setItem('poFormData', JSON.stringify(form));
@@ -202,6 +205,21 @@ const CreatePurchase = () => {
         setProjects(prev => [...prev, { name: location.state.newProject, project_name: location.state.newProject }]);
       }
       window.history.replaceState({}, document.title);
+    }
+    // Check if returning from price list creation
+    const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+    if (newPriceList) {
+      setForm(prev => ({ ...prev, price_list: newPriceList }));
+      setPriceLists(prev => {
+        const exists = prev.some(p => (p.name || p.price_list_name) === newPriceList);
+        return exists ? prev : [...prev, { name: newPriceList, price_list_name: newPriceList }];
+      });
+      sessionStorage.removeItem('newlyCreatedPriceList');
+    }
+    const newWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+    if (newWarehouse) {
+      setForm(prev => ({ ...prev, set_target_warehouse: newWarehouse }));
+      sessionStorage.removeItem('newlyCreatedWarehouse');
     }
   }, [location.state]);
 
@@ -264,6 +282,11 @@ const CreatePurchase = () => {
           .then(res => res.ok ? res.json() : [])
           .then(data => setProjects(Array.isArray(data) ? data : (data.data || [])))
           .catch(err => console.error("Error fetching projects:", err));
+
+        fetch(`${API_BASE_URL}/warehouses`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => setWarehouses(Array.isArray(data) ? data : (data.data || [])))
+          .catch(err => console.error("Error fetching warehouses:", err));
 
         fetch(`${API_BASE_URL}/currencies?t=${new Date().getTime()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
@@ -770,34 +793,34 @@ const CreatePurchase = () => {
                         <div className="so-fg">
                           <label className="so-label">Currency</label>
                           <select
-                              className="so-select"
-                              name="currency"
-                              value={form.currency || ""}
-                              onChange={(e) => {
-                                  if (e.target.value === "CREATE_NEW") {
-                                      navigate("/create-currency");
-                                  } else {
-                                      handleChange("currency", e.target.value);
-                                  }
-                              }}
+                            className="so-select"
+                            name="currency"
+                            value={form.currency || ""}
+                            onChange={(e) => {
+                              if (e.target.value === "CREATE_NEW") {
+                                navigate("/create-currency");
+                              } else {
+                                handleChange("currency", e.target.value);
+                              }
+                            }}
                           >
-                              <option value="" disabled>Select Currency...</option>
-                              {currencies.map((item, index) => (
-                                  <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                                      {item.name || item.currency_name}
-                                  </option>
-                              ))}
+                            <option value="" disabled>Select Currency...</option>
+                            {currencies.map((item, index) => (
+                              <option key={item.id || index} value={item.name || item.currency_name || item.id}>
+                                {item.name || item.currency_name}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div className="so-fg">
                           <label className="so-label">Price List</label>
                           <SearchableSelect
-                              value={form.price_list}
-                              onChange={(val) => handleChange("price_list", val)}
-                              options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                              placeholder="Select Price List..."
-                              onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/purchase-orders/new" } })}
-                              createNewText="+ Create a new Price List"
+                            value={form.price_list}
+                            onChange={(val) => handleChange("price_list", val)}
+                            options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                            placeholder="Select Price List..."
+                            onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: "/purchase-orders/new" } })}
+                            createNewText="+ Create a new Price List"
                           />
                         </div>
                       </div>
@@ -817,20 +840,20 @@ const CreatePurchase = () => {
                       </div>
                       <div className="so-fg">
                         <label className="so-label">Set Target Warehouse</label>
-                        <input type="text" className="so-input" value={form.set_target_warehouse} onChange={(e) => handleChange("set_target_warehouse", e.target.value)} />
+                        <SearchableSelect
+                          value={form.set_target_warehouse || ""}
+                          onChange={(val) => handleChange("set_target_warehouse", val)}
+                          options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                          placeholder="Search Warehouse..."
+                          onCreateNew={() => {
+                            sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                            navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                          }}
+                          createNewText="+ Create a new Warehouse"
+                        />
                       </div>
                     </div>
                     <ItemTable items={items} setItems={setItems} />
-                    <div className="so-two-col" style={{ marginTop: "24px" }}>
-                      <div className="so-fg">
-                        <label className="so-label">Total Quantity</label>
-                        <input type="text" className="so-input" value={form.total_quantity} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                      </div>
-                      <div className="so-fg">
-                        <label className="so-label">Total (AED)</label>
-                        <input type="text" className="so-input" value={`AED ${form.total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                      </div>
-                    </div>
                   </div>
 
                   {/* 5. Taxes and Charges */}

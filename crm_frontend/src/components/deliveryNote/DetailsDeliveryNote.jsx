@@ -1364,27 +1364,18 @@ const DetailsDeliveryNote = () => {
                                             </div>
                                             <div className="dn-fg">
                                                 <label className="dn-label">Set Source Warehouse</label>
-                                                <select
-                                                    className="dn-select"
-                                                    name="set_source_warehouse"
+                                                <SearchableSelect
                                                     value={formData.set_source_warehouse || ""}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
-                                                            sessionStorage.setItem('warehouseModalIsOpen', 'true');
-                                                            navigate("/warehouses", { state: { returnUrl: location.pathname } });
-                                                        } else {
-                                                            handleChange(e);
-                                                        }
+                                                    onChange={(val) => handleChange({ target: { name: "set_source_warehouse", value: val } })}
+                                                    options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                                                    placeholder="Search Warehouse..."
+                                                    isReadOnly={isReadOnly}
+                                                    onCreateNew={() => {
+                                                        sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                                                        navigate("/warehouses", { state: { returnUrl: location.pathname } });
                                                     }}
-                                                >
-                                                    <option value="" disabled>Search Warehouse...</option>
-                                                    {warehouses.map((wh, index) => (
-                                                        <option key={wh.id || index} value={wh.warehouse_name || wh.name || wh.id}>
-                                                            {wh.warehouse_name || wh.name}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Warehouse</option>
-                                                </select>
+                                                    createNewText="+ Create a new Warehouse"
+                                                />
                                             </div>
                                         </div>
 

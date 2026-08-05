@@ -8651,6 +8651,7 @@ export default function LeadScreen() {
                           };
                           sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                           saveCurrentState();
+                          sessionStorage.removeItem('quotationCreateFormState');
                           navigate(`/quotations/new?lead_id=${id}`);
                         }}
                         style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
@@ -8919,7 +8920,7 @@ export default function LeadScreen() {
                   }}>
                     {[
                       { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
-                      { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
+                      { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => { sessionStorage.removeItem('quotationCreateFormState'); navigate(`/quotations/new?lead_id=${id}`); } },
                     ].map(item => (
                       <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <div

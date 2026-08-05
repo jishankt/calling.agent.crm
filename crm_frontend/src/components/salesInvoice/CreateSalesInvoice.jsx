@@ -41,11 +41,6 @@ const CreateSalesInvoice = () => {
                 parsed.tax_category = newTaxCategory;
                 sessionStorage.removeItem('newlyCreatedTaxCategory');
             }
-            const newSalesTaxesTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
-            if (newSalesTaxesTemplate) {
-                parsed.sales_taxes_template = newSalesTaxesTemplate;
-                sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
-            }
             return parsed;
         }
         if (location.state && location.state.invoiceData) {
@@ -182,12 +177,24 @@ const CreateSalesInvoice = () => {
         return [];
     });
 
+    const [addresses, setAddresses] = useState(() => {
+        const saved = sessionStorage.getItem('siAddressesData');
+        if (saved && !location.state?.invoiceData && !location.state?.sourceData) {
+            try { return JSON.parse(saved); } catch (e) { }
+        }
+        if (location.state && location.state.sourceData && location.state.sourceData.addresses) {
+            return location.state.sourceData.addresses.map(a => ({ ...a, id: a.id || Date.now() + Math.random() }));
+        }
+        return [];
+    });
+
     useEffect(() => {
         sessionStorage.setItem('siFormData', JSON.stringify(formData));
         sessionStorage.setItem('siItemsData', JSON.stringify(items));
         sessionStorage.setItem('siSalesTaxesData', JSON.stringify(taxes));
         sessionStorage.setItem('siPaymentScheduleData', JSON.stringify(payment_schedule));
-    }, [formData, items, taxes, payment_schedule]);
+        sessionStorage.setItem('siAddressesData', JSON.stringify(addresses));
+    }, [formData, items, taxes, payment_schedule, addresses]);
 
     useEffect(() => {
         const clearData = () => {
@@ -195,6 +202,7 @@ const CreateSalesInvoice = () => {
             sessionStorage.removeItem('siItemsData');
             sessionStorage.removeItem('siSalesTaxesData');
             sessionStorage.removeItem('siPaymentScheduleData');
+            sessionStorage.removeItem('siAddressesData');
         };
         window.addEventListener('beforeunload', clearData);
         return () => window.removeEventListener('beforeunload', clearData);
@@ -212,6 +220,28 @@ const CreateSalesInvoice = () => {
     const [salesTaxesTemplates, setSalesTaxesTemplates] = useState([]);
     const [accounts, setAccounts] = useState([]);
 
+    useEffect(() => {
+        const newSalesTaxesTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+        if (newSalesTaxesTemplate) {
+            setFormData(prev => ({ ...prev, sales_taxes_template: newSalesTaxesTemplate }));
+            sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+            fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+                .then(res => res.json())
+                .then(freshList => {
+                    if (Array.isArray(freshList)) {
+                        setSalesTaxesTemplates(freshList);
+                        fetchAndApplyTaxTemplate(newSalesTaxesTemplate, freshList, setTaxes);
+                    } else if (freshList && Array.isArray(freshList.data)) {
+                        setSalesTaxesTemplates(freshList.data);
+                        fetchAndApplyTaxTemplate(newSalesTaxesTemplate, freshList.data, setTaxes);
+                    }
+                })
+                .catch(err => console.error('Error fetching sales tax templates after creation:', err));
+        }
+    }, []);
+
 
     const navLinks = ["Details", "Payments", "Address", "Terms", "More Info"];
 
@@ -228,12 +258,6 @@ const CreateSalesInvoice = () => {
     const [isShareInputOpen, setIsShareInputOpen] = useState(false);
     const [ownerOptions, setOwnerOptions] = useState([]);
     const [ownerAdvSearchTerm, setOwnerAdvSearchTerm] = useState("");
-    const [addresses, setAddresses] = useState(() => {
-        if (location.state && location.state.sourceData && location.state.sourceData.addresses) {
-            return location.state.sourceData.addresses.map(a => ({ ...a, id: a.id || Date.now() + Math.random() }));
-        }
-        return [];
-    });
     const [contacts, setContacts] = useState([]);
     const [territories, setTerritories] = useState([]);
 
@@ -244,10 +268,8 @@ const CreateSalesInvoice = () => {
     const [addressSearchQuery, setAddressSearchQuery] = useState('');
     const [showAddressDropdown, setShowAddressDropdown] = useState(false);
     const [addressOptions, setAddressOptions] = useState([]);
-    const skipFirstAddressAutoPopulate = useRef(
-        (location.state?.sourceData?.addresses?.length > 0) || 
-        !!location.state?.invoiceData
-    );
+    const userSwitchedCustomer = useRef(false);
+    const hasAutoPopulatedAddresses = useRef(addresses.length > 0);
 
     useEffect(() => {
         if (!formData.customer || !customers || customers.length === 0) {
@@ -310,10 +332,13 @@ const CreateSalesInvoice = () => {
                 const primaryAddress = mappedLinkedAddresses.find(a => a.is_primary_address) || mappedLinkedAddresses[0] || null;
                 const shippingAddress = mappedLinkedAddresses.find(a => a.is_shipping_address) || primaryAddress || null;
 
-                if (skipFirstAddressAutoPopulate.current) {
-                    skipFirstAddressAutoPopulate.current = false;
-                } else {
+                if (userSwitchedCustomer.current) {
                     setAddresses(mappedLinkedAddresses);
+                    userSwitchedCustomer.current = false;
+                    hasAutoPopulatedAddresses.current = true;
+                } else if (!hasAutoPopulatedAddresses.current) {
+                    setAddresses(mappedLinkedAddresses);
+                    hasAutoPopulatedAddresses.current = true;
                 }
 
                 const linkedContacts = contactData.filter(c => c.company_name === formData.customer);
@@ -412,6 +437,7 @@ const CreateSalesInvoice = () => {
         sessionStorage.setItem('siItemsData', JSON.stringify(items));
         sessionStorage.setItem('siSalesTaxesData', JSON.stringify(taxes));
         sessionStorage.setItem('siPaymentScheduleData', JSON.stringify(payment_schedule));
+        sessionStorage.setItem('siAddressesData', JSON.stringify(addresses));
         sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
         navigate('/create-item');
     };
@@ -477,7 +503,14 @@ const CreateSalesInvoice = () => {
             const payload = {
                 ...cleanData,
                 items: items.filter(item => item.item_code),
-                sales_taxes: taxes.filter(tax => tax.type),
+                sales_taxes: taxes.filter(tax => tax.type).map(tax => ({
+                    type: tax.type,
+                    account_head: tax.account_head,
+                    tax_rate: parseFloat(tax.tax_rate) || 0,
+                    amount: parseFloat(tax.amount) || 0,
+                    total: parseFloat(tax.total) || 0
+                })),
+                addresses: addresses,
                 payment_schedule: paymentSchedulePayload,
                 sales_team: salesTeam.filter(team => team.sales_person).map(st => ({
                     ...st,
@@ -601,6 +634,7 @@ const CreateSalesInvoice = () => {
             payload.payment_schedule = paymentSchedulePayload;
             payload.sales_team = salesTeam.filter(team => team.sales_person);
             payload.advances = advances.filter(adv => adv.advance_amount > 0);
+            payload.addresses = addresses;
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const res = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}/`, {
@@ -646,6 +680,7 @@ const CreateSalesInvoice = () => {
             payload.payment_schedule = paymentSchedulePayload;
             payload.sales_team = salesTeam.filter(team => team.sales_person);
             payload.advances = advances.filter(adv => adv.advance_amount > 0);
+            payload.addresses = addresses;
 
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const res = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}/`, {
@@ -1103,7 +1138,10 @@ const CreateSalesInvoice = () => {
                                                         <label className="so-label">Customer <span className="so-star">*</span></label>
                                                         <SearchableSelect
                                                             value={formData.customer}
-                                                            onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                            onChange={(val) => {
+                                                                userSwitchedCustomer.current = true;
+                                                                handleChange({ target: { name: "customer", value: val } });
+                                                            }}
                                                             options={customers.map(c => ({ value: c.customer_name || c.customerName || c.name || c.id, label: c.customer_name || c.customerName || c.name || c.id }))}
                                                             placeholder="Select a customer..."
                                                             isReadOnly={isReadOnly}

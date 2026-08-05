@@ -3833,6 +3833,7 @@ class SalesInvoiceCreate(BaseModel):
     payment_schedule: List[SalesInvoicePaymentScheduleSchema] = []
     sales_team: List[SalesInvoiceTeamSchema] = []
     advances: List[SalesInvoiceAdvanceSchema] = []
+    addresses: Optional[List[dict]] = None
 
 class SalesInvoice(SalesInvoiceCreate):
     id: int

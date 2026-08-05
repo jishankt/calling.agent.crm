@@ -168,6 +168,7 @@ const DetailPurchaseOrder = () => {
   const [taxCategories, setTaxCategories] = useState([]);
   const [currencies, setCurrencies] = useState([]);
   const [priceLists, setPriceLists] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
 
   React.useEffect(() => {
     sessionStorage.setItem('poDetailFormData', JSON.stringify(form));
@@ -206,6 +207,11 @@ const DetailPurchaseOrder = () => {
           }
           return prev;
         });
+      }
+      const newWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+      if (newWarehouse) {
+        setForm(prev => ({ ...prev, set_target_warehouse: newWarehouse }));
+        sessionStorage.removeItem('newlyCreatedWarehouse');
       }
       window.history.replaceState({}, document.title);
     }
@@ -270,6 +276,11 @@ const DetailPurchaseOrder = () => {
           .then(res => res.ok ? res.json() : [])
           .then(data => setProjects(Array.isArray(data) ? data : (data.data || [])))
           .catch(err => console.error("Error fetching projects:", err));
+
+        fetch(`${API_BASE_URL}/warehouses`, { method: "GET", headers })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => setWarehouses(Array.isArray(data) ? data : (data.data || [])))
+          .catch(err => console.error("Error fetching warehouses:", err));
 
         fetch(`${API_BASE_URL}/currencies?t=${new Date().getTime()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
@@ -346,6 +357,8 @@ const DetailPurchaseOrder = () => {
             is_subcontracted: data.is_subcontracted || false,
             cost_center: data.cost_center || "",
             project: data.project || "",
+            currency: data.currency || "",
+            price_list: data.price_list || "",
             scan_barcode: data.scan_barcode || "",
             set_target_warehouse: data.set_target_warehouse || "",
             total_quantity: data.total_quantity || 0,
@@ -1000,20 +1013,21 @@ const DetailPurchaseOrder = () => {
                         </div>
                         <div className="so-fg">
                           <label className="so-label">Set Target Warehouse</label>
-                          <input type="text" className="so-input" value={form.set_target_warehouse} onChange={(e) => handleChange("set_target_warehouse", e.target.value)} />
+                          <SearchableSelect
+                            value={form.set_target_warehouse || ""}
+                            onChange={(val) => handleChange("set_target_warehouse", val)}
+                            options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
+                            placeholder="Search Warehouse..."
+                            isReadOnly={!isEditing}
+                            onCreateNew={() => {
+                              sessionStorage.setItem('warehouseModalIsOpen', 'true');
+                              navigate("/warehouses", { state: { returnUrl: location.pathname } });
+                            }}
+                            createNewText="+ Create a new Warehouse"
+                          />
                         </div>
                       </div>
                       <ItemTable items={items} setItems={setItems} />
-                      <div className="so-two-col" style={{ marginTop: "24px" }}>
-                        <div className="so-fg">
-                          <label className="so-label">Total Quantity</label>
-                          <input type="text" className="so-input" value={form.total_quantity} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                        </div>
-                        <div className="so-fg">
-                          <label className="so-label">Total (AED)</label>
-                          <input type="text" className="so-input" value={`AED ${form.total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
-                        </div>
-                      </div>
                     </div>
 
                     {/* 5. Taxes and Charges */}
