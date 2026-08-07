@@ -4643,7 +4643,6 @@ export default function LeadScreen() {
   const [eventsLoading, setEventsLoading] = useState(false);
 
   // Google Calendar state
-  const [gcalToken, setGcalToken] = useState(() => localStorage.getItem('gcalToken') || null);
   const [gcalEvents, setGcalEvents] = useState([]);
   const [gcalLoading, setGcalLoading] = useState(false);
 
@@ -5229,49 +5228,56 @@ export default function LeadScreen() {
     }
   };
 
-  // ΓöÇΓöÇ Google Calendar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
-  const fetchGCalEvents = async (token) => {
-    if (!token) return;
-    setGcalLoading(true);
+  // ─────────────────────────────────────────────────────────
+  const [gcalStatus, setGcalStatus] = useState({ is_connected: false, gcal_email: '' });
+
+  // Check GCal connection status from backend
+  const checkGCalStatus = async () => {
     try {
-      const now = new Date().toISOString();
-      const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      const res = await fetch(
-        `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${now}&timeMax=${future}&singleEvents=true&orderBy=startTime&maxResults=20`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const token = localStorage.getItem('access_token');
+      if (!token) return;
+      const res = await fetch(`${API_BASE_URL}/gcal/status`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (res.ok) {
         const data = await res.json();
-        setGcalEvents(data.items || []);
-      } else {
-        localStorage.removeItem('gcalToken');
-        setGcalToken(null);
-        setGcalEvents([]);
+        console.log("[LeadScreen] Received GCal status from backend:", data);
+        setGcalStatus(data);
       }
-    } catch (e) {
-      console.error("GCal fetch error:", e);
-    } finally {
-      setGcalLoading(false);
+    } catch (err) {
+      console.error("Error checking GCal status:", err);
     }
   };
 
-
-
   const googleLogin = useGoogleLogin({
+    flow: "auth-code",
     scope: "https://www.googleapis.com/auth/calendar.events",
-    onSuccess: (tokenResponse) => {
-      const token = tokenResponse.access_token;
-      localStorage.setItem('gcalToken', token);
-      setGcalToken(token);
-      fetchGCalEvents(token);
+    onSuccess: async (codeResponse) => {
+      try {
+        const token = localStorage.getItem('access_token');
+        const res = await fetch(`${API_BASE_URL}/gcal/connect`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ code: codeResponse.code })
+        });
+        if (res.ok) {
+          await checkGCalStatus();
+        } else {
+          alert("Failed to connect Google Calendar.");
+        }
+      } catch (err) {
+        console.error("GCal connect error:", err);
+      }
     },
     onError: () => alert("Google sign-in failed. Please try again."),
   });
 
   useEffect(() => {
-    if (gcalToken) fetchGCalEvents(gcalToken);
-  }, [gcalToken]);
-  // ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    checkGCalStatus();
+  }, []);
 
 
   // Fetch events from backend
@@ -5356,53 +5362,80 @@ export default function LeadScreen() {
         const newEvent = await response.json();
         console.log("Created event in CRM:", newEvent);
 
-        // Γ£à PUSH TO GOOGLE CALENDAR if token exists
-        const gcalToken = localStorage.getItem('gcalToken');
-        if (gcalToken) {
+        // PUSH TO GOOGLE CALENDAR via backend API if Google Calendar is connected
+        if (gcalStatus.is_connected) {
           try {
-            console.log("Syncing to Google Calendar with Google Meet...");
-            const gcalResponse = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1', {
+            console.log("=== GCAL SYNC RUNTIME TRACE (LeadScreen) ===");
+            console.log("1. Raw payload:", payload);
+            console.log("2. payload.date:", payload.date);
+
+            const parsed = new Date(payload.date);
+            console.log("3. Parsed Date object:", parsed);
+            console.log("4. parsed.toString():", parsed.toString());
+
+            const isInvalid = Number.isNaN(parsed.getTime());
+            console.log("5. Number.isNaN(parsed.getTime()):", isInvalid);
+
+            if (!isInvalid) {
+              console.log("6. ISO String:", parsed.toISOString());
+            } else {
+              console.error("CRITICAL: Date parsing failed. ISO conversion aborted.");
+            }
+
+            const requestBody = {
+              summary: payload.summary,
+              description: `CRM Lead Event: ${payload.description || ''}\nLead ID: ${id}`,
+              start_time: !isInvalid ? parsed.toISOString() : payload.date,
+              end_time: !isInvalid ? new Date(parsed.getTime() + 3600000).toISOString() : payload.date,
+              timezone: browserTimezone
+            };
+
+            console.log("7. Calling Google Calendar API. Request Body:", requestBody);
+
+            const gcalResponse = await fetch(`${API_BASE_URL}/gcal/events`, {
               method: 'POST',
               headers: {
-                'Authorization': `Bearer ${gcalToken}`,
+                'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
               },
-              body: JSON.stringify({
-                summary: payload.summary,
-                description: `CRM Lead Event: ${payload.description || ''}\nLead ID: ${id}`,
-                start: {
-                  dateTime: new Date(payload.date).toISOString(),
-                  timeZone: browserTimezone
-                },
-                end: {
-                  dateTime: new Date(new Date(payload.date).getTime() + 3600000).toISOString(),
-                  timeZone: browserTimezone
-                },
-                conferenceData: {
-                  createRequest: {
-                    requestId: `crm-${Date.now()}`,
-                    conferenceSolutionKey: { type: 'hangoutsMeet' }
-                  }
-                }
-              })
+              body: JSON.stringify(requestBody)
             });
 
-            if (gcalResponse.ok) {
-              const gcalData = await gcalResponse.json();
-              console.log("Successfully synced to Google Calendar!", gcalData);
+            console.log("8. Response Status:", gcalResponse.status);
+            const gcalData = await gcalResponse.json();
+            console.log("8. Response Body:", gcalData);
 
-              // If GMeet link was generated, update the CRM event description
-              if (gcalData.hangoutLink) {
-                console.log("GMeet Link generated:", gcalData.hangoutLink);
-                // Optionally update the local event state so it shows immediately
-                newEvent.description = (newEvent.description || '') + `\n\n≡ƒÄÑ Google Meet: ${gcalData.hangoutLink}`;
+            if (gcalResponse.ok) {
+              console.log("Successfully synced to Google Calendar!", gcalData);
+              const gcalEventId = gcalData.event?.id;
+              const hangoutLink = gcalData.hangoutLink;
+              
+              const updatePayload = {};
+              if (hangoutLink) {
+                newEvent.description = (newEvent.description || '') + `\n\n🎥 Google Meet: ${hangoutLink}`;
+                updatePayload.description = newEvent.description;
               }
-            } else {
-              const gcalError = await gcalResponse.json();
-              console.error("Google Calendar sync failed:", gcalError);
+              if (gcalEventId) {
+                newEvent.google_event_id = gcalEventId;
+                updatePayload.google_event_id = gcalEventId;
+              }
+
+              if (Object.keys(updatePayload).length > 0) {
+                await fetch(`${API_BASE_URL}/events/${newEvent.id}`, {
+                  method: 'PUT',
+                  headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify(updatePayload)
+                });
+              }
             }
           } catch (gcalErr) {
-            console.error("Error during Google sync:", gcalErr);
+            console.error("=== GCAL SYNC ERROR & STACK TRACE ===");
+            console.error("Error Message:", gcalErr.message);
+            console.error("Full Error Object:", gcalErr);
+            console.error("Stack Trace:", gcalErr.stack);
           }
         }
 
@@ -5421,10 +5454,34 @@ export default function LeadScreen() {
     }
   };
 
-  // Delete event
-  const deleteEvent = async (eventId) => {
+  // Delete event (CRM or Google)
+  const deleteEvent = async (event) => {
     if (!confirm("Are you sure you want to delete this event?")) return false;
 
+    // Handle Google Calendar Event deletion via backend proxy
+    if (event.type === 'gcal') {
+      const token = localStorage.getItem('access_token');
+      try {
+        const response = await fetch(`${API_BASE_URL}/gcal/events/${event.id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (response.ok) {
+          setGcalEvents(prev => prev.filter(e => e.id !== event.id));
+          return true;
+        } else {
+          const err = await response.json();
+          alert(err.detail || "Failed to delete Google event");
+        }
+      } catch (error) {
+        console.error("Failed to delete Google event:", error);
+        alert("Network error while deleting Google event");
+      }
+      return false;
+    }
+
+    // Handle CRM Event deletion
+    const eventId = typeof event === 'object' ? event.id : event;
     try {
       const token = localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/events/${eventId}`, {
@@ -5433,7 +5490,7 @@ export default function LeadScreen() {
       });
 
       if (response.ok) {
-        setEvents(prev => prev.filter(event => event.id !== eventId));
+        setEvents(prev => prev.filter(e => e.id !== eventId));
         return true;
       }
     } catch (error) {
@@ -9268,27 +9325,26 @@ export default function LeadScreen() {
                             <div style={{ display: 'flex', gap: '16px', fontSize: '13px', color: '#6b7280' }}>
                               {task.due_date && <span>Due: <strong>{formatDateTime(task.due_date)}</strong></span>}
                               {task.assigned_to && <span>For: <strong>{task.assigned_to}</strong></span>}
-                              {task.attachments && (
-                                <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                  {task.attachments.split(',').filter(Boolean).map((file, idx) => (
-                                    <div key={idx} style={{
-                                      display: 'flex', alignItems: 'center', gap: '6px',
-                                      fontSize: '12px', color: '#4361ee', background: '#f0f4ff',
-                                      padding: '4px 10px', borderRadius: '6px', width: 'fit-content'
-                                    }}>
-                                      <Paperclip size={12} />
-                                      {file}
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
                             </div>
+                            {task.attachments && (
+                              <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                {task.attachments.split(',').filter(Boolean).map((file, idx) => (
+                                  <div key={idx} style={{
+                                    display: 'flex', alignItems: 'center', gap: '6px',
+                                    fontSize: '12px', color: '#4361ee', background: '#f0f4ff',
+                                    padding: '4px 10px', borderRadius: '6px', width: 'fit-content'
+                                  }}>
+                                    <Paperclip size={12} />
+                                    {file}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
-
                   {/* Right Column: Open Events */}
                   <div style={{ padding: '32px' }}>
                     <div style={{
@@ -9299,52 +9355,62 @@ export default function LeadScreen() {
                         <h3 style={{ fontFamily: 'Sora', fontSize: '20px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
                           Schedule
                         </h3>
-                        {!gcalToken ? (
-                          <button
-                            onClick={() => googleLogin()}
-                            style={{
-                              display: 'flex', alignItems: 'center', gap: '8px',
-                              padding: '6px 14px', background: 'white', border: '1px solid #e2e8f0',
-                              borderRadius: '10px', fontSize: '12px', fontWeight: 700,
-                              cursor: 'pointer', color: '#374151', transition: 'all 0.2s',
-                              boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-                            }}
-                          >
-                            <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="14" />
-                            Sync Google
-                          </button>
-                        ) : (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <button
-                              onClick={() => fetchGCalEvents(gcalToken)}
-                              style={{
-                                display: 'flex', alignItems: 'center', gap: '8px',
-                                padding: '6px 14px', background: '#f0fdf4', border: '1px solid #dcfce7',
-                                borderRadius: '10px', fontSize: '12px', fontWeight: 700,
-                                cursor: 'pointer', color: '#166534', transition: 'all 0.2s'
-                              }}
-                            >
-                              <RefreshCw size={14} className={gcalLoading ? 'animate-spin' : ''} />
-                              Connected
-                            </button>
-                            <button
-                              onClick={() => {
-                                if (window.confirm("Disconnect Google Calendar?")) {
-                                  localStorage.removeItem('gcalToken');
-                                  setGcalToken(null);
-                                  setGcalEvents([]);
-                                }
-                              }}
-                              style={{
-                                background: 'none', border: 'none', color: '#94a3b8',
-                                fontSize: '11px', fontWeight: 600, cursor: 'pointer',
-                                textDecoration: 'underline'
-                              }}
-                            >
-                              Disconnect
-                            </button>
-                          </div>
-                        )}
+                        {(() => {
+                          const displayEmail = gcalStatus.gcal_email || currentUserEmail || localStorage.getItem("user_email");
+                          console.log("[LeadScreen Render] gcalStatus:", gcalStatus, "is_connected:", gcalStatus.is_connected);
+
+                          if (gcalStatus.is_connected) {
+                            return (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <div
+                                  style={{
+                                    display: 'flex', alignItems: 'center', gap: '10px',
+                                    padding: '8px 14px', background: '#f0fdf4', border: '1px solid #dcfce7',
+                                    borderRadius: '12px', fontSize: '12px', color: '#166534'
+                                  }}
+                                >
+                                  <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="16" />
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#15803d' }}>Connected Account</div>
+                                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#166534' }}>{displayEmail}</div>
+                                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#16a34a', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                      ✓ Connected
+                                    </div>
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => fetchEvents()}
+                                  title="Refresh events"
+                                  style={{
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    padding: '8px 12px', background: '#f0fdf4', border: '1px solid #dcfce7',
+                                    borderRadius: '10px', cursor: 'pointer', color: '#166534'
+                                  }}
+                                >
+                                  <RefreshCw size={14} className={eventsLoading ? 'animate-spin' : ''} />
+                                </button>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                              <button
+                                onClick={() => googleLogin()}
+                                style={{
+                                  display: 'flex', alignItems: 'center', gap: '8px',
+                                  padding: '6px 14px', background: 'white', border: '1px solid #e2e8f0',
+                                  borderRadius: '10px', fontSize: '12px', fontWeight: 700,
+                                  cursor: 'pointer', color: '#374151', transition: 'all 0.2s',
+                                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                                }}
+                              >
+                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="14" />
+                                Sync Google
+                              </button>
+                            </div>
+                          );
+                        })()}
                       </div>
                       <button
                         onClick={() => { window.history.pushState({ modal: 'newEvent' }, ''); setShowNewEventModal(true); }}
@@ -9360,35 +9426,9 @@ export default function LeadScreen() {
                     </div>
 
                     {(() => {
-                      if (eventsLoading || gcalLoading) return <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>Loading...</div>;
+                      if (eventsLoading) return <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>Loading...</div>;
 
-                      const uniqueCrmEvents = [];
-                      events.forEach(cev => {
-                        const isDuplicate = uniqueCrmEvents.find(u =>
-                          u.summary === cev.summary &&
-                          new Date(u.date).getTime() === new Date(cev.date).getTime()
-                        );
-                        if (!isDuplicate) uniqueCrmEvents.push({ ...cev, type: 'crm' });
-                      });
-
-                      const allEvents = [];
-                      const crmEventsCopy = [...uniqueCrmEvents];
-
-                      gcalEvents.forEach(gev => {
-                        const gStart = gev.start?.dateTime || gev.start?.date;
-                        const gMatch = crmEventsCopy.find(cev =>
-                          (cev.summary === gev.summary) &&
-                          Math.abs(new Date(cev.date).getTime() - new Date(gStart).getTime()) < 60000
-                        );
-                        if (gMatch) {
-                          gMatch.hangoutLink = gev.hangoutLink;
-                        } else {
-                          allEvents.push({ ...gev, type: 'gcal' });
-                        }
-                      });
-                      allEvents.push(...crmEventsCopy);
-
-                      if (allEvents.length === 0) {
+                      if (events.length === 0) {
                         return (
                           <div style={{ textAlign: 'center', padding: '40px 24px', background: '#fdfdfe', borderRadius: '24px', border: '2px dashed #e2e8f0' }}>
                             <p style={{ color: '#64748b', fontSize: '14px', fontWeight: 600 }}>No events scheduled</p>
@@ -9398,10 +9438,9 @@ export default function LeadScreen() {
 
                       return (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                          {allEvents.sort((a, b) => new Date(a.date || a.start?.dateTime || a.start?.date) - new Date(b.date || b.start?.dateTime || b.start?.date)).map((event, idx) => {
-                            const isGCal = event.type === 'gcal';
-                            const dateObj = new Date(event.date || event.start?.dateTime || event.start?.date);
-                            const hLink = event.hangoutLink || event.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/)?.[0];
+                          {events.sort((a, b) => new Date(a.date) - new Date(b.date)).map((event, idx) => {
+                            const dateObj = new Date(event.date);
+                            const hLink = event.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/)?.[0];
 
                             return (
                               <div key={idx} style={{
@@ -9413,17 +9452,16 @@ export default function LeadScreen() {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                                   <span style={{
                                     padding: '3px 8px', fontSize: '9px', fontWeight: 800, borderRadius: '6px',
-                                    background: isGCal ? '#f0f9ff' : '#eef2ff', color: isGCal ? '#0369a1' : '#4338ca',
+                                    background: '#eef2ff', color: '#4338ca',
                                     textTransform: 'uppercase'
                                   }}>
-                                    {isGCal ? 'Google' : (event.category || 'CRM')}
+                                    {event.category || 'CRM'}
                                   </span>
-                                  {!isGCal && (
-                                    <button onClick={(e) => { e.stopPropagation(); deleteEvent(event.id); }}
-                                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
-                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>
-                                    </button>
-                                  )}
+                                  <button onClick={(e) => { e.stopPropagation(); deleteEvent(event); }}
+                                    title="Delete event"
+                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /></svg>
+                                  </button>
                                 </div>
                                 <h5 style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', margin: '0 0 4px 0' }}>{event.summary || event.title}</h5>
                                 <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0' }}>{dateObj.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>

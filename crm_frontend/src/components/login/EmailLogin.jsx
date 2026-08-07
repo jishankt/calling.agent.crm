@@ -14,37 +14,31 @@ const EmailLogin = () => {
   const kyleLogo = '/home.png';
 
   const googleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
+    flow: "auth-code",
+    scope: "https://www.googleapis.com/auth/calendar.events",
+    // select_account: true,
+    onSuccess: async (codeResponse) => {
       setLoading(true);
       try {
-        // Fetch profile info from Google API
-        const infoRes = await axios.get("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-        });
-        const googleEmail = infoRes.data.email;
-        if (!googleEmail) {
-          alert("Could not retrieve email from Google Account.");
-          return;
-        }
-
-        // Authenticate with our backend
-        const authRes = await axios.post(`${API_BASE_URL}/auth/google`, { email: googleEmail });
+        const authRes = await axios.post(`${API_BASE_URL}/auth/google`, { code: codeResponse.code });
         const data = authRes.data;
 
         if (data.status === "success") {
           localStorage.setItem("token", data.access_token);
           localStorage.setItem("access_token", data.access_token);
           localStorage.setItem("user_email", data.email);
+          localStorage.setItem("login_provider", "google");
+
           try {
             const decoded = JSON.parse(atob(data.access_token.split('.')[1]));
-            const userId = decoded.user_id !== undefined ? decoded.user_id : "0";
             navigate("/dashboard", { state: { showPasswordPrompt: !decoded.has_password } });
           } catch (err) {
             console.error("Token decoding error:", err);
             navigate("/dashboard");
           }
         } else if (data.status === "onboarding") {
-          navigate("/onboarding", { state: { email: data.email, user_id: data.user_id } });
+          localStorage.setItem("login_provider", "google");
+          navigate("/onboarding", { state: { email: data.email, user_id: data.user_id, isGoogleAuth: true } });
         }
       } catch (err) {
         console.error("Google authentication error:", err);
@@ -53,7 +47,11 @@ const EmailLogin = () => {
         setLoading(false);
       }
     },
-    onError: () => alert("Google authentication failed. Please try again.")
+    onError: (err) => {
+      console.error("Google Login Error:", err);
+      alert("Google sign-in was canceled or failed.");
+      setLoading(false);
+    }
   });
 
   const handleContinue = async (e) => {

@@ -1,0 +1,189 @@
+[1mdiff --git a/crm_backend/app/api/auth.py b/crm_backend/app/api/auth.py[m
+[1mindex af5dcd4e..770adf33 100644[m
+[1m--- a/crm_backend/app/api/auth.py[m
+[1m+++ b/crm_backend/app/api/auth.py[m
+[36m@@ -99,10 +99,12 @@[m [mdef google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db))[m
+ [m
+     # If user exists but has no company name, onboarding is incomplete. Redirect to onboarding.[m
+     elif user:[m
+[32m+[m[32m        redis_client.setex(f"verified:{user.email}", 3600, "true")[m
+         return {[m
+             "status": "onboarding",[m
+             "user_id": user.id,[m
+[31m-            "email": user.email[m
+[32m+[m[32m            "email": user.email,[m
+[32m+[m[32m            "is_google": True[m
+         }[m
+ [m
+     # If user does not exist, do initial sign-up and return status: onboarding.[m
+[36m@@ -119,10 +121,12 @@[m [mdef google_auth(data: schemas.GoogleLoginRequest, db: Session = Depends(get_db))[m
+         db.add(new_user)[m
+         db.commit()[m
+         db.refresh(new_user)[m
+[32m+[m[32m        redis_client.setex(f"verified:{new_user.email}", 3600, "true")[m
+         return {[m
+             "status": "onboarding",[m
+             "user_id": new_user.id,[m
+[31m-            "email": new_user.email[m
+[32m+[m[32m            "email": new_user.email,[m
+[32m+[m[32m            "is_google": True[m
+         }[m
+ # EMAIL OTP[m
+ import random[m
+[36m@@ -350,9 +354,7 @@[m [mdef complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends([m
+         except Exception as seed_err:[m
+             db.rollback()[m
+             db.execute(text("SET search_path TO public"))[m
+[31m-            print(f"⚠️ Error seeding tenant schema: {seed_err}")[m
+[31m-[m
+[31m-[m
+[32m+[m[32m            logger.warning(f"[WARNING] Error seeding tenant schema: {seed_err}")[m
+ [m
+         access_token = create_access_token([m
+             data={[m
+[36m@@ -376,7 +378,7 @@[m [mdef complete_onboarding(data: schemas.OnboardingComplete, db: Session = Depends([m
+ [m
+     except Exception as e:[m
+         db.rollback()[m
+[31m-        print(f"Database Update Error: {str(e)}") [m
+[32m+[m[32m        logger.error(f"Database Update Error: {str(e)}")[m[41m [m
+         raise HTTPException([m
+             status_code=500, [m
+             detail=f"Failed to update onboarding data: {str(e)}"[m
+[1mdiff --git a/crm_backend/app/database.py b/crm_backend/app/database.py[m
+[1mindex ec8ce555..7a870d23 100644[m
+[1m--- a/crm_backend/app/database.py[m
+[1m+++ b/crm_backend/app/database.py[m
+[36m@@ -7,7 +7,7 @@[m [mfrom fastapi import Request[m
+ from jose import jwt[m
+ import re[m
+ [m
+[31m-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:1234@localhost:5432/KyleCrm"[m
+[32m+[m[32mSQLALCHEMY_DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/KyleCrm"[m
+ database = Database(SQLALCHEMY_DATABASE_URL)[m
+ [m
+ SECRET_KEY = "your-secret-key-keep-it-hidden"[m
+[1mdiff --git a/crm_frontend/package-lock.json b/crm_frontend/package-lock.json[m
+[1mindex cf87ce4a..02dd7384 100644[m
+[1m--- a/crm_frontend/package-lock.json[m
+[1m+++ b/crm_frontend/package-lock.json[m
+[36m@@ -64,6 +64,7 @@[m
+       "integrity": "sha512-CGOfOJqWjg2qW/Mb6zNsDm+u5vFQ8DxXfbM09z69p5Z6+mE1ikP2jUXw+j42Pf1XTYED2Rni5f95npYeuwMDQA==",[m
+       "dev": true,[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "dependencies": {[m
+         "@babel/code-frame": "^7.29.0",[m
+         "@babel/generator": "^7.29.0",[m
+[36m@@ -280,7 +281,6 @@[m
+       "dev": true,[m
+       "license": "MIT",[m
+       "optional": true,[m
+[31m-      "peer": true,[m
+       "dependencies": {[m
+         "@emnapi/wasi-threads": "1.2.2",[m
+         "tslib": "^2.4.0"[m
+[36m@@ -293,19 +293,6 @@[m
+       "dev": true,[m
+       "license": "MIT",[m
+       "optional": true,[m
+[31m-      "peer": true,[m
+[31m-      "dependencies": {[m
+[31m-        "tslib": "^2.4.0"[m
+[31m-      }[m
+[31m-    },[m
+[31m-    "node_modules/@emnapi/runtime": {[m
+[31m-      "version": "1.11.2",[m
+[31m-      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.2.tgz",[m
+[31m-      "integrity": "sha512-kyOl3X0DuTiT1h2ft8r2fYO8JYtU9a9Xis/zBSiGArNaagCOWx90N1k2wxp18czFDH+OgcWGb5ZP/XMt3dcyPA==",[m
+[31m-      "dev": true,[m
+[31m-      "license": "MIT",[m
+[31m-      "optional": true,[m
+[31m-      "peer": true,[m
+       "dependencies": {[m
+         "tslib": "^2.4.0"[m
+       }[m
+[36m@@ -1112,6 +1099,7 @@[m
+       "integrity": "sha512-ilcTH/UniCkMdtexkoCN0bI7pMcJDvmQFPvuPvmEaYA/NSfFTAgdUSLAoVjaRJm7+6PvcM+q1zYOwS4wTYMF9w==",[m
+       "devOptional": true,[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "dependencies": {[m
+         "csstype": "^3.2.2"[m
+       }[m
+[36m@@ -1164,6 +1152,7 @@[m
+       "integrity": "sha512-UVJyE9MttOsBQIDKw1skb9nAwQuR5wuGD3+82K6JgJlm/Y+KI92oNsMNGZCYdDsVtRHSak0pcV5Dno5+4jh9sw==",[m
+       "dev": true,[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "bin": {[m
+         "acorn": "bin/acorn"[m
+       },[m
+[36m@@ -1308,6 +1297,7 @@[m
+         }[m
+       ],[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "dependencies": {[m
+         "baseline-browser-mapping": "^2.10.12",[m
+         "caniuse-lite": "^1.0.30001782",[m
+[36m@@ -1769,6 +1759,7 @@[m
+       "integrity": "sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==",[m
+       "dev": true,[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "dependencies": {[m
+         "@eslint-community/eslint-utils": "^4.8.0",[m
+         "@eslint-community/regexpp": "^4.12.1",[m
+[36m@@ -2955,6 +2946,7 @@[m
+       "integrity": "sha512-QP88BAKvMam/3NxH6vj2o21R6MjxZUAd6nlwAS/pnGvN9IVLocLHxGYIzFhg6fUQ+5th6P4dv4eW9jX3DSIj7A==",[m
+       "dev": true,[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "engines": {[m
+         "node": ">=12"[m
+       },[m
+[36m@@ -3025,6 +3017,7 @@[m
+       "resolved": "https://registry.npmjs.org/react/-/react-19.2.5.tgz",[m
+       "integrity": "sha512-llUJLzz1zTUBrskt2pwZgLq59AemifIftw4aB7JxOqf1HY2FDaGDxgwpAPVzHU1kdWabH7FauP4i1oEeer2WCA==",[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "engines": {[m
+         "node": ">=0.10.0"[m
+       }[m
+[36m@@ -3055,6 +3048,7 @@[m
+       "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.2.5.tgz",[m
+       "integrity": "sha512-J5bAZz+DXMMwW/wV3xzKke59Af6CHY7G4uYLN1OvBcKEsWOs4pQExj86BBKamxl/Ik5bx9whOrvBlSDfWzgSag==",[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "dependencies": {[m
+         "scheduler": "^0.27.0"[m
+       },[m
+[36m@@ -3083,6 +3077,7 @@[m
+       "resolved": "https://registry.npmjs.org/react-redux/-/react-redux-9.3.0.tgz",[m
+       "integrity": "sha512-KQopgqFo/p/fgmAs5qz6p5RWaNAzq40WAu7fJIXnQpYxFPbJYtsJPWvGeF2rOBaY/kEuV77AVsX8TsQzKm+A/g==",[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "dependencies": {[m
+         "@types/use-sync-external-store": "^0.0.6",[m
+         "use-sync-external-store": "^1.4.0"[m
+[36m@@ -3173,7 +3168,8 @@[m
+       "version": "5.0.1",[m
+       "resolved": "https://registry.npmjs.org/redux/-/redux-5.0.1.tgz",[m
+       "integrity": "sha512-M9/ELqF6fy8FwmkpnF0S3YKOqMyoWJ4+CS5Efg2ct3oY9daQvd/Pc71FpGZsVsbl3Cpb+IIcjBDUnnyBdQbq4w==",[m
+[31m-      "license": "MIT"[m
+[32m+[m[32m      "license": "MIT",[m
+[32m+[m[32m      "peer": true[m
+     },[m
+     "node_modules/redux-thunk": {[m
+       "version": "3.1.0",[m
+[36m@@ -3448,6 +3444,7 @@[m
+       "integrity": "sha512-dbU7/iLVa8KZALJyLOBOQ88nOXtNG8vxKuOT4I2mD+Ya70KPceF4IAmDsmU0h1Qsn5bPrvsY9HJstCRh3hG6Uw==",[m
+       "dev": true,[m
+       "license": "MIT",[m
+[32m+[m[32m      "peer": true,[m
+       "dependencies": {[m
+         "lightningcss": "^1.32.0",[m
+         "picomatch": "^4.0.4",[m
+[36m@@ -3572,6 +3569,7 @@[m
+       "integrity": "sha512-rftlrkhHZOcjDwkGlnUtZZkvaPHCsDATp4pGpuOOMDaTdDDXF91wuVDJoWoPsKX/3YPQ5f

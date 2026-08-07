@@ -338,28 +338,21 @@ const CalendarPage = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const gcalToken = localStorage.getItem('gcalToken');
 
       const crmRes = await axios.get(`${API_BASE_URL}/events/all`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      if (gcalToken) {
-        const timeMin = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).toISOString();
-        const timeMax = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).toISOString();
-        
-        try {
-          const gcalRes = await fetch(
-            `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${timeMin}&timeMax=${timeMax}&singleEvents=true&orderBy=startTime`,
-            { headers: { Authorization: `Bearer ${gcalToken}` } }
-          );
-          if (gcalRes.ok) {
-            const data = await gcalRes.json();
-            setGcalEvents(data.items || []);
-          }
-        } catch (e) {
-          console.error("GCal fetch error:", e);
+      try {
+        const gcalRes = await fetch(`${API_BASE_URL}/gcal/events`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (gcalRes.ok) {
+          const data = await gcalRes.json();
+          setGcalEvents(data.events || []);
         }
+      } catch (e) {
+        console.error("GCal fetch error:", e);
       }
       setEvents(crmRes.data || []);
     } catch (err) {
@@ -375,7 +368,6 @@ const CalendarPage = () => {
     
     try {
       const token = localStorage.getItem('access_token');
-      const gcalToken = localStorage.getItem('gcalToken');
       
       await axios.post(`${API_BASE_URL}/leads/${newEventData.leadId}/events`, {
         summary: newEventData.title,
@@ -388,40 +380,51 @@ const CalendarPage = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      if (gcalToken) {
-        try {
-          const gcalBody = {
-            summary: newEventData.title,
-            description: `CRM ${newEventData.category}: ${newEventData.description}\nLead ID: ${newEventData.leadId}`,
-            start: {
-              dateTime: new Date(newEventData.date).toISOString(),
-              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-            },
-            end: {
-              dateTime: new Date(new Date(newEventData.date).getTime() + 3600000).toISOString(),
-              timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-            },
-            attendees: newEventData.assignedTo ? [{ email: newEventData.assignedTo }] : []
-          };
+      try {
+        console.log("=== GCAL SYNC RUNTIME TRACE (CalendarPage) ===");
+        console.log("1. Raw newEventData:", newEventData);
+        console.log("2. newEventData.date:", newEventData.date);
 
-          if (newEventData.category === 'Meeting') {
-            gcalBody.conferenceData = {
-              createRequest: {
-                requestId: `crm-${Date.now()}`,
-                conferenceSolutionKey: { type: 'hangoutsMeet' }
-              }
-            };
-          }
+        const parsed = new Date(newEventData.date);
+        console.log("3. Parsed Date object:", parsed);
+        console.log("4. parsed.toString():", parsed.toString());
 
-          await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events${newEventData.category === 'Meeting' ? '?conferenceDataVersion=1' : ''}`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${gcalToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(gcalBody)
-          });
-        } catch (e) { console.error("GCal sync error:", e); }
+        const isInvalid = Number.isNaN(parsed.getTime());
+        console.log("5. Number.isNaN(parsed.getTime()):", isInvalid);
+
+        if (!isInvalid) {
+          console.log("6. ISO String:", parsed.toISOString());
+        } else {
+          console.error("CRITICAL: Date parsing failed in CalendarPage. ISO conversion aborted.");
+        }
+
+        const requestBody = {
+          summary: newEventData.title,
+          description: `CRM ${newEventData.category}: ${newEventData.description || ''}\nLead ID: ${newEventData.leadId}`,
+          start_time: !isInvalid ? parsed.toISOString() : newEventData.date,
+          end_time: !isInvalid ? new Date(parsed.getTime() + 3600000).toISOString() : newEventData.date,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+        };
+
+        console.log("7. Calling Google Calendar API. Request Body:", requestBody);
+
+        const gcalRes = await fetch(`${API_BASE_URL}/gcal/events`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(requestBody)
+        });
+
+        console.log("8. Response Status:", gcalRes.status);
+        const gcalData = await gcalRes.json();
+        console.log("8. Response Body:", gcalData);
+      } catch (e) {
+        console.error("=== GCAL SYNC ERROR & STACK TRACE (CalendarPage) ===");
+        console.error("Error Message:", e.message);
+        console.error("Full Error Object:", e);
+        console.error("Stack Trace:", e.stack);
       }
 
       setIsCreateModalOpen(false);

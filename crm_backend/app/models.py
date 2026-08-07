@@ -59,6 +59,13 @@ class User(Base):
     roles = Column(JSON, nullable=True, default=list)
     trial_ends_at = Column(DateTime(timezone=True), nullable=True)
 
+    # --- Persistent Google Calendar OAuth Credentials ---
+    google_sub = Column(String, nullable=True)
+    gcal_email = Column(String, nullable=True)
+    google_refresh_token = Column(Text, nullable=True)
+    google_access_token = Column(Text, nullable=True)
+    google_token_expiry = Column(DateTime(timezone=True), nullable=True)
+
     @property
     def assigned_to(self):
         if isinstance(self.custom_fields, dict):
@@ -463,6 +470,7 @@ class LeadEvent(Base):
     assigned_to = Column(String, nullable=True)
     attachments = Column(String, nullable=True)
     is_public = Column(Boolean, default=False)
+    google_event_id = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now()) 
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
