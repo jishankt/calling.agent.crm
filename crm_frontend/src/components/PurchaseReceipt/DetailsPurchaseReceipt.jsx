@@ -12,12 +12,16 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SupplierModal from "../supplier/SupplierModal";
 import CostCenterForm from '../CostCenter/CostCenterForm';
 import { API_BASE_URL } from "../../config";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 
 const DetailsPurchaseReceipt = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const companyCurrency = useCompanyCurrency();
+    const currentCurrency = companyCurrency || 'AED';
+
     const [activeTab, setActiveTab] = useState("Details");
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
     const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
@@ -57,8 +61,9 @@ const DetailsPurchaseReceipt = () => {
             payment_terms: "",
             tc_name: "",
             permit_number: "",
-            reverse_charge_applicable: "N",
+            reverse_charge_applicable_vat1: "N",
             recoverable_standard_rated_expenses: "0.00",
+            reverse_charge_applicable_vat2: "N",
             print_heading: "",
             print_language: "",
             from_date: "",
@@ -262,6 +267,8 @@ const DetailsPurchaseReceipt = () => {
             total_quantity: tQty,
             total: tSubtotal,
             total_taxes_and_charges: tTaxes,
+            taxes_and_charges_added: tTaxes.toFixed(2),
+            taxes_and_charges_deducted: "0.00",
             grand_total: grandTotal
         }));
     }, [items, taxes]);
@@ -807,64 +814,27 @@ const DetailsPurchaseReceipt = () => {
                                             </div>
                                             <div className="so-two-col">
                                                 <div className="so-fg" style={{ gap: '16px' }}>
-                                                    <div className="so-fg" style={{ position: "relative" }}>
+                                                    <div className="so-fg">
                                                         <label className="so-label">Series <span className="so-star">*</span></label>
-                                                        <div
-                                                            onClick={() => {
-                                                                if (form.status === "Submitted" || form.status === "Cancelled") return;
-                                                                setIsSeriesDropdownOpen(!isSeriesDropdownOpen);
-                                                            }}
-                                                            className="so-input"
-                                                            style={{
-                                                                display: "flex", alignItems: "center",
-                                                                cursor: (form.status === "Submitted" || form.status === "Cancelled") ? "not-allowed" : "pointer",
-                                                                borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
-                                                                background: (form.status === "Submitted" || form.status === "Cancelled") ? "#f8fafc" : "#ffffff",
-                                                                boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
-                                                                height: "36px", padding: "0 10px", borderRadius: "6px"
-                                                            }}
-                                                        >
-                                                            {form.series || "Select Series..."}
-                                                        </div>
-
-                                                        {isSeriesDropdownOpen && (
-                                                            <div style={{
-                                                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                                                            }}>
-                                                                <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                                                                    <input
-                                                                        type="text"
-                                                                        placeholder="Search series..."
-                                                                        value={seriesSearchTerm}
-                                                                        onChange={(e) => setSeriesSearchTerm(e.target.value)}
-                                                                        style={{ width: "100%", padding: "6px 10px", borderRadius: "4px", border: "1px solid #cbd5e1", fontSize: "13px", outline: "none" }}
-                                                                        autoFocus
-                                                                    />
-                                                                </div>
-                                                                <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                                                    {(Array.isArray(seriesOptions) ? seriesOptions : [])
-                                                                        .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
-                                                                        .map((s, index) => (
-                                                                            <div
-                                                                                key={index}
-                                                                                onClick={() => {
-                                                                                    handleChange("series", s);
-                                                                                    setIsSeriesDropdownOpen(false);
-                                                                                    setSeriesSearchTerm("");
-                                                                                }}
-                                                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                                                                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                                                                onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                                                            >
-                                                                                {s}
-                                                                            </div>
-                                                                        ))}
-                                                                    {(Array.isArray(seriesOptions) ? seriesOptions : []).filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
-                                                                        <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
-                                                                    )}
-                                                                </div>
-                                                            </div>
+                                                        {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
+                                                            <input
+                                                                className="so-input"
+                                                                type="text"
+                                                                value={form.series}
+                                                                readOnly
+                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                            />
+                                                        ) : (
+                                                            <select
+                                                                className="so-select"
+                                                                value={form.series || ""}
+                                                                onChange={e => handleChange("series", e.target.value)}
+                                                                disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                            >
+                                                                {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                                                    <option key={i} value={opt}>{opt}</option>
+                                                                ))}
+                                                            </select>
                                                         )}
                                                     </div>
                                                     <div className="so-fg">
@@ -1157,16 +1127,16 @@ const DetailsPurchaseReceipt = () => {
                                             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
                                                 <div className="so-fg" style={{ width: "50%", gap: "16px" }}>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Added (AED)</label>
-                                                        <input type="text" className="so-input" value={`AED ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                        <label className="so-label">Taxes and Charges Added ({currentCurrency})</label>
+                                                        <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Deducted (AED)</label>
-                                                        <input type="text" className="so-input" value={`AED ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                        <label className="so-label">Taxes and Charges Deducted ({currentCurrency})</label>
+                                                        <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Total Taxes and Charges (AED)</label>
-                                                        <input type="text" className="so-input" value={`AED ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                        <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
+                                                        <input type="text" className="so-input" value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                     </div>
                                                 </div>
                                             </div>
@@ -1181,8 +1151,8 @@ const DetailsPurchaseReceipt = () => {
                                             <div style={{ display: "flex", justifyContent: "flex-end" }}>
                                                 <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Grand Total (AED)</label>
-                                                        <input type="text" className="so-input" value={`AED ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                        <label className="so-label">Grand Total ({currentCurrency})</label>
+                                                        <input type="text" className="so-input" value={`${currentCurrency} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                     </div>
                                                     <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
                                                         <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
@@ -1218,7 +1188,7 @@ const DetailsPurchaseReceipt = () => {
                                                             <input type="number" className="so-input" value={form.additional_discount_percentage || ""} onChange={(e) => handleChange("additional_discount_percentage", e.target.value)} />
                                                         </div>
                                                         <div className="so-fg">
-                                                            <label className="so-label">Additional Discount Amount (AED)</label>
+                                                            <label className="so-label">Additional Discount Amount ({currentCurrency})</label>
                                                             <input type="number" className="so-input" value={form.additional_discount_amount || ""} onChange={(e) => handleChange("additional_discount_amount", e.target.value)} />
                                                         </div>
                                                     </div>
@@ -1403,21 +1373,40 @@ const DetailsPurchaseReceipt = () => {
                                                     {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                                                 </div>
                                                 {isVatDetailsOpen && (
-                                                    <div className="so-two-col" style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Permit Number</label>
-                                                            <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} />
+                                                    <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+                                                        <div>
+                                                            <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                                <label className="so-label">Permit Number</label>
+                                                                <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                                <label className="so-label">Reverse Charge Applicable</label>
+                                                                <select className="so-input" value={form.reverse_charge_applicable_vat1} onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="N">N</option>
+                                                                    <option value="Y">Y</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                                <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
+                                                                <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Reverse Charge Applicable</label>
+                                                                <select className="so-input" value={form.reverse_charge_applicable_vat2} onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                    <option value="N">N</option>
+                                                                    <option value="Y">Y</option>
+                                                                </select>
+                                                            </div>
                                                         </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Reverse Charge Applicable</label>
-                                                            <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)}>
-                                                                <option value="Y">Y</option>
-                                                                <option value="N">N</option>
-                                                            </select>
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Recoverable Standard Rated Expenses</label>
-                                                            <input type="number" step="0.01" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} />
+                                                        <div>
+                                                            <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                                <label className="so-label">Print Heading</label>
+                                                                <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Print Language</label>
+                                                                <input type="text" className="so-input" value={form.print_language} onChange={(e) => handleChange("print_language", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 )}
@@ -1433,17 +1422,21 @@ const DetailsPurchaseReceipt = () => {
                                                 </div>
                                                 {isTransporterOpen && (
                                                     <div className="so-two-col" style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Transporter Name</label>
-                                                            <input type="text" className="so-input" value={form.transporter_name} onChange={(e) => handleChange("transporter_name", e.target.value)} />
+                                                        <div className="so-fg" style={{ gap: "16px" }}>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Transporter Name</label>
+                                                                <input type="text" className="so-input" value={form.transporter_name} onChange={(e) => handleChange("transporter_name", e.target.value)} />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Vehicle Date</label>
+                                                                <input type="date" className="so-input" value={form.vehicle_date} onChange={(e) => handleChange("vehicle_date", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                                                            </div>
                                                         </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Vehicle Number</label>
-                                                            <input type="text" className="so-input" value={form.vehicle_number} onChange={(e) => handleChange("vehicle_number", e.target.value)} />
-                                                        </div>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Date</label>
-                                                            <input type="date" className="so-input" value={form.vehicle_date} onChange={(e) => handleChange("vehicle_date", e.target.value)} />
+                                                        <div className="so-fg" style={{ gap: "16px" }}>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Vehicle Number</label>
+                                                                <input type="text" className="so-input" value={form.vehicle_number} onChange={(e) => handleChange("vehicle_number", e.target.value)} />
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 )}

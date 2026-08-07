@@ -1808,13 +1808,13 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         if (saved && sessionStorage.getItem('navigatingFromItemModal') === 'true') {
             try {
                 const parsed = JSON.parse(saved);
-                
+
                 // Restore newly created cost center if we just came back from it
                 const lastCC = sessionStorage.getItem('lastCreatedCostCenter');
                 if (lastCC) {
                     parsed.cost_center = lastCC;
                 }
-                
+
                 return parsed;
             } catch (e) { }
         }
@@ -2741,7 +2741,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         if (createdSupplierStr && supplierRowIndexStr) {
             const newlyCreated = JSON.parse(createdSupplierStr);
             const index = Number(supplierRowIndexStr) || 0;
-            
+
             setTimeout(() => {
                 // Ensure it is in the dropdown options immediately
                 setSuppliers(prev => {
@@ -2766,7 +2766,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     return { ...prev, supplier_items: updated };
                 });
             }, 300); // 300ms to guarantee execution after form restoration
-            
+
             sessionStorage.removeItem('itemCreatedSupplier');
             sessionStorage.removeItem('itemCreatingSupplierRowIndex');
             sessionStorage.removeItem('itemReturnUrl');

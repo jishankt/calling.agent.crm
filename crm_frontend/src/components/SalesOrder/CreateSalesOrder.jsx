@@ -13,12 +13,13 @@ import ModeOfPaymentDetail from "../modeOfPayment/ModeOfPaymentDetails";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
-
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const companyCurrency = useCompanyCurrency();
   const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem('soActiveSection') || "details");
   React.useEffect(() => {
     sessionStorage.setItem('soActiveSection', activeSection);
@@ -98,8 +99,6 @@ const CreateSalesOrder = () => {
   const [justSavedOrder, setJustSavedOrder] = useState(false);
   const projectRef = useRef(null);
 
-
-  // State variables for fetched data
   const [customers, setCustomers] = useState([]);
   const [seriesOptions, setSeriesOptions] = useState([]);
   const [currencies, setCurrencies] = useState([]);
@@ -125,10 +124,9 @@ const CreateSalesOrder = () => {
   const [docStatus, setDocStatus] = useState("Draft");
   const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
 
-  // Sidebar Feature States
-  const [assignedTo, setAssignedTo] = useState("");       // assigned user email
-  const [assignedToName, setAssignedToName] = useState(""); // display name
-  const [ownerOptions, setOwnerOptions] = useState([]);    // [{email, name}] list from /api/users
+  const [assignedTo, setAssignedTo] = useState("");
+  const [assignedToName, setAssignedToName] = useState("");
+  const [ownerOptions, setOwnerOptions] = useState([]);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
   const [isSeriesDropdownOpen, setIsSeriesDropdownOpen] = useState(false);
@@ -140,15 +138,15 @@ const CreateSalesOrder = () => {
   const [showCostCenterModal, setShowCostCenterModal] = useState(false);
   const [showModeOfPaymentModal, setShowModeOfPaymentModal] = useState(false);
 
-  // Tags state
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState("");
   const [isTagInputOpen, setIsTagInputOpen] = useState(false);
 
-  // Share state
   const [shareEmails, setShareEmails] = useState([]);
   const [shareInput, setShareInput] = useState("");
   const [isShareInputOpen, setIsShareInputOpen] = useState(false);
+
+  const currentCurrency = companyCurrency || 'AED';
 
   const handleAddTag = () => {
     const trimmed = tagInput.trim();
@@ -1525,53 +1523,13 @@ const CreateSalesOrder = () => {
                         </div>
 
                         {/* --- Series Dropdown --- */}
-                        <div className="so-fg dropdown-container-class" data-dropdown-id="series" style={{ position: "relative" }}>
+                        <div className="so-fg">
                           <label className="so-label">Series</label>
-                          <div
-                            onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
-                            className="so-input"
-                            style={{
-                              display: "flex", alignItems: "center", cursor: "pointer",
-                              borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
-                              boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
-                              height: "36px", padding: "0 10px", borderRadius: "6px"
-                            }}
-                          >
-                            {formData.series || "Select Series..."}
-                          </div>
-
-                          {isSeriesDropdownOpen && (
-                            <div style={{
-                              position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                              border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                            }}>
-                              <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                {(Array.isArray(seriesOptions) ? seriesOptions : [])
-                                  .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
-                                  .map((s, index) => (
-                                    <div
-                                      key={index}
-                                      onClick={() => {
-                                        setFormData(prev => ({ ...prev, series: s }));
-                                        setIsSeriesDropdownOpen(false);
-                                        setSeriesSearchTerm("");
-                                      }}
-                                      style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                      onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                      onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                    >
-                                      {s}
-                                    </div>
-                                  ))}
-                                {(Array.isArray(seriesOptions) ? seriesOptions : []).filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
-                                  <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
-                                )}
-                              </div>
-                              <div style={{ background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-
-                              </div>
-                            </div>
-                          )}
+                          <select className="so-select" value={formData.series || ""} onChange={e => setFormData(prev => ({ ...prev, series: e.target.value }))}>
+                              {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                  <option key={i} value={opt}>{opt}</option>
+                              ))}
+                          </select>
                         </div>
 
                       </div>
@@ -1736,22 +1694,22 @@ const CreateSalesOrder = () => {
                       <div className="so-totals-row">
                         <div className="so-totals-panel">
                           <div>
-                            <span className="so-sum-label">Total Taxes and Charges (AED)</span>
-                            <input className="so-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                            <span className="so-sum-label">Total Taxes and Charges ({currentCurrency})</span>
+                            <input className="so-sum-input" value={`${currentCurrency} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
                           </div>
                           <hr className="so-divider" style={{ margin: "4px 0" }} />
                           <div>
-                            <span className="so-sum-label">Net Total (AED)</span>
-                            <input className="so-sum-input" value={`AED ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                            <span className="so-sum-label">Net Total ({currentCurrency})</span>
+                            <input className="so-sum-input" value={`${currentCurrency} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                           </div>
                           <div>
-                            <span className="so-sum-label">Grand Total (AED)</span>
-                            <input className="so-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                            <span className="so-sum-label">Grand Total ({currentCurrency})</span>
+                            <input className="so-sum-input bold" value={`${currentCurrency} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                           </div>
                           <div>
                             <span className="so-sum-label">Advance Paid</span>
                             <div style={{ position: "relative" }}>
-                              <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>AED</span>
+                              <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>{currentCurrency}</span>
                               <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
                             </div>
                           </div>
@@ -1789,7 +1747,7 @@ const CreateSalesOrder = () => {
                             <input type="text" className="so-input" value={formData.coupon_code} onChange={e => setFormData(prev => ({ ...prev, coupon_code: e.target.value }))} placeholder="Enter coupon" />
                           </div>
                           <div className="so-fg">
-                            <label className="so-label" style={{ textTransform: "none" }}>Discount Amount (AED)</label>
+                            <label className="so-label" style={{ textTransform: "none" }}>Discount Amount ({currentCurrency})</label>
                             <input type="number" step="any" className="so-input" value={formData.additional_discount_amount} onChange={e => handleDiscountAmountChange(e.target.value)} />
                           </div>
                         </div>

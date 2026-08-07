@@ -9,6 +9,7 @@ import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SupplierModal from "../supplier/SupplierModal";
 import CostCenterForm from '../CostCenter/CostCenterForm';
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 
 
@@ -16,6 +17,7 @@ const DetailPurchaseOrder = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const companyCurrency = useCompanyCurrency();
   const [activeTab, setActiveTab] = useState("Details");
   const [isAccountingOpen, setIsAccountingOpen] = useState(true);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
@@ -47,13 +49,15 @@ const DetailPurchaseOrder = () => {
       purchase_taxes_and_charges_template: "",
       total_taxes_and_charges: 0,
       grand_total: 0,
+      net_total: 0,
       disable_rounded_total: true,
       advance_paid: 0,
       payment_terms: "",
       tc_name: "",
       permit_number: "",
-      reverse_charge_applicable: "N",
+      reverse_charge_applicable_vat1: "N",
       recoverable_standard_rated_expenses: "0.00",
+      reverse_charge_applicable_vat2: "N",
       print_heading: "",
       print_language: "",
       from_date: "",
@@ -237,6 +241,7 @@ const DetailPurchaseOrder = () => {
       total_quantity: tQty,
       total: tSubtotal,
       total_taxes_and_charges: tTaxes,
+      net_total: tSubtotal,
       grand_total: grandTotal
     }));
   }, [items, taxes]);
@@ -363,6 +368,7 @@ const DetailPurchaseOrder = () => {
             set_target_warehouse: data.set_target_warehouse || "",
             total_quantity: data.total_quantity || 0,
             total: data.total || 0,
+            net_total: data.net_total || 0,
             tax_category: data.tax_category || "",
             shipping_rule: data.shipping_rule || "",
             incoterm: data.incoterm || "",
@@ -648,13 +654,19 @@ const DetailPurchaseOrder = () => {
         sessionStorage.removeItem('poDetailTaxesData');
         sessionStorage.removeItem('poDetailPaymentScheduleData');
         setIsEditing(false);
+        const responseData = await res.json();
         
         let msg = "Purchase Order saved successfully!";
         if (newStatus === "Submitted") msg = "Purchase Order submitted successfully!";
         if (newStatus === "Cancelled") msg = "Purchase Order cancelled successfully!";
         if (newStatus === "Draft") msg = "Purchase Order amended successfully!";
         alert(msg);
-        setForm(prev => ({ ...prev, status: newStatus || prev.status }));
+        
+        if (responseData.series && responseData.series !== id) {
+            navigate(`/purchase-orders/${responseData.series}`);
+        } else {
+            setForm(prev => ({ ...prev, status: newStatus || prev.status, series: responseData.series || prev.series }));
+        }
       } else {
         const errData = await res.json();
         const errMsg = typeof errData.detail === 'string'
@@ -669,6 +681,8 @@ const DetailPurchaseOrder = () => {
       alert("Error updating purchase order");
     }
   };
+
+  const currentCurrency = companyCurrency || 'AED';
 
   return (
     <>
@@ -804,64 +818,27 @@ const DetailPurchaseOrder = () => {
                       </div>
                       <div className="so-two-col">
                         <div className="so-fg" style={{ gap: '16px' }}>
-                          <div className="so-fg" style={{ position: "relative" }}>
+                          <div className="so-fg">
                             <label className="so-label">Series <span className="so-star">*</span></label>
-                            <div
-                              onClick={() => {
-                                if (form.status === "Submitted" || form.status === "Cancelled") return;
-                                setIsSeriesDropdownOpen(!isSeriesDropdownOpen);
-                              }}
-                              className="so-input"
-                              style={{
-                                display: "flex", alignItems: "center",
-                                cursor: (form.status === "Submitted" || form.status === "Cancelled") ? "not-allowed" : "pointer",
-                                borderColor: isSeriesDropdownOpen ? "#099268" : "#cbd5e1",
-                                background: (form.status === "Submitted" || form.status === "Cancelled") ? "#f8fafc" : "#ffffff",
-                                boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease",
-                                height: "36px", padding: "0 10px", borderRadius: "6px"
-                              }}
-                            >
-                              {form.series || "Select Series..."}
-                            </div>
-
-                            {isSeriesDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                              }}>
-                                <div style={{ padding: "8px", borderBottom: "1px solid #e2e8f0" }}>
-                                  <input
-                                    type="text"
-                                    placeholder="Search series..."
-                                    value={seriesSearchTerm}
-                                    onChange={(e) => setSeriesSearchTerm(e.target.value)}
-                                    style={{ width: "100%", padding: "6px 10px", borderRadius: "4px", border: "1px solid #cbd5e1", fontSize: "13px", outline: "none" }}
-                                    autoFocus
-                                  />
-                                </div>
-                                <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                  {(Array.isArray(seriesOptions) ? seriesOptions : [])
-                                    .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
-                                    .map((s, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          handleChange("series", s);
-                                          setIsSeriesDropdownOpen(false);
-                                          setSeriesSearchTerm("");
-                                        }}
-                                        style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                      >
-                                        {s}
-                                      </div>
-                                    ))}
-                                  {(Array.isArray(seriesOptions) ? seriesOptions : []).filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
-                                  )}
-                                </div>
-                              </div>
+                            {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
+                              <input
+                                className="so-input"
+                                type="text"
+                                value={form.series}
+                                readOnly
+                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                              />
+                            ) : (
+                              <select
+                                className="so-select"
+                                value={form.series || ""}
+                                onChange={e => handleChange("series", e.target.value)}
+                                disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                              >
+                                {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                  <option key={i} value={opt}>{opt}</option>
+                                ))}
+                              </select>
                             )}
                           </div>
                           <div className="so-fg">
@@ -1098,8 +1075,8 @@ const DetailPurchaseOrder = () => {
                       </div>
                       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
                         <div className="so-fg" style={{ width: "50%" }}>
-                          <label className="so-label">Total Taxes and Charges (AED)</label>
-                          <input type="text" className="so-input" value={`AED ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                          <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
+                          <input type="text" className="so-input" value={`${currentCurrency} ${(form.total_taxes_and_charges || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                         </div>
                       </div>
                     </div>
@@ -1113,8 +1090,8 @@ const DetailPurchaseOrder = () => {
                       <div style={{ display: "flex", justifyContent: "flex-end" }}>
                         <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
                           <div className="so-fg">
-                            <label className="so-label">Grand Total (AED)</label>
-                            <input type="text" className="so-input" value={`AED ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                            <label className="so-label">Grand Total ({currentCurrency})</label>
+                            <input type="text" className="so-input" value={`${currentCurrency} ${(form.grand_total || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                           </div>
                           <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
                             <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
@@ -1122,7 +1099,7 @@ const DetailPurchaseOrder = () => {
                           </label>
                           <div className="so-fg">
                             <label className="so-label">Advance Paid</label>
-                            <input type="text" className="so-input" value={`AED ${form.advance_paid.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                            <input type="text" className="so-input" value={`${currentCurrency} ${(form.advance_paid || 0).toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                           </div>
                         </div>
                       </div>
@@ -1297,32 +1274,41 @@ const DetailPurchaseOrder = () => {
                         {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                       </div>
                       {isVatDetailsOpen && (
-                        <div className="so-two-col" style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                          <div className="col">
-                            <div className="so-fg">
+                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+                          <div>
+                            <div className="so-fg" style={{ marginBottom: '16px' }}>
                               <label className="so-label">Permit Number</label>
                               <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} />
                             </div>
-                            <div className="so-fg">
+                            <div className="so-fg" style={{ marginBottom: '16px' }}>
                               <label className="so-label">Reverse Charge Applicable</label>
-                              <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)}>
+                              <select className="so-input" value={form.reverse_charge_applicable_vat1} onChange={(e) => handleChange("reverse_charge_applicable_vat1", e.target.value)}>
                                 <option value="N">N</option>
                                 <option value="Y">Y</option>
                               </select>
                             </div>
-                            <div className="so-fg">
+                            <div className="so-fg" style={{ marginBottom: '16px' }}>
                               <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
                               <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} />
                             </div>
                             <div className="so-fg">
                               <label className="so-label">Reverse Charge Applicable</label>
-                              <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)}>
+                              <select className="so-input" value={form.reverse_charge_applicable_vat2} onChange={(e) => handleChange("reverse_charge_applicable_vat2", e.target.value)}>
                                 <option value="N">N</option>
                                 <option value="Y">Y</option>
                               </select>
                             </div>
                           </div>
-
+                          <div>
+                            <div className="so-fg" style={{ marginBottom: '16px' }}>
+                              <label className="so-label">Print Heading</label>
+                              <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} />
+                            </div>
+                            <div className="so-fg">
+                              <label className="so-label">Print Language</label>
+                              <input type="text" className="so-input" value={form.print_language} onChange={(e) => handleChange("print_language", e.target.value)} />
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -1332,22 +1318,18 @@ const DetailPurchaseOrder = () => {
                     {/* Auto Repeat Section */}
                     <div style={{ marginBottom: "24px" }}>
                       <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAutoRepeatOpen(!isAutoRepeatOpen)}>
-                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Auto Repeat</h3>
-                        {isAutoRepeatOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                        <h3 style={{ fontSize: "15px", fontWeight: "600", color: "#334155", margin: 0, marginRight: "8px" }}>Auto Repeat</h3>
+                        {isAutoRepeatOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
                       </div>
                       {isAutoRepeatOpen && (
-                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                          <div className="so-two-col">
-                            <div className="col">
-                              <div className="so-fg">
-                                <label className="so-label">From Date</label>
-                                <input type="date" className="so-input" value={form.from_date} onChange={(e) => handleChange("from_date", e.target.value)} />
-                              </div>
-                              <div className="so-fg">
-                                <label className="so-label">To Date</label>
-                                <input type="date" className="so-input" value={form.to_date} onChange={(e) => handleChange("to_date", e.target.value)} />
-                              </div>
-                            </div>
+                        <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "16px" }}>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "16px", maxWidth: "500px" }}>
+                            <label style={{ fontSize: "13px", fontWeight: "500", color: "#64748b", textTransform: "none", letterSpacing: "0" }}>From Date</label>
+                            <input type="date" value={form.from_date} onChange={(e) => handleChange("from_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) {} } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
+                          </div>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "16px", maxWidth: "500px" }}>
+                            <label style={{ fontSize: "13px", fontWeight: "500", color: "#64748b", textTransform: "none", letterSpacing: "0" }}>To Date</label>
+                            <input type="date" value={form.to_date} onChange={(e) => handleChange("to_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) {} } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
                           </div>
                         </div>
                       )}

@@ -610,8 +610,16 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
         }
         const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
         sessionStorage.setItem("newlyCreatedCostCenter", result.cost_center_name);
-        if (location.state?.returnUrl) {
-          navigate(location.state.returnUrl, { state: { newCostCenter: result.cost_center_name }, replace: true });
+        const returnUrl = location.state?.returnUrl || location.state?.returnTo;
+        if (returnUrl) {
+          navigate(returnUrl, {
+            state: {
+              ...location.state,
+              newCostCenterValue: result.cost_center_name,
+              newCostCenter: result.cost_center_name
+            },
+            replace: true
+          });
         } else if (navigatingFromItem) {
           sessionStorage.setItem("lastCreatedCostCenter", result.cost_center_name);
           const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";

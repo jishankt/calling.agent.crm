@@ -15,11 +15,13 @@ const defaultItem = {
   total: 0.00,
 };
 
-const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false }) => {
+const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "" }) => {
   // Use internal state if props are not provided
   const [internalItems, setInternalItems] = useState(
     items || [{ ...defaultItem }]
   );
+
+  const [displayCurrency, setDisplayCurrency] = useState(currency || "AED");
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
@@ -90,13 +92,37 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
         else setAvailableItems([]);
       })
       .catch(err => console.error("Error fetching items:", err));
-  }, []);
+
+    if (currency) {
+      setDisplayCurrency(currency);
+    } else {
+      fetch(`${API_BASE_URL}/companies`, {
+        method: "GET",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
+      })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          const companies = Array.isArray(data) ? data : (data.data || []);
+          if (companies.length > 0 && companies[0].default_currency) {
+            setDisplayCurrency(companies[0].default_currency);
+          } else {
+            setDisplayCurrency("AED");
+          }
+        })
+        .catch(err => {
+          console.error("Error fetching company currency:", err);
+          setDisplayCurrency("AED");
+        });
+    }
+  }, [currency]);
 
   // Handle return from full page item creation has been moved to parent component (e.g. CreateSalesOrder)
 
   // Sync internal state with props if they change externally
+  const prevItemsRef = useRef(items);
   useEffect(() => {
-    if (items) {
+    if (items && items !== prevItemsRef.current) {
+      prevItemsRef.current = items;
       setInternalItems(items);
     }
   }, [items]);
@@ -145,8 +171,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
     if (onTotalsChange) {
       onTotalsChange(newTotals);
     }
-    // Update parent items state if setter is provided
-    if (setItems) {
+    // Update parent items state if setter is provided and state originated locally
+    if (setItems && internalItems !== prevItemsRef.current) {
       setItems(internalItems);
     }
   }, [internalItems, onTotalsChange, setItems]);
@@ -248,8 +274,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
               <th style={{ minWidth: 150 }}>Item Code <span style={{ color: 'red' }}>*</span></th>
               <th style={{ minWidth: 200 }}>Description</th>
               <th style={{ minWidth: 100 }}>Qty <span style={{ color: 'red' }}>*</span></th>
-              <th style={{ minWidth: 120 }}>Rate (AED)</th>
-              <th style={{ minWidth: 120 }}>Amount (AED)</th>
+              <th style={{ minWidth: 120 }}>Rate ({displayCurrency || 'AED'})</th>
+              <th style={{ minWidth: 120 }}>Amount ({displayCurrency || 'AED'})</th>
               <th style={{ width: 70, textAlign: "center" }}>⚙️</th>
             </tr>
           </thead>
@@ -390,7 +416,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Rate Input with Prefix */}
                 <td>
                   <div className="so-ti" style={{ display: 'flex', alignItems: 'center', padding: '0 8px', gap: '8px' }}>
-                    <span style={{ color: '#94a3b8', fontSize: 11 }}>AED</span>
+                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || 'AED'}</span>
                     <input
                       type="number"
                       min="0"
@@ -405,7 +431,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Amount Read-only */}
                 <td>
                   <div className="ro-cell" style={{ justifyContent: "space-between" }}>
-                    <span style={{ color: '#94a3b8', fontSize: 11 }}>AED</span>
+                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || 'AED'}</span>
                     <span>{item.amount || '0.00'}</span>
                   </div>
                 </td>
@@ -452,9 +478,9 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
           />
         </div>
         <div className="so-fg">
-          <label className="so-label">Total (AED)</label>
+          <label className="so-label">Total ({displayCurrency || 'AED'})</label>
           <div className="so-input" style={{ display: 'flex', alignItems: 'center', background: "#f8fafc", padding: '0 14px' }}>
-            <span style={{ color: '#94a3b8', fontSize: 12, marginRight: 8 }}>AED</span>
+            <span style={{ color: '#94a3b8', fontSize: 12, marginRight: 8 }}>{displayCurrency || 'AED'}</span>
             <input
               type="text"
               readOnly

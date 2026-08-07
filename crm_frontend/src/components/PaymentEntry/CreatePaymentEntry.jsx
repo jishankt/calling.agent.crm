@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import SearchableSelect from "../common/SearchableSelect";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import TaxTableComponent from "../taxTable/TaxTableComponent";
 import { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -7,6 +9,8 @@ import { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 const CreatePaymentEntry = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const companyCurrency = useCompanyCurrency();
+    const currentCurrency = companyCurrency || 'AED';
 
     // --- Document Status ---
     const [docStatus, setDocStatus] = useState("Draft");
@@ -1152,10 +1156,10 @@ const CreatePaymentEntry = () => {
                                     <div className="so-totals-row">
                                         <div className="so-totals-panel">
                                             <div>
-                                                <span className="so-sum-label">Total Taxes and Charges (AED)</span>
+                                                <span className="so-sum-label">Total Taxes and Charges ({currentCurrency})</span>
                                                 <input
                                                     className="so-sum-input"
-                                                    value={`AED ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
+                                                    value={`${currentCurrency} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
                                                     readOnly
                                                     disabled={isReadOnly}
                                                 />

@@ -4222,7 +4222,7 @@ class PaymentEntryTax(PaymentEntryTaxBase):
 
 class PaymentEntryBase(BaseModel):
     series: str
-    posting_date: str
+    posting_date: date
     payment_type: str
     mode_of_payment: Optional[str] = None
     party_type: Optional[str] = None
@@ -4719,5 +4719,134 @@ class PurchaseReceipt(PurchaseReceiptBase):
     payment_schedule: List[PurchaseReceiptPaymentSchedule] = []
     addresses: Optional[List['AddressResponse']] = []
 
+    class Config:
+        orm_mode = True
+
+
+# ==========================================
+# Purchase Invoice Schemas
+# ==========================================
+
+class PurchaseInvoiceItemBase(BaseModel):
+    item_code: Optional[str] = None
+    qty: Optional[float] = 0.0
+    uom: Optional[str] = None
+    rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+
+class PurchaseInvoiceItemCreate(PurchaseInvoiceItemBase):
+    pass
+
+class PurchaseInvoiceItem(PurchaseInvoiceItemBase):
+    id: int
+    purchase_invoice_id: int
+    class Config:
+        orm_mode = True
+
+class PurchaseInvoiceTaxBase(BaseModel):
+    type: Optional[str] = None
+    account_head: Optional[str] = None
+    tax_rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+
+class PurchaseInvoiceTaxCreate(PurchaseInvoiceTaxBase):
+    pass
+
+class PurchaseInvoiceTax(PurchaseInvoiceTaxBase):
+    id: int
+    purchase_invoice_id: int
+    class Config:
+        orm_mode = True
+
+class PurchaseInvoiceBase(BaseModel):
+    series: str
+    date: dt.date
+    supplier: str
+    posting_time: Optional[str] = None
+    edit_posting_date_and_time: Optional[bool] = False
+    due_date: Optional[dt.date] = None
+    is_paid: Optional[bool] = False
+    is_return: Optional[bool] = False
+    apply_tax_withholding_amount: Optional[bool] = False
+    
+    tags: Optional[str] = None
+    assigned_to: Optional[str] = None
+    
+    supplier_invoice_no: Optional[str] = None
+    supplier_invoice_date: Optional[dt.date] = None
+    
+    cost_center: str
+    project: Optional[str] = None
+    
+    currency: Optional[str] = ""
+    price_list: Optional[str] = None
+    use_transaction_date_exchange_rate: Optional[bool] = False
+    ignore_pricing_rule: Optional[bool] = False
+    
+    update_stock: Optional[bool] = False
+    is_subcontracted: Optional[bool] = False
+    
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    purchase_taxes_and_charges_template: Optional[str] = None
+    
+    taxes_and_charges_added: Optional[float] = 0.0
+    taxes_and_charges_deducted: Optional[float] = 0.0
+    total_taxes_and_charges: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
+    
+    use_company_default_round_off_cost_center: Optional[bool] = False
+    
+    # More Info fields
+    status: Optional[str] = "Draft"
+    credit_to: Optional[str] = None
+    is_opening_entry: Optional[str] = "No"
+    
+    # Address and Contact fields
+    supplier_address: Optional[str] = None
+    contact_person: Optional[str] = None
+    territory: Optional[str] = None
+    shipping_address_name: Optional[str] = None
+    dispatch_address_name: Optional[str] = None
+    supplier_gstin: Optional[str] = None
+    company_address_name: Optional[str] = None
+    company_contact_person: Optional[str] = None
+    company_trn: Optional[str] = None
+    company_address_display: Optional[str] = None
+    
+    addresses: Optional[List[Dict[str, Any]]] = None
+    
+    permit_number: Optional[str] = None
+    print_heading: Optional[str] = None
+    recoverable_standard_rated_expenses: Optional[float] = 0.0
+    reverse_charge_applicable: Optional[str] = "N"
+    
+    gst_category: Optional[str] = None
+    eligibility_for_itc: Optional[str] = "All Other ITC"
+    invoice_copy: Optional[str] = "Original for Recipient"
+    availed_itc_integrated_tax: Optional[float] = None
+    availed_itc_central_tax: Optional[float] = None
+    availed_itc_state_tax: Optional[float] = None
+    availed_itc_cess: Optional[float] = None
+    invoice_type: Optional[str] = "Regular"
+    ecommerce_gstin: Optional[str] = None
+    
+    hold_invoice: Optional[bool] = False
+    
+    is_internal_supplier: Optional[bool] = False
+    remarks: Optional[str] = None
+    supplier_group: Optional[str] = None
+
+class PurchaseInvoiceCreate(PurchaseInvoiceBase):
+    items: List[PurchaseInvoiceItemCreate] = []
+    taxes: List[PurchaseInvoiceTaxCreate] = []
+    addresses: Optional[List[dict]] = []
+class PurchaseInvoice(PurchaseInvoiceBase):
+    id: int
+    items: List[PurchaseInvoiceItem] = []
+    taxes: List[PurchaseInvoiceTax] = []
+    addresses: Optional[List[AddressResponse]] = []
     class Config:
         orm_mode = True

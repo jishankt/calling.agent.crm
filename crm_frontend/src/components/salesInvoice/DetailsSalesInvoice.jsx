@@ -10,13 +10,16 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import CustomerModal from "../customer/CustomerModal";
 import SearchableSelect from "../common/SearchableSelect";
-
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 
 const DetailsSalesInvoice = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const companyCurrency = useCompanyCurrency();
+    const currentCurrency = companyCurrency || 'AED';
+
     const [activeSection, setActiveSection] = useState("Details");
     const [isSaved, setIsSaved] = useState(true);
     const [isDirty, setIsDirty] = useState(false);
@@ -1154,28 +1157,28 @@ const DetailsSalesInvoice = () => {
                                                 <div className="so-totals-row">
                                                     <div className="so-totals-panel" style={{ gap: 16 }}>
                                                         <div>
-                                                            <span className="so-sum-label">Grand Total (AED) <span className="so-star">*</span></span>
-                                                            <input className="so-sum-input" disabled value={`AED ${formData.grand_total}`} />
+                                                            <span className="so-sum-label">Grand Total ({currentCurrency}) <span className="so-star">*</span></span>
+                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.grand_total}`} />
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Rounding Adjustment (AED)</span>
-                                                            <input className="so-sum-input" disabled value={`AED ${formData.rounding_adjustment}`} />
+                                                            <span className="so-sum-label">Rounding Adjustment ({currentCurrency})</span>
+                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.rounding_adjustment}`} />
                                                         </div>
                                                         <div className="so-checkbox-row">
                                                             <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center} onChange={handleChange} />
                                                             <label htmlFor="use_default_cost">Use Company default Cost Center for Round off</label>
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Rounded Total (AED)</span>
-                                                            <input className="so-sum-input" disabled value={`AED ${formData.rounded_total}`} />
+                                                            <span className="so-sum-label">Rounded Total ({currentCurrency})</span>
+                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.rounded_total}`} />
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Total Advance (AED)</span>
-                                                            <input className="so-sum-input" disabled value={`AED ${formData.total_advance}`} />
+                                                            <span className="so-sum-label">Total Advance ({currentCurrency})</span>
+                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.total_advance}`} />
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Outstanding Amount (AED)</span>
-                                                            <input className="so-sum-input" disabled value={`AED ${formData.outstanding_amount}`} />
+                                                            <span className="so-sum-label">Outstanding Amount ({currentCurrency})</span>
+                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.outstanding_amount}`} />
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1204,7 +1207,7 @@ const DetailsSalesInvoice = () => {
                                                         <label htmlFor="cash_discount">Is Cash or Non Trade Discount</label>
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount (AED)</label>
+                                                        <label className="so-label">Additional Discount Amount ({currentCurrency})</label>
                                                         <input className="so-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} />
                                                     </div>
                                                 </div>

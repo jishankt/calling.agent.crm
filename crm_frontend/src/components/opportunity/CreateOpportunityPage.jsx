@@ -2004,50 +2004,22 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                         </div>
                         <div className="four-col-grid">
 
-                          <div className="form-group dropdown-container-class" data-dropdown-id="series" style={{ position: "relative" }}>
+                          <div className="form-group">
                             <label>Series <span className="required-star">*</span></label>
-                            <div
-                              onClick={() => setIsSeriesDropdownOpen(!isSeriesDropdownOpen)}
-                              style={{
-                                height: "44px", padding: "0 16px", border: `1px solid ${isSeriesDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px", color: formData.series ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                boxShadow: isSeriesDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease"
-                              }}
+                            <select
+                                name="series"
+                                value={formData.series || ""}
+                                onChange={(e) => setFormData(prev => ({ ...prev, series: e.target.value }))}
+                                style={{
+                                    height: "44px", padding: "0 16px", border: "1px solid #cbd5e1",
+                                    borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                    background: "#ffffff", display: "flex", alignItems: "center", outline: "none"
+                                }}
                             >
-                              {formData.series || "Select Series..."}
-                            </div>
-
-                            {isSeriesDropdownOpen && (
-                              <div style={{
-                                position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff",
-                                border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden"
-                              }}>
-
-                                <div style={{ maxHeight: "160px", overflowY: "auto" }}>
-                                  {seriesOptions
-                                    .filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase()))
-                                    .map((s, index) => (
-                                      <div
-                                        key={index}
-                                        onClick={() => {
-                                          setFormData(prev => ({ ...prev, series: s }));
-                                          setIsSeriesDropdownOpen(false);
-                                          setSeriesSearchTerm("");
-                                        }}
-                                        style={{ padding: "10px 16px", fontSize: "14px", color: "#334155", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-                                        onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
-                                        onMouseLeave={(e) => e.target.style.background = "transparent"}
-                                      >
-                                        {s}
-                                      </div>
-                                    ))}
-                                  {seriesOptions.filter(s => s?.toLowerCase().includes(seriesSearchTerm.toLowerCase())).length === 0 && (
-                                    <div style={{ padding: "10px 16px", fontSize: "13px", color: "#94a3b8", textAlign: "center" }}>No series found</div>
-                                  )}
-                                </div>
-                              </div>
-                            )}
+                                {seriesOptions.map((opt, i) => (
+                                    <option key={i} value={opt}>{opt}</option>
+                                ))}
+                            </select>
                           </div>
 
 

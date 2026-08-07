@@ -3692,3 +3692,128 @@ class PurchaseReceiptPaymentSchedule(Base):
     payment_amount = Column(Float, default=0.0)
     
     purchase_receipt = relationship("PurchaseReceipt", back_populates="payment_schedule")
+
+
+# ==========================================
+# Purchase Invoice Models
+# ==========================================
+
+class PurchaseInvoice(Base):
+    __tablename__ = "purchase_invoices"
+
+    id = Column(Integer, primary_key=True, index=True)
+    series = Column(String, index=True)
+    date = Column(Date)
+    supplier = Column(String, index=True)
+    posting_time = Column(String, nullable=True)
+    edit_posting_date_and_time = Column(Boolean, default=False)
+    due_date = Column(Date, nullable=True)
+    is_paid = Column(Boolean, default=False)
+    is_return = Column(Boolean, default=False)
+    apply_tax_withholding_amount = Column(Boolean, default=False)
+    
+    tags = Column(String, nullable=True)
+    assigned_to = Column(String, nullable=True)
+    
+    supplier_invoice_no = Column(String, nullable=True)
+    supplier_invoice_date = Column(Date, nullable=True)
+    
+    cost_center = Column(String, nullable=True)
+    project = Column(String, nullable=True)
+    
+    currency = Column(String, default="AED")
+    price_list = Column(String, nullable=True)
+    use_transaction_date_exchange_rate = Column(Boolean, default=False)
+    ignore_pricing_rule = Column(Boolean, default=False)
+    
+    update_stock = Column(Boolean, default=False)
+    is_subcontracted = Column(Boolean, default=False)
+    
+    tax_category = Column(String, nullable=True)
+    shipping_rule = Column(String, nullable=True)
+    incoterm = Column(String, nullable=True)
+    purchase_taxes_and_charges_template = Column(String, nullable=True)
+    
+    taxes_and_charges_added = Column(Float, default=0.0)
+    taxes_and_charges_deducted = Column(Float, default=0.0)
+    total_taxes_and_charges = Column(Float, default=0.0)
+    grand_total = Column(Float, default=0.0)
+    
+    use_company_default_round_off_cost_center = Column(Boolean, default=False)
+    
+    # More Info fields
+    status = Column(String, default="Draft")
+    credit_to = Column(String, nullable=True)
+    is_opening_entry = Column(String, default="No")
+    
+    permit_number = Column(String, nullable=True)
+    print_heading = Column(String, nullable=True)
+    recoverable_standard_rated_expenses = Column(Float, default=0.0)
+    reverse_charge_applicable = Column(String, default="N")
+    
+    gst_category = Column(String, nullable=True)
+    eligibility_for_itc = Column(String, default="All Other ITC")
+    invoice_copy = Column(String, default="Original for Recipient")
+    availed_itc_integrated_tax = Column(Float, nullable=True)
+    availed_itc_central_tax = Column(Float, nullable=True)
+    availed_itc_state_tax = Column(Float, nullable=True)
+    availed_itc_cess = Column(Float, nullable=True)
+    invoice_type = Column(String, default="Regular")
+    ecommerce_gstin = Column(String, nullable=True)
+    
+    hold_invoice = Column(Boolean, default=False)
+    
+    is_internal_supplier = Column(Boolean, default=False)
+    remarks = Column(String, nullable=True)
+    supplier_group = Column(String, nullable=True)
+    amended_from = Column(String, nullable=True)
+
+    # Address and Contact fields
+    supplier_address = Column(String, nullable=True)
+    contact_person = Column(String, nullable=True)
+    territory = Column(String, nullable=True)
+    shipping_address_name = Column(String, nullable=True)
+    dispatch_address_name = Column(String, nullable=True)
+    supplier_gstin = Column(String, nullable=True)
+    company_address_name = Column(String, nullable=True)
+    company_contact_person = Column(String, nullable=True)
+    company_trn = Column(String, nullable=True)
+    company_address_display = Column(Text, nullable=True)
+
+    # Relationships
+    items = relationship("PurchaseInvoiceItem", back_populates="purchase_invoice", cascade="all, delete-orphan")
+    taxes = relationship("PurchaseInvoiceTax", back_populates="purchase_invoice", cascade="all, delete-orphan")
+
+    addresses: Mapped[List["Address"]] = relationship(
+        "Address",
+        secondary="address_links",
+        primaryjoin="and_(AddressLink.link_doctype=='Purchase Invoice', foreign(AddressLink.link_name)==cast(PurchaseInvoice.id, String))",
+        secondaryjoin="Address.id==foreign(AddressLink.address_id)",
+        viewonly=True
+    )
+class PurchaseInvoiceItem(Base):
+    __tablename__ = "purchase_invoice_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    purchase_invoice_id = Column(Integer, ForeignKey("purchase_invoices.id", ondelete="CASCADE"), index=True)
+    item_code = Column(String, index=True)
+    qty = Column(Float, default=0.0)
+    uom = Column(String)
+    rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    
+    purchase_invoice = relationship("PurchaseInvoice", back_populates="items")
+
+
+class PurchaseInvoiceTax(Base):
+    __tablename__ = "purchase_invoice_taxes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    purchase_invoice_id = Column(Integer, ForeignKey("purchase_invoices.id", ondelete="CASCADE"), index=True)
+    type = Column(String)
+    account_head = Column(String)
+    tax_rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    
+    purchase_invoice = relationship("PurchaseInvoice", back_populates="taxes")

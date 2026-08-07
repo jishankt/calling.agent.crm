@@ -1,6 +1,7 @@
 import { Route, Routes, useLocation, useNavigate, Outlet } from 'react-router-dom'
 import LoginPage from '../Pages/LoginPage'
 import DashboardPage from '../Pages/DashboardPage'
+import UserDocumentation from '../Pages/UserDocumentation'
 import LeadListPage from '../Pages/LeadListPage'
 import LeadScreen from '../components/lead/LeadScreen'
 import CreateLeadPage from '../components/lead/CreateLeadPage'
@@ -121,6 +122,9 @@ import DetailPurchaseOrder from '../components/purchaseOrder/DetailPurchaseOrder
 import CreatePurchaseReceipt from '../components/PurchaseReceipt/CreatePurchaseReceipt'
 import ListPurchaseReceipt from '../components/PurchaseReceipt/ListPurchaseReceipt'
 import DetailsPurchaseReceipt from '../components/PurchaseReceipt/DetailsPurchaseReceipt'
+import CreatePurchaseInvoice from '../components/PurchaseInvoice/CreatePurchaseInvoice'
+import PurchaseInvoiceList from '../components/PurchaseInvoice/PurchaseInvoiceList'
+import PurchaseInvoiceDetail from '../components/PurchaseInvoice/PurchaseInvoiceDetail'
 import TaxCategoryModal from '../components/tax/TaxCategoryModal'
 import CreateProject from '../components/Project/CreateProject'
 import ListProject from '../components/Project/ListProject'
@@ -177,9 +181,6 @@ import CreatePaymentEntry from '../components/PaymentEntry/CreatePaymentEntry'
 import ListPaymentEntry from '../components/PaymentEntry/ListPaymentEntry'
 import DetailsPaymentEntry from '../components/PaymentEntry/DetailsPaymentEntry'
 import TaxTableComponent from '../components/taxTable/TaxTableComponent'
-import CreatePurchaseTaxesChargesTemplate from '../components/TaxTemplate/CreatePurchaseTaxesChargesTemplate'
-import ListPurchaseTaxesTemplate from '../components/TaxTemplate/ListPurchaseTaxesTemplate'
-import DetailPurchaseTaxesTemplate from '../components/TaxTemplate/DetailPurchaseTaxesTemplate'
 
 import CreateBankAccount from '../components/bankAccount/CreateBankAccount'
 import ListBankAccount from '../components/bankAccount/ListBankAccount'
@@ -254,6 +255,44 @@ function CrmLayout() {
   );
 }
 
+function PriceListRouteWrapper() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handleSubmit = (data) => {
+    if (data && (data.price_list_name || data.name)) {
+      sessionStorage.setItem('newlyCreatedPriceList', data.price_list_name || data.name);
+    }
+  };
+  const handleClose = () => {
+    const returnTo = location.state?.returnTo || location.state?.returnUrl;
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state }, replace: true });
+    } else {
+      window.history.back();
+    }
+  };
+  return <PriceListModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
+}
+
+function TaxCategoryRouteWrapper() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handleSubmit = (data) => {
+    if (data && data.title) {
+      sessionStorage.setItem('newlyCreatedTaxCategory', data.title);
+    }
+  };
+  const handleClose = () => {
+    const returnTo = location.state?.returnTo || location.state?.returnUrl;
+    if (returnTo) {
+      navigate(returnTo, { state: { ...location.state }, replace: true });
+    } else {
+      window.history.back();
+    }
+  };
+  return <TaxCategoryModal isOpen={true} onClose={handleClose} onSubmit={handleSubmit} />;
+}
+
 function UserRouter() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -275,6 +314,7 @@ function UserRouter() {
       {/* ========================================================= */}
       <Route element={<CrmLayout />}>
         <Route path='/dashboard' element={<DashboardPage />} />
+        <Route path='/docs' element={<UserDocumentation />} />
         <Route path='/calendar' element={<CalendarPage />} />
         <Route path='/leadlist' element={<LeadListPage />} />
         <Route path='/lead/new' element={<CreateLeadPage />} />
@@ -318,11 +358,7 @@ function UserRouter() {
         <Route path="/customer-groups/:id" element={<CustomerGroupDetail />} />
         <Route path="/price-lists" element={<PriceListList />} />
         <Route path="/price-lists/:id" element={<PriceListDetail />} />
-        <Route path="/price-lists/new" element={<PriceListModal isOpen={true} onClose={() => window.history.back()} onSubmit={(data) => {
-          if (data && (data.price_list_name || data.name)) {
-            sessionStorage.setItem('newlyCreatedPriceList', data.price_list_name || data.name);
-          }
-        }} />} />
+        <Route path="/price-lists/new" element={<PriceListRouteWrapper />} />
         <Route path="/tax-categories" element={<TaxCategoryList />} />
         <Route path="/tax-categories/:id" element={<TaxCategoryDetail />} />
         <Route path="/mode-of-payment" element={<ModeOfPaymentList />} />
@@ -396,16 +432,17 @@ function UserRouter() {
         <Route path="/purchase-receipts" element={<ListPurchaseReceipt />} />
         <Route path="/purchase-receipts/:id" element={<DetailsPurchaseReceipt />} />
 
+        {/* Purchase Invoice Routes */}
+        <Route path="/purchase-invoices/new" element={<CreatePurchaseInvoice />} />
+        <Route path="/purchase-invoices" element={<PurchaseInvoiceList />} />
+        <Route path="/purchase-invoices/:id" element={<PurchaseInvoiceDetail />} />
+
         {/* Sales Person Routes */}
         <Route path="/salesperson" element={<SalesPersonList />} />
         <Route path="/salesperson/new" element={<SalesPersonForm />} />
         <Route path="/salesperson/:id" element={<SalesPersonDetail />} />
         <Route path="/create-customer" element={<CustomerModal isPage={true} />} />
-        <Route path="/create-tax-category" element={<TaxCategoryModal isOpen={true} onClose={() => window.history.back()} onSubmit={(data) => {
-          if (data && data.title) {
-            sessionStorage.setItem('newlyCreatedTaxCategory', data.title);
-          }
-        }} />} />
+        <Route path="/create-tax-category" element={<TaxCategoryRouteWrapper />} />
         <Route path="/create-item" element={<ItemModal />} />
         <Route path="/create-project" element={<CreateProject />} />
         <Route path="/projects" element={<ListProject />} />
@@ -420,9 +457,6 @@ function UserRouter() {
         <Route path="/sales-taxes-templates" element={<ListSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/new" element={<CreateSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/:id" element={<DetailSalesTaxesTemplate />} />
-        <Route path="/purchase-taxes-templates" element={<ListPurchaseChargeTemplate />} />
-        <Route path="/purchase-taxes-templates/new" element={<CreatePurchaseChargeTemplate />} />
-        <Route path="/purchase-taxes-templates/:id" element={<DetailPurchaseChargeTemplate />} />
 
 
         <Route path="/print/:doctype/:id" element={<UniversalPrintView />} />
@@ -474,9 +508,9 @@ function UserRouter() {
         <Route path="/payment-entries/:id" element={<DetailsPaymentEntry />} />
 
         <Route path="/tax-table" element={<TaxTableComponent />} />
-        <Route path="/purchase-taxes-templates" element={<ListPurchaseTaxesTemplate />} />
-        <Route path="/purchase-taxes-templates/new" element={<CreatePurchaseTaxesChargesTemplate />} />
-        <Route path="/purchase-taxes-templates/:id" element={<DetailPurchaseTaxesTemplate />} />
+        <Route path="/purchase-taxes-templates" element={<ListPurchaseChargeTemplate />} />
+        <Route path="/purchase-taxes-templates/new" element={<CreatePurchaseChargeTemplate />} />
+        <Route path="/purchase-taxes-templates/:id" element={<DetailPurchaseChargeTemplate />} />
 
         <Route path="/bank-accounts/new" element={<CreateBankAccount />} />
         <Route path="/bank-accounts" element={<ListBankAccount />} />

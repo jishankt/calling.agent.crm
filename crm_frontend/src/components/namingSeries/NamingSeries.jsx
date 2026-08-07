@@ -19,6 +19,7 @@ function NamingSeries() {
     "Sales Order",
     "Purchase Order",
     "Purchase Receipt",
+    "Purchase Invoice",
     "Delivery Note",
     "Sales Invoice"
   ];

@@ -7,10 +7,13 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 import RecordSidebar from "../common/RecordSidebar";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 const CreateSalesReturn = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const companyCurrency = useCompanyCurrency();
+    const currentCurrency = companyCurrency || 'AED';
     const [activeSection, setActiveSection] = useState("details");
 
     const [formData, setFormData] = useState(() => {
@@ -1361,8 +1364,8 @@ const CreateSalesReturn = () => {
 
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Total Taxes and Charges (AED)</span>
-                                                <input className="dn-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly />
+                                                <span className="dn-sum-label">Total Taxes and Charges ({currentCurrency})</span>
+                                                <input className="dn-sum-input" value={`${currentCurrency} ${formData.total_taxes.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
                                     </div>
@@ -1371,8 +1374,8 @@ const CreateSalesReturn = () => {
                                     <div className="dn-card">
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Grand Total (AED)</span>
-                                                <input className="dn-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly />
+                                                <span className="dn-sum-label">Grand Total ({currentCurrency})</span>
+                                                <input className="dn-sum-input bold" value={`${currentCurrency} ${formData.grand_total.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
                                     </div>
@@ -1407,7 +1410,7 @@ const CreateSalesReturn = () => {
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_percent" value={formData.additional_discount_percent} onChange={handleChange} />
                                                     </div>
                                                     <div className="dn-fg dn-span2">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount (AED)</label>
+                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({currentCurrency})</label>
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={(e) => {
                                                             setFormData(prev => ({
                                                                 ...prev,

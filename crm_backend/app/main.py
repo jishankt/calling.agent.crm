@@ -59,6 +59,7 @@ from app.api import cost_center, Item_attributes
 from app.api import sales_order
 from app.api import purchase_order
 from app.api import purchase_receipt
+from app.api import purchase_invoice
 from app.api import project
 from app.api import cost_center
 from app.api import purchase_tax_template
@@ -317,6 +318,7 @@ app.include_router(Item_attributes.router)
 app.include_router(sales_order.router)
 app.include_router(purchase_order.router)
 app.include_router(purchase_receipt.router)
+app.include_router(purchase_invoice.router)
 app.include_router(project.router)
 app.include_router(cost_center.router)
 app.include_router(project_template.router)

@@ -31,8 +31,8 @@ const SearchableSelect = ({
 
   // Filter options based on search
   const filteredOptions = options.filter((opt) => {
-    const optLabel = typeof opt === 'string' ? opt : (opt.label || opt.value || "");
-    return optLabel.toLowerCase().includes(search.toLowerCase());
+    const optLabel = String(typeof opt === 'string' ? opt : (opt.label || opt.value || ""));
+    return optLabel.toLowerCase().includes((search || "").toLowerCase());
   });
 
   return (

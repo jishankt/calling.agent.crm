@@ -568,6 +568,7 @@ const PAGES = [
   { title: "Sales Orders", path: "/sales-orders", icon: "SO", keywords: ["sales order", "sales orders", "order list", "so"] },
   { title: "Purchase Orders", path: "/purchase-orders", icon: "PO", keywords: ["purchase order", "purchase orders", "order list", "po"] },
   { title: "Purchase Receipts", path: "/purchase-receipts", icon: "PRE", keywords: ["purchase receipt", "purchase receipts", "receipt list", "pre", "pr"] },
+  { title: "Purchase Invoices", path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice", "purchase invoices", "invoice list", "pi"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
   { title: "Cost Center List", path: "/cost-centers", icon: "CC", keywords: ["cost", "center", "cost list", "cc", "costcenter"] },
   { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"] },
@@ -585,7 +586,6 @@ const PAGES = [
   { title: "Fiscal Year List", path: "/fiscal-year", icon: "FY", keywords: ["fiscal", "year", "fiscal year", "financial"] },
 
   { title: "Payment Entries", path: "/payment-entries", icon: "PE", keywords: ["payment", "payment entry", "payment entries"] },
-  { title: "Purchase Taxes Template List", path: "/purchase-taxes-templates", icon: "PTTL", keywords: ["purchase", "tax", "template", "list", "purchase tax template list"] },
   { title: "Bank Accounts List", path: "/bank-accounts", icon: "BA", keywords: ["bank account", "bank accounts", "account", "accounts"] },
   { title: "Banks List", path: "/banks", icon: "B", keywords: ["bank", "bank list", "list"] },
   { title: "Bank Account Types List", path: "/bank-account-types", icon: "BAT", keywords: ["bank account type", "bank account types", "account type", "account types"] },
@@ -649,6 +649,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/purchase-orders/new") return "Create Purchase Order";
   if (pathname === "/purchase-receipts") return "Purchase Receipts";
   if (pathname === "/purchase-receipts/new") return "Create Purchase Receipt";
+  if (pathname === "/purchase-invoices") return "Purchase Invoices";
+  if (pathname === "/purchase-invoices/new") return "Create Purchase Invoice";
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
   if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
   if (pathname === "/print-format-list") return "Print Format";
