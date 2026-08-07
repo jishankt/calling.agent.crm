@@ -153,6 +153,15 @@ const CreatePurchaseInvoice = () => {
         let updatedForm = {};
 
         if (location.state) {
+            if (location.state.sourceData) {
+                const { items, taxes, payment_schedule, addresses, ...sourceForm } = location.state.sourceData;
+                updatedForm = { ...updatedForm, ...sourceForm, date: new Date().toISOString().split("T")[0], posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }) };
+                if (items) setItems(items.map(i => ({ ...i, id: i.id || Date.now() + Math.random() })));
+                if (taxes) setTaxes(taxes.map(t => ({ ...t, id: t.id || Date.now() + Math.random() })));
+                if (payment_schedule) setPaymentSchedule(payment_schedule.map(ps => ({ ...ps, id: ps.id || Date.now() + Math.random() })));
+                if (addresses) setAddresses(addresses.map(a => ({ ...a, id: a.id || Date.now() + Math.random() })));
+                processed = true;
+            }
             if (location.state.preservedForm) {
                 updatedForm = { ...updatedForm, ...location.state.preservedForm };
                 processed = true;
@@ -319,7 +328,7 @@ const CreatePurchaseInvoice = () => {
                 return [...fetched, ...missing];
             };
             try {
-                fetch(`${API_BASE_URL}/suppliers?skip=0&limit=500`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/suppliers?skip=0&limit=500&t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
                         const fetched = Array.isArray(data) ? data : (data.data || []);

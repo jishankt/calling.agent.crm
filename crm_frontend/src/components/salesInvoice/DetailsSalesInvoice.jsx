@@ -139,6 +139,7 @@ const DetailsSalesInvoice = () => {
     const navLinks = ["Details", "Payments", "Address", "Terms", "More Info"];
 
     // Sidebar Feature States
+    const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
     const [assignedTo, setAssignedTo] = useState("");
     const [showAddToDoModal, setShowAddToDoModal] = useState(false);
     const [pendingAttachments, setPendingAttachments] = useState([]);
@@ -910,6 +911,37 @@ const DetailsSalesInvoice = () => {
                         )}
                         {docStatus === "Draft" && isSaved && !isDirty && (
                             <button className="so-btn so-btn-primary" onClick={handleSubmitDocument} style={{ background: "#099268" }}>Submit</button>
+                        )}
+                        {docStatus === "Submitted" && (
+                            <div style={{ position: "relative" }}>
+                                <button
+                                    className="so-btn so-btn-primary"
+                                    style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
+                                    onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
+                                    onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
+                                >
+                                    Create
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                        <polyline points="6 9 12 15 18 9" />
+                                    </svg>
+                                </button>
+                                {isCreateDropdownOpen && (
+                                    <div style={{
+                                        position: "absolute", top: "100%", right: 0, marginTop: "4px",
+                                        background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
+                                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
+                                    }}>
+                                        <div
+                                            style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
+                                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                            onMouseDown={() => navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, taxes, payment_schedule, advances, isFromSalesInvoice: true } } })}
+                                        >
+                                            Payment Entry
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                         )}
                         {docStatus === "Submitted" && (
                             <button className="so-btn so-btn-primary" onClick={handleCancelDocument} style={{ background: "#ef4444" }}>Cancel</button>

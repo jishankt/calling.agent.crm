@@ -922,6 +922,9 @@ const QuotationDetail = () => {
     const cleanedTaxes = taxes.map(({ selected, ...rest }) => rest);
     const cleanedPaymentSchedules = paymentSchedules.map(({ selected, ...rest }) => {
       if (rest.due_date === "") rest.due_date = null;
+      if (rest.invoice_portion !== undefined && rest.invoice_portion !== null) {
+        rest.invoice_portion = String(rest.invoice_portion);
+      }
       return rest;
     });
     const finalHeader = { ...header };
@@ -938,7 +941,7 @@ const QuotationDetail = () => {
       setSavedHash(currentHash);
     } catch (error) {
       console.error('Error updating quotation:', error.response?.data || error);
-      alert('Failed to update quotation. Check console.');
+      alert('Failed to update quotation: ' + JSON.stringify(error.response?.data?.detail || error.message));
     }
   };
 

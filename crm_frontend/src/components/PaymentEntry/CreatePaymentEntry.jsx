@@ -233,6 +233,23 @@ const CreatePaymentEntry = () => {
             updated = true;
         }
 
+        // Populate from Purchase Invoice
+        if (nextState.sourceData && nextState.sourceData.isFromPurchaseInvoice) {
+            const sd = nextState.sourceData;
+            setFormData(prev => ({
+                ...prev,
+                payment_type: "Pay",
+                party_type: "Supplier",
+                party: sd.supplier || "",
+                party_name: sd.supplier || "",
+                account_balance: sd.grand_total || "",
+                project: sd.project || "",
+                cost_center: sd.cost_center || ""
+            }));
+            delete nextState.sourceData;
+            updated = true;
+        }
+
         // Cost Center
         const newCostCenter = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
         if (newCostCenter) {

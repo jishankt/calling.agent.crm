@@ -2773,6 +2773,7 @@ class SalesPersonDB(Base):
     is_group = Column(Boolean, default=False)
     enabled = Column(Boolean, default=True)
     user_id = Column(String, nullable=True)
+    company_id = Column(String, ForeignKey("companies.id", ondelete="CASCADE"), nullable=True)
 
     # Relationships to child tables
     targets = relationship("SalesPersonTargetDB", back_populates="sales_person", cascade="all, delete-orphan")

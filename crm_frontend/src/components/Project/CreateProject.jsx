@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
@@ -38,6 +38,20 @@ const CreateProject = () => {
     costing: true,
     monitor: true,
   });
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        if (decoded.company) {
+          setFormData((prev) => ({ ...prev, company: decoded.company }));
+        }
+      } catch (err) {
+        console.error("Error decoding token:", err);
+      }
+    }
+  }, []);
 
   const [users, setUsers] = useState([]);
   const [notesContent, setNotesContent] = useState("");
@@ -131,10 +145,12 @@ const CreateProject = () => {
     };
 
     try {
+      const token = localStorage.getItem("access_token");
       const response = await fetch(`${API_BASE_URL}/create-project`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
         },
         body: JSON.stringify(payload),
       });

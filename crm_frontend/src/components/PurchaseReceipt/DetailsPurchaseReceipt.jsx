@@ -298,7 +298,7 @@ const DetailsPurchaseReceipt = () => {
                     .then(res => res.ok ? res.json() : [])
                     .then(data => setTermsList(Array.isArray(data) ? data : (data.data || [])));
 
-                fetch(`${API_BASE_URL}/suppliers?skip=0&limit=500`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/suppliers?skip=0&limit=500&t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
                         const supplierList = Array.isArray(data) ? data : (data.data || []);

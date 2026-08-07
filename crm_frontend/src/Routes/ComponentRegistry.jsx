@@ -99,8 +99,8 @@ import DetailsDeliveryNote from '../components/deliveryNote/DetailsDeliveryNote'
 import DetailSalesReturn from '../components/salesReturn/DetailSalesReturn';
 import ListPaymentEntry from '../components/PaymentEntry/ListPaymentEntry';
 import DetailsPaymentEntry from '../components/PaymentEntry/DetailsPaymentEntry';
-import ListPurchaseTaxesTemplate from '../components/TaxTemplate/ListPurchaseTaxesTemplate';
-import DetailPurchaseTaxesTemplate from '../components/TaxTemplate/DetailPurchaseTaxesTemplate';
+import ListPurchaseChargeTemplate from '../components/PurchaseTaxTemplate/ListPurchaseChargeTemplate';
+import DetailPurchaseChargeTemplate from '../components/PurchaseTaxTemplate/DetailPurchaseChargeTemplate';
 import ListBankAccount from '../components/bankAccount/ListBankAccount';
 import DetailsBankAccount from '../components/bankAccount/DetailsBankAccount';
 import ListBank from '../components/bank/ListBank';
@@ -165,7 +165,7 @@ export const ComponentRegistry = {
     "ProjectTemplate": ListProjectTemplate,
     "SalesTaxesTemplate": ListSalesTaxesTemplate,
     "ProjectType": ListProjectType,
-    "PurchaseTaxesTemplate": ListPurchaseTaxesTemplate,
+    "PurchaseTaxesTemplate": ListPurchaseChargeTemplate,
     
     "Account": AccountList,
     "PaymentEntry": ListPaymentEntry,
@@ -231,7 +231,7 @@ export const ComponentRegistry = {
     "ProjectTemplateForm": DetailProjectTemplate,
     "SalesTaxesTemplateForm": DetailSalesTaxesTemplate,
     "ProjectTypeForm": DetailProjectType,
-    "PurchaseTaxesTemplateForm": DetailPurchaseTaxesTemplate,
+    "PurchaseTaxesTemplateForm": DetailPurchaseChargeTemplate,
     
     "AccountForm": AccountDetail,
     "PaymentEntryForm": DetailsPaymentEntry,

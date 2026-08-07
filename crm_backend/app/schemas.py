@@ -3664,6 +3664,7 @@ class SalesPersonBase(BaseModel):
     is_group: bool = False
     enabled: bool = True
     user_id: Optional[str] = None
+    company_id: Optional[str] = None
 
 class SalesPersonCreate(SalesPersonBase):
     sales_person_name: str = Field(..., min_length=1)

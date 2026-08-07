@@ -52,7 +52,10 @@ const DetailProject = () => {
   useEffect(() => {
     const fetchProjectDetails = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/projects/${id}`);
+        const token = localStorage.getItem("access_token");
+        const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
         if (!response.ok) throw new Error("Failed to fetch project details");
         
         const data = await response.json();
@@ -187,9 +190,13 @@ const DetailProject = () => {
     };
 
     try {
+      const token = localStorage.getItem("access_token");
       const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify(payload),
       });
 

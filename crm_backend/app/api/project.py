@@ -4,11 +4,12 @@ from app.database import get_db
 from app.models import DBProject, DBProjectUser
 from app.schemas import ProjectCreate
 from sqlalchemy import text
+from app.auth import get_current_user
 
 router = APIRouter()
 
 @router.post("/api/create-project", status_code=status.HTTP_201_CREATED)
-async def create_project(payload: ProjectCreate, db: Session = Depends(get_db)):
+async def create_project(payload: ProjectCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
         # Create Main Project Entity mapped from matching attributes
         new_project = DBProject(
@@ -67,15 +68,9 @@ async def create_project(payload: ProjectCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/api/projects", status_code=status.HTTP_200_OK)
-async def get_all_projects(db: Session = Depends(get_db)):
+async def get_all_projects(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
-        db.execute(text("SET search_path TO public"))
         projects = db.query(DBProject).order_by(DBProject.id.desc()).all()
-        
-        if not projects:
-            db.execute(text("SET search_path TO comp_1"))
-            projects = db.query(DBProject).order_by(DBProject.id.desc()).all()
-            
         return projects
         
     except Exception as e:
@@ -86,7 +81,7 @@ async def get_all_projects(db: Session = Depends(get_db)):
 
 
 @router.get("/api/projects/{project_id}", status_code=status.HTTP_200_OK)
-async def get_project_by_id(project_id: int, db: Session = Depends(get_db)):
+async def get_project_by_id(project_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     project = db.query(DBProject).filter(DBProject.id == project_id).first()
     
     if not project:
@@ -138,7 +133,7 @@ async def get_project_by_id(project_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/api/projects/{project_id}", status_code=status.HTTP_200_OK)
-async def update_project(project_id: int, payload: ProjectCreate, db: Session = Depends(get_db)):
+async def update_project(project_id: int, payload: ProjectCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
         project = db.query(DBProject).filter(DBProject.id == project_id).first()
         if not project:
@@ -194,7 +189,7 @@ async def update_project(project_id: int, payload: ProjectCreate, db: Session = 
             detail=f"Update failed: {str(e)}"
         )
 @router.delete("/api/projects/{project_id}", status_code=status.HTTP_200_OK)
-async def delete_project(project_id: int, db: Session = Depends(get_db)):
+async def delete_project(project_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
         project = db.query(DBProject).filter(DBProject.id == project_id).first()
         if not project:

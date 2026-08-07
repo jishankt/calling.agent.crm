@@ -191,6 +191,8 @@ export default function NewTerritoryPage({ isOpen, onClose, onSuccess }) {
         if (onClose) {
           onClose();
         } else {
+          sessionStorage.setItem('newlyCreatedTerritoryId', saved.id || '');
+          sessionStorage.setItem('newlyCreatedTerritoryName', saved.territory_name || territoryName);
           navigate(returnTo || '/territories');
         }
       } else {

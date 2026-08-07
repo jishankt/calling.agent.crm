@@ -237,6 +237,15 @@ export default function SupplierPage() {
       }
     }
 
+    const newTerritoryId = sessionStorage.getItem('newlyCreatedTerritoryId');
+    const newTerritoryName = sessionStorage.getItem('newlyCreatedTerritoryName');
+    if (newTerritoryId && newTerritoryName) {
+      setFormData(prev => ({ ...prev, territory_id: parseInt(newTerritoryId, 10) || newTerritoryId }));
+      setTerritorySearchQuery(newTerritoryName);
+      sessionStorage.removeItem('newlyCreatedTerritoryId');
+      sessionStorage.removeItem('newlyCreatedTerritoryName');
+    }
+
     const fetchPaymentTermsTemplates = async () => {
       try {
         const token = localStorage.getItem('access_token');
@@ -363,7 +372,7 @@ export default function SupplierPage() {
 
   const launchDirectTerritoryCreationForm = () => {
     saveSupplierFormSessionState();
-    navigate('/territories/new');
+    navigate('/territories/new', { state: { returnTo: location.pathname } });
   };
 
   const launchDirectPaymentTermsCreationForm = () => {

@@ -11,18 +11,18 @@ const SearchableSelect = ({
   className = "so-select" // class used for native selects in these forms
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState(value || "");
+  const [search, setSearch] = useState(value != null ? String(value) : "");
   const dropdownRef = useRef(null);
 
   useEffect(() => {
-    setSearch(value || "");
+    setSearch(value != null ? String(value) : "");
   }, [value]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false);
-        setSearch(value || "");
+        setSearch(value != null ? String(value) : "");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -32,7 +32,7 @@ const SearchableSelect = ({
   // Filter options based on search
   const filteredOptions = options.filter((opt) => {
     const optLabel = String(typeof opt === 'string' ? opt : (opt.label || opt.value || ""));
-    return optLabel.toLowerCase().includes((search || "").toLowerCase());
+    return optLabel.toLowerCase().includes(String(search || "").toLowerCase());
   });
 
   return (
@@ -42,7 +42,7 @@ const SearchableSelect = ({
         type="text"
         className={className}
         placeholder={placeholder}
-        value={search}
+        value={search || ""}
         disabled={isReadOnly}
         readOnly={isReadOnly}
         onChange={(e) => {
@@ -110,7 +110,7 @@ const SearchableSelect = ({
                   onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#e2e8f0")}
                   onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                 >
-                  {optLabel}
+                  {optLabel || String(optValue) || "Unknown Option"}
                 </div>
               );
             })

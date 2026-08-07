@@ -17,7 +17,10 @@ const ListProject = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/projects`);
+        const token = localStorage.getItem("access_token");
+        const response = await fetch(`${API_BASE_URL}/projects`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
         if (!response.ok) {
           throw new Error("Failed to fetch projects");
         }
@@ -58,8 +61,10 @@ const ListProject = () => {
     e.stopPropagation();
     if (window.confirm("Are you sure you want to delete this project?")) {
       try {
+        const token = localStorage.getItem("access_token");
         const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
           method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` }
         });
         if (response.ok) {
           setProjects(prev => prev.filter(p => p.id !== id));

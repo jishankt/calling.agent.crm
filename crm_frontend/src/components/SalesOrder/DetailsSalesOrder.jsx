@@ -1553,7 +1553,7 @@ const DetailsSalesOrder = () => {
                         {/* --- Series Dropdown --- */}
                         <div className="so-fg">
                           <label className="so-label">Series</label>
-                          {isReadOnly || (activeId && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
+                          {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
                             <input className="so-input" value={formData.series || ""} disabled />
                           ) : (
                             <select className="so-select" value={formData.series || ""} onChange={e => setFormData(prev => ({ ...prev, series: e.target.value }))}>

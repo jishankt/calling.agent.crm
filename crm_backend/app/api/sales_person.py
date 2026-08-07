@@ -28,14 +28,14 @@ def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = D
             raise HTTPException(status_code=400, detail=f"Parent Sales Person '{sales_person.parent_sales_person_name}' not found.")
 
     # 1. Create the main Sales Person
+    # Assign company_id from the current_user's token
+    sales_person_data = sales_person.model_dump(exclude={"parent_sales_person_name", "targets", "monthly_targets", "quarterly_targets"})
+    if not sales_person_data.get("company_id") and current_user.get("company_id"):
+        sales_person_data["company_id"] = current_user.get("company_id")
+
     db_sales_person = models.SalesPersonDB(
-        sales_person_name=sales_person.sales_person_name,
-        employee_id=sales_person.employee_id,
+        **sales_person_data,
         parent_sales_person_id=parent_id,
-        cost_centre=sales_person.cost_centre,
-        commission_rate=sales_person.commission_rate,
-        is_group=sales_person.is_group,
-        enabled=sales_person.enabled,
         user_id=current_user.get("email")
     )
 
@@ -70,8 +70,18 @@ def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = D
 
 
 @router.get("/{sales_person_id}", response_model=schemas.SalesPerson)
-def read_sales_person(sales_person_id: int, db: Session = Depends(get_db)):
-    sales_person = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id).first()
+def read_sales_person(sales_person_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    user_email = current_user.get("email")
+    user_role = str(current_user.get("role", "")).lower()
+    company_id = current_user.get("company_id")
+    
+    query = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id)
+    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
+        query = query.filter(models.SalesPersonDB.user_id == user_email)
+    if company_id:
+        query = query.filter(models.SalesPersonDB.company_id == company_id)
+        
+    sales_person = query.first()
     if sales_person is None:
         raise HTTPException(status_code=404, detail="Sales Person not found")
     return sales_person
@@ -81,15 +91,31 @@ def read_sales_person(sales_person_id: int, db: Session = Depends(get_db)):
 def list_sales_persons(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     user_email = current_user.get("email")
     user_role = str(current_user.get("role", "")).lower()
+    company_id = current_user.get("company_id")
     
-    if user_role in ["super_admin", "admin", "administrator", "system manager"]:
-        return db.query(models.SalesPersonDB).offset(skip).limit(limit).all()
+    query = db.query(models.SalesPersonDB)
+
+    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
+        query = query.filter(models.SalesPersonDB.user_id == user_email)
         
-    return db.query(models.SalesPersonDB).filter(models.SalesPersonDB.user_id == user_email).offset(skip).limit(limit).all()
+    if company_id:
+        query = query.filter(models.SalesPersonDB.company_id == company_id)
+        
+    return query.offset(skip).limit(limit).all()
 
 @router.put("/{sales_person_id}", response_model=schemas.SalesPerson)
-def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonCreate, db: Session = Depends(get_db)):
-    db_sales_person = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id).first()
+def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    user_email = current_user.get("email")
+    user_role = str(current_user.get("role", "")).lower()
+    company_id = current_user.get("company_id")
+    
+    query = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id)
+    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
+        query = query.filter(models.SalesPersonDB.user_id == user_email)
+    if company_id:
+        query = query.filter(models.SalesPersonDB.company_id == company_id)
+        
+    db_sales_person = query.first()
     if db_sales_person is None:
         raise HTTPException(status_code=404, detail="Sales Person not found")
 
@@ -148,8 +174,18 @@ def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonC
         raise HTTPException(status_code=400, detail=detail)
 
 @router.delete("/{sales_person_id}", status_code=204)
-def delete_sales_person(sales_person_id: int, db: Session = Depends(get_db)):
-    db_sales_person = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id).first()
+def delete_sales_person(sales_person_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    user_email = current_user.get("email")
+    user_role = str(current_user.get("role", "")).lower()
+    company_id = current_user.get("company_id")
+    
+    query = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id)
+    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
+        query = query.filter(models.SalesPersonDB.user_id == user_email)
+    if company_id:
+        query = query.filter(models.SalesPersonDB.company_id == company_id)
+        
+    db_sales_person = query.first()
     if not db_sales_person:
         raise HTTPException(status_code=404, detail="Sales Person not found")
     
