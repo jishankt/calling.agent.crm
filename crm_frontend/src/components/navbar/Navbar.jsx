@@ -589,6 +589,7 @@ const PAGES = [
   { title: "Bank Account Subtypes List", path: "/bank-account-subtypes", icon: "BAST", keywords: ["bank account subtype", "bank account subtypes", "account subtype", "account subtypes"] },
   { title: "Employees List", path: "/employee-list", icon: "E", keywords: ["employee", "employees", "staff", "team"] },
   { title: "Lead Settings", path: "/lead-settings", icon: "LS", keywords: ["lead", "leads", "settings", "lead settings"] },
+  { title: "Delivery Trips", path: "/delivery-trips", icon: "DT", keywords: ["delivery trip", "delivery trips", "trip", "trips"] },
   
 
 ];

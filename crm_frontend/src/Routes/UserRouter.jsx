@@ -197,6 +197,9 @@ import DynamicRouterComponent from './DynamicRouterComponent'
 import AdminSettings from '../Pages/AdminSettings'
 
 import TrialBlocker from '../components/common/TrialBlocker'
+import CreateDeliveryTrip from '../components/deliveryTrip/CreateDeliveryTrip'
+import ListDeliveryTrip from '../components/deliveryTrip/ListDeliveryTrip'
+import DetailsDeliveryTrip from '../components/deliveryTrip/DetailsDeliveryTrip'
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -454,7 +457,6 @@ function UserRouter() {
         <Route path="/delivery-notes/:id" element={<DetailsDeliveryNote />} />
 
 
-
         <Route path="/payment-entries" element={<ListPaymentEntry />} />
         <Route path="/payment-entries/new" element={<CreatePaymentEntry />} />
         <Route path="/payment-entries/:id" element={<DetailsPaymentEntry />} />
@@ -494,6 +496,11 @@ function UserRouter() {
         {/* --- DYNAMIC ROUTES (Metadata Driven Architecture) --- */}
         <Route path="/app/:moduleName/:docType" element={<DynamicRouterComponent />} />
         <Route path="/app/:moduleName/:docType/:id" element={<DynamicRouterComponent />} />
+
+        
+      <Route path="/delivery-trips" element={<ListDeliveryTrip />} />
+      <Route path="/delivery-trips/new" element={<CreateDeliveryTrip />} />
+      <Route path="/delivery-trips/:id" element={<DetailsDeliveryTrip />} />
 
       </Route>
     </Routes>
