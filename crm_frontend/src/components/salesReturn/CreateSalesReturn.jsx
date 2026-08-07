@@ -466,15 +466,6 @@ const CreateSalesReturn = () => {
                     })
                     .catch(err => console.error("Error fetching cost centers:", err));
 
-                fetch(`${API_BASE_URL}/letter-heads`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setLetterHeads(data);
-                        else if (data && Array.isArray(data.data)) setLetterHeads(data.data);
-                        else setLetterHeads([]);
-                    })
-                    .catch(err => console.error("Error fetching letter heads:", err));
-
                 fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {

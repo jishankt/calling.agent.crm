@@ -503,15 +503,6 @@ const DetailsDeliveryNote = () => {
                     })
                     .catch(err => console.error("Error fetching cost centers:", err));
 
-                fetch(`${API_BASE_URL}/letter-heads`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setLetterHeads(data);
-                        else if (data && Array.isArray(data.data)) setLetterHeads(data.data);
-                        else setLetterHeads([]);
-                    })
-                    .catch(err => console.error("Error fetching letter heads:", err));
-
                 fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
@@ -1132,11 +1123,19 @@ const DetailsDeliveryNote = () => {
                                         }}>
                                             <div
                                                 onMouseDown={() => navigate('/create-sales-return', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
-                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px" }}
+                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px 8px 0 0", borderBottom: "1px solid #f1f5f9" }}
                                                 onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
                                                 onMouseLeave={(e) => e.target.style.background = "transparent"}
                                             >
                                                 Sales Return
+                                            </div>
+                                            <div
+                                                onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
+                                                style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "0 0 8px 8px" }}
+                                                onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
+                                                onMouseLeave={(e) => e.target.style.background = "transparent"}
+                                            >
+                                                Sales Invoice
                                             </div>
                                         </div>
                                     )}

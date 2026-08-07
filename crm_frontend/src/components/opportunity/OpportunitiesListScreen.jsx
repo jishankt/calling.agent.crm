@@ -548,6 +548,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
       const formattedData = rawData.map(opp => ({
         id: opp.id,
+        series: opp.series || opp.id,
         name: opp.title,
         company: opp.company || opp.party || "Unknown",
         leadName: opp.lead_name || opp.party || "Unknown",
@@ -563,7 +564,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         status: opp.status || "Open",
         createdAt: opp.created_at,
         company_schema: opp.company_schema || null,
-        tags: opp.tags || "" 
+        tags: opp.tags || ""
       }));
 
       setOpportunities(formattedData);
@@ -594,7 +595,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     const oppTags = opp.tags || ''; // 👈 ടാഗ് എടുക്കുന്നു
 
     // 👇 ടാഗ് കൂടി സെർച്ച് ചെയ്യാൻ ഈ വരികൾ മാറ്റിയെഴുതുക 👇
-    const matchesSearch = 
+    const matchesSearch =
       oppName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       oppCompany.toLowerCase().includes(searchTerm.toLowerCase()) ||
       oppLeadName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -603,7 +604,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     const matchesStage = stageFilter === 'all' || opp.stage === stageFilter;
     const matchesPriority = priorityFilter === 'all' || opp.priority === priorityFilter;
     const matchesLead = !leadIdFilter || opp.lead_id === leadIdFilter || String(opp.lead_id) === String(leadIdFilter);
-    
+
     return matchesSearch && matchesStage && matchesPriority && matchesLead;
   });
 
@@ -715,7 +716,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
     <>
       <style>{css}</style>
       <div className="app-container">
-                <div className="main-content">
+        <div className="main-content">
           <div className="top-bar">
             <h2 className="page-title">Opportunities</h2>
             <div className="top-bar-actions">
@@ -841,6 +842,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
               <table className="data-table">
                 <thead>
                   <tr>
+                    <th onClick={() => handleSort('series')}>Series</th>
                     <th onClick={() => handleSort('name')}>Opportunity</th>
                     <th onClick={() => handleSort('stage')}>Stage</th>
                     <th onClick={() => handleSort('amount')}>Amount</th>
@@ -862,6 +864,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                       }}
                       style={{ cursor: 'pointer' }}
                     >
+                      <td style={{ fontWeight: 600, color: '#099268' }}>{opp.series}</td>
                       <td>
                         <div>
                           <div style={{ fontWeight: 500 }}>{opp.company}</div>
