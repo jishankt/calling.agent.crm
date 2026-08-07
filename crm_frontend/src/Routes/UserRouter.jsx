@@ -196,6 +196,7 @@ import UserDocumentation from '../Pages/UserDocumentation'
 import DynamicRouterComponent from './DynamicRouterComponent'
 import AdminSettings from '../Pages/AdminSettings'
 
+import TrialBlocker from '../components/common/TrialBlocker'
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -221,32 +222,33 @@ function CrmLayout() {
     path === '/system-settings' ||
     path === '/item-details' ||
     path === '/item-table-details' ||
-    path === '/docs' ||
     path.startsWith('/print');
 
   const showSidebar = !isFormOrDetail;
 
   if (showSidebar) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
-        <Navbar />
-        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-          <Sidebar />
-          <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
-            <Outlet />
+      <TrialBlocker>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+          <Navbar />
+          <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+            <Sidebar />
+            <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
+              <Outlet />
+            </div>
           </div>
         </div>
-      </div>
+      </TrialBlocker>
     );
   }
 
   return (
-    <>
+    <TrialBlocker>
       <Navbar />
       <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb', height: 'calc(100vh - 64px)' }}>
         <Outlet /> 
       </div>
-    </>
+    </TrialBlocker>
   );
 }
 
@@ -498,4 +500,4 @@ function UserRouter() {
   );
 }
 
-export default UserRouter 
+export default UserRouter

@@ -19,17 +19,16 @@ def create_user_area_mapping(
         
     created_count = 0
     for uid in data.user_ids:
-        # Check if this user is already mapped to this territory
-        existing = db.query(models.UserAreaMapping).filter(
-            models.UserAreaMapping.user_id == uid,
-            models.UserAreaMapping.territory == data.territory
-        ).first()
+        # Note: Since territories is now a list, checking for exact duplicates is complex.
+        # We will just save the new mapping.
+        existing = None
         
         if not existing:
             mapping = models.UserAreaMapping(
                 user_id=uid,
-                country=data.country,
-                territory=data.territory
+                region=data.region,
+                countries=data.countries,
+                territories=data.territories
             )
             db.add(mapping)
             created_count += 1

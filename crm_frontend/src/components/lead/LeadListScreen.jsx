@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { usePermissions, canViewLead } from "../../hooks/usePermissions";
+import LeadReportView from "./LeadReportView";
 
 const css = `
   /* --- Frappe/SaaS Inspired Design --- */
@@ -560,6 +561,7 @@ export default function LeadListScreen({ currentModule }) {
                 <option value="table">List View</option>
                 <option value="card">Card View</option>
                 <option value="kanban">Kanban View</option>
+                <option value="report">Report View</option>
               </select>
 
               <button className="icon-btn" onClick={fetchLeads}><RefreshIcon /></button>
@@ -587,6 +589,10 @@ export default function LeadListScreen({ currentModule }) {
           </div>
 
           {/* 3. Filter Bar - UNIFORM ALIGNMENT */}
+          {viewMode === 'report' ? (
+            <LeadReportView />
+          ) : (
+            <>
           <div className="filter-bar">
             <div className="filter-group-left">
               <input
@@ -702,6 +708,8 @@ export default function LeadListScreen({ currentModule }) {
               )}
             </div>
           </div>
+            </>
+          )}
         </div>
       </div>
 

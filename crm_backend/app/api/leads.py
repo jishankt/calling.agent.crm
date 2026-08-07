@@ -282,11 +282,10 @@ async def create_lead(
     # Auto-assign 'assigned_to' based on Territory mapping
     if not lead_dict.get("assigned_to") and lead_dict.get("country") and lead_dict.get("territory"):
         from app.models import UserAreaMapping, User
-        # Find if a user is mapped to this country and territory (case insensitive)
-        mapping = db.query(UserAreaMapping).filter(
-            UserAreaMapping.country.ilike(lead_dict["country"]),
-            UserAreaMapping.territory.ilike(lead_dict["territory"])
-        ).first()
+        # Find if a user is mapped to this country and territory
+        mappings = db.query(UserAreaMapping).all()
+        
+        mapping = next((m for m in mappings if m.countries and lead_dict["country"] in m.countries and m.territories and lead_dict["territory"] in m.territories), None)
         
         if mapping:
             mapped_user = db.query(User).filter(User.id == mapping.user_id).first()

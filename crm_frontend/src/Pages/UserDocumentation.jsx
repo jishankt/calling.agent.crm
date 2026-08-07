@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { BookOpen, Users, DollarSign, Target, Settings, ChevronRight, ChevronDown, Menu, X, Info, UserPlus, ExternalLink, Search, Moon, Sun, FileText, ShoppingCart, Receipt, Truck } from 'lucide-react';
+import { BookOpen, Users, DollarSign, Target, Settings, ChevronRight, ChevronDown, Menu, X, Info, UserPlus, ExternalLink, Search, Moon, Sun, FileText, ShoppingCart, Receipt, Truck, Warehouse as WarehouseIcon, Ruler } from 'lucide-react';
 
 const getDocsContent = (setInfoDocModal) => ({
   introduction: {
@@ -46,7 +46,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Schedule and track follow-ups and meetings using Calendar.</li>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Manage user roles and permissions securely.</li>
             </ol>
-            <p>And a ton more.</p>
+            <p>And a ton more</p>
 
             <h2 id="under-the-hood">Under the Hood</h2>
             <ul className="styled-list">
@@ -1488,6 +1488,306 @@ const getDocsContent = (setInfoDocModal) => ({
         </div>
       </div>
     )
+  },
+  warehouse: {
+    title: 'Warehouse Management',
+    icon: <WarehouseIcon size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Warehouse Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Warehouse module is your central control panel for defining and managing physical and virtual storage locations. Whether you have a single stockroom or a complex multi-location distribution network, this module helps you organize where your inventory lives.</p>
+
+            <h2 id="warehouse-field-breakdown">Complete Field Breakdown</h2>
+            <p>When you create or edit a Warehouse, you will fill out a detailed form. Here is exactly what every field means and how it impacts your inventory management:</p>
+
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Warehouse Name:</strong> A clear, descriptive name for the warehouse (e.g., "Main Store", "Finished Goods"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Company:</strong> The specific company entity this warehouse belongs to, crucial for multi-company setups.</li>
+                  <li><strong>Warehouse Type:</strong> Categorizes the warehouse (e.g., Transit, Fixed, Store). This helps in filtering and reporting.</li>
+                  <li><strong>Account:</strong> The corresponding account in your chart of accounts. This links your physical inventory to your financial ledgers.</li>
+                  <li><strong>Parent Warehouse:</strong> Used to create a hierarchy. For example, "Aisle 1" could have a Parent Warehouse of "Main Store".</li>
+                  <li><strong>Default In-Transit Warehouse:</strong> The default warehouse used temporarily when goods are in transit between locations.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Contact & Address Details</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>Maintaining accurate contact info helps your logistics and delivery teams know exactly where to go and who to call.</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Contact Information:</strong> Email ID, Phone No, and Mobile No for the warehouse manager or the specific location.</li>
+                  <li><strong>Address:</strong> Physical location details including Address Line 1, Address Line 2, City, State, and PIN code.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Settings & Flags</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Is Group:</strong> Check this if the warehouse is merely a grouping node (like a folder). Group warehouses cannot contain actual stock directly; only their child warehouses can.</li>
+                  <li><strong>Is Rejected Warehouse:</strong> Check this to designate this location for storing rejected, damaged, or returned goods that shouldn't mix with sellable inventory.</li>
+                  <li><strong>Disabled:</strong> Check this to deactivate the warehouse. It will no longer appear in dropdowns for new transactions.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="warehouse-workflows">Step-by-Step Workflows</h2>
+
+            <h3>1. Creating a New Warehouse</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>From the left sidebar menu, navigate to <strong>Warehouse</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click the <strong>+ Add Warehouse</strong> button at the top right of the screen.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the <strong>Warehouse Name</strong> (this is the only strictly mandatory field).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Fill in the Company and Account details to ensure financial integration.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. Your warehouse is now ready to receive stock.</li>
+            </ol>
+
+            <h3>2. Setting up a Warehouse Hierarchy</h3>
+            <p>If your warehouse is large, you might want to track stock by specific racks or bins.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>First, create your main building (e.g., "Central Warehouse"). Check the <strong>Is Group</strong> box.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Next, create a new warehouse for a specific area (e.g., "Aisle A").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In the <strong>Parent Warehouse</strong> field, select "Central Warehouse". Do not check 'Is Group' for this one.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Now, when receiving items, you can specify "Aisle A", and it will roll up to the total stock of "Central Warehouse" in your reports.</li>
+            </ol>
+
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#warehouse-field-breakdown">Field Breakdown</a></li>
+              <li><a href="#warehouse-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  uom: {
+    title: 'Unit of Measure (UOM)',
+    icon: <Ruler size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Unit of Measure (UOM)</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Unit of Measure (UOM) module is crucial for inventory, sales, and purchasing. It defines how your items are quantified—whether by weight, volume, length, or count.</p>
+
+            <h2 id="uom-field-breakdown">Complete Field Breakdown</h2>
+            <p>Setting up your UOMs correctly from the start ensures accurate stock valuations and seamless conversions during trade. Here is a detailed breakdown of the UOM form:</p>
+
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Identification</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>UOM Name:</strong> The full name of the unit (e.g., "Kilogram", "Box"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Short Name & Code:</strong> Standard abbreviations used in reports and invoices (e.g., "Kg", "Bx").</li>
+                  <li><strong>UOM Type:</strong> Categorizes the unit (e.g., Weight, Volume, Length, Count).</li>
+                  <li><strong>Description:</strong> A brief note about the unit for internal clarity.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Role Flags (Checkboxes)</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>These flags determine where and how this UOM can be used across the CRM:</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Is Active:</strong> Indicates if the UOM is currently in use.</li>
+                  <li><strong>Is Inventory / Sales / Purchase UOM:</strong> Restricts or allows the UOM to be used in stock counting, selling, or buying respectively.</li>
+                  <li><strong>Is Weight / Volume / Packaging UOM:</strong> Defines physical properties, which is important for shipping and packaging calculations.</li>
+                  <li><strong>Allow Fraction:</strong> Check this if the unit can be divided (e.g., you can sell 1.5 Kg of sugar, but you cannot sell 1.5 TVs).</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Advanced Settings & Tables</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Decimal Precision:</strong> Defines how many decimal places are tracked (e.g., 2 or 3).</li>
+                  <li><strong>Packaging Level:</strong> Used to define hierarchy in packaging (e.g., Level 1 = Each, Level 2 = Box, Level 3 = Pallet).</li>
+                  <li><strong>Barcodes (Table):</strong> You can assign multiple barcodes to a single UOM for scanning purposes (e.g., EAN, UPC).</li>
+                  <li><strong>Conversions (Table):</strong> Define how this UOM translates to others (e.g., 1 Box = 10 Each). You can also flag if the conversion is density-dependent.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="uom-workflows">Step-by-Step Workflows</h2>
+
+            <h3>1. Creating a New UOM</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to the <strong>Unit of Measure</strong> module from the sidebar.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>+ Add UOM</strong> at the top right.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the <strong>UOM Name</strong> (e.g., "Box of 10").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Check the appropriate role flags (e.g., Is Sales UOM, Is Packaging UOM).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Ensure <strong>Allow Fraction</strong> is unchecked if the item cannot be split.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>.</li>
+            </ol>
+
+            <h3>2. Setting up UOM Conversions</h3>
+            <p>Conversions are essential when you buy in one unit (e.g., Pallet) but sell in another (e.g., Each).</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Open your larger UOM (e.g., "Box").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Scroll down to the <strong>Conversions</strong> table and click <strong>Add Row</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In <strong>To UOM</strong>, select your base unit (e.g., "Each").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Set the <strong>Conversion Factor</strong> (e.g., 10). This means 1 Box = 10 Each.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the UOM. Now the system will automatically calculate stock when you receive a Box but sell an Each.</li>
+            </ol>
+
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#uom-field-breakdown">Field Breakdown</a></li>
+              <li><a href="#uom-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  customer_group: {
+    title: 'Customer Group',
+    icon: <Users size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Customer Group</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Customer Group module allows you to classify your customers into logical categories (e.g., Commercial, Retail, Government). This classification is crucial for applying specific pricing rules, payment terms, and credit limits to an entire group of customers at once.</p>
+
+            <h2 id="cg-field-breakdown">Complete Field Breakdown</h2>
+            <p>When you create or edit a Customer Group, you can define default behaviors that will automatically apply to any customer assigned to this group:</p>
+
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Group Name:</strong> A unique name for the customer group (e.g., "Wholesale"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Parent Group:</strong> Used to create a hierarchy (e.g., "Government" could be a parent to "Local Govt" and "State Govt").</li>
+                  <li><strong>Is Group:</strong> Check this if this group is just a folder/category that contains other sub-groups. If checked, you cannot assign a customer directly to this group.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Default Settings</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>These defaults are automatically fetched when creating a Sales Order or Invoice for a customer in this group.</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Default Price List:</strong> Assign a specific price list (e.g., "Wholesale Prices"). This ensures customers in this group always get the correct pricing.</li>
+                  <li><strong>Default Payment Terms:</strong> Set standard payment terms (e.g., "Net 30").</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Credit Limits (Table)</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>You can set financial boundaries to mitigate risk when dealing with this group of customers.</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Company:</strong> The specific company entity for which the credit limit applies.</li>
+                  <li><strong>Credit Limit:</strong> The maximum outstanding monetary amount allowed for customers in this group.</li>
+                  <li><strong>Bypass Credit Limit Check:</strong> If checked, the system will ignore the credit limit and allow sales even if the limit is exceeded.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="cg-workflows">Step-by-Step Workflows</h2>
+
+            <h3>1. Creating a New Customer Group</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Customer Groups</strong> in the CRM.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>+ Add Customer Group</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter a clear <strong>Group Name</strong> (e.g., "VIP Customers").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>If you want them to get a specific discount, set the <strong>Default Price List</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the group. You can now select "VIP Customers" when creating or editing a Customer.</li>
+            </ol>
+
+            <h3>2. Setting up a Group Hierarchy</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Create a high-level group called "All Customers" and check the <strong>Is Group</strong> box.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Create another group called "Commercial". Select "All Customers" as its <strong>Parent Group</strong>, and check <strong>Is Group</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Create a final group called "Retail". Select "Commercial" as its <strong>Parent Group</strong>, but DO NOT check 'Is Group'.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Now you can assign real customers to "Retail", and your sales reports will roll up cleanly into "Commercial" and "All Customers".</li>
+            </ol>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#cg-field-breakdown">Field Breakdown</a></li>
+              <li><a href="#cg-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  tax_template: {
+    title: 'Tax Template',
+    icon: <Receipt size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Tax Template</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Tax Template module helps you define standardized tax categories that can be applied to items, sales orders, and invoices. By grouping taxes into templates, you ensure consistency and save time during data entry.</p>
+
+            <h2 id="tax-template-fields">Field Breakdown</h2>
+            <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+              <ul className="styled-list" style={{ margin: 0 }}>
+                <li><strong>Tax Template Name:</strong> A descriptive name for the tax template (e.g., "Standard VAT 5%", "Zero Rated"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Description:</strong> Additional details or internal notes about when to use this specific tax template.</li>
+                <li><strong>Is Active:</strong> A toggle to activate or deactivate the template. Inactive templates will not appear in selection dropdowns for new transactions.</li>
+              </ul>
+            </div>
+
+            <h2 id="tax-template-types">Sales vs. Purchase Tax Templates</h2>
+            <p>While the Tax Template creation process is simple, it is important to differentiate between templates used for selling and buying, as they often map to different accounting ledgers in the backend.</p>
+            
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px', borderLeft: '4px solid #3b82f6' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Sales Tax Templates</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>
+                  Used when you are selling goods or services to a customer (e.g., Quotations, Sales Orders, Sales Invoices). These templates usually represent <strong>Output Tax</strong> (tax collected from customers that you owe to the government).
+                  <br/><br/>
+                  <em>Example:</em> You might create a template named <strong>"Standard Output VAT 5%"</strong> and set it as the default tax template for your local Customer Groups.
+                </p>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px', borderLeft: '4px solid #10b981' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Purchase Tax Templates</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>
+                  Used when you are buying goods or services from a supplier (e.g., Purchase Orders, Purchase Invoices). These templates usually represent <strong>Input Tax</strong> (tax you paid to suppliers that you can claim back from the government).
+                  <br/><br/>
+                  <em>Example:</em> You might create a template named <strong>"Standard Input VAT 5%"</strong> to apply whenever you receive bills from your local suppliers.
+                </p>
+              </div>
+            </div>
+
+            <h2 id="tax-template-workflows">Workflows</h2>
+            <h3>Creating a New Tax Template</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Tax Templates</strong> in the CRM.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>+ Add Tax Template</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Provide a clear <strong>Name</strong> that indicates if it's for sales or purchase (e.g., "Output VAT 5%" or "Input VAT 5%").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Provide a <strong>Description</strong> detailing when it should be used.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Ensure <strong>Is Active</strong> is checked.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. You can now apply this template to your sales and purchasing documents.</li>
+            </ol>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#tax-template-fields">Field Breakdown</a></li>
+              <li><a href="#tax-template-types">Sales vs. Purchase</a></li>
+              <li><a href="#tax-template-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
   }
 });
 
@@ -1628,6 +1928,30 @@ const searchIndex = {
     'Docfields: The properties of a Doctype (e.g., Name, Age). Configure Fields using the Field Manager.',
     'Field Types: Data, Int, Select, Link, JSON.',
     'Data Storage: Custom records are stored in dynamic_documents using PostgreSQL native JSONB.',
+  ],
+  warehouse: [
+    'The Warehouse module allows you to define and manage all your physical and virtual storage locations where inventory is kept.',
+    'Warehouse Name, Company, Warehouse Type, Account, Parent Warehouse, Default In-Transit Warehouse.',
+    'Contact Information: Email ID, Phone No, and Mobile No.',
+    'Address: Physical location details including Address Line 1, Address Line 2, City, State, and PIN code.',
+    'Settings: Is Group, Is Rejected Warehouse, Disabled.'
+  ],
+  uom: [
+    'The Unit of Measure (UOM) module is crucial for inventory, sales, and purchasing. It defines how your items are quantified—whether by weight, volume, length, or count.',
+    'UOM Name, Short Name & Code, UOM Type, Description.',
+    'Role Flags: Is Active, Is Inventory / Sales / Purchase UOM, Is Weight / Volume / Packaging UOM, Allow Fraction.',
+    'Advanced Settings: Decimal Precision, Packaging Level, Barcodes (Table), Conversions (Table).'
+  ],
+  customer_group: [
+    'The Customer Group module allows you to classify your customers into logical categories (e.g., Commercial, Retail, Government).',
+    'Group Name, Parent Group, Is Group.',
+    'Default Settings: Default Price List, Default Payment Terms.',
+    'Credit Limits (Table): Company, Credit Limit, Bypass Credit Limit Check.'
+  ],
+  tax_template: [
+    'The Tax Template module helps you define standardized tax categories that can be applied to items, sales orders, and invoices.',
+    'Tax Template Name, Description, Is Active.',
+    'Workflows: Creating a New Tax Template.'
   ]
 };
 
@@ -1681,6 +2005,10 @@ const UserDocumentation = () => {
             { id: 'delivery_notes', label: 'Delivery Note', isLeaf: true },
             { id: 'sales_invoices', label: 'Sales Invoice', isLeaf: true },
             { id: 'customers', label: 'Customer', isLeaf: true },
+            { id: 'warehouse', label: 'Warehouse', isLeaf: true },
+            { id: 'uom', label: 'UOM', isLeaf: true },
+            { id: 'customer_group', label: 'Customer Group', isLeaf: true },
+            { id: 'tax_template', label: 'Tax Template', isLeaf: true },
           ]
         }
       ]

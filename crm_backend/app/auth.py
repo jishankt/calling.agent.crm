@@ -29,7 +29,7 @@ if not hasattr(bcrypt, "__about__"):
 
 from sqlalchemy import text
 from app.models import Base
-from fastapi import HTTPException, status, Depends
+from fastapi import HTTPException, status, Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from datetime import datetime, timezone, timedelta
@@ -65,7 +65,7 @@ def create_access_token(data: dict, expires_delta: timedelta = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
-async def get_current_user(token: str = Depends(oauth2_scheme)):
+async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -76,6 +76,20 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
         email: str = payload.get("sub")
         if email is None:
             raise credentials_exception
+        
+        # Trial Expiry Logic
+        trial_ends_at_str = payload.get("trial_ends_at")
+        if trial_ends_at_str:
+            trial_ends_at = datetime.fromisoformat(trial_ends_at_str)
+            if datetime.now(timezone.utc) > trial_ends_at:
+                allowed_paths = ["/api/login", "/api/auth", "/api/billing", "/api/users/me"]
+                path = request.url.path
+                if not any(path.startswith(allowed) for allowed in allowed_paths):
+                    raise HTTPException(
+                        status_code=403,
+                        detail="Trial Expired. Please upgrade to continue."
+                    )
+
         return {
             "email": email,
             "role": payload.get("role"),

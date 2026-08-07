@@ -3554,6 +3554,7 @@ class UserAreaMapping(Base):
     __table_args__ = {"schema": "public"}
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    country = Column(String(100), nullable=False)
-    territory = Column(String(100), nullable=False)
+    region = Column(String(100), nullable=True)
+    countries = Column(JSON, nullable=True)
+    territories = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
