@@ -89,6 +89,9 @@ from app.api import bank_account_subtypes
 from app.api import employees
 from app.api import lead_settings
 
+# NEW
+from app.api import modules,doctypes,docfields,dynamic_documents
+
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -368,14 +371,17 @@ app.include_router(address.router)
 app.include_router(contact.router)
 app.include_router(naming_series_setup.router)
 app.include_router(supplier_group.router)
-
 app.include_router(document_permissions.router)
 app.include_router(document_attachments.router)
 app.include_router(sales_person.router)
-
 app.include_router(fiscal_year.router)
-
 app.include_router(system_settings.router)
+
+# NEW
+app.include_router(modules.router)
+app.include_router(doctypes.router)
+app.include_router(docfields.router)
+app.include_router(dynamic_documents.router)
 
 
 

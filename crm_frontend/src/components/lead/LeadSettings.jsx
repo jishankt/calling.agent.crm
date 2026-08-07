@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, User, MapPin } from 'lucide-react';
+import { ArrowLeft, User, MapPin, ChevronDown, ChevronUp, X, Search } from 'lucide-react';
 import { API_BASE_URL } from "../../config";
 
 function SearchableDropdown({
@@ -107,18 +107,116 @@ function SearchableDropdown({
   );
 }
 
+function MultiSelectDropdown({
+  options = [],
+  selectedValues = [],
+  onChange,
+  placeholder,
+  renderOption = (opt) => opt,
+  getOptionValue = (opt) => opt,
+  getOptionLabel = (opt) => opt
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const availableOptions = options.filter(opt => !selectedValues.includes(getOptionValue(opt)));
+  const filteredOptions = availableOptions.filter(opt => {
+    const label = getOptionLabel(opt);
+    if (label == null) return false;
+    return label.toString().toLowerCase().includes(searchTerm.toLowerCase());
+  });
+
+  const handleSelect = (opt) => {
+    onChange([...selectedValues, getOptionValue(opt)]);
+    setSearchTerm("");
+  };
+
+  const handleRemove = (val) => {
+    onChange(selectedValues.filter(v => v !== val));
+  };
+
+  return (
+    <div className="multi-select-wrapper" ref={dropdownRef} style={{ position: 'relative', width: '100%', border: '1px solid #d1d5db', borderRadius: '6px', minHeight: '42px', padding: '4px', background: '#fff', cursor: 'text' }} onClick={() => setIsOpen(true)}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+        {selectedValues.map((val, idx) => {
+          const opt = options.find(o => getOptionValue(o) === val);
+          const label = opt ? getOptionLabel(opt) : val;
+          return (
+            <div key={idx} style={{ display: 'flex', alignItems: 'center', background: '#E6FCF5', color: '#099268', padding: '4px 10px', borderRadius: '16px', fontSize: '13px', fontWeight: 500, border: '1px solid #C3FAE8' }}>
+              <span>{label}</span>
+              <X size={14} style={{ marginLeft: '6px', cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); handleRemove(val); }} />
+            </div>
+          );
+        })}
+        <input
+          type="text"
+          style={{ flex: 1, minWidth: '120px', border: 'none', outline: 'none', padding: '6px', fontSize: '14px', background: 'transparent' }}
+          placeholder={selectedValues.length === 0 ? placeholder : ""}
+          value={searchTerm}
+          onChange={(e) => { setSearchTerm(e.target.value); setIsOpen(true); }}
+        />
+      </div>
+      {isOpen && (
+        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid #E5E7EB', borderRadius: '8px', zIndex: 10, marginTop: '4px', maxHeight: '220px', overflowY: 'auto', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}>
+          {filteredOptions.length > 0 ? (
+            filteredOptions.slice(0, 30).map((opt, idx) => (
+              <div
+                key={idx}
+                style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid #F3F4F6', fontSize: '14px' }}
+                onMouseDown={(e) => { e.preventDefault(); handleSelect(opt); }}
+              >
+                {renderOption(opt)}
+              </div>
+            ))
+          ) : (
+            <div style={{ padding: '10px 12px', color: "#9CA3AF", fontSize: '13px' }}>
+              {searchTerm ? "No matches found" : "All options selected"}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const REGION_COUNTRIES = {
+  'Middle East': ['United Arab Emirates', 'Saudi Arabia', 'Qatar', 'Oman', 'Bahrain', 'Kuwait', 'Jordan', 'Lebanon', 'Israel', 'Palestine', 'Yemen', 'Iraq', 'Syria', 'Iran', 'Turkey', 'Cyprus'],
+  'Asia': ['India', 'China', 'Japan', 'South Korea', 'North Korea', 'Indonesia', 'Malaysia', 'Singapore', 'Thailand', 'Vietnam', 'Philippines', 'Pakistan', 'Bangladesh', 'Sri Lanka', 'Afghanistan', 'Nepal', 'Bhutan', 'Maldives', 'Myanmar', 'Cambodia', 'Laos', 'Brunei', 'Mongolia', 'Taiwan', 'Kazakhstan', 'Uzbekistan', 'Turkmenistan', 'Kyrgyzstan', 'Tajikistan'],
+  'Europe': ['United Kingdom', 'Germany', 'France', 'Italy', 'Spain', 'Netherlands', 'Belgium', 'Switzerland', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Poland', 'Austria', 'Ireland', 'Andorra', 'Russia', 'Ukraine', 'Belarus', 'Romania', 'Bulgaria', 'Greece', 'Portugal', 'Czechia', 'Hungary', 'Serbia', 'Croatia', 'Bosnia and Herzegovina', 'Slovakia', 'Moldova', 'Albania', 'Lithuania', 'Slovenia', 'Latvia', 'Estonia', 'Montenegro', 'Luxembourg', 'Malta', 'Iceland', 'Monaco', 'Liechtenstein', 'San Marino', 'Vatican City', 'Kosovo', 'North Macedonia'],
+  'North America': ['United States', 'Canada', 'Mexico', 'Guatemala', 'Cuba', 'Haiti', 'Dominican Republic', 'Honduras', 'Nicaragua', 'El Salvador', 'Costa Rica', 'Panama', 'Jamaica', 'Trinidad and Tobago', 'Bahamas', 'Belize', 'Barbados', 'Saint Lucia', 'Grenada', 'Saint Vincent and the Grenadines', 'Antigua and Barbuda', 'Dominica', 'Saint Kitts and Nevis'],
+  'South America': ['Brazil', 'Argentina', 'Colombia', 'Chile', 'Peru', 'Venezuela', 'Ecuador', 'Bolivia', 'Paraguay', 'Uruguay', 'Guyana', 'Suriname'],
+  'Africa': ['Nigeria', 'South Africa', 'Egypt', 'Kenya', 'Ethiopia', 'Morocco', 'Ghana', 'Uganda', 'Algeria', 'Sudan', 'Tanzania', 'Angola', 'Mozambique', 'Madagascar', 'Cameroon', 'Côte d\'Ivoire', 'Niger', 'Burkina Faso', 'Mali', 'Malawi', 'Zambia', 'Senegal', 'Chad', 'Somalia', 'Zimbabwe', 'Guinea', 'Rwanda', 'Benin', 'Burundi', 'Tunisia', 'South Sudan', 'Togo', 'Sierra Leone', 'Libya', 'Congo', 'Liberia', 'Central African Republic', 'Mauritania', 'Eritrea', 'Namibia', 'Gambia', 'Botswana', 'Gabon', 'Lesotho', 'Guinea-Bissau', 'Equatorial Guinea', 'Mauritius', 'Eswatini', 'Djibouti', 'Comoros', 'Cabo Verde', 'Sao Tome and Principe', 'Seychelles'],
+  'Oceania': ['Australia', 'New Zealand', 'Fiji', 'Papua New Guinea', 'Solomon Islands', 'Vanuatu', 'Samoa', 'Kiribati', 'Tonga', 'Micronesia', 'Palau', 'Marshall Islands', 'Tuvalu', 'Nauru']
+};
+
 const LeadSettings = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     userIds: [],
-    country: '',
-    territory: ''
+    region: '',
+    countries: [],
+    territories: []
   });
 
   const [users, setUsers] = useState([]);
   const [countries, setCountries] = useState([]);
   const [territories, setTerritories] = useState([]);
   const [mappings, setMappings] = useState([]);
+
+  const [isCountriesExpanded, setIsCountriesExpanded] = useState(false);
+  const [isTerritoriesExpanded, setIsTerritoriesExpanded] = useState(false);
+  const [tableSearch, setTableSearch] = useState("");
 
   useEffect(() => {
     fetchUsers();
@@ -209,17 +307,36 @@ const LeadSettings = () => {
     });
   };
 
+  const handleCountryToggle = (country, checked) => {
+    setFormData(prev => {
+      const newCountries = checked 
+        ? [...prev.countries, country] 
+        : prev.countries.filter(c => c !== country);
+      return { ...prev, countries: newCountries };
+    });
+  };
+
+  const handleTerritoryToggle = (territory, checked) => {
+    setFormData(prev => {
+      const newTerritories = checked 
+        ? [...prev.territories, territory] 
+        : prev.territories.filter(t => t !== territory);
+      return { ...prev, territories: newTerritories };
+    });
+  };
+
   const handleSave = async () => {
-    if (formData.userIds.length === 0 || !formData.country || !formData.territory) {
-      alert("Please select at least one user, a country, and a territory.");
+    if (formData.userIds.length === 0 || formData.countries.length === 0 || formData.territories.length === 0) {
+      alert("Please select at least one user, at least one country, and at least one territory.");
       return;
     }
     try {
       const token = localStorage.getItem('access_token');
       const payload = {
         user_ids: formData.userIds,
-        country: formData.country,
-        territory: formData.territory
+        region: formData.region,
+        countries: formData.countries,
+        territories: formData.territories
       };
       const res = await fetch(`${API_BASE_URL}/user-area-mapping`, {
         method: 'POST',
@@ -232,7 +349,7 @@ const LeadSettings = () => {
       if (res.ok) {
         const data = await res.json();
         alert(data.message || "User Territory Mapping saved successfully!");
-        setFormData({ userIds: [], country: '', territory: '' }); // Reset form
+        setFormData({ userIds: [], region: '', countries: [], territories: [] }); // Reset form
         fetchMappings();
       } else {
         alert("Failed to save mapping. Please try again.");
@@ -242,6 +359,14 @@ const LeadSettings = () => {
       alert("An error occurred while saving.");
     }
   };
+
+  const displayedCountries = formData.region 
+    ? countries.filter(c => (REGION_COUNTRIES[formData.region] || []).includes(c))
+    : countries;
+
+  const displayedTerritories = (formData.countries.length > 0 
+    ? territories.filter(t => formData.countries.includes(t.country)) 
+    : territories).map(t => t.territory_name);
 
   return (
     <>
@@ -653,62 +778,90 @@ const LeadSettings = () => {
           </div>
           
           <div className="ls-row" style={{ alignItems: 'flex-start' }}>
-            <div className="ls-field">
-              <label className="ls-label required">Users ({formData.userIds.length} selected)</label>
-              <div className="custom-scrollbar" style={{ border: '1px solid #E5E7EB', borderRadius: '10px', maxHeight: '220px', overflowY: 'auto', padding: '10px', background: '#F9FAFB', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)' }}>
-                {users.length === 0 ? (
-                  <div style={{ padding: '8px', fontSize: '13px', color: '#6B7280' }}>Loading users...</div>
-                ) : (
-                  users.map(u => (
-                    <label key={u.id} className="ls-user-option">
-                      <input 
-                         type="checkbox" 
-                         checked={formData.userIds.includes(u.id)}
-                         onChange={(e) => handleUserToggle(u.id, e.target.checked)}
-                         style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-                      />
-                      <span>{u.username} <span style={{ color: '#6B7280', fontSize: '12px' }}>({u.email})</span></span>
-                    </label>
-                  ))
-                )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              <div className="ls-field">
+                <label className="ls-label required">Users ({formData.userIds.length} selected)</label>
+                <MultiSelectDropdown
+                  options={users}
+                  selectedValues={formData.userIds}
+                  onChange={(newVal) => setFormData(prev => ({ ...prev, userIds: newVal }))}
+                  placeholder="Select users..."
+                  getOptionValue={(u) => u.id}
+                  getOptionLabel={(u) => u.full_name || u.first_name || u.email}
+                  renderOption={(u) => (
+                    <div>
+                      <span style={{ fontWeight: 500, color: '#374151' }}>{u.full_name || u.first_name || 'User'}</span>
+                      <span style={{ color: '#6B7280', fontSize: '12px', marginLeft: '6px' }}>({u.email})</span>
+                    </div>
+                  )}
+                />
+              </div>
+
+              <div className="ls-field">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <label className="ls-label required" style={{ margin: 0 }}>Territories ({formData.territories.length} selected)</label>
+                  <span 
+                    style={{ fontSize: '12px', color: '#099268', cursor: 'pointer', fontWeight: 600 }}
+                    onClick={(e) => { e.stopPropagation(); navigate('/territories/new', { state: { returnTo: '/lead-settings' } }); }}
+                  >
+                    + Create New
+                  </span>
+                </div>
+                <MultiSelectDropdown
+                  options={displayedTerritories}
+                  selectedValues={formData.territories}
+                  onChange={(newVal) => setFormData(prev => ({ ...prev, territories: newVal }))}
+                  placeholder={formData.countries.length > 0 ? "Select territories..." : "Select countries first..."}
+                />
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               <div className="ls-field">
-                <label className="ls-label required">Country</label>
+                <label className="ls-label">Region</label>
                 <select 
-                  name="country" 
+                  name="region" 
                   className="ls-select" 
-                  value={formData.country} 
+                  value={formData.region} 
                   onChange={handleChange}
                 >
-                  <option value="">Select a country...</option>
-                  {countries.map((c, idx) => (
-                    <option key={idx} value={c}>{c}</option>
+                  <option value="">Select a region...</option>
+                  {['Middle East', 'Asia', 'Europe', 'North America', 'South America', 'Africa', 'Oceania'].map((r, idx) => (
+                    <option key={idx} value={r}>{r}</option>
                   ))}
                 </select>
               </div>
 
               <div className="ls-field">
-                <label className="ls-label required">Territory</label>
-                <SearchableDropdown
-                  options={(formData.country ? territories.filter(t => t.country === formData.country) : territories).map(t => t.territory_name)}
-                  value={formData.territory}
-                  onChange={(val) => setFormData(prev => ({ ...prev, territory: val }))}
-                  placeholder="Select a territory..."
-                  entityName="Territory"
-                  onCreateNew={() => navigate('/territories/new', { state: { returnTo: '/lead-settings' } })}
+                <label className="ls-label required" style={{ marginBottom: '8px' }}>Countries ({formData.countries.length} selected)</label>
+                <MultiSelectDropdown
+                  options={displayedCountries}
+                  selectedValues={formData.countries}
+                  onChange={(newVal) => setFormData(prev => ({ ...prev, countries: newVal }))}
+                  placeholder={formData.region ? "Select countries..." : "Loading countries..."}
                 />
               </div>
+
             </div>
           </div>
         </div>
 
         {/* Existing Mappings Table */}
         <div className="ls-card" style={{ marginTop: '24px' }}>
-          <div className="ls-card-header">
-            <h2>Existing Mappings</h2>
-            <p>View and manage the currently assigned territories for users.</p>
+          <div className="ls-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <h2>Existing Mappings</h2>
+              <p>View and manage the currently assigned territories for users.</p>
+            </div>
+            <div style={{ position: 'relative', width: '300px' }}>
+              <Search size={16} color="#9CA3AF" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+              <input 
+                type="text" 
+                placeholder="Search by user email, region or country..." 
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                style={{ width: '100%', padding: '8px 12px 8px 36px', border: '1px solid #E5E7EB', borderRadius: '6px', fontSize: '13px', outline: 'none' }}
+              />
+            </div>
           </div>
           
           <div className="ls-table-container">
@@ -716,23 +869,41 @@ const LeadSettings = () => {
               <thead>
                 <tr>
                   <th>User Email</th>
-                  <th>Country</th>
-                  <th>Territory</th>
+                  <th>Region & Countries</th>
+                  <th>Territories</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {mappings.length === 0 ? (
+                {mappings.filter(m => {
+                  if (!tableSearch) return true;
+                  const search = tableSearch.toLowerCase();
+                  const user = users.find(u => u.id === m.user_id);
+                  const userMatch = user && (user.email?.toLowerCase().includes(search) || user.full_name?.toLowerCase().includes(search));
+                  const regionMatch = m.region && m.region.toLowerCase().includes(search);
+                  const countriesMatch = m.countries && m.countries.some(c => c.toLowerCase().includes(search));
+                  const territoriesMatch = m.territories && m.territories.some(t => t.toLowerCase().includes(search));
+                  return userMatch || regionMatch || countriesMatch || territoriesMatch;
+                }).length === 0 ? (
                   <tr>
                     <td colSpan="4" style={{ padding: '32px', textAlign: 'center', color: '#6B7280', fontSize: '14px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                         <MapPin size={24} color="#9CA3AF" />
-                        No mappings found. Create one above.
+                        {tableSearch ? "No matching mappings found." : "No mappings found. Create one above."}
                       </div>
                     </td>
                   </tr>
                 ) : (
-                  mappings.map(m => {
+                  mappings.filter(m => {
+                    if (!tableSearch) return true;
+                    const search = tableSearch.toLowerCase();
+                    const user = users.find(u => u.id === m.user_id);
+                    const userMatch = user && (user.email?.toLowerCase().includes(search) || user.full_name?.toLowerCase().includes(search));
+                    const regionMatch = m.region && m.region.toLowerCase().includes(search);
+                    const countriesMatch = m.countries && m.countries.some(c => c.toLowerCase().includes(search));
+                    const territoriesMatch = m.territories && m.territories.some(t => t.toLowerCase().includes(search));
+                    return userMatch || regionMatch || countriesMatch || territoriesMatch;
+                  }).map(m => {
                     const mappedUser = users.find(u => u.id === m.user_id);
                     return (
                       <tr key={m.id}>
@@ -745,14 +916,29 @@ const LeadSettings = () => {
                           </div>
                         </td>
                         <td>
-                          <span style={{ background: '#F3F4F6', padding: '4px 10px', borderRadius: '20px', fontSize: '13px', fontWeight: '500', border: '1px solid #E5E7EB' }}>
-                            {m.country}
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {m.region && (
+                              <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: '600' }}>
+                                Region: {m.region}
+                              </span>
+                            )}
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                              {(m.countries || (m.country ? [m.country] : [])).map(c => (
+                                <span key={c} style={{ background: '#F3F4F6', padding: '2px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: '500', border: '1px solid #E5E7EB' }}>
+                                  {c}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
                         </td>
                         <td>
-                          <span style={{ background: '#ECFDF5', color: '#065F46', padding: '4px 10px', borderRadius: '20px', fontSize: '13px', fontWeight: '500', border: '1px solid #D1FAE5' }}>
-                            {m.territory}
-                          </span>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                            {(m.territories || (m.territory ? [m.territory] : [])).map(t => (
+                              <span key={t} style={{ background: '#ECFDF5', color: '#065F46', padding: '2px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: '500', border: '1px solid #D1FAE5' }}>
+                                {t}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <button 

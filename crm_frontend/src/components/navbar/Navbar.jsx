@@ -592,6 +592,7 @@ const PAGES = [
   { title: "Bank Account Subtypes List", path: "/bank-account-subtypes", icon: "BAST", keywords: ["bank account subtype", "bank account subtypes", "account subtype", "account subtypes"] },
   { title: "Employees List", path: "/employee-list", icon: "E", keywords: ["employee", "employees", "staff", "team"] },
   { title: "Lead Settings", path: "/lead-settings", icon: "LS", keywords: ["lead", "leads", "settings", "lead settings"] },
+  { title: "Delivery Trips", path: "/delivery-trips", icon: "DT", keywords: ["delivery trip", "delivery trips", "trip", "trips"] },
   
 
 ];
@@ -1038,10 +1039,10 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* 🌟 3 ദിവസമോ അതിൽ താഴെയോ ആണെങ്കിൽ ഈ Warning Banner വരും 🌟 */}
+
       {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
         <div style={{
-          backgroundColor: '#fffbeb', // ഇളം മഞ്ഞ നിറം
+          backgroundColor: '#fffbeb', 
           borderBottom: '1px solid #fde68a',
           color: '#92400e',
           padding: '10px 24px',
@@ -1060,7 +1061,7 @@ export default function Navbar() {
             Your trial expires in <strong>{daysLeft} days</strong>. To avoid interruption in your sales workflow, please upgrade your plan.
           </span>
           <button
-            onClick={() => {/* ഇവിടെ അപ്‌ഗ്രേഡ് പേജിലേക്കുള്ള ലിങ്ക് കൊടുക്കാം */ }}
+            onClick={() => {/*  */ }}
             style={{
               backgroundColor: '#d97706',
               color: 'white',

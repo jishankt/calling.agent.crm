@@ -4585,8 +4585,9 @@ class EmployeeRead(EmployeeBase):
 
 class UserAreaMappingCreate(BaseModel):
     user_ids: list[int]
-    country: str
-    territory: str
+    region: Optional[str] = None
+    countries: list[str]
+    territories: list[str]
 
 
 
@@ -4594,8 +4595,9 @@ class UserAreaMappingCreate(BaseModel):
 class UserAreaMappingResponse(BaseModel):
     id: int
     user_id: int
-    country: str
-    territory: str
+    region: Optional[str] = None
+    countries: list[str] = []
+    territories: list[str] = []
     created_at: datetime
 
     class Config():

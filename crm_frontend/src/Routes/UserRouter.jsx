@@ -200,7 +200,16 @@ import ListEmployee from '../components/employee/ListEmployee';
 import DetailsEmployee from '../components/employee/DetailsEmployee';
 
 import LeadSettings from '../components/lead/LeadSettings'
+import UserDocumentation from '../Pages/UserDocumentation'
 
+
+import DynamicRouterComponent from './DynamicRouterComponent'
+import AdminSettings from '../Pages/AdminSettings'
+
+import TrialBlocker from '../components/common/TrialBlocker'
+import CreateDeliveryTrip from '../components/deliveryTrip/CreateDeliveryTrip'
+import ListDeliveryTrip from '../components/deliveryTrip/ListDeliveryTrip'
+import DetailsDeliveryTrip from '../components/deliveryTrip/DetailsDeliveryTrip'
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -233,25 +242,27 @@ function CrmLayout() {
 
   if (showSidebar) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
-        <Navbar />
-        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-          <Sidebar />
-          <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
-            <Outlet />
+      <TrialBlocker>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+          <Navbar />
+          <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+            <Sidebar />
+            <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb' }}>
+              <Outlet />
+            </div>
           </div>
         </div>
-      </div>
+      </TrialBlocker>
     );
   }
 
   return (
-    <>
+    <TrialBlocker>
       <Navbar />
       <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb', height: 'calc(100vh - 64px)' }}>
         <Outlet />
       </div>
-    </>
+    </TrialBlocker>
   );
 }
 
@@ -502,7 +513,6 @@ function UserRouter() {
         <Route path="/delivery-notes/:id" element={<DetailsDeliveryNote />} />
 
 
-
         <Route path="/payment-entries" element={<ListPaymentEntry />} />
         <Route path="/payment-entries/new" element={<CreatePaymentEntry />} />
         <Route path="/payment-entries/:id" element={<DetailsPaymentEntry />} />
@@ -534,12 +544,23 @@ function UserRouter() {
         <Route path='/employee-details/:id' element={<DetailsEmployee />} />
 
         <Route path='/lead-settings' element={<LeadSettings />} />
+        <Route path='/docs' element={<UserDocumentation />} />
 
+        {/* --- ADMIN SETTINGS --- */}
+        <Route path="/app/admin/settings" element={<AdminSettings />} />
 
+        {/* --- DYNAMIC ROUTES (Metadata Driven Architecture) --- */}
+        <Route path="/app/:moduleName/:docType" element={<DynamicRouterComponent />} />
+        <Route path="/app/:moduleName/:docType/:id" element={<DynamicRouterComponent />} />
+
+        
+      <Route path="/delivery-trips" element={<ListDeliveryTrip />} />
+      <Route path="/delivery-trips/new" element={<CreateDeliveryTrip />} />
+      <Route path="/delivery-trips/:id" element={<DetailsDeliveryTrip />} />
 
       </Route>
     </Routes>
   );
 }
 
-export default UserRouter 
+export default UserRouter

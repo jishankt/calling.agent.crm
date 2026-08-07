@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { BookOpen, Users, DollarSign, Target, Settings, ChevronRight, ChevronDown, Menu, X, Info, UserPlus, ExternalLink, Search, Moon, Sun, FileText, ShoppingCart, Receipt, Truck } from 'lucide-react';
+import { BookOpen, Users, DollarSign, Target, Settings, ChevronRight, ChevronDown, Menu, X, Info, UserPlus, ExternalLink, Search, Moon, Sun, FileText, ShoppingCart, Receipt, Truck, Warehouse as WarehouseIcon, Ruler, Package, CreditCard, Undo2, Landmark, Headphones, LifeBuoy, Briefcase, UserCircle, Banknote } from 'lucide-react';
 
 const getDocsContent = (setInfoDocModal) => ({
   introduction: {
@@ -46,7 +46,7 @@ const getDocsContent = (setInfoDocModal) => ({
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Schedule and track follow-ups and meetings using Calendar.</li>
               <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Manage user roles and permissions securely.</li>
             </ol>
-            <p>And a ton more.</p>
+            <p>And a ton more</p>
 
             <h2 id="under-the-hood">Under the Hood</h2>
             <ul className="styled-list">
@@ -1117,8 +1117,8 @@ const getDocsContent = (setInfoDocModal) => ({
     )
   },
 
-  users: {
-    title: 'Users & Permissions',
+  role_permissions: {
+    title: 'Roles & Permissions',
     icon: <Settings size={24} />,
     content: (
       <div className="doc-section">
@@ -1257,8 +1257,30 @@ const getDocsContent = (setInfoDocModal) => ({
               <p>Each action can be restricted to <em>Owner-Only</em> (e.g., <code>read_if_owner</code>, <code>write_if_owner</code>, <code>delete_if_owner</code>). When enabled, a user can only perform that action on records where they are set as the <strong>Lead Owner</strong> or <strong>Opportunity Owner</strong>.</p>
             </div>
 
-            <h2 id="user-field-breakdown">4. User Account Fields Breakdown</h2>
-            <p>When creating or editing a User account, the form is organized into four dedicated tabs:</p>
+          </div>
+
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#overview-security">Security Model</a></li>
+              <li><a href="#system-roles">System Roles</a></li>
+              <li><a href="#permission-matrix">Permission Matrix</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  user: {
+    title: "User Management",
+    icon: <Users size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">User Management (Creating & Editing Users)</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <h2 id="user-field-breakdown">1. User Account Fields Breakdown</h2>
+            <p>When creating or editing a User account, you will see a detailed form. Here is a breakdown of the core fields available in the <strong>User Details</strong> tab under <strong>Basic Information</strong>:</p>
 
             <div className="image-container" style={{ background: '#f8fafc', padding: '16px', borderRadius: '12px', border: '1px solid #cbd5e1', boxShadow: '0 10px 25px rgba(0,0,0,0.08)', margin: '24px 0' }}>
               <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', padding: '20px' }}>
@@ -1331,44 +1353,23 @@ const getDocsContent = (setInfoDocModal) => ({
             </div>
 
             <div className="premium-card" style={{ marginBottom: '20px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 1: User Details</h3>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Information Fields</h3>
               <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Status (Enabled):</strong> Switch toggle to activate or suspend account access. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Enabled:</strong> Checkbox at the top to activate or suspend account access.</li>
                 <li><strong>Email Address:</strong> Unique primary login credential and notification email. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
-                <li><strong>First Name & Last Name:</strong> Full name of the team member. <em>(First Name Mandatory)</em></li>
-                <li><strong>Mobile Number:</strong> Contact phone number with country dial code prefix (e.g., +91, +1, +971).</li>
-                <li><strong>Password & Confirm Password:</strong> Account password with visibility toggle.</li>
-                <li><strong>Send Welcome Email:</strong> Automatically emails account activation instructions to the user.</li>
+                <li><strong>Mobile Number:</strong> Contact phone number. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Language:</strong> Primary system UI language for the user (e.g., English, Malayalam).</li>
+                <li><strong>First Name, Middle Name, Last Name:</strong> Full name of the user. <em style={{ color: '#ef4444' }}>(First Name Mandatory)</em></li>
+                <li><strong>Time Zone:</strong> Standard timezone offset for the user (e.g., UTC+05:30 Indian Standard Time).</li>
+                <li><strong>Role:</strong> Select the system role (User, Admin, Administrator, Manager) that defines their access level.</li>
+                <li><strong>Employee Type:</strong> Work agreement type (Full-time, Part-time, Contract, Intern, Freelancer). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Country & Location:</strong> The user's primary country and city/office location.</li>
+                <li><strong>Designation:</strong> Official job title (e.g., Sales Manager, Software Engineer).</li>
+                <li><strong>Password & Confirm Password:</strong> Minimum 6 characters password for account login. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
               </ul>
             </div>
 
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 2: Roles & Permissions</h3>
-              <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Assigned System Role:</strong> Select role (Admin, User, Custom Sales Role).</li>
-                <li><strong>Role Permissions Link:</strong> Quick action button to inspect and customize DocType permission matrix for the assigned role.</li>
-              </ul>
-            </div>
-
-            <div className="premium-card" style={{ marginBottom: '20px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 3: More Information</h3>
-              <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Employee Type:</strong> Work agreement type (Full-time, Part-time, Contract, Internship).</li>
-                <li><strong>Designation:</strong> Official job title (e.g., Senior Sales Executive).</li>
-                <li><strong>Country & Dial Code:</strong> Primary country location with searchable dial code lookup.</li>
-                <li><strong>Location / City:</strong> Primary office location or city.</li>
-              </ul>
-            </div>
-
-            <div className="premium-card" style={{ marginBottom: '24px' }}>
-              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Tab 4: Settings & Localization</h3>
-              <ul className="styled-list" style={{ margin: 0 }}>
-                <li><strong>Primary Language:</strong> System UI language with searchable modal selector (supports 50+ languages including Malayalam, English, Hindi, Spanish, Arabic).</li>
-                <li><strong>Timezone:</strong> Standard timezone offset selector (UTC-12:00 to UTC+14:00, e.g. UTC+05:30 IST).</li>
-              </ul>
-            </div>
-
-            <h2 id="user-workflows">5. Step-by-Step Workflows</h2>
+            <h2 id="user-workflows">2. Step-by-Step Workflows</h2>
 
             <h3>1. Creating a New User</h3>
             <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
@@ -1393,15 +1394,969 @@ const getDocsContent = (setInfoDocModal) => ({
             <p>To revoke a user's login access without deleting their historical audit records or assigned leads, edit the user account and toggle the <strong>Status (Enabled)</strong> switch to OFF.</p>
 
           </div>
-
           <div className="toc-sidebar">
             <p className="toc-title">On this page</p>
             <ul className="toc-list">
-              <li><a href="#overview-security">Security Model</a></li>
-              <li><a href="#system-roles">System Roles</a></li>
-              <li><a href="#permission-matrix">Permission Matrix</a></li>
-              <li><a href="#user-field-breakdown">User Fields Breakdown</a></li>
+              <li><a href="#user-field-breakdown">Fields Breakdown</a></li>
               <li><a href="#user-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    ),
+    searchKeywords: ["user", "create user", "edit user", "employee type", "designation"]
+  },
+
+  dynamic_modules: {
+    title: 'Dynamic Modules & Doctypes',
+    icon: <Settings size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Dynamic Modules & Doctypes</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>KyleCRM introduces a powerful Metadata Driven Architecture that allows administrators to dynamically build new Modules, Data Types (Doctypes), and Fields directly from the Admin Settings, without writing a single line of code. This means you can customize the ERP to fit your exact business needs in minutes.</p>
+            
+            <h2 id="dyn-overview">1. Core Concepts (Overview)</h2>
+            <p>Instead of hardcoding every feature, KyleCRM's dynamic engine uses metadata to render tables, forms, and database schemas on the fly. There are three main concepts to understand:</p>
+            <ul className="styled-list">
+              <li><strong>Modules:</strong> These are the main categories or groups in your sidebar (e.g., HR, Asset Management, Fleet Management). A Module acts as a folder that contains related Doctypes.</li>
+              <li><strong>Doctypes (Data Types):</strong> These are the specific entities or tables within a module. For example, inside an "HR" Module, you might have "Employee", "Leave Application", and "Payroll" as Doctypes. Each Doctype automatically gets its own List View and Form View.</li>
+              <li><strong>Docfields (Fields):</strong> These are the individual properties or inputs of a Doctype. For an "Employee" Doctype, the fields would be "First Name", "Age", "Date of Joining", etc.</li>
+            </ul>
+
+            <h2 id="dyn-modules">2. How to Create a New Module</h2>
+            <p>Let's say you want to build a completely new "Vehicle Management" section for your business.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Go to <strong>Admin Settings</strong> from the bottom of the left sidebar.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click on the <em>Modules</em> tab.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click the <strong>+ New Module</strong> button.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the name (e.g., "Vehicle Management") and save it. You have now created a new category!</li>
+            </ol>
+
+            <h2 id="dyn-doctypes">3. How to Create a New Doctype</h2>
+            <p>Now, let's create a form inside that Module.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In Admin Settings, switch to the <em>Doctypes</em> tab.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click the <strong>+ Add DocType</strong> button.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the name of your form (e.g., "Vehicle Details").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select the Module you just created ("Vehicle Management") from the dropdown. This links the form to the category.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the Doctype.</li>
+            </ol>
+
+            <h2 id="dyn-fields">4. How to Add Fields (Field Manager)</h2>
+            <p>Your "Vehicle Details" form is empty. Let's add fields to it.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In the Doctypes tab, find "Vehicle Details" and click the <strong>Configure Fields</strong> button next to it.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>This opens the Field Manager. Click <strong>+ Add Field</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Field Name:</strong> E.g., "vehicle_number" (Use lowercase and underscores, no spaces).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Field Label:</strong> E.g., "Vehicle Number" (This is what the user sees on the form).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Field Type:</strong> Choose the type of data.
+                <ul style={{ listStyleType: 'circle', paddingLeft: '20px', marginTop: '8px' }}>
+                  <li><em>Data:</em> For short text (Names, Titles).</li>
+                  <li><em>Int:</em> For whole numbers (Age, Quantity).</li>
+                  <li><em>Select:</em> For a dropdown list. If you choose this, enter the options separated by commas in the Options field (e.g., "Car, Truck, Bike").</li>
+                  <li><em>Link:</em> To link to another existing Doctype (e.g., linking a Vehicle to a specific Employee).</li>
+                </ul>
+              </li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}><strong>Is Mandatory:</strong> Check this box if the user MUST fill this field before saving.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save Field</strong>. Repeat this for as many fields as you need!</li>
+            </ol>
+            <p><strong>Important Step:</strong> After configuring everything, simply refresh your browser. You will immediately see your new "Vehicle Management" module in the left sidebar, complete with a working list view and form for "Vehicle Details"!</p>
+
+            <h2 id="dyn-storage">5. How Data is Stored (Technical)</h2>
+            <p>In traditional software, adding new fields requires a developer to write database migration scripts, which causes downtime. To avoid messy migrations, KyleCRM stores all custom records dynamically.</p>
+            <p>We use a single, robust <code>dynamic_documents</code> table using PostgreSQL's native <strong>JSONB</strong> capabilities. When a user submits your custom "Vehicle Details" form, the data is saved as a JSON object. This provides lightning-fast reads, searchability, and infinite flexibility without altering the core SQL schema.</p>
+            <p>When you delete a custom Doctype, the system's cascade logic will automatically clean up all associated JSONB data, keeping your database optimized.</p>
+
+            <div className="alert-box info-box">
+              <Info className="alert-icon" size={20} />
+              <p><strong>Note on Core Doctypes:</strong> Currently, the dynamic field configuration applies only to Custom Doctypes created via Admin Settings. Built-in Core Doctypes (like Lead, Opportunity, Sales Order) rely on standard rigid schemas to support advanced enterprise features and reporting.</p>
+            </div>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#dyn-overview">1. Core Concepts</a></li>
+              <li><a href="#dyn-modules">2. Creating Modules</a></li>
+              <li><a href="#dyn-doctypes">3. Creating Doctypes</a></li>
+              <li><a href="#dyn-fields">4. Adding Fields</a></li>
+              <li><a href="#dyn-storage">5. Data Storage</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  warehouse: {
+    title: 'Warehouse Management',
+    icon: <WarehouseIcon size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Warehouse Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Warehouse module is your central control panel for defining and managing physical and virtual storage locations. Whether you have a single stockroom or a complex multi-location distribution network, this module helps you organize where your inventory lives.</p>
+
+            <h2 id="warehouse-field-breakdown">Complete Field Breakdown</h2>
+            <p>When you create or edit a Warehouse, you will fill out a detailed form. Here is exactly what every field means and how it impacts your inventory management:</p>
+
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Warehouse Name:</strong> A clear, descriptive name for the warehouse (e.g., "Main Store", "Finished Goods"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Company:</strong> The specific company entity this warehouse belongs to, crucial for multi-company setups.</li>
+                  <li><strong>Warehouse Type:</strong> Categorizes the warehouse (e.g., Transit, Fixed, Store). This helps in filtering and reporting.</li>
+                  <li><strong>Account:</strong> The corresponding account in your chart of accounts. This links your physical inventory to your financial ledgers.</li>
+                  <li><strong>Parent Warehouse:</strong> Used to create a hierarchy. For example, "Aisle 1" could have a Parent Warehouse of "Main Store".</li>
+                  <li><strong>Default In-Transit Warehouse:</strong> The default warehouse used temporarily when goods are in transit between locations.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Contact & Address Details</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>Maintaining accurate contact info helps your logistics and delivery teams know exactly where to go and who to call.</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Contact Information:</strong> Email ID, Phone No, and Mobile No for the warehouse manager or the specific location.</li>
+                  <li><strong>Address:</strong> Physical location details including Address Line 1, Address Line 2, City, State, and PIN code.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Settings & Flags</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Is Group:</strong> Check this if the warehouse is merely a grouping node (like a folder). Group warehouses cannot contain actual stock directly; only their child warehouses can.</li>
+                  <li><strong>Is Rejected Warehouse:</strong> Check this to designate this location for storing rejected, damaged, or returned goods that shouldn't mix with sellable inventory.</li>
+                  <li><strong>Disabled:</strong> Check this to deactivate the warehouse. It will no longer appear in dropdowns for new transactions.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="warehouse-workflows">Step-by-Step Workflows</h2>
+
+            <h3>1. Creating a New Warehouse</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>From the left sidebar menu, navigate to <strong>Warehouse</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click the <strong>+ Add Warehouse</strong> button at the top right of the screen.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the <strong>Warehouse Name</strong> (this is the only strictly mandatory field).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Fill in the Company and Account details to ensure financial integration.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. Your warehouse is now ready to receive stock.</li>
+            </ol>
+
+            <h3>2. Setting up a Warehouse Hierarchy</h3>
+            <p>If your warehouse is large, you might want to track stock by specific racks or bins.</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>First, create your main building (e.g., "Central Warehouse"). Check the <strong>Is Group</strong> box.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Next, create a new warehouse for a specific area (e.g., "Aisle A").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In the <strong>Parent Warehouse</strong> field, select "Central Warehouse". Do not check 'Is Group' for this one.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Now, when receiving items, you can specify "Aisle A", and it will roll up to the total stock of "Central Warehouse" in your reports.</li>
+            </ol>
+
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#warehouse-field-breakdown">Field Breakdown</a></li>
+              <li><a href="#warehouse-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  uom: {
+    title: 'Unit of Measure (UOM)',
+    icon: <Ruler size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Unit of Measure (UOM)</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Unit of Measure (UOM) module is crucial for inventory, sales, and purchasing. It defines how your items are quantified—whether by weight, volume, length, or count.</p>
+
+            <h2 id="uom-field-breakdown">Complete Field Breakdown</h2>
+            <p>Setting up your UOMs correctly from the start ensures accurate stock valuations and seamless conversions during trade. Here is a detailed breakdown of the UOM form:</p>
+
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Identification</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>UOM Name:</strong> The full name of the unit (e.g., "Kilogram", "Box"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Short Name & Code:</strong> Standard abbreviations used in reports and invoices (e.g., "Kg", "Bx").</li>
+                  <li><strong>UOM Type:</strong> Categorizes the unit (e.g., Weight, Volume, Length, Count).</li>
+                  <li><strong>Description:</strong> A brief note about the unit for internal clarity.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Role Flags (Checkboxes)</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>These flags determine where and how this UOM can be used across the CRM:</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Is Active:</strong> Indicates if the UOM is currently in use.</li>
+                  <li><strong>Is Inventory / Sales / Purchase UOM:</strong> Restricts or allows the UOM to be used in stock counting, selling, or buying respectively.</li>
+                  <li><strong>Is Weight / Volume / Packaging UOM:</strong> Defines physical properties, which is important for shipping and packaging calculations.</li>
+                  <li><strong>Allow Fraction:</strong> Check this if the unit can be divided (e.g., you can sell 1.5 Kg of sugar, but you cannot sell 1.5 TVs).</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Advanced Settings & Tables</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Decimal Precision:</strong> Defines how many decimal places are tracked (e.g., 2 or 3).</li>
+                  <li><strong>Packaging Level:</strong> Used to define hierarchy in packaging (e.g., Level 1 = Each, Level 2 = Box, Level 3 = Pallet).</li>
+                  <li><strong>Barcodes (Table):</strong> You can assign multiple barcodes to a single UOM for scanning purposes (e.g., EAN, UPC).</li>
+                  <li><strong>Conversions (Table):</strong> Define how this UOM translates to others (e.g., 1 Box = 10 Each). You can also flag if the conversion is density-dependent.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="uom-workflows">Step-by-Step Workflows</h2>
+
+            <h3>1. Creating a New UOM</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to the <strong>Unit of Measure</strong> module from the sidebar.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>+ Add UOM</strong> at the top right.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the <strong>UOM Name</strong> (e.g., "Box of 10").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Check the appropriate role flags (e.g., Is Sales UOM, Is Packaging UOM).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Ensure <strong>Allow Fraction</strong> is unchecked if the item cannot be split.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>.</li>
+            </ol>
+
+            <h3>2. Setting up UOM Conversions</h3>
+            <p>Conversions are essential when you buy in one unit (e.g., Pallet) but sell in another (e.g., Each).</p>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Open your larger UOM (e.g., "Box").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Scroll down to the <strong>Conversions</strong> table and click <strong>Add Row</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>In <strong>To UOM</strong>, select your base unit (e.g., "Each").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Set the <strong>Conversion Factor</strong> (e.g., 10). This means 1 Box = 10 Each.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the UOM. Now the system will automatically calculate stock when you receive a Box but sell an Each.</li>
+            </ol>
+
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#uom-field-breakdown">Field Breakdown</a></li>
+              <li><a href="#uom-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  customer_group: {
+    title: 'Customer Group',
+    icon: <Users size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Customer Group</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Customer Group module allows you to classify your customers into logical categories (e.g., Commercial, Retail, Government). This classification is crucial for applying specific pricing rules, payment terms, and credit limits to an entire group of customers at once.</p>
+
+            <h2 id="cg-field-breakdown">Complete Field Breakdown</h2>
+            <p>When you create or edit a Customer Group, you can define default behaviors that will automatically apply to any customer assigned to this group:</p>
+
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Group Name:</strong> A unique name for the customer group (e.g., "Wholesale"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Parent Group:</strong> Used to create a hierarchy (e.g., "Government" could be a parent to "Local Govt" and "State Govt").</li>
+                  <li><strong>Is Group:</strong> Check this if this group is just a folder/category that contains other sub-groups. If checked, you cannot assign a customer directly to this group.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Default Settings</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>These defaults are automatically fetched when creating a Sales Order or Invoice for a customer in this group.</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Default Price List:</strong> Assign a specific price list (e.g., "Wholesale Prices"). This ensures customers in this group always get the correct pricing.</li>
+                  <li><strong>Default Payment Terms:</strong> Set standard payment terms (e.g., "Net 30").</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Credit Limits (Table)</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '12px' }}>You can set financial boundaries to mitigate risk when dealing with this group of customers.</p>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Company:</strong> The specific company entity for which the credit limit applies.</li>
+                  <li><strong>Credit Limit:</strong> The maximum outstanding monetary amount allowed for customers in this group.</li>
+                  <li><strong>Bypass Credit Limit Check:</strong> If checked, the system will ignore the credit limit and allow sales even if the limit is exceeded.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="cg-workflows">Step-by-Step Workflows</h2>
+
+            <h3>1. Creating a New Customer Group</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Customer Groups</strong> in the CRM.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>+ Add Customer Group</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter a clear <strong>Group Name</strong> (e.g., "VIP Customers").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>If you want them to get a specific discount, set the <strong>Default Price List</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Save the group. You can now select "VIP Customers" when creating or editing a Customer.</li>
+            </ol>
+
+            <h3>2. Setting up a Group Hierarchy</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Create a high-level group called "All Customers" and check the <strong>Is Group</strong> box.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Create another group called "Commercial". Select "All Customers" as its <strong>Parent Group</strong>, and check <strong>Is Group</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Create a final group called "Retail". Select "Commercial" as its <strong>Parent Group</strong>, but DO NOT check 'Is Group'.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Now you can assign real customers to "Retail", and your sales reports will roll up cleanly into "Commercial" and "All Customers".</li>
+            </ol>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#cg-field-breakdown">Field Breakdown</a></li>
+              <li><a href="#cg-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  tax_template: {
+    title: 'Tax Template',
+    icon: <Receipt size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Tax Template</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Tax Template module helps you define standardized tax categories that can be applied to items, sales orders, and invoices. By grouping taxes into templates, you ensure consistency and save time during data entry.</p>
+
+            <h2 id="tax-template-fields">Field Breakdown</h2>
+            <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+              <ul className="styled-list" style={{ margin: 0 }}>
+                <li><strong>Tax Template Name:</strong> A descriptive name for the tax template (e.g., "Standard VAT 5%", "Zero Rated"). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Description:</strong> Additional details or internal notes about when to use this specific tax template.</li>
+                <li><strong>Is Active:</strong> A toggle to activate or deactivate the template. Inactive templates will not appear in selection dropdowns for new transactions.</li>
+              </ul>
+            </div>
+
+            <h2 id="tax-template-types">Sales vs. Purchase Tax Templates</h2>
+            <p>While the Tax Template creation process is simple, it is important to differentiate between templates used for selling and buying, as they often map to different accounting ledgers in the backend.</p>
+            
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px', borderLeft: '4px solid #3b82f6' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Sales Tax Templates</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>
+                  Used when you are selling goods or services to a customer (e.g., Quotations, Sales Orders, Sales Invoices). These templates usually represent <strong>Output Tax</strong> (tax collected from customers that you owe to the government).
+                  <br/><br/>
+                  <em>Example:</em> You might create a template named <strong>"Standard Output VAT 5%"</strong> and set it as the default tax template for your local Customer Groups.
+                </p>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '24px', borderLeft: '4px solid #10b981' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Purchase Tax Templates</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>
+                  Used when you are buying goods or services from a supplier (e.g., Purchase Orders, Purchase Invoices). These templates usually represent <strong>Input Tax</strong> (tax you paid to suppliers that you can claim back from the government).
+                  <br/><br/>
+                  <em>Example:</em> You might create a template named <strong>"Standard Input VAT 5%"</strong> to apply whenever you receive bills from your local suppliers.
+                </p>
+              </div>
+            </div>
+
+            <h2 id="tax-template-workflows">Workflows</h2>
+            <h3>Creating a New Tax Template</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Tax Templates</strong> in the CRM.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>+ Add Tax Template</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Provide a clear <strong>Name</strong> that indicates if it's for sales or purchase (e.g., "Output VAT 5%" or "Input VAT 5%").</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Provide a <strong>Description</strong> detailing when it should be used.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Ensure <strong>Is Active</strong> is checked.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. You can now apply this template to your sales and purchasing documents.</li>
+            </ol>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#tax-template-fields">Field Breakdown</a></li>
+              <li><a href="#tax-template-types">Sales vs. Purchase</a></li>
+              <li><a href="#tax-template-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  items: {
+    title: 'Items & Products',
+    icon: <Package size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Items & Products</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Items module is the core of your inventory, sales, and purchasing. It allows you to manage all the products and services your company buys, sells, or manufactures.</p>
+
+            <h2 id="items-components">Core Components</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Item</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The actual product or service. Contains pricing, dimensions, tax rates, and inventory details.</p>
+              </div>
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Item Group</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Used to categorize items (e.g., Electronics, Services, Raw Materials). Helps in filtering reports and setting default accounting ledgers.</p>
+              </div>
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Item Attribute</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Used to define variations of an item (e.g., Color, Size). Helps in creating item variants without creating separate independent items.</p>
+              </div>
+            </div>
+
+            <h2 id="items-fields">Field Breakdown (Item)</h2>
+            <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+              <ul className="styled-list" style={{ margin: 0 }}>
+                <li><strong>Item Code:</strong> A unique identifier or SKU for the item. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Item Name:</strong> The full name of the product or service.</li>
+                <li><strong>Item Group:</strong> The category this item belongs to.</li>
+                <li><strong>Default UOM:</strong> The primary Unit of Measure (e.g., Nos, Kg, Box).</li>
+                <li><strong>Is Stock Item:</strong> Check this if you want to track inventory levels. Uncheck for services.</li>
+                <li><strong>Allow Sales / Purchase:</strong> Toggles to determine if this item can be sold or bought.</li>
+              </ul>
+            </div>
+
+            <h2 id="items-workflows">Workflows</h2>
+            <h3>Creating a New Item</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Ensure you have created the necessary <strong>Item Groups</strong> and <strong>UOMs</strong> first.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Items</strong> in the CRM and click <strong>+ Add Item</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Fill in the Item Code, Name, and Group.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Configure standard Selling and Purchasing rates if applicable.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. The item can now be used in Quotations, Orders, and Invoices.</li>
+            </ol>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#items-components">Components</a></li>
+              <li><a href="#items-fields">Field Breakdown</a></li>
+              <li><a href="#items-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  suppliers: {
+    title: 'Suppliers',
+    icon: <Truck size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Suppliers</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Suppliers module helps you manage the vendors and companies you purchase goods and services from. Maintaining an accurate supplier database is critical for seamless procurement and accounts payable operations.</p>
+
+            <h2 id="suppliers-components">Core Components</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Supplier</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The individual or company you are buying from. Contains contact details, addresses, and payment terms.</p>
+              </div>
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Supplier Group</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Categorizes suppliers (e.g., Local, Overseas, Hardware, Services). Useful for reporting and defaulting tax templates or payment terms.</p>
+              </div>
+            </div>
+
+            <h2 id="suppliers-fields">Field Breakdown (Supplier)</h2>
+            <div className="premium-card" style={{ marginBottom: '20px' }}>
+              <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+              <ul className="styled-list" style={{ margin: 0 }}>
+                <li><strong>Supplier Name:</strong> The official name of the vendor. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                <li><strong>Supplier Group:</strong> The category they belong to.</li>
+                <li><strong>Default Payment Terms:</strong> Standard payment terms agreed with this supplier (e.g., Net 30).</li>
+                <li><strong>Contact Details:</strong> Primary email and phone number for communication.</li>
+                <li><strong>Primary Address:</strong> The main billing or shipping address of the supplier.</li>
+              </ul>
+            </div>
+
+            <h2 id="suppliers-workflows">Workflows</h2>
+            <h3>Creating a New Supplier</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Ensure you have created the necessary <strong>Supplier Groups</strong> first.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Suppliers</strong> in the CRM and click <strong>+ Add Supplier</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Fill in the Supplier Name and assign them to a Group.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Add their primary contact and address details.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. The supplier can now be selected in Purchase Orders and Purchase Invoices.</li>
+            </ol>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#suppliers-components">Components</a></li>
+              <li><a href="#suppliers-fields">Field Breakdown</a></li>
+              <li><a href="#suppliers-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  price_list: {
+    title: 'Price List',
+    icon: <DollarSign size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Price List</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Price List module allows you to maintain different pricing structures for your items. You can create multiple price lists based on customer types, regions, or whether it's for buying or selling.</p>
+
+            <h2 id="pricelist-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Price List Name:</strong> The name identifying this specific price structure (e.g., Standard Retail, Wholesale). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Currency:</strong> The currency in which the prices for this list are maintained (e.g., USD, INR).</li>
+                  <li><strong>Buying:</strong> Check this if the price list is meant for purchasing items from suppliers.</li>
+                  <li><strong>Selling:</strong> Check this if the price list is used for selling items to customers.</li>
+                  <li><strong>Price Not UOM Dependent:</strong> If checked, the item price remains the same regardless of the Unit of Measure used.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="pricelist-workflows">Workflows</h2>
+            <h3>Creating a New Price List</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Price Lists</strong> in the CRM.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>+ Add Price List</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Provide a descriptive name and select the base Currency.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select if it's for <strong>Buying</strong>, <strong>Selling</strong>, or both.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. You can now use this Price List in Orders, Invoices, and Item Pricing.</li>
+            </ol>
+          </div>
+          
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#pricelist-fields">Field Breakdown</a></li>
+              <li><a href="#pricelist-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  payment_entry: {
+    title: 'Payment Entry',
+    icon: <CreditCard size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Payment Entry</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Payment Entry module allows you to record incoming and outgoing payments. It helps you track payments made against Sales Invoices by customers, or payments made to suppliers for Purchase Invoices.</p>
+
+            <h2 id="payment-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Payment Type:</strong> Indicates whether this is a 'Receive' (from Customer) or 'Pay' (to Supplier) transaction.</li>
+                  <li><strong>Party Type & Party:</strong> The entity you are transacting with (e.g., Customer: Acme Corp).</li>
+                  <li><strong>Paid Amount:</strong> The total amount paid or received.</li>
+                  <li><strong>Mode of Payment:</strong> How the payment was transacted (e.g., Cash, Bank Transfer, Credit Card).</li>
+                  <li><strong>Reference No & Date:</strong> To track check numbers or bank transaction IDs.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="payment-workflows">Workflows</h2>
+            <h3>Recording a Payment</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Payment Entry</strong> and click <strong>+ Add</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select if you are Receiving or Paying, and select the corresponding Party.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the Payment Amount and the Mode of Payment.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Allocate the amount to outstanding invoices if needed.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong> and <strong>Submit</strong>.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#payment-fields">Field Breakdown</a></li>
+              <li><a href="#payment-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  sales_return: {
+    title: 'Sales Return',
+    icon: <Undo2 size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Sales Return</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Sales Return (or Credit Note) module is used when a customer returns goods that were previously sold and invoiced. It helps in reversing the inventory deduction and adjusting the customer's outstanding balance.</p>
+
+            <h2 id="salesreturn-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Is Return:</strong> A checkbox indicating that this invoice is actually a return (Credit Note).</li>
+                  <li><strong>Return Against:</strong> The original Sales Invoice number against which the items are being returned.</li>
+                  <li><strong>Customer:</strong> The customer returning the items.</li>
+                  <li><strong>Items Table:</strong> The specific items being returned, along with quantities (usually entered as negative).</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="salesreturn-workflows">Workflows</h2>
+            <h3>Processing a Sales Return</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Open the original <strong>Sales Invoice</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click on <strong>Create {'>'} Sales Return</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>The system will automatically generate a new invoice with the 'Is Return' flag checked and quantities inverted.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Adjust the items or quantities if only a partial return is being made.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong> and <strong>Submit</strong>.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#salesreturn-fields">Field Breakdown</a></li>
+              <li><a href="#salesreturn-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  accounts_finance: {
+    title: 'Accounts & Finance',
+    icon: <Landmark size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Accounts & Finance</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Accounts & Finance module is the backbone of your business's financial tracking. It consolidates data from Sales, Purchasing, and Inventory to provide a comprehensive view of your financial health.</p>
+
+            <h2 id="finance-components">Core Components</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. Chart of Accounts</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The tree structure of all your financial ledgers (Assets, Liabilities, Equity, Income, Expenses). Every transaction ultimately hits these accounts.</p>
+              </div>
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Cost Center</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>Used to track profitability by department, project, or location. Allows you to segment your income and expenses.</p>
+              </div>
+              <div className="premium-card" style={{ marginBottom: '24px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Journal Entry</h3>
+                <p style={{ color: '#475569', fontSize: '0.95rem', margin: 0 }}>The manual method of recording accounting entries (like depreciation, adjustments, or manual bank entries) that don't fit into standard invoices or payments.</p>
+              </div>
+            </div>
+
+            <h2 id="finance-workflows">Workflows</h2>
+            <h3>Managing Financials</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Ensure your <strong>Chart of Accounts</strong> is properly configured according to your business needs.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Create necessary <strong>Cost Centers</strong> to track segmented budgets.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Most accounting entries are generated automatically from Sales Invoices, Purchase Invoices, and Payment Entries.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Use <strong>Journal Entries</strong> for any manual adjustments required by your accountant.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#finance-components">Components</a></li>
+              <li><a href="#finance-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  sales_support: {
+    title: 'Sales Support',
+    icon: <Headphones size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Sales Support</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Sales Support module ensures your sales team has the necessary resources, collateral, and backing to effectively close deals. It bridges the gap between marketing, customer service, and direct sales.</p>
+            
+            <h2 id="salessupport-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Basic Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Support Ticket ID:</strong> A unique identifier for the support request. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Sales Person:</strong> The sales representative requesting support.</li>
+                  <li><strong>Opportunity / Lead:</strong> The specific deal this support request is linked to.</li>
+                  <li><strong>Support Type:</strong> Categorizes the request (e.g., Technical Demo, Proposal Writing, Pricing Approval).</li>
+                  <li><strong>Status:</strong> The current state of the request (Open, In Progress, Resolved).</li>
+                  <li><strong>Priority:</strong> The urgency of the request (High, Medium, Low).</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="salessupport-workflows">Workflows</h2>
+            <h3>Creating a Sales Support Request</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Sales Support</strong> and click <strong>+ Add Request</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select the <strong>Sales Person</strong> and link it to the relevant <strong>Opportunity</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Describe the assistance needed in detail.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Assign the request to the relevant support team member.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. The assigned person will be notified to take action.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#salessupport-fields">Field Breakdown</a></li>
+              <li><a href="#salessupport-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  crm_support: {
+    title: 'CRM Support',
+    icon: <LifeBuoy size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">CRM Support</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The CRM Support module helps you manage post-sales customer service, ticketing, and issue resolution to ensure high customer satisfaction and retention.</p>
+            
+            <h2 id="crmsupport-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Issue Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Issue Number:</strong> A unique auto-generated ID for tracking the complaint.</li>
+                  <li><strong>Customer:</strong> The customer raising the issue.</li>
+                  <li><strong>Raised By:</strong> The contact person's name and email.</li>
+                  <li><strong>Subject & Description:</strong> A detailed explanation of the problem.</li>
+                  <li><strong>Status:</strong> The ticket's state (Open, Replied, Resolved, Closed).</li>
+                  <li><strong>Assigned To:</strong> The support agent handling the ticket.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="crmsupport-workflows">Workflows</h2>
+            <h3>Managing a Customer Issue</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>When a customer complains, navigate to <strong>CRM Support</strong> and click <strong>+ Add Issue</strong> (or it may be auto-created via email integration).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select the <strong>Customer</strong> and document the <strong>Subject</strong> and <strong>Description</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Assign the issue to a support agent.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Communicate with the customer through the ticket and update the <strong>Status</strong> as progress is made.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Once resolved, mark the Status as <strong>Resolved</strong> and close the ticket.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#crmsupport-fields">Field Breakdown</a></li>
+              <li><a href="#crmsupport-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  projects: {
+    title: 'Projects',
+    icon: <Briefcase size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Projects</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Projects module allows you to track long-term deliverables, manage tasks, and monitor the progress of internal or client-facing initiatives.</p>
+            
+            <h2 id="projects-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Project Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Project Name:</strong> The title of the initiative. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Status:</strong> The current phase (e.g., Planning, Execution, Completed).</li>
+                  <li><strong>Expected Start Date & End Date:</strong> The timeline for the project.</li>
+                  <li><strong>Customer:</strong> If this is a client-facing project, the associated customer.</li>
+                  <li><strong>Estimated Cost:</strong> The projected budget for the project.</li>
+                  <li><strong>Tasks Table:</strong> The sub-tasks required to complete the project, assigned to specific users.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="projects-workflows">Workflows</h2>
+            <h3>Creating and Tracking a Project</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>Projects</strong> and click <strong>+ Add Project</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Enter the <strong>Project Name</strong>, dates, and assign a <strong>Customer</strong> if applicable.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Add individual tasks in the Tasks Table and assign them to team members.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>As team members complete tasks, the overall project completion percentage will automatically update.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#projects-fields">Field Breakdown</a></li>
+              <li><a href="#projects-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  hr_employee: {
+    title: 'HR / Employee',
+    icon: <UserCircle size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">HR / Employee</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The HR / Employee module is designed to manage your workforce, maintain employee records, and track attendance, leaves, and payroll details.</p>
+            
+            <h2 id="hr-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Employee Profile</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Employee ID:</strong> A unique identifier for the employee.</li>
+                  <li><strong>First Name & Last Name:</strong> The employee's full name. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Date of Joining:</strong> When the employee started working.</li>
+                  <li><strong>Department & Designation:</strong> The employee's role within the organization.</li>
+                  <li><strong>Status:</strong> Active, Inactive, or Left.</li>
+                  <li><strong>Salary / CTC:</strong> The compensation package details.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="hr-workflows">Workflows</h2>
+            <h3>Onboarding a New Employee</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>HR / Employee</strong> and click <strong>+ Add Employee</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Fill in the personal details, including <strong>Name</strong> and contact info.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Assign the employee to a <strong>Department</strong> and provide a <strong>Designation</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Set the <strong>Date of Joining</strong> and <strong>Salary</strong> details.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. The employee is now active in the system and can be linked to a User account.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#hr-fields">Field Breakdown</a></li>
+              <li><a href="#hr-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  banking: {
+    title: 'Banking',
+    icon: <Banknote size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Banking</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The Banking module helps you manage your company's bank accounts, track transactions, and perform bank reconciliations.</p>
+            
+            <h2 id="banking-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Bank Account Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Bank Account Name:</strong> A descriptive name (e.g., Chase Checking). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Bank Name:</strong> The name of the financial institution.</li>
+                  <li><strong>Account Number:</strong> The official account number.</li>
+                  <li><strong>Company:</strong> The company this account belongs to.</li>
+                  <li><strong>Linked Account (Chart of Accounts):</strong> The corresponding ledger in your Chart of Accounts for tracking balance.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="banking-workflows">Workflows</h2>
+            <h3>Performing a Bank Reconciliation</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to the <strong>Bank Reconciliation</strong> tool within the Banking module.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select the <strong>Bank Account</strong> and upload your bank statement (or enter dates manually).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>The system will list all uncleared Payment Entries and Journal Entries for this account.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Match the system entries with the actual transactions on your bank statement and set the <strong>Clearance Date</strong>.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Once all matched, click <strong>Update</strong> to reconcile the ledger.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#banking-fields">Field Breakdown</a></li>
+              <li><a href="#banking-workflows">Workflows</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
+  },
+  system_settings: {
+    title: 'System / Settings',
+    icon: <Settings size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">System / Settings</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>The System / Settings module provides global configuration options for your CRM environment, ensuring the software aligns with your specific business rules.</p>
+            
+            <h2 id="settings-fields">Field Breakdown</h2>
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>Global Settings</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Default Company:</strong> The primary company loaded when creating new records.</li>
+                  <li><strong>Country & Timezone:</strong> Sets the default formatting for dates and times.</li>
+                  <li><strong>Default Currency:</strong> The base currency for accounting and reporting.</li>
+                  <li><strong>Session Expiry:</strong> How long a user can remain inactive before being logged out.</li>
+                  <li><strong>Email Integrations:</strong> SMTP settings for sending outgoing emails from the CRM.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="settings-workflows">Workflows</h2>
+            <h3>Configuring Your System Defaults</h3>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Navigate to <strong>System / Settings</strong> (usually restricted to System Managers/Admins).</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Review the <strong>Company</strong> and <strong>Localization</strong> settings to ensure they match your region.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Set your <strong>Default Currency</strong>. Note: Changing this later can affect historical financial data!</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Configure <strong>Email Settings</strong> so the system can send invoices and alerts.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click <strong>Save</strong>. Some changes may require a system reload or cache clear to take effect.</li>
+            </ol>
+          </div>
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#settings-fields">Field Breakdown</a></li>
+              <li><a href="#settings-workflows">Workflows</a></li>
             </ul>
           </div>
         </div>
@@ -1540,6 +2495,93 @@ const searchIndex = {
     'Managing Role Permissions in Bulk: Role Permission Manager modal, set DocType action rights, Save Bulk Permissions.',
     'Suspending User Access: Edit user account, toggle Status Enabled to OFF to revoke access.'
   ],
+  dynamic_modules: [
+    'Dynamic Modules & Doctypes: Build new Modules, Data Types, and Fields directly from Admin Settings.',
+    'Metadata Driven Architecture: Render tables, forms, and database schemas on the fly without writing code.',
+    'Modules: Logical groupings (e.g., HR, Asset Management). Doctypes: The specific entities or tables.',
+    'Docfields: The properties of a Doctype (e.g., Name, Age). Configure Fields using the Field Manager.',
+    'Field Types: Data, Int, Select, Link, JSON.',
+    'Data Storage: Custom records are stored in dynamic_documents using PostgreSQL native JSONB.',
+  ],
+  warehouse: [
+    'The Warehouse module allows you to define and manage all your physical and virtual storage locations where inventory is kept.',
+    'Warehouse Name, Company, Warehouse Type, Account, Parent Warehouse, Default In-Transit Warehouse.',
+    'Contact Information: Email ID, Phone No, and Mobile No.',
+    'Address: Physical location details including Address Line 1, Address Line 2, City, State, and PIN code.',
+    'Settings: Is Group, Is Rejected Warehouse, Disabled.'
+  ],
+  uom: [
+    'The Unit of Measure (UOM) module is crucial for inventory, sales, and purchasing. It defines how your items are quantified—whether by weight, volume, length, or count.',
+    'UOM Name, Short Name & Code, UOM Type, Description.',
+    'Role Flags: Is Active, Is Inventory / Sales / Purchase UOM, Is Weight / Volume / Packaging UOM, Allow Fraction.',
+    'Advanced Settings: Decimal Precision, Packaging Level, Barcodes (Table), Conversions (Table).'
+  ],
+  customer_group: [
+    'The Customer Group module allows you to classify your customers into logical categories (e.g., Commercial, Retail, Government).',
+    'Group Name, Parent Group, Is Group.',
+    'Default Settings: Default Price List, Default Payment Terms.',
+    'Credit Limits (Table): Company, Credit Limit, Bypass Credit Limit Check.'
+  ],
+  tax_template: [
+    'The Tax Template module helps you define standardized tax categories that can be applied to items, sales orders, and invoices.',
+    'Tax Template Name, Description, Is Active.',
+    'Workflows: Creating a New Tax Template.'
+  ],
+  items: [
+    'The Items module is the core of your inventory, sales, and purchasing.',
+    'Item Group, Item Attribute, Item Code, Item Name, Default UOM.',
+    'Is Stock Item, Allow Sales, Allow Purchase.',
+    'Creating a New Item, Item Variants, SKU.'
+  ],
+  suppliers: [
+    'The Suppliers module helps you manage the vendors and companies you purchase goods and services from.',
+    'Supplier Group, Supplier Name, Default Payment Terms, Contact Details, Primary Address.',
+    'Workflows: Creating a New Supplier.'
+  ],
+  price_list: [
+    'The Price List module allows you to maintain different pricing structures for your items.',
+    'Price List Name, Currency, Buying, Selling, Price Not UOM Dependent.',
+    'Workflows: Creating a New Price List.'
+  ],
+  payment_entry: [
+    'The Payment Entry module allows you to record incoming and outgoing payments.',
+    'Payment Type, Party Type, Party, Paid Amount, Mode of Payment, Reference No.',
+    'Workflows: Recording a Payment.'
+  ],
+  sales_return: [
+    'The Sales Return (or Credit Note) module is used when a customer returns goods.',
+    'Is Return, Return Against, Customer, Items returned.',
+    'Workflows: Processing a Sales Return.'
+  ],
+  accounts_finance: [
+    'The Accounts & Finance module is the backbone of your business financial tracking.',
+    'Chart of Accounts, Cost Center, Journal Entry.',
+    'Workflows: Managing Financials.'
+  ],
+  sales_support: [
+    'The Sales Support module ensures your sales team has the necessary resources.',
+    'Sales enablement materials, track pre-sales inquiries.'
+  ],
+  crm_support: [
+    'The CRM Support module helps you manage post-sales customer service and ticketing.',
+    'Track customer complaints, service requests, and general inquiries.'
+  ],
+  projects: [
+    'The Projects module allows you to track long-term deliverables and tasks.',
+    'Create projects, define milestones, assign tasks, track costs.'
+  ],
+  hr_employee: [
+    'The HR / Employee module is designed to manage your workforce.',
+    'Maintain employee records, attendance, leaves, and payroll details.'
+  ],
+  banking: [
+    'The Banking module helps you manage bank accounts and transactions.',
+    'Track transactions, bank reconciliations, cash flow.'
+  ],
+  system_settings: [
+    'The System / Settings module provides global configuration options.',
+    'Localization, timezone, global defaults, email integrations.'
+  ]
 };
 
 
@@ -1592,6 +2634,22 @@ const UserDocumentation = () => {
             { id: 'delivery_notes', label: 'Delivery Note', isLeaf: true },
             { id: 'sales_invoices', label: 'Sales Invoice', isLeaf: true },
             { id: 'customers', label: 'Customer', isLeaf: true },
+            { id: 'warehouse', label: 'Warehouse', isLeaf: true },
+            { id: 'uom', label: 'UOM', isLeaf: true },
+            { id: 'customer_group', label: 'Customer Group', isLeaf: true },
+            { id: 'tax_template', label: 'Tax Template', isLeaf: true },
+            { id: 'items', label: 'Items & Products', isLeaf: true },
+            { id: 'suppliers', label: 'Suppliers', isLeaf: true },
+            { id: 'price_list', label: 'Price List', isLeaf: true },
+            { id: 'payment_entry', label: 'Payment Entry', isLeaf: true },
+            { id: 'sales_return', label: 'Sales Return', isLeaf: true },
+            { id: 'accounts_finance', label: 'Accounts & Finance', isLeaf: true },
+            { id: 'sales_support', label: 'Sales Support', isLeaf: true },
+            { id: 'crm_support', label: 'CRM Support', isLeaf: true },
+            { id: 'projects', label: 'Projects', isLeaf: true },
+            { id: 'hr_employee', label: 'HR / Employee', isLeaf: true },
+            { id: 'banking', label: 'Banking', isLeaf: true },
+            { id: 'system_settings', label: 'System / Settings', isLeaf: true },
           ]
         }
       ]
@@ -1601,7 +2659,16 @@ const UserDocumentation = () => {
       label: 'Users & Permissions',
       isCategory: true,
       children: [
-        { id: 'users', label: 'Users & Roles', isLeaf: true }
+        { id: 'user', label: 'User Management', isLeaf: true },
+        { id: 'role_permissions', label: 'Roles & Permissions', isLeaf: true }
+      ]
+    },
+    {
+      id: 'admin_settings',
+      label: 'Admin Settings',
+      isCategory: true,
+      children: [
+        { id: 'dynamic_modules', label: 'Dynamic Modules & Doctypes', isLeaf: true }
       ]
     }
   ];
@@ -2300,6 +3367,8 @@ const UserDocumentation = () => {
           }
         }
       `}</style>
+
+
 
       {/* Sidebar */}
       <div className={`docs-sidebar ${sidebarOpen ? 'open' : ''}`}>
