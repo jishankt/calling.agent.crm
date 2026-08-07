@@ -227,8 +227,17 @@ const CreatePaymentEntry = () => {
                 party_name: sd.customer || "",
                 account_balance: sd.grand_total || "",
                 project: sd.project || "",
-                cost_center: sd.cost_center || ""
+                cost_center: sd.cost_center || "",
+                sales_taxes_template: sd.sales_taxes_template || "",
+                purchase_taxes_template: sd.purchase_taxes_template || ""
             }));
+            if (sd.taxes && Array.isArray(sd.taxes) && sd.taxes.length > 0) {
+                setAdvanceTaxes(sd.taxes.map(t => ({
+                    ...t,
+                    id: t.id || Date.now() + Math.random(),
+                    total: t.total || t.tax_amount || t.amount || 0
+                })));
+            }
             delete nextState.sourceData;
             updated = true;
         }
@@ -244,7 +253,9 @@ const CreatePaymentEntry = () => {
                 party_name: sd.supplier || "",
                 account_balance: sd.grand_total || "",
                 project: sd.project || "",
-                cost_center: sd.cost_center || ""
+                cost_center: sd.cost_center || "",
+                sales_taxes_template: sd.sales_taxes_template || "",
+                purchase_taxes_template: sd.purchase_taxes_template || ""
             }));
             delete nextState.sourceData;
             updated = true;
@@ -923,40 +934,49 @@ const CreatePaymentEntry = () => {
                                         <div className="so-fg">
                                             <div style={{ marginBottom: '16px' }}>
                                                 <label className="so-label">Party</label>
-                                                <select className="so-select" name="party" value={formData.party || ""} onChange={handleChange} disabled={isReadOnly || !formData.party_type}>
-                                                    <option value="">Select Party...</option>
-                                                    {formData.party && formData.party !== "CREATE_NEW" && !parties.some(p => String(p.id) === String(formData.party)) && (
-                                                        <option value={formData.party}>{formData.party}</option>
-                                                    )}
-                                                    {parties.map(p => (
-                                                        <option key={p.id} value={p.id}>
-                                                            {p.full_name || p.customer_name || p.supplier_name || p.name || p.id}
-                                                        </option>
-                                                    ))}
-                                                    {formData.party_type && (
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
-                                                            + Create a new {formData.party_type}
-                                                        </option>
-                                                    )}
-                                                </select>
+                                                <SearchableSelect
+                                                    value={formData.party || ""}
+                                                    onChange={(val) => {
+                                                        if (val === "CREATE_NEW") {
+                                                            let pType = formData.party_type;
+                                                            if (!pType) return;
+                                                            let pPath = pType.toLowerCase() === "customer" ? "/customers/new" : "/suppliers/new";
+                                                            navigate(pPath, { state: { returnUrl: "/payment-entries/new" } });
+                                                        } else {
+                                                            handleChange({ target: { name: "party", value: val } });
+                                                        }
+                                                    }}
+                                                    options={parties.map(p => ({ value: p.id, label: p.full_name || p.customer_name || p.supplier_name || p.name || p.id }))}
+                                                    placeholder="Select Party..."
+                                                    isReadOnly={isReadOnly || !formData.party_type}
+                                                    onCreateNew={formData.party_type ? () => {
+                                                        let pType = formData.party_type;
+                                                        let pPath = pType.toLowerCase() === "customer" ? "/customers/new" : "/suppliers/new";
+                                                        navigate(pPath, { state: { returnUrl: "/payment-entries/new" } });
+                                                    } : undefined}
+                                                    createNewText={formData.party_type ? `+ Create a new ${formData.party_type}` : ""}
+                                                />
                                             </div>
                                         </div>
                                         <div className="so-fg">
                                             {formData.party && (
                                                 <div style={{ marginBottom: '16px' }}>
                                                     <label className="so-label">Party Bank Account</label>
-                                                    <select className="so-select" name="party_bank_account" value={formData.party_bank_account || ""} onChange={handleChange} disabled={isReadOnly}>
-                                                        <option value="">Select Party Bank Account...</option>
-                                                        {formData.party_bank_account && formData.party_bank_account !== "CREATE_NEW" && !bankAccounts.some(acc => (acc.account_name || acc.name || acc.id) === formData.party_bank_account) && (
-                                                            <option value={formData.party_bank_account}>{formData.party_bank_account}</option>
-                                                        )}
-                                                        {bankAccounts.map(acc => (
-                                                            <option key={acc.id} value={acc.account_name || acc.name || acc.id}>
-                                                                {acc.account_name || acc.name || acc.id}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Bank Account</option>
-                                                    </select>
+                                                    <SearchableSelect
+                                                        value={formData.party_bank_account || ""}
+                                                        onChange={(val) => {
+                                                            if (val === "CREATE_NEW") {
+                                                                navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                            } else {
+                                                                handleChange({ target: { name: "party_bank_account", value: val } });
+                                                            }
+                                                        }}
+                                                        options={bankAccounts.map(acc => ({ value: acc.account_name || acc.name || acc.id, label: acc.account_name || acc.name || acc.id }))}
+                                                        placeholder="Select Party Bank Account..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/bank-accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                        createNewText="+ Create a new Bank Account"
+                                                    />
                                                 </div>
                                             )}
                                         </div>
@@ -972,24 +992,21 @@ const CreatePaymentEntry = () => {
                                             {formData.party && (
                                                 <div>
                                                     <label className="so-label">Contact</label>
-                                                    <select className="so-select" name="contact" value={formData.contact || ""} onChange={handleChange} disabled={isReadOnly}>
-                                                        <option value="">Select Contact...</option>
-                                                        {formData.contact && formData.contact !== "CREATE_NEW" && !contacts.some(c => {
-                                                            const cName = c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id;
-                                                            return String(cName) === String(formData.contact);
-                                                        }) && (
-                                                                <option value={formData.contact}>{formData.contact}</option>
-                                                            )}
-                                                        {contacts.map(c => {
-                                                            const cName = c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id;
-                                                            return (
-                                                                <option key={c.id} value={cName}>
-                                                                    {cName}
-                                                                </option>
-                                                            );
-                                                        })}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Contact</option>
-                                                    </select>
+                                                    <SearchableSelect
+                                                        value={formData.contact || ""}
+                                                        onChange={(val) => {
+                                                            if (val === "CREATE_NEW") {
+                                                                navigate("/contacts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                            } else {
+                                                                handleChange({ target: { name: "contact", value: val } });
+                                                            }
+                                                        }}
+                                                        options={contacts.map(c => ({ value: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id, label: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id }))}
+                                                        placeholder="Select Contact..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/contacts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                        createNewText="+ Create a new Contact"
+                                                    />
                                                 </div>
                                             )}
                                         </div>
@@ -1016,18 +1033,21 @@ const CreatePaymentEntry = () => {
                                         {/* Account Paid From - Always present */}
                                         <div style={{ marginBottom: formData.party && formData.payment_type === "Receive" ? '16px' : '0' }}>
                                             <label className="so-label">Account Paid From <span className="so-star">*</span></label>
-                                            <select className="so-select" name="account_paid_from" value={formData.account_paid_from} onChange={handleChange} disabled={isReadOnly}>
-                                                <option value="">Select Account...</option>
-                                                {formData.account_paid_from && formData.account_paid_from !== "CREATE_NEW" && !accounts.some(acc => (acc.name || acc.account_name || acc.id) === formData.account_paid_from) && (
-                                                    <option value={formData.account_paid_from}>{formData.account_paid_from}</option>
-                                                )}
-                                                {accounts.map(acc => (
-                                                    <option key={acc.id} value={acc.name || acc.account_name || acc.id}>
-                                                        {acc.name || acc.account_name || acc.id}
-                                                    </option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Account</option>
-                                            </select>
+                                            <SearchableSelect
+                                                value={formData.account_paid_from || ""}
+                                                onChange={(val) => {
+                                                    if (val === "CREATE_NEW") {
+                                                        navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                    } else {
+                                                        handleChange({ target: { name: "account_paid_from", value: val } });
+                                                    }
+                                                }}
+                                                options={accounts.map(acc => ({ value: acc.name || acc.account_name || acc.id, label: acc.name || acc.account_name || acc.id }))}
+                                                placeholder="Select Account..."
+                                                isReadOnly={isReadOnly}
+                                                onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                createNewText="+ Create a new Account"
+                                            />
                                         </div>
 
                                         {/* Receive Specific fields on Left */}
@@ -1048,18 +1068,21 @@ const CreatePaymentEntry = () => {
                                         {/* Account Paid To - Always present */}
                                         <div style={{ marginBottom: formData.party && formData.payment_type === "Pay" ? '16px' : '0' }}>
                                             <label className="so-label">Account Paid To <span className="so-star">*</span></label>
-                                            <select className="so-select" name="account_paid_to" value={formData.account_paid_to} onChange={handleChange} disabled={isReadOnly}>
-                                                <option value="">Select Account...</option>
-                                                {formData.account_paid_to && formData.account_paid_to !== "CREATE_NEW" && !accounts.some(acc => (acc.name || acc.account_name || acc.id) === formData.account_paid_to) && (
-                                                    <option value={formData.account_paid_to}>{formData.account_paid_to}</option>
-                                                )}
-                                                {accounts.map(acc => (
-                                                    <option key={acc.id} value={acc.name || acc.account_name || acc.id}>
-                                                        {acc.name || acc.account_name || acc.id}
-                                                    </option>
-                                                ))}
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Account</option>
-                                            </select>
+                                            <SearchableSelect
+                                                value={formData.account_paid_to || ""}
+                                                onChange={(val) => {
+                                                    if (val === "CREATE_NEW") {
+                                                        navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                    } else {
+                                                        handleChange({ target: { name: "account_paid_to", value: val } });
+                                                    }
+                                                }}
+                                                options={accounts.map(acc => ({ value: acc.name || acc.account_name || acc.id, label: acc.name || acc.account_name || acc.id }))}
+                                                placeholder="Select Account..."
+                                                isReadOnly={isReadOnly}
+                                                onCreateNew={() => navigate("/accounts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                createNewText="+ Create a new Account"
+                                            />
                                         </div>
 
                                         {/* Pay Specific fields on Right */}
@@ -1090,62 +1113,44 @@ const CreatePaymentEntry = () => {
                                         {formData.payment_type === "Receive" && (
                                             <div className="so-fg">
                                                 <label className="so-label">Sales Taxes and Charges Template</label>
-                                                <select
-                                                    className="so-select"
-                                                    name="sales_taxes_template"
-                                                    value={formData.sales_taxes_template}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
+                                                <SearchableSelect
+                                                    value={formData.sales_taxes_template || ""}
+                                                    onChange={(val) => {
+                                                        if (val === "CREATE_NEW") {
                                                             navigate("/sales-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } });
                                                         } else {
-                                                            handleChange(e);
-                                                            fetchAndApplyTaxTemplate(e.target.value, salesTaxesTemplates, setAdvanceTaxes);
+                                                            handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                                            fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setAdvanceTaxes);
                                                         }
                                                     }}
-                                                    disabled={isReadOnly}
-                                                >
-                                                    <option value="" disabled>Select Sales Taxes Template...</option>
-                                                    {formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template) && (
-                                                        <option value={formData.sales_taxes_template}>{formData.sales_taxes_template}</option>
-                                                    )}
-                                                    {salesTaxesTemplates.map((item, index) => (
-                                                        <option key={item.id || index} value={item.title || item.name || item.id}>
-                                                            {item.title || item.name}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Sales Taxes Template</option>
-                                                </select>
+                                                    options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                    placeholder="Select Sales Taxes Template..."
+                                                    isReadOnly={isReadOnly}
+                                                    onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                    createNewText="+ Create a new Sales Taxes Template"
+                                                />
                                             </div>
                                         )}
                                         {formData.payment_type === "Pay" && (
                                             <>
                                                 <div className="so-fg">
                                                     <label className="so-label">Purchase Taxes and Charges Template</label>
-                                                    <select
-                                                        className="so-select"
-                                                        name="purchase_taxes_template"
-                                                        value={formData.purchase_taxes_template}
-                                                        onChange={(e) => {
-                                                            if (e.target.value === "CREATE_NEW") {
+                                                    <SearchableSelect
+                                                        value={formData.purchase_taxes_template || ""}
+                                                        onChange={(val) => {
+                                                            if (val === "CREATE_NEW") {
                                                                 navigate("/purchase-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } });
                                                             } else {
-                                                                handleChange(e);
-                                                                fetchAndApplyTaxTemplate(e.target.value, purchaseTaxesTemplates, setAdvanceTaxes, true);
+                                                                handleChange({ target: { name: "purchase_taxes_template", value: val } });
+                                                                fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setAdvanceTaxes, true);
                                                             }
                                                         }}
-                                                        disabled={isReadOnly}
-                                                    >
-                                                        <option value="" disabled>Select Purchase Taxes Template...</option>
-                                                        {formData.purchase_taxes_template && formData.purchase_taxes_template !== "CREATE_NEW" && !purchaseTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.purchase_taxes_template) && (
-                                                            <option value={formData.purchase_taxes_template}>{formData.purchase_taxes_template}</option>
-                                                        )}
-                                                        {purchaseTaxesTemplates.map((item, index) => (
-                                                            <option key={item.id || index} value={item.title || item.name || item.id}>
-                                                                {item.title || item.name}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Purchase Taxes Template</option>
-                                                    </select>
+                                                        options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                                        placeholder="Select Purchase Taxes Template..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/purchase-taxes-templates/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                        createNewText="+ Create a new Purchase Taxes Template"
+                                                    />
                                                 </div>
                                                 <div className="so-fg">
                                                     <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", marginTop: "20px", color: "#475569" }}>
@@ -1195,33 +1200,39 @@ const CreatePaymentEntry = () => {
                                 <div className="so-two-col">
                                     <div className="so-fg">
                                         <label className="so-label">Project</label>
-                                        <select className="so-select" name="project" value={formData.project} onChange={handleChange} disabled={isReadOnly}>
-                                            <option value="">Select Project...</option>
-                                            {formData.project && formData.project !== "CREATE_NEW" && !projects.some(p => (p.project_name || p.name || p.id) === formData.project) && (
-                                                <option value={formData.project}>{formData.project}</option>
-                                            )}
-                                            {projects.map((item, index) => (
-                                                <option key={item.id || index} value={item.project_name || item.name || item.id}>
-                                                    {item.project_name || item.name || item.id}
-                                                </option>
-                                            ))}
-                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Project</option>
-                                        </select>
+                                        <SearchableSelect
+                                            value={formData.project || ""}
+                                            onChange={(val) => {
+                                                if (val === "CREATE_NEW") {
+                                                    navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                } else {
+                                                    handleChange({ target: { name: "project", value: val } });
+                                                }
+                                            }}
+                                            options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                                            placeholder="Select Project..."
+                                            isReadOnly={isReadOnly}
+                                            onCreateNew={() => navigate("/projects/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                            createNewText="+ Create a new Project"
+                                        />
                                     </div>
                                     <div className="so-fg">
                                         <label className="so-label">Cost Center</label>
-                                        <select className="so-select" name="cost_center" value={formData.cost_center} onChange={handleChange} disabled={isReadOnly}>
-                                            <option value="">Select Cost Center...</option>
-                                            {formData.cost_center && formData.cost_center !== "CREATE_NEW" && !costCenters.some(c => (c.cost_center_name || c.costCenterName || c.id) === formData.cost_center) && (
-                                                <option value={formData.cost_center}>{formData.cost_center}</option>
-                                            )}
-                                            {costCenters.map((item, index) => (
-                                                <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
-                                                    {item.cost_center_name || item.costCenterName || item.id}
-                                                </option>
-                                            ))}
-                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Cost Center</option>
-                                        </select>
+                                        <SearchableSelect
+                                            value={formData.cost_center || ""}
+                                            onChange={(val) => {
+                                                if (val === "CREATE_NEW") {
+                                                    navigate("/cost-centers/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                } else {
+                                                    handleChange({ target: { name: "cost_center", value: val } });
+                                                }
+                                            }}
+                                            options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.name || c.id, label: c.cost_center_name || c.costCenterName || c.name }))}
+                                            placeholder="Select Cost Center..."
+                                            isReadOnly={isReadOnly}
+                                            onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                            createNewText="+ Create a new Cost Center"
+                                        />
                                     </div>
                                 </div>
                             </div>

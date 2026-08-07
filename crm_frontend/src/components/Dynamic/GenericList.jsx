@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../../config';
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -118,11 +119,11 @@ const GenericList = ({ moduleName, doctype }) => {
         setLoading(true);
         // Fetch fields and records in parallel
         Promise.all([
-            fetch(`http://localhost:8000/api/docfields/by_doctype_name/${doctype}`).then(res => {
+            fetch(`${API_BASE_URL}/docfields/by_doctype_name/${doctype}`).then(res => {
                 if(!res.ok) throw new Error("Failed to fetch fields");
                 return res.json();
             }),
-            fetch(`http://localhost:8000/api/generic_docs/${doctype}`).then(res => {
+            fetch(`${API_BASE_URL}/generic_docs/${doctype}`).then(res => {
                 if(!res.ok) return []; // If endpoint doesn't exist yet, return empty
                 return res.json();
             })

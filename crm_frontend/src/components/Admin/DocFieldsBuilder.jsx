@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../../config';
 
 const DocFieldsBuilder = ({ doctype }) => {
     const [fields, setFields] = useState([]);
@@ -17,7 +18,7 @@ const DocFieldsBuilder = ({ doctype }) => {
 
     const fetchFields = () => {
         setLoading(true);
-        fetch(`http://localhost:8000/api/docfields/by_doctype/${doctype.id}`)
+        fetch(`${API_BASE_URL}/docfields/by_doctype/${doctype.id}`)
             .then(res => res.json())
             .then(data => {
                 setFields(data);
@@ -37,7 +38,7 @@ const DocFieldsBuilder = ({ doctype }) => {
 
     const handleSaveField = (e) => {
         e.preventDefault();
-        fetch('http://localhost:8000/api/docfields/', {
+        fetch(`${API_BASE_URL}/docfields/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(newField)
@@ -60,7 +61,7 @@ const DocFieldsBuilder = ({ doctype }) => {
 
     const handleDelete = (fieldId) => {
         if(window.confirm("Are you sure you want to delete this field?")) {
-            fetch(`http://localhost:8000/api/docfields/${fieldId}`, { method: 'DELETE' })
+            fetch(`${API_BASE_URL}/docfields/${fieldId}`, { method: 'DELETE' })
                 .then(() => fetchFields())
                 .catch(err => console.error(err));
         }

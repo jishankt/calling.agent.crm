@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../../config';
 
 const modalCss = `
   @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -214,7 +215,7 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
 
     useEffect(() => {
         // Fetch the DocFields for this doctype from the backend API
-        fetch(`http://localhost:8000/api/docfields/by_doctype_name/${doctype}`)
+        fetch(`${API_BASE_URL}/docfields/by_doctype_name/${doctype}`)
             .then(res => {
                 if (!res.ok) throw new Error("Failed to fetch fields from backend. Ensure DocType and fields exist.");
                 return res.json();
@@ -224,7 +225,7 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                 let docData = {};
                 if (docId && docId !== 'new') {
                     try {
-                        const docRes = await fetch(`http://localhost:8000/api/generic_docs/${doctype}/${docId}`);
+                        const docRes = await fetch(`${API_BASE_URL}/generic_docs/${doctype}/${docId}`);
                         if (docRes.ok) {
                             const doc = await docRes.json();
                             docData = doc.data || {};
@@ -262,8 +263,8 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
         try {
             const isEdit = docId && docId !== 'new';
             const url = isEdit 
-                ? `http://localhost:8000/api/generic_docs/${doctype}/${docId}`
-                : `http://localhost:8000/api/generic_docs/${doctype}`;
+                ? `${API_BASE_URL}/generic_docs/${doctype}/${docId}`
+                : `${API_BASE_URL}/generic_docs/${doctype}`;
                 
             const response = await fetch(url, {
                 method: isEdit ? 'PUT' : 'POST',

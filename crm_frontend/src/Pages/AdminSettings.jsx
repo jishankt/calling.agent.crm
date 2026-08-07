@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../config';
 import DocFieldsBuilder from '../components/Admin/DocFieldsBuilder';
 
 const AdminSettings = () => {
@@ -19,8 +20,8 @@ const AdminSettings = () => {
     const fetchData = () => {
         setLoading(true);
         Promise.all([
-            fetch('http://localhost:8000/api/modules/').then(r => r.json()),
-            fetch('http://localhost:8000/api/doctypes/')
+            fetch(`${API_BASE_URL}/modules/`).then(r => r.json()),
+            fetch(`${API_BASE_URL}/doctypes/`)
                 .then(r => r.json())
                 .catch(() => [])
         ]).then(([mods, docs]) => {
@@ -39,7 +40,7 @@ const AdminSettings = () => {
 
     const handleCreateModule = (e) => {
         e.preventDefault();
-        fetch('http://localhost:8000/api/modules/', {
+        fetch(`${API_BASE_URL}/modules/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
@@ -64,7 +65,7 @@ const AdminSettings = () => {
             table_name: newDocType.name.toLowerCase().replace(/\s+/g, '_')
         };
 
-        fetch('http://localhost:8000/api/doctypes/', {
+        fetch(`${API_BASE_URL}/doctypes/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -79,7 +80,7 @@ const AdminSettings = () => {
     const handleDeleteModule = async (moduleId, moduleName) => {
         if (!window.confirm(`Are you sure you want to delete the module "${moduleName}"?`)) return;
         try {
-            const res = await fetch(`http://localhost:8000/api/modules/${moduleId}`, { method: 'DELETE' });
+            const res = await fetch(`${API_BASE_URL}/modules/${moduleId}`, { method: 'DELETE' });
             const data = await res.json();
             if (!res.ok) {
                 alert(data.detail || "Failed to delete module.");
@@ -95,7 +96,7 @@ const AdminSettings = () => {
     const handleDeleteDocType = async (doctypeId, doctypeName) => {
         if (!window.confirm(`WARNING: Deleting "${doctypeName}" will also permanently delete ALL records and fields associated with it.\n\nAre you absolutely sure?`)) return;
         try {
-            const res = await fetch(`http://localhost:8000/api/doctypes/${doctypeId}`, { method: 'DELETE' });
+            const res = await fetch(`${API_BASE_URL}/doctypes/${doctypeId}`, { method: 'DELETE' });
             const data = await res.json();
             if (!res.ok) {
                 alert(data.detail || "Failed to delete DocType.");
