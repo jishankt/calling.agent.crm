@@ -398,7 +398,7 @@ async def update_lead(
     user_role = current_user.get("role")
     user_email = current_user.get("email")
 
-    if user_role not in ["super_admin", "admin", "sales_manager"]:
+    if user_role not in ["super_admin", "admin", "Administrator", "sales_manager", "Sales Manager"]:
         if db_lead.assigned_to != user_email and not is_editor:
             raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
             
@@ -861,7 +861,7 @@ async def update_lead_status(
     user_role = current_user.get("role")
     user_email = current_user.get("email")
 
-    if user_role not in ["super_admin", "admin", "sales_manager"]:
+    if user_role not in ["super_admin", "admin", "Administrator", "sales_manager", "Sales Manager"]:
         if db_lead.lead_owner != user_email and not is_editor:
             raise HTTPException(status_code=403, detail="Not authorized to edit this lead")
 

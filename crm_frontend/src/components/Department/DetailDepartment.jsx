@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { useParams, useNavigate } from "react-router-dom";
 
 const DetailDepartment = () => {
   const { id } = useParams();
@@ -29,6 +29,7 @@ const DetailDepartment = () => {
     tags: false, 
     share: false 
   });
+
 
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 

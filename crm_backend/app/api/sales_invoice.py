@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/sales-invoices", tags=["Sales Invoices"])
 def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session = Depends(get_db)):
     try:
         # Separate related fields from main invoice data
-        invoice_data = sales_invoice.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances'})
+        invoice_data = sales_invoice.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances', 'addresses'})
         
         # Handle empty strings that should be null for Date/Float fields if necessary
         if invoice_data.get('date') == '': invoice_data['date'] = None
@@ -49,7 +49,7 @@ def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session 
 
         # Taxes
         for tax in sales_invoice.sales_taxes:
-            tax_data = tax.model_dump()
+            tax_data = tax.model_dump(exclude={'net_amount'})
             if 'type' in tax_data:
                 tax_data['tax_type'] = tax_data.pop('type')
             db_tax = models.SalesInvoiceTax(**tax_data, sales_invoice_id=db_invoice.id)
@@ -142,7 +142,7 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
             raise HTTPException(status_code=404, detail="Sales Invoice not found")
 
         # Track changes and update main fields
-        invoice_data = payload.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances'})
+        invoice_data = payload.model_dump(exclude={'items', 'sales_taxes', 'payment_schedule', 'sales_team', 'advances', 'addresses'})
         if invoice_data.get('date') == '': invoice_data['date'] = None
         if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
         
@@ -220,7 +220,7 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
             db.add(models.ItemTableDetails(**item_data, sales_invoice_id=db_invoice.id))
             
         for tax in payload.sales_taxes:
-            tax_data = tax.model_dump()
+            tax_data = tax.model_dump(exclude={'net_amount'})
             if 'type' in tax_data:
                 tax_data['tax_type'] = tax_data.pop('type')
             db.add(models.SalesInvoiceTax(**tax_data, sales_invoice_id=db_invoice.id))
@@ -233,6 +233,46 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
             
         for advance in payload.advances:
             db.add(models.SalesInvoiceAdvance(**advance.model_dump(), sales_invoice_id=db_invoice.id))
+            
+        if payload.addresses:
+            for addr_payload in payload.addresses:
+                addr_id = addr_payload.get('address_id') or addr_payload.get('id')
+                if addr_id:
+                    if str(addr_id).startswith("temp_") or str(addr_id).startswith("lead_addr_"):
+                        addr_id = None
+                    else:
+                        existing_addr = db.query(models.Address).filter(models.Address.id == addr_id).first()
+                        if not existing_addr:
+                            addr_id = None
+                        else:
+                            if 'address_type' in addr_payload:
+                                existing_addr.address_type = addr_payload['address_type']
+                            if 'is_primary_address' in addr_payload:
+                                existing_addr.is_primary_address = addr_payload['is_primary_address']
+                            if 'is_shipping_address' in addr_payload:
+                                existing_addr.is_shipping_address = addr_payload['is_shipping_address']
+                if not addr_id:
+                    db_address = models.Address(
+                        address_title=addr_payload.get('address_title') or f"Address for {db_invoice.series}",
+                        address_type=addr_payload.get('address_type'),
+                        address_line1=addr_payload.get('address_line1', ''),
+                        address_line2=addr_payload.get('address_line2'),
+                        city=addr_payload.get('city', ''),
+                        state=addr_payload.get('state', ''),
+                        country=addr_payload.get('country', 'India'),
+                        is_primary_address=addr_payload.get('is_primary_address', False),
+                        is_shipping_address=addr_payload.get('is_shipping_address', False)
+                    )
+                    db.add(db_address)
+                    db.flush()
+                    addr_id = db_address.id
+                db_link = models.AddressLink(
+                    address_id=addr_id,
+                    link_doctype="Sales Invoice",
+                    link_name=str(db_invoice.id),
+                    link_title=db_invoice.series
+                )
+                db.add(db_link)
 
         db.commit()
         

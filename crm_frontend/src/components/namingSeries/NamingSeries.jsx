@@ -17,6 +17,8 @@ function NamingSeries() {
     "Opportunity",
     "Quotation",
     "Sales Order",
+    "Purchase Order",
+    "Purchase Receipt",
     "Delivery Note",
     "Sales Invoice"
   ];

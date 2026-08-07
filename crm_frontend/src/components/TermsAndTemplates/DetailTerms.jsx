@@ -20,6 +20,7 @@ const DetailTerms = () => {
   });
   const tcEditorRef = useRef(null);
 
+
   useEffect(() => {
     const token = localStorage.getItem('access_token');
     fetch(`${API_BASE_URL}/terms/${id}`, {

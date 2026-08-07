@@ -8632,10 +8632,26 @@ export default function LeadScreen() {
                             territory: form?.territory || '',
                             industry: form?.industry || '',
                             website: form?.website || '',
-                            notes: form?.notes || ''
+                            notes: form?.notes || '',
+                            addresses: (form?.addressLine1 || form?.addressLine2 || form?.city || form?.country) ? [{
+                              id: "temp_lead_address",
+                              address_id: "temp_lead_address",
+                              address_title: (fullName || form?.organizationName || form?.firstName || '') + " - Address",
+                              address_type: form?.addressType || "Billing",
+                              address_line1: form?.addressLine1 || "",
+                              address_line2: form?.addressLine2 || "",
+                              city: form?.city || "",
+                              state: form?.stateProvince || "",
+                              country: form?.country || "India",
+                              postal_code: form?.postalCode || "",
+                              is_primary_address: true,
+                              is_billing_address: true,
+                              is_shipping_address: false
+                            }] : []
                           };
                           sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
                           saveCurrentState();
+                          sessionStorage.removeItem('quotationCreateFormState');
                           navigate(`/quotations/new?lead_id=${id}`);
                         }}
                         style={{ padding: '10px 18px', cursor: 'pointer', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}
@@ -8904,7 +8920,7 @@ export default function LeadScreen() {
                   }}>
                     {[
                       { label: 'Opportunity', count: opportunityCount, onOpen: () => navigate(`/opportunity?lead_id=${id}`), onAdd: () => handleConvertToOpportunity() },
-                      { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => navigate(`/quotations/new?lead_id=${id}`) },
+                      { label: 'Quotation', count: quotationCount, onOpen: () => navigate(`/quotations?lead_id=${id}`), onAdd: () => { sessionStorage.removeItem('quotationCreateFormState'); navigate(`/quotations/new?lead_id=${id}`); } },
                     ].map(item => (
                       <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <div
@@ -10723,6 +10739,21 @@ export default function LeadScreen() {
             phone_no: form?.phone || '',
             whatsapp_no: form?.whatsapp || '',
             website: form?.website || '',
+            addresses: (form?.addressLine1 || form?.addressLine2 || form?.city || form?.country) ? [{
+              id: "temp_lead_address",
+              address_type: form?.addressType || "Billing",
+              building_name: form?.addressLine1 || "",
+              street: form?.addressLine2 || "",
+              city: form?.city || "",
+              state: form?.state || "",
+              country: form?.country || "India",
+              postal_code: form?.postalCode || "",
+              is_primary_address: true,
+              is_billing_address: true,
+              is_shipping_address: false
+            }] : [],
+            primary_address_id: "temp_lead_address",
+            primary_address_text: `${form?.addressLine1 || ''} ${form?.addressLine2 || ''}`.trim(),
             address_line_1: form?.addressLine1 || '',
             address_line_2: form?.addressLine2 || '',
             city: form?.city || '',

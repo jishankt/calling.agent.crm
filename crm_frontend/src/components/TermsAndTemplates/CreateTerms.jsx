@@ -24,6 +24,7 @@ const CreateTerms = () => {
   });
   const tcEditorRef = useRef(null);
 
+
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
   const handleInputChange = (e) => {

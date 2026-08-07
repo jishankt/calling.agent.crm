@@ -4,6 +4,7 @@ from pydantic import model_validator
 from pydantic import Field
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List, Any, Union
+import datetime as dt
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict 
 from typing import Optional
@@ -494,7 +495,8 @@ class CurrencyResponse(CurrencyBase):
     
     class Config:
         from_attributes = True
-        # --- TERRITORY SCHEMAS ---
+        
+ # --- TERRITORY SCHEMAS ---
 
 class TerritoryTargetCreate(BaseModel):
     item_group: Optional[str] = None
@@ -520,7 +522,7 @@ class TerritoryCreate(BaseModel):
     parent_territory: Optional[str] = None
     is_group: Optional[bool] = False
     territory_manager: Optional[str] = None
-    country: Optional[str] = None
+    country: str
     targets: Optional[list[TerritoryTargetCreate]] = []
 
 class TerritoryUpdate(BaseModel):
@@ -544,8 +546,6 @@ class TerritoryResponse(BaseModel):
     
     class Config:
         from_attributes = True
-
-
         
 # Market Segment Schemas
 class MarketSegmentCreate(BaseModel):
@@ -1645,19 +1645,6 @@ AllowedAddressTypes = Literal[
     "other"
 ]
 
-class AddressCreateSchema(BaseModel):
-    address_title: str
-    address_type: AllowedAddressTypes
-    address_line1: str
-    address_line2: Optional[str] = None
-    city: str
-    state: Optional[str] = None
-    postal_code: str
-    country: str
-    email_id: Optional[EmailStr] = None
-    phone: Optional[str] = None
-    is_your_billing: bool = False
-    is_your_shipping: bool = False
 
 class AddressResponseSchema(AddressCreateSchema):
     id: int # 🌿 That's it! It automatically inherits all 11 other fields from above.
@@ -2531,7 +2518,7 @@ class TaxSchema(BaseModel):
     type: str
     account_head: str
     tax_rate: float
-    net_amount: float
+    net_amount: Optional[float] = 0.0
     amount: float
     total: float
 
@@ -3130,22 +3117,7 @@ CostCenterResponse.model_rebuild()
 # SALES ORDER 
 
 # --- SalesPerson Schemas ---
-class ItemSchema(BaseModel):
-    item_code: str
-    item_name: str
-    qty: float
-    rate: float
-    amount: float
-    tax: float
-    discount: float
-    total: float
 
-class TaxSchema(BaseModel):
-    type: str
-    account_head: str
-    tax_rate: float
-    amount: float
-    total: float
 
 class SalesTeamSchema(BaseModel):
     sales_person: str
@@ -3165,7 +3137,7 @@ class SalesOrderCreate(BaseModel):
     series: Optional[str] = None
     cost_center: Optional[str] = None
     project: Optional[str] = None
-    currency: str = "AED"
+    currency: str = ""
     price_list: Optional[str] = None
     mode_of_payment: Optional[str] = None
     tax_category: Optional[str] = None
@@ -3861,6 +3833,7 @@ class SalesInvoiceCreate(BaseModel):
     payment_schedule: List[SalesInvoicePaymentScheduleSchema] = []
     sales_team: List[SalesInvoiceTeamSchema] = []
     advances: List[SalesInvoiceAdvanceSchema] = []
+    addresses: Optional[List[dict]] = None
 
 class SalesInvoice(SalesInvoiceCreate):
     id: int
@@ -3921,7 +3894,7 @@ class DeliveryNoteCreate(BaseModel):
     project:     Optional[str] = None
 
     # Currency & Price
-    currency:   str = "AED"
+    currency:   str = ""
     price_list: Optional[str] = None
 
     # Tax
@@ -4032,7 +4005,7 @@ class SalesReturnCreate(BaseModel):
     project:     Optional[str] = None
 
     # Currency & Price
-    currency:   str = "AED"
+    currency:   str = ""
     price_list: Optional[str] = None
 
     # Tax
@@ -4111,15 +4084,115 @@ class PropertySetter(PropertySetterBase):
     class Config:
         from_attributes = True
 
+# ---------------------------------------------------------
+# PURCHASE ORDER SCHEMAS
+# ---------------------------------------------------------
+
+class PurchaseOrderItemBase(BaseModel):
+    item_code: Optional[str] = None
+    qty: Optional[float] = 0.0
+    uom: Optional[str] = None
+    rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+
+class PurchaseOrderItemCreate(PurchaseOrderItemBase):
+    pass
+
+class PurchaseOrderItem(PurchaseOrderItemBase):
+    id: int
+    purchase_order_id: int
+    class Config:
+        from_attributes = True
+
+class PurchaseOrderTaxBase(BaseModel):
+    type: Optional[str] = None
+    account_head: Optional[str] = None
+    tax_rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+
+class PurchaseOrderTaxCreate(PurchaseOrderTaxBase):
+    pass
+
+class PurchaseOrderTax(PurchaseOrderTaxBase):
+    id: int
+    purchase_order_id: int
+    class Config:
+        from_attributes = True
+
+class PurchaseOrderPaymentScheduleBase(BaseModel):
+    payment_term: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[dt.date] = None
+    invoice_portion: Optional[float] = 0.0
+    payment_amount: Optional[float] = 0.0
+
+class PurchaseOrderPaymentScheduleCreate(PurchaseOrderPaymentScheduleBase):
+    pass
+
+class PurchaseOrderPaymentSchedule(PurchaseOrderPaymentScheduleBase):
+    id: int
+    purchase_order_id: int
+    class Config:
+        from_attributes = True
+
+class PurchaseOrderBase(BaseModel):
+    series: Optional[str] = None
+    date: Optional[dt.date] = None
+    posting_time: Optional[str] = None
+    currency: Optional[str] = ""
+    price_list: Optional[str] = ""
+    supplier: Optional[str] = None
+    required_by: Optional[dt.date] = None
+    apply_tax_withholding_amount: Optional[bool] = False
+    is_subcontracted: Optional[bool] = False
+    cost_center: Optional[str] = None
+    project: Optional[str] = None
+    scan_barcode: Optional[str] = None
+    set_target_warehouse: Optional[str] = None
+    total_quantity: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    purchase_taxes_and_charges_template: Optional[str] = None
+    total_taxes_and_charges: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
+    disable_rounded_total: Optional[bool] = True
+    advance_paid: Optional[float] = 0.0
+    payment_terms: Optional[str] = None
+    tc_name: Optional[str] = None
+    permit_number: Optional[str] = None
+    reverse_charge_applicable: Optional[str] = "N"
+    recoverable_standard_rated_expenses: Optional[str] = None
+    print_heading: Optional[str] = None
+    print_language: Optional[str] = None
+    from_date: Optional[dt.date] = None
+    to_date: Optional[dt.date] = None
+    is_internal_supplier: Optional[bool] = False
+    status: Optional[str] = "Draft"
+    amended_from: Optional[str] = None
+    assigned_to: Optional[str] = None
+    tags: Optional[str] = None
+
+class PurchaseOrderCreate(PurchaseOrderBase):
+    items: Optional[List[PurchaseOrderItemCreate]] = []
+    taxes: Optional[List[PurchaseOrderTaxCreate]] = []
+    payment_schedule: Optional[List[PurchaseOrderPaymentScheduleCreate]] = []
+    addresses: Optional[List[dict]] = []
+
+class PurchaseOrder(PurchaseOrderBase):
+    id: int
+    created_at: Optional[datetime] = None
+    items: Optional[List[PurchaseOrderItem]] = []
+    taxes: Optional[List[PurchaseOrderTax]] = []
+    payment_schedule: Optional[List[PurchaseOrderPaymentSchedule]] = []
+    addresses: Optional[List[AddressResponse]] = []
+    
+    class Config:
+        from_attributes = True
 
 
-
-
-# PAYMENT ENTRY SCHEMAS
-
-
-from pydantic import BaseModel
-from typing import List, Optional
 
 class PaymentEntryTaxBase(BaseModel):
     type: str
@@ -4128,15 +4201,23 @@ class PaymentEntryTaxBase(BaseModel):
     amount: float = 0.0
     total: float = 0.0
 
+
+
+
 class PaymentEntryTaxCreate(PaymentEntryTaxBase):
     pass
+
+
+
 
 class PaymentEntryTax(PaymentEntryTaxBase):
     id: int
     payment_entry_id: int
 
-    class Config:
+    class Config():
         from_attributes = True
+
+
 
 
 class PaymentEntryBase(BaseModel):
@@ -4144,18 +4225,14 @@ class PaymentEntryBase(BaseModel):
     posting_date: str
     payment_type: str
     mode_of_payment: Optional[str] = None
-
     party_type: Optional[str] = None
     party: Optional[str] = None
     party_name: Optional[str] = None
-
     account_paid_from: Optional[str] = None
     account_paid_to: Optional[str] = None
-
     sales_taxes_template: Optional[str] = None
     purchase_taxes_template: Optional[str] = None
     apply_tax_withholding: bool = False
-
     amended_from: Optional[str] = None
     company_bank_account: Optional[str] = None
     party_bank_account: Optional[str] = None
@@ -4165,21 +4242,26 @@ class PaymentEntryBase(BaseModel):
     account_balance_from: Optional[float] = 0.0
     project: Optional[str] = None
     cost_center: Optional[str] = None
-    docstatus: Optional[str] = "Draft"
+    docstatus: Optional[str] = 'Draft'
+
+
 
 
 class PaymentEntryCreate(PaymentEntryBase):
     taxes: List[PaymentEntryTaxCreate] = []
 
+
+
+
 class PaymentEntry(PaymentEntryBase):
     id: int
     taxes: List[PaymentEntryTax] = []
 
-    class Config:
+    class Config():
         from_attributes = True
 
 
-# Bank Account Schemas
+
 
 class BankAccountBase(BaseModel):
     account_name: str
@@ -4196,51 +4278,79 @@ class BankAccountBase(BaseModel):
     bank_account_no: Optional[str] = None
     last_integration_date: Optional[date] = None
 
+
+
+
 class BankAccountCreate(BankAccountBase):
     pass
+
+
+
 
 class BankAccountUpdate(BankAccountBase):
     account_name: Optional[str] = None
     company_account: Optional[str] = None
     bank: Optional[str] = None
 
+
+
+
 class BankAccountResponse(BankAccountBase):
     id: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
+    class Config():
         orm_mode = True
         from_attributes = True
 
-# --- Bank Transaction Mapping Schemas ---
+
+
+
 class BankTransactionMappingBase(BaseModel):
     field_in_bank_transaction: str
     column_in_bank_file: str
 
+
+
+
 class BankTransactionMappingCreate(BankTransactionMappingBase):
     pass
+
+
+
 
 class BankTransactionMappingResponse(BankTransactionMappingBase):
     id: int
     bank_id: int
 
-    class Config:
+    class Config():
         from_attributes = True
         orm_mode = True
 
-# --- Bank Schemas ---
+
+
+
 class BankBase(BaseModel):
     bank_name: str
     website: Optional[str] = None
     swift_number: Optional[str] = None
 
+
+
+
 class BankCreate(BankBase):
     transaction_mapping: List[BankTransactionMappingCreate] = []
+
+
+
 
 class BankUpdate(BankBase):
     bank_name: Optional[str] = None
     transaction_mapping: Optional[List[BankTransactionMappingCreate]] = None
+
+
+
 
 class BankResponse(BankBase):
     id: int
@@ -4248,72 +4358,96 @@ class BankResponse(BankBase):
     updated_at: Optional[datetime] = None
     transaction_mappings: List[BankTransactionMappingResponse] = []
 
-    class Config:
+    class Config():
         from_attributes = True
         orm_mode = True
 
-# --- Bank Account Type Schemas ---
+
+
+
 class BankAccountTypeBase(BaseModel):
     account_type: str
+
+
+
 
 class BankAccountTypeCreate(BankAccountTypeBase):
     pass
 
+
+
+
 class BankAccountTypeUpdate(BaseModel):
     account_type: Optional[str] = None
+
+
+
 
 class BankAccountTypeResponse(BankAccountTypeBase):
     id: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
+    class Config():
         from_attributes = True
         orm_mode = True
 
-# --- Bank Account Subtype Schemas ---
+
+
+
 class BankAccountSubtypeBase(BaseModel):
     account_subtype: str
+
+
+
 
 class BankAccountSubtypeCreate(BankAccountSubtypeBase):
     pass
 
+
+
+
 class BankAccountSubtypeUpdate(BaseModel):
     account_subtype: Optional[str] = None
+
+
+
 
 class BankAccountSubtypeResponse(BankAccountSubtypeBase):
     id: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
+    class Config():
         from_attributes = True
         orm_mode = True
 
 
-# EMPLOYEE SCHEMAS
 
-from typing import Optional, List
-from pydantic import BaseModel
-from datetime import date, datetime
 
 class EmployeeEducationalQualificationBase(BaseModel):
     school: Optional[str] = None
     qualification: Optional[str] = None
     level: Optional[str] = None
     year: Optional[str] = None
-    
-    class Config:
+
+    class Config():
         orm_mode = True
+
+
+
 
 class EmployeePreviousWorkExperienceBase(BaseModel):
     company: Optional[str] = None
     designation: Optional[str] = None
     salary: Optional[str] = None
     address: Optional[str] = None
-    
-    class Config:
+
+    class Config():
         orm_mode = True
+
+
+
 
 class EmployeeHistoryInCompanyBase(BaseModel):
     branch: Optional[str] = None
@@ -4321,28 +4455,30 @@ class EmployeeHistoryInCompanyBase(BaseModel):
     designation: Optional[str] = None
     from_date: Optional[date] = None
     to_date: Optional[date] = None
-    
-    class Config:
+
+    class Config():
         orm_mode = True
 
+
+
+
 class EmployeeBase(BaseModel):
-    series: Optional[str] = "HR-EMP-"
+    series: Optional[str] = 'HR-EMP-'
     first_name: str
     middle_name: Optional[str] = None
     last_name: Optional[str] = None
     gender: Optional[str] = None
     date_of_birth: Optional[date] = None
     salutation: Optional[str] = None
-    status: Optional[str] = "Active"
+    status: Optional[str] = 'Active'
     user_id: Optional[str] = None
-    company: Optional[str] = "KEPLER TECH LLC"
+    company: Optional[str] = 'KEPLER TECH LLC'
     department: Optional[str] = None
     employment_type: Optional[str] = None
     designation: Optional[str] = None
     reports_to: Optional[str] = None
     branch: Optional[str] = None
     grade: Optional[str] = None
-    
     date_of_joining: Optional[date] = None
     confirmation_date: Optional[date] = None
     notice_days: Optional[int] = None
@@ -4350,7 +4486,6 @@ class EmployeeBase(BaseModel):
     contract_end_date: Optional[date] = None
     date_of_retirement: Optional[date] = None
     offer_date: Optional[date] = None
-    
     mobile: Optional[str] = None
     personal_email: Optional[str] = None
     prefered_contact_email: Optional[str] = None
@@ -4362,27 +4497,23 @@ class EmployeeBase(BaseModel):
     permanent_address: Optional[str] = None
     current_address_is: Optional[str] = None
     permanent_address_is: Optional[str] = None
-    
     emergency_contact_name: Optional[str] = None
     emergency_phone: Optional[str] = None
     relation: Optional[str] = None
-    
     attendance_device_id: Optional[str] = None
     holiday_list: Optional[str] = None
     default_shift: Optional[str] = None
     expense_approver: Optional[str] = None
     leave_approver: Optional[str] = None
     shift_request_approver: Optional[str] = None
-    
     ctc: Optional[float] = None
-    salary_currency: Optional[str] = "AED"
+    salary_currency: Optional[str] = 'AED'
     salary_mode: Optional[str] = None
     employee_advance_account: Optional[str] = None
     payroll_cost_center: Optional[str] = None
     basic_salary: Optional[float] = None
     hra: Optional[float] = None
     ta: Optional[float] = None
-    
     marital_status: Optional[str] = None
     blood_group: Optional[str] = None
     family_background: Optional[str] = None
@@ -4408,14 +4539,12 @@ class EmployeeBase(BaseModel):
     emirates_id_date_of_issue: Optional[date] = None
     emirates_id_valid_upto: Optional[date] = None
     emirates_id_department_of_issue: Optional[str] = None
-    
     visa_attached: Optional[bool] = False
     emirates_id_attached: Optional[bool] = False
     labour_card_attached: Optional[bool] = False
     passport_attached: Optional[bool] = False
     driving_license_attached: Optional[bool] = False
     insurance_attached: Optional[bool] = False
-    
     bio: Optional[str] = None
     educational_qualifications: Optional[List[EmployeeEducationalQualificationBase]] = []
     previous_work_experience: Optional[List[EmployeePreviousWorkExperienceBase]] = []
@@ -4428,19 +4557,30 @@ class EmployeeBase(BaseModel):
     reason_for_leaving: Optional[str] = None
     feedback: Optional[str] = None
 
+
+
+
 class EmployeeCreate(EmployeeBase):
     pass
 
+
+
+
 class EmployeeUpdate(EmployeeBase):
     first_name: Optional[str] = None
+
+
+
 
 class EmployeeRead(EmployeeBase):
     id: str
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
+    class Config():
         orm_mode = True
+
+
 
 
 class UserAreaMappingCreate(BaseModel):
@@ -4449,6 +4589,9 @@ class UserAreaMappingCreate(BaseModel):
     countries: list[str]
     territories: list[str]
 
+
+
+
 class UserAreaMappingResponse(BaseModel):
     id: int
     user_id: int
@@ -4456,6 +4599,127 @@ class UserAreaMappingResponse(BaseModel):
     countries: list[str] = []
     territories: list[str] = []
     created_at: datetime
-    
+
+    class Config():
+        from_attributes = True
+
+
+
+class PaymentEntryTaxResponse(PaymentEntryTaxBase):
+    id: int
+    payment_entry_id: int
     class Config:
         from_attributes = True
+
+
+
+
+# ---------------------------------------------------------
+# PURCHASE RECEIPT SCHEMAS
+# ---------------------------------------------------------
+
+class PurchaseReceiptItemBase(BaseModel):
+    item_code: Optional[str] = None
+    qty: Optional[float] = 0.0
+    uom: Optional[str] = None
+    rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+
+class PurchaseReceiptItemCreate(PurchaseReceiptItemBase):
+    pass
+
+class PurchaseReceiptItem(PurchaseReceiptItemBase):
+    id: int
+    purchase_receipt_id: int
+    class Config:
+        orm_mode = True
+
+class PurchaseReceiptTaxBase(BaseModel):
+    type: Optional[str] = None
+    account_head: Optional[str] = None
+    tax_rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+
+class PurchaseReceiptTaxCreate(PurchaseReceiptTaxBase):
+    pass
+
+class PurchaseReceiptTax(PurchaseReceiptTaxBase):
+    id: int
+    purchase_receipt_id: int
+    class Config:
+        orm_mode = True
+
+class PurchaseReceiptPaymentScheduleBase(BaseModel):
+    payment_term: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[date] = None
+    invoice_portion: Optional[float] = 0.0
+    payment_amount: Optional[float] = 0.0
+
+class PurchaseReceiptPaymentScheduleCreate(PurchaseReceiptPaymentScheduleBase):
+    pass
+
+class PurchaseReceiptPaymentSchedule(PurchaseReceiptPaymentScheduleBase):
+    id: int
+    purchase_receipt_id: int
+    class Config:
+        orm_mode = True
+
+class PurchaseReceiptBase(BaseModel):
+    series: Optional[str] = None
+    date: Optional[dt.date] = None
+    posting_time: Optional[str] = None
+    currency: Optional[str] = ""
+    price_list: Optional[str] = ""
+    supplier: Optional[str] = None
+    required_by: Optional[dt.date] = None
+    apply_tax_withholding_amount: Optional[bool] = False
+    is_subcontracted: Optional[bool] = False
+    cost_center: Optional[str] = None
+    project: Optional[str] = None
+    scan_barcode: Optional[str] = None
+    set_target_warehouse: Optional[str] = None
+    total_quantity: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    purchase_taxes_and_charges_template: Optional[str] = None
+    total_taxes_and_charges: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
+    disable_rounded_total: Optional[bool] = True
+    advance_paid: Optional[float] = 0.0
+    payment_terms: Optional[str] = None
+    tc_name: Optional[str] = None
+    permit_number: Optional[str] = None
+    reverse_charge_applicable: Optional[str] = "N"
+    recoverable_standard_rated_expenses: Optional[str] = None
+    print_heading: Optional[str] = None
+    print_language: Optional[str] = None
+    from_date: Optional[dt.date] = None
+    to_date: Optional[dt.date] = None
+    is_internal_supplier: Optional[bool] = False
+    status: Optional[str] = "Draft"
+    amended_from: Optional[str] = None
+    assigned_to: Optional[str] = None
+    tags: Optional[str] = None
+    
+    addresses: Optional[List['AddressResponse']] = []
+
+class PurchaseReceiptCreate(PurchaseReceiptBase):
+    items: List[PurchaseReceiptItemCreate] = []
+    taxes: List[PurchaseReceiptTaxCreate] = []
+    payment_schedule: List[PurchaseReceiptPaymentScheduleCreate] = []
+    addresses: Optional[List[dict]] = []
+
+class PurchaseReceipt(PurchaseReceiptBase):
+    id: int
+    created_at: Optional[datetime] = None
+    items: List[PurchaseReceiptItem] = []
+    taxes: List[PurchaseReceiptTax] = []
+    payment_schedule: List[PurchaseReceiptPaymentSchedule] = []
+    addresses: Optional[List['AddressResponse']] = []
+
+    class Config:
+        orm_mode = True

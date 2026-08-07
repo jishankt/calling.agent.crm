@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { useNavigate } from "react-router-dom";
 
 const CreateDepartment = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const [formData, setFormData] = useState({
     department_name: '',
     company: '',
@@ -26,6 +25,7 @@ const CreateDepartment = () => {
     tags: false, 
     share: false 
   });
+
 
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
@@ -75,13 +75,7 @@ const CreateDepartment = () => {
       }
       const data = await response.json();
       alert(`Department saved successfully! ID: ${data.id}`);
-      sessionStorage.setItem('newlyCreatedDepartment', formData.department_name);
-      
-      if (location.state && location.state.returnTo) {
-        navigate(location.state.returnTo);
-      } else {
-        navigate("/departments");
-      }
+      navigate("/departments");
     } catch (error) {
       setError(error.message);
       console.error(error);

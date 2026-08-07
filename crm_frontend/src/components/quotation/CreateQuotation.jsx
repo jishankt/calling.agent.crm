@@ -14,6 +14,7 @@ import { QUOTATION_DEFAULT_SECTIONS } from './QuotationDefaults';
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
+import SearchableSelect from "../common/SearchableSelect";
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ const CreateQuotation = () => {
   const searchParams = new URLSearchParams(location.search);
   const leadId = searchParams.get('lead_id');
   const opportunityId = searchParams.get('opportunity_id');
-  const isInitialMount = useRef(true);
+  const [hasRestored, setHasRestored] = useState(false);
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
@@ -64,6 +65,7 @@ const CreateQuotation = () => {
   // When true, the address filter ignores the original opportunity-linked addresses
   // and only shows the newly selected party's own linked addresses.
   const userSwitchedPartyType = useRef(false);
+  const lastAutofilledParty = useRef(null);
 
   useEffect(() => {
     if (!selectedParty && !opportunityId) {
@@ -123,8 +125,8 @@ const CreateQuotation = () => {
           const pNameStr = String(partyNameStr || "").toLowerCase();
           const pObjCustStr = String(partyObjCustomerNameStr || "").toLowerCase();
 
-          // Fallback matching by exact address title
-          const matchesTitle = (pNameStr && aTitle === pNameStr) || (pObjCustStr && aTitle === pObjCustStr);
+          // Fallback matching by exact address title (disable if user explicitly switched party type to avoid cross-party name collisions)
+          const matchesTitle = !userSwitchedPartyType.current && ((pNameStr && aTitle === pNameStr) || (pObjCustStr && aTitle === pObjCustStr));
 
           const hasMatchingLink = a.links && a.links.some(l => {
             const lDoctype = String(l.link_doctype || "").toLowerCase();
@@ -226,28 +228,12 @@ const CreateQuotation = () => {
     setShowAddressDropdown(false);
     navigate("/addresses/new");
   };
-  const [currencySearch, setCurrencySearch] = useState('');
   const [priceListOptions, setPriceListOptions] = useState([]);
-  const [showPriceListMenu, setShowPriceListMenu] = useState(false);
-  const [priceListSearch, setPriceListSearch] = useState('');
-  const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
-  const [modalSearchTerm, setModalSearchTerm] = useState('');
-  const [showAdvancedPriceListSearch, setShowAdvancedPriceListSearch] = useState(false);
-  const [modalPriceListSearchTerm, setModalPriceListSearchTerm] = useState('');
-
   // --- Tax Category States ---
   const [taxCategoryList, setTaxCategoryList] = useState([]);
-  const [showTaxMenu, setShowTaxMenu] = useState(false);
-  const [taxSearch, setTaxSearch] = useState('');
-  const [showAdvancedTaxSearch, setShowAdvancedTaxSearch] = useState(false);
-  const [modalTaxSearchTerm, setModalTaxSearchTerm] = useState('');
 
   // --- Sales Taxes Template States ---
   const [salesTaxTemplateList, setSalesTaxTemplateList] = useState([]);
-  const [showSalesTaxMenu, setShowSalesTaxMenu] = useState(false);
-  const [salesTaxSearch, setSalesTaxSearch] = useState('');
-  const [showAdvancedSalesTaxSearch, setShowAdvancedSalesTaxSearch] = useState(false);
-  const [modalSalesTaxSearchTerm, setModalSalesTaxSearchTerm] = useState('');
 
   // --- Accounts Dropdown & Advanced Search States ---
   const [activeAccountIndex, setActiveAccountIndex] = useState(null);
@@ -262,11 +248,6 @@ const CreateQuotation = () => {
 
   // --- Payment Terms Template States ---
   const [paymentTermsTemplateList, setPaymentTermsTemplateList] = useState([]);
-  const [showPaymentTermsMenu, setShowPaymentTermsMenu] = useState(false);
-  const [paymentTermsSearch, setPaymentTermsSearch] = useState('');
-  const [showAdvancedPaymentTermsSearch, setShowAdvancedPaymentTermsSearch] = useState(false);
-  const [modalPaymentTermsSearchTerm, setModalPaymentTermsSearchTerm] = useState('');
-
   // --- Payment Terms (Table Row) States ---
   const [paymentTermsList, setPaymentTermsList] = useState([]);
   const [activePaymentTermIndex, setActivePaymentTermIndex] = useState(null);
@@ -312,7 +293,6 @@ const CreateQuotation = () => {
   const [itemSearchText, setItemSearchText] = useState('');
   const [uomList, setUomList] = useState([]);
   const [warehouseList, setWarehouseList] = useState([]);
-  const [editingItemIndex, setEditingItemIndex] = useState(null);
   const [showColumnPicker, setShowColumnPicker] = useState(false);
   const [columnVisibility, setColumnVisibility] = useState({
     item_name: false,
@@ -348,6 +328,10 @@ const CreateQuotation = () => {
     territory: '',
     supplier_quotation: '',
   });
+
+  const [opportunityList, setOpportunityList] = useState([]);
+  const [showOpportunityMenu, setShowOpportunityMenu] = useState(false);
+  const [opportunitySearch, setOpportunitySearch] = useState('');
 
   // ---------- Totals State ----------
   const [totals, setTotals] = useState({
@@ -562,6 +546,18 @@ const CreateQuotation = () => {
     }
   };
 
+  const fetchOpportunities = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get(`${API_BASE_URL}/opportunities`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setOpportunityList(response.data);
+    } catch (error) {
+      console.error('Error fetching opportunities:', error);
+    }
+  };
+
   // Call this also in the existing useEffect
   useEffect(() => {
     fetchTerms();
@@ -576,26 +572,18 @@ const CreateQuotation = () => {
     fetchUoms();
     fetchWarehouses();
     fetchNamingSeriesPool();
+    fetchOpportunities();
   }, []);
-
-  // Trigger autofill of taxes for newly created tax category restored from session storage
-  useEffect(() => {
-    const triggerTax = sessionStorage.getItem('triggerTaxAutofill');
-    if (triggerTax && accountsList.length > 0 && taxCategoryList.length > 0) {
-      autoFillTaxesFromTemplate(triggerTax);
-      sessionStorage.removeItem('triggerTaxAutofill');
-    }
-  }, [accountsList, taxCategoryList]);
 
   // Autosave create form state to sessionStorage
   useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
+    if (!hasRestored) {
       return;
     }
     const state = {
       header,
       items,
+      addresses,
       taxes,
       totals,
       termsData,
@@ -607,7 +595,7 @@ const CreateQuotation = () => {
       partySearch,
     };
     sessionStorage.setItem('quotationCreateFormState', JSON.stringify(state));
-  }, [header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, selectedParty, quotationTo, partySearch]);
+  }, [header, items, addresses, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, selectedParty, quotationTo, partySearch, hasRestored]);
 
   // Restore create form state on mount
   useEffect(() => {
@@ -615,10 +603,59 @@ const CreateQuotation = () => {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
+        
+        const navLeadId = location.state?.leadId || leadId;
+        const navOppId = location.state?.opportunityId || opportunityId;
+        const navCust = location.state?.customer;
+
+        if (navLeadId || navOppId || navCust) {
+          if (
+            (navLeadId && String(parsed.selectedParty) !== String(navLeadId)) ||
+            (navOppId && String(parsed.selectedParty) !== String(navOppId)) ||
+            (navCust && String(parsed.selectedParty) !== String(navCust))
+          ) {
+            sessionStorage.removeItem('quotationCreateFormState');
+            setHasRestored(true);
+            return;
+          }
+        }
+        
         let updatedParsed = false;
 
         if (parsed.header) setHeader(parsed.header);
-        if (parsed.items) setItems(parsed.items);
+        if (parsed.items) {
+          let restoredItems = [...parsed.items];
+          const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+          const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+          if (createdItemStr && rowIndexStr !== null) {
+            try {
+              let parsedItem = JSON.parse(createdItemStr);
+              let createdItem = parsedItem.data || parsedItem.item || parsedItem.result || parsedItem;
+              if (Array.isArray(createdItem) && createdItem.length > 0) createdItem = createdItem[0];
+              const rowIndex = parseInt(rowIndexStr, 10);
+              if (restoredItems[rowIndex]) {
+                restoredItems[rowIndex] = {
+                  ...restoredItems[rowIndex],
+                  item_code: createdItem.item_code || createdItem.name || createdItem.id,
+                  item_name: createdItem.item_name || createdItem.name || "",
+                  description: createdItem.description || createdItem.item_name || createdItem.name || "",
+                  uom: createdItem.stock_uom_name || createdItem.uom || "Nos",
+                  rate: createdItem.selling_price || createdItem.standard_rate || 0
+                };
+                restoredItems[rowIndex].amount = (parseFloat(restoredItems[rowIndex].qty) || 0) * (parseFloat(restoredItems[rowIndex].rate) || 0);
+              }
+              parsed.items = restoredItems;
+              updatedParsed = true;
+            } catch (e) { }
+            sessionStorage.removeItem('itemTableCreatedItem');
+            sessionStorage.removeItem('itemTableRowIndex');
+          }
+          setItems(restoredItems);
+        }
+        if (parsed.addresses) {
+          setAddresses(parsed.addresses);
+          if (parsed.addresses.length > 0) hasPrefilledAddresses.current = true;
+        }
         if (parsed.taxes) setTaxes(parsed.taxes);
         if (parsed.totals) setTotals(parsed.totals);
         if (parsed.termsData) setTermsData(parsed.termsData);
@@ -626,7 +663,10 @@ const CreateQuotation = () => {
         if (parsed.moreInfoData) setMoreInfoData(parsed.moreInfoData);
         if (parsed.activeTab) setActiveTab(parsed.activeTab);
         if (parsed.quotationTo) setQuotationTo(parsed.quotationTo);
-        if (parsed.selectedParty) setSelectedParty(parsed.selectedParty);
+        if (parsed.selectedParty) {
+          setSelectedParty(parsed.selectedParty);
+          lastAutofilledParty.current = String(parsed.selectedParty);
+        }
         if (parsed.partySearch !== undefined) setPartySearch(parsed.partySearch);
 
         const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
@@ -680,7 +720,23 @@ const CreateQuotation = () => {
           setHeader(prev => ({ ...prev, tax_category: newTaxCategory }));
           if (parsed.header) { parsed.header.tax_category = newTaxCategory; updatedParsed = true; }
           sessionStorage.removeItem('newlyCreatedTaxCategory');
-          sessionStorage.setItem('triggerTaxAutofill', newTaxCategory);
+        }
+
+        const newSalesTaxTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+        if (newSalesTaxTemplate) {
+          setHeader(prev => ({ ...prev, tax_template: newSalesTaxTemplate }));
+          if (parsed.header) { parsed.header.tax_template = newSalesTaxTemplate; updatedParsed = true; }
+          sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+
+          // Re-fetch the template list and apply tax rows
+          const token = localStorage.getItem('access_token');
+          fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+            .then(res => res.json())
+            .then(freshList => {
+              setSalesTaxTemplateList(freshList);
+              fetchAndApplyTaxTemplate(newSalesTaxTemplate, freshList, setTaxes);
+            })
+            .catch(err => console.error('Error fetching sales tax templates after creation:', err));
         }
 
         const newTerms = sessionStorage.getItem('newlyCreatedTerms');
@@ -767,6 +823,23 @@ const CreateQuotation = () => {
         sessionStorage.removeItem('newlyCreatedTaxCategory');
       }
 
+      const newSalesTaxTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+      if (newSalesTaxTemplate) {
+        setHeader(prev => ({ ...prev, tax_template: newSalesTaxTemplate }));
+        sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+        
+        // Re-fetch the template list and apply tax rows
+        const token = localStorage.getItem('access_token');
+        fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+          .then(res => res.json())
+          .then(freshList => {
+            setSalesTaxTemplateList(freshList);
+            fetchAndApplyTaxTemplate(newSalesTaxTemplate, freshList, setTaxes);
+          })
+          .catch(err => console.error('Error fetching sales tax templates after creation:', err));
+      }
+
+
       const newTerms = sessionStorage.getItem('newlyCreatedTerms');
       if (newTerms) {
         const token = localStorage.getItem('access_token');
@@ -792,6 +865,7 @@ const CreateQuotation = () => {
         sessionStorage.removeItem('newlyCreatedTerms');
       }
     }
+    setHasRestored(true);
   }, []);
 
   // Set selected party after creation if redirected back
@@ -800,6 +874,7 @@ const CreateQuotation = () => {
     if (createdId) {
       sessionStorage.removeItem('selectedPartyAfterCreation');
       setSelectedParty(createdId);
+      lastAutofilledParty.current = String(createdId);
       setHeader(prev => ({ ...prev, customer: createdId }));
     }
   }, []);
@@ -983,6 +1058,25 @@ const CreateQuotation = () => {
               source: (prefillData && prefillData.source) ? prefillData.source : (leadData.source || prev.source),
             }));
 
+            if (leadData.address_line_1 || leadData.address_line_2 || leadData.city || leadData.country) {
+              setAddresses([{
+                id: "temp_lead_address",
+                address_id: "temp_lead_address",
+                address_title: partyName + " - Address",
+                address_type: leadData.address_type || "Billing",
+                address_line1: leadData.address_line_1 || "",
+                address_line2: leadData.address_line_2 || "",
+                city: leadData.city || "",
+                state: leadData.state_province || leadData.state || "",
+                country: leadData.country || "India",
+                postal_code: leadData.postal_code || "",
+                is_primary_address: true,
+                is_billing_address: true,
+                is_shipping_address: false
+              }]);
+              hasPrefilledAddresses.current = true;
+            }
+
             const itemsToUse = (prefillData && prefillData.items && prefillData.items.length > 0) ? prefillData.items : null;
             if (itemsToUse) {
               setItems(itemsToUse.map(item => ({
@@ -1018,7 +1112,10 @@ const CreateQuotation = () => {
 
         if (prefillData.territory) setMoreInfoData(prev => ({ ...prev, territory: prefillData.territory }));
         if (prefillData.opportunity_id) setMoreInfoData(prev => ({ ...prev, opportunity: prefillData.opportunity_id }));
-        if (prefillData.addresses) setAddresses(prefillData.addresses);
+        if (prefillData.addresses && prefillData.addresses.length > 0) {
+          setAddresses(prefillData.addresses);
+          hasPrefilledAddresses.current = true;
+        }
         if (prefillData.source) setMoreInfoData(prev => ({ ...prev, source: prefillData.source }));
 
         setHeader(prev => ({
@@ -1079,6 +1176,10 @@ const CreateQuotation = () => {
   // Autofill data when selectedParty changes
   useEffect(() => {
     if (selectedParty && partyList.length > 0) {
+      if (lastAutofilledParty.current === String(selectedParty)) {
+        return;
+      }
+      
       const party = partyList.find(p => String(p.id) === String(selectedParty));
       if (party) {
         setHeader(prev => ({
@@ -1110,60 +1211,19 @@ const CreateQuotation = () => {
                   source: leadData.source || prev.source,
                 }));
               }
-            } catch (e) {
-              console.error(e);
+            } catch (err) {
+              console.error("Error fetching lead addresses:", err);
             }
           };
           fetchFullLead();
         }
+        
+        lastAutofilledParty.current = String(selectedParty);
       }
     }
   }, [selectedParty, partyList, quotationTo]);
 
-  // Synchronize taxSearch with header.tax_category to ensure input field is always correctly populated
-  useEffect(() => {
-    if (header.tax_category) {
-      setTaxSearch(header.tax_category);
-    }
-  }, [header.tax_category]);
 
-  const autoFillTaxesFromTemplate = (templateName) => {
-    if (!templateName) return;
-    const regex = /([a-zA-Z0-9\s]+)?\s*(\d+(?:\.\d+)?)\s*%/g;
-    let matches = [];
-    let match;
-    while ((match = regex.exec(templateName)) !== null) {
-      const namePart = (match[1] || '').replace(/[+\s]+/g, ' ').trim() || templateName;
-      const ratePart = parseFloat(match[2]);
-      matches.push({ name: namePart, rate: ratePart });
-    }
-    if (matches.length === 0) {
-      matches.push({ name: templateName, rate: 0 });
-    }
-    const netTotal = items.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
-    const newTaxes = matches.map(m => {
-      let matchedAccountName = m.name;
-      const keyword = m.name.toLowerCase().replace(/[\d%]/g, '').trim();
-      if (keyword) {
-        const foundAcc = accountsList.find(acc =>
-          (acc.account_name || acc.name || '').toLowerCase().includes(keyword)
-        );
-        if (foundAcc) {
-          matchedAccountName = foundAcc.account_name || foundAcc.name;
-        }
-      }
-      const taxAmount = (netTotal * m.rate) / 100;
-      return {
-        type: 'On Net Total',
-        account_head: matchedAccountName,
-        tax_rate: m.rate,
-        net_amount: netTotal,
-        amount: taxAmount,
-        total: netTotal + taxAmount,
-      };
-    });
-    setTaxes(newTaxes);
-  };
 
   // ---------- Handlers ----------
   const handleHeaderChange = (e) => {
@@ -2056,100 +2116,33 @@ const CreateQuotation = () => {
 
 
                           {/* 1. Currency Dropdown (Top Left) */}
-                          <div className="form-group" style={{ position: 'relative' }}>
+                          <div className="form-group">
                             <label>Currency <span className="required-star">*</span></label>
-                            <input
-                              type="text"
-                              value={(showCurrencyMenu ? currencySearch : header.currency) || ''}
-                              onChange={(e) => {
-                                setCurrencySearch(e.target.value);
-                                setShowCurrencyMenu(true);
-                              }}
-                              onFocus={() => setShowCurrencyMenu(true)}
+                            <SearchableSelect
+                              value={header.currency}
+                              onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
+                              options={currencyList.map(c => ({ value: c.currency_name || c.name, label: c.currency_name || c.name }))}
                               placeholder="Search Currency..."
+                              onCreateNew={() => {
+                                navigate('/currencies/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                              }}
+                              createNewText="+ Create a new Currency"
                             />
-                            {showCurrencyMenu && (
-                              <div className="custom-dropdown-menu">
-                                {currencyList
-                                  .filter((c) =>
-                                    (c.currency_name || c.name || '')
-                                      .toLowerCase()
-                                      .includes(currencySearch.toLowerCase())
-                                  )
-                                  .map((curr) => (
-                                    <div
-                                      key={curr.id}
-                                      className="dropdown-item"
-                                      onClick={() => {
-                                        handleHeaderChange({
-                                          target: { name: 'currency', value: curr.currency_name || curr.name },
-                                        });
-                                        setCurrencySearch('');
-                                        setShowCurrencyMenu(false);
-                                      }}
-                                    >
-                                      {curr.currency_name || curr.name}
-                                    </div>
-                                  ))}
-                                <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/currencies/new')}>
-                                  + Create a new Currency
-                                </div>
-                                <div className="dropdown-item" onClick={() => { setShowAdvancedSearch(true); setShowCurrencyMenu(false); }}>
-                                  Advanced Search
-                                </div>
-                              </div>
-                            )}
                           </div>
 
                           {/* 2. Price List Dropdown (Top Right) */}
-                          <div className="form-group" style={{ position: 'relative' }}>
+                          <div className="form-group">
                             <label>Price List <span className="required-star">*</span></label>
-                            <input
-                              type="text"
-                              value={(showPriceListMenu ? priceListSearch : header.price_list) || ''}
-                              onChange={(e) => {
-                                setPriceListSearch(e.target.value);
-                                setShowPriceListMenu(true);
-                              }}
-                              onFocus={() => setShowPriceListMenu(true)}
+                            <SearchableSelect
+                              value={header.price_list}
+                              onChange={(val) => handleHeaderChange({ target: { name: 'price_list', value: val } })}
+                              options={priceListOptions.map(pl => ({ value: pl.price_list_name || pl.name, label: pl.price_list_name || pl.name }))}
                               placeholder="Search Price List..."
+                              onCreateNew={() => {
+                                navigate('/price-lists/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                              }}
+                              createNewText="+ Create a new Price List"
                             />
-                            {showPriceListMenu && (
-                              <div className="custom-dropdown-menu">
-                                {priceListOptions
-                                  .filter((pl) =>
-                                    (pl.price_list_name || pl.name || '')
-                                      .toLowerCase()
-                                      .includes(priceListSearch.toLowerCase())
-                                  )
-                                  .map((pl) => (
-                                    <div
-                                      key={pl.id}
-                                      className="dropdown-item"
-                                      onClick={() => {
-                                        handleHeaderChange({
-                                          target: { name: 'price_list', value: pl.price_list_name || pl.name },
-                                        });
-                                        setPriceListSearch('');
-                                        setShowPriceListMenu(false);
-                                      }}
-                                    >
-                                      {pl.price_list_name || pl.name}
-                                    </div>
-                                  ))}
-                                <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => {
-                                  sessionStorage.setItem('quotationCreateFormState', JSON.stringify({
-                                    header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, quotationTo, selectedParty
-                                  }));
-                                  navigate('/price-lists/new');
-                                }}>
-                                  + Create a new Price List
-                                </div>
-                                <div className="dropdown-item" onClick={() => { setShowAdvancedPriceListSearch(true); setShowPriceListMenu(false); }}>
-                                  Advanced Search
-                                </div>
-                              </div>
-                            )}
                           </div>
 
                           {/* 3. Exchange Rate (Bottom Left) - Newly added */}
@@ -2206,10 +2199,6 @@ const CreateQuotation = () => {
                       items={items}
                       setItems={setItems}
                       sectionNumber={3}
-                      onCreateNewItem={(index) => {
-                        setPendingItemRowIndex(index);
-                        setShowItemModal(true);
-                      }}
                     />
                     {/* Taxes and Charges Section */}
                     <div className="form-section-card">
@@ -2218,80 +2207,18 @@ const CreateQuotation = () => {
 
 
 
-                        <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowTaxMenu(false), 200)}>
+                        <div className="form-group">
                           <label>Tax Category</label>
-                          <input
-                            type="text"
-                            value={(showTaxMenu ? taxSearch : header.tax_category) || ''}
-                            onChange={(e) => {
-                              setTaxSearch(e.target.value);
-                              setShowTaxMenu(true);
-                            }}
-                            onFocus={() => {
-                              setTaxSearch(header.tax_category || '');
-                              setShowTaxMenu(true);
-                            }}
+                          <SearchableSelect
+                            value={header.tax_category}
+                            onChange={(val) => handleHeaderChange({ target: { name: 'tax_category', value: val } })}
+                            options={taxCategoryList.map(tc => ({ value: tc.tax_category_name || tc.name || tc.title, label: tc.tax_category_name || tc.name || tc.title }))}
                             placeholder="Search Tax Category..."
+                            onCreateNew={() => {
+                              navigate('/create-tax-category', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                            }}
+                            createNewText="+ Create a new Tax Category"
                           />
-
-                          {/* Replace old code with this */}
-                          {showTaxMenu && (
-                            <div className="custom-dropdown-menu">
-                              {taxCategoryList
-                                .filter((tc) => {
-                                  // Use the correct field name from the Backend
-                                  const searchName = tc.tax_category_name || tc.name || tc.title || '';
-                                  return searchName.toLowerCase().includes(taxSearch.toLowerCase());
-                                })
-                                .map((tc) => {
-                                  const displayName = tc.tax_category_name || tc.name || tc.title;
-
-                                  return (
-                                    <div
-                                      key={tc.id}
-                                      className="dropdown-item"
-                                      onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        handleHeaderChange({ target: { name: 'tax_category', value: displayName } });
-                                        setTaxSearch('');
-                                        setShowTaxMenu(false);
-                                      }}
-                                    >
-                                      {displayName}
-                                    </div>
-                                  );
-                                })}
-                              <div
-                                className="dropdown-item"
-                                style={{ color: '#099268', fontWeight: 600 }}
-                                onMouseDown={(e) => e.preventDefault()}
-                                onTouchStart={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  sessionStorage.setItem('quotationCreateFormState', JSON.stringify({
-                                    header, items, taxes, totals, termsData, paymentSchedules, moreInfoData, activeTab, quotationTo, selectedParty
-                                  }));
-                                  navigate('/create-tax-category');
-                                  setShowTaxMenu(false);
-                                }}
-                              >
-                                + Create a new Tax Category
-                              </div>
-
-                              {/* Update the Advanced Search button */}
-                              <div
-                                className="dropdown-item"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onTouchStart={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  setShowAdvancedTaxSearch(true);
-                                  setShowTaxMenu(false);
-                                }}
-                              >
-                                Advanced Search
-                              </div>
-                            </div>
-                          )}
-
                         </div>
 
 
@@ -2303,73 +2230,18 @@ const CreateQuotation = () => {
                           <label>Incoterm</label>
                           <input type="text" name="incoterm" value={header.incoterm} onChange={handleHeaderChange} />
                         </div>
-                        <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowSalesTaxMenu(false), 200)}>
+                        <div className="form-group">
                           <label>Sales Taxes Template</label>
-                          <input
-                            type="text"
-                            value={(showSalesTaxMenu ? salesTaxSearch : header.tax_template) || ''}
-                            onChange={(e) => {
-                              setSalesTaxSearch(e.target.value);
-                              setShowSalesTaxMenu(true);
-                            }}
-                            onFocus={() => setShowSalesTaxMenu(true)}
+                          <SearchableSelect
+                            value={header.tax_template}
+                            onChange={(val) => handleHeaderChange({ target: { name: 'tax_template', value: val } })}
+                            options={salesTaxTemplateList.map(st => ({ value: st.title || st.name, label: st.title || st.name }))}
                             placeholder="Search Template..."
+                            onCreateNew={() => {
+                              navigate('/sales-taxes-templates/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                            }}
+                            createNewText="+ Create a new Template"
                           />
-
-                          {showSalesTaxMenu && (
-                            <div className="custom-dropdown-menu">
-                              {salesTaxTemplateList
-                                .filter((st) => {
-                                  const searchName = st.title || st.name || '';
-                                  return searchName.toLowerCase().includes(salesTaxSearch.toLowerCase());
-                                })
-                                .map((st) => {
-                                  const displayName = st.title || st.name;
-                                  return (
-                                    <div
-                                      key={st.id}
-                                      className="dropdown-item"
-                                      onMouseDown={(e) => e.preventDefault()}
-                                      onTouchStart={(e) => e.preventDefault()}
-                                      onClick={() => {
-                                        handleHeaderChange({ target: { name: 'tax_template', value: displayName } });
-                                        setSalesTaxSearch('');
-                                        setShowSalesTaxMenu(false);
-                                      }}
-                                    >
-                                      {displayName}
-                                    </div>
-                                  );
-                                })}
-
-                              {/* Create New Button */}
-                              <div
-                                className="dropdown-item"
-                                style={{ color: '#099268', fontWeight: 600 }}
-                                onMouseDown={(e) => e.preventDefault()}
-                                onTouchStart={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  navigate('/sales-taxes-templates/new');
-                                  setShowSalesTaxMenu(false);
-                                }}
-                              >
-                                + Create a new Template
-                              </div>
-
-                              <div
-                                className="dropdown-item"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onTouchStart={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  setShowAdvancedSalesTaxSearch(true);
-                                  setShowSalesTaxMenu(false);
-                                }}
-                              >
-                                Advanced Search
-                              </div>
-
-                            </div>
-                          )}
                         </div>
                       </div>
 
@@ -2539,74 +2411,21 @@ const CreateQuotation = () => {
                     <div className="form-section-card">
                       <SectionHeader number={1} title="Payment Terms" />
                       <div className="two-column-grid">
-                        <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowPaymentTermsMenu(false), 200)}>
+                        <div className="form-group">
                           <label>Payment Terms Template</label>
-                          <input
-                            type="text"
-                            value={(showPaymentTermsMenu ? paymentTermsSearch : termsData.payment_terms_template) || ''}
-                            onChange={(e) => {
-                              setPaymentTermsSearch(e.target.value);
-                              setShowPaymentTermsMenu(true);
+                          <SearchableSelect
+                            value={termsData.payment_terms_template}
+                            onChange={(val) => {
+                              handleTermsChange({ target: { name: 'payment_terms_template', value: val } });
+                              if (val) applyPaymentTermsTemplate(val, paymentTermsTemplateList);
                             }}
-                            onFocus={() => setShowPaymentTermsMenu(true)}
+                            options={paymentTermsTemplateList.map(pt => ({ value: pt.template_name || pt.name, label: pt.template_name || pt.name }))}
                             placeholder="Search Template..."
+                            onCreateNew={() => {
+                              navigate('/create-payment-terms-template', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
+                            }}
+                            createNewText="+ Create a new Template"
                           />
-
-                          {showPaymentTermsMenu && (
-                            <div className="custom-dropdown-menu">
-                              {paymentTermsTemplateList
-                                .filter((pt) => {
-                                  const searchName = pt.template_name || pt.name || '';
-                                  return searchName.toLowerCase().includes(paymentTermsSearch.toLowerCase());
-                                })
-                                .map((pt) => {
-                                  const displayName = pt.template_name || pt.name;
-                                  return (
-                                    <div
-                                      key={pt.id}
-                                      className="dropdown-item"
-                                      onMouseDown={(e) => e.preventDefault()}
-                                      onTouchStart={(e) => e.preventDefault()}
-                                      onClick={() => {
-                                        handleTermsChange({ target: { name: 'payment_terms_template', value: displayName } });
-                                        applyPaymentTermsTemplate(displayName, paymentTermsTemplateList);
-                                        setPaymentTermsSearch('');
-                                        setShowPaymentTermsMenu(false);
-                                      }}
-                                    >
-                                      {displayName}
-                                    </div>
-                                  );
-                                })}
-
-                              {/* Create New Button */}
-                              <div
-                                className="dropdown-item"
-                                style={{ color: '#099268', fontWeight: 600 }}
-                                onMouseDown={(e) => e.preventDefault()}
-                                onTouchStart={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  navigate('/create-payment-terms-template');
-                                  setShowPaymentTermsMenu(false);
-                                }}
-                              >
-                                + Create a new Template
-                              </div>
-
-                              {/* Advanced Search Button */}
-                              <div
-                                className="dropdown-item"
-                                onMouseDown={(e) => e.preventDefault()}
-                                onTouchStart={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  setShowAdvancedPaymentTermsSearch(true);
-                                  setShowPaymentTermsMenu(false);
-                                }}
-                              >
-                                Advanced Search
-                              </div>
-                            </div>
-                          )}
                         </div>
                       </div>
                       <div style={{ marginTop: 20 }}>
@@ -2649,9 +2468,37 @@ const CreateQuotation = () => {
                           <label>Status <span className="required-star">*</span></label>
                           <input type="text" name="status" value="Draft" readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
                         </div>
-                        <div className="form-group">
+                        <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowOpportunityMenu(false), 200)}>
                           <label>Opportunity</label>
-                          <input type="text" name="opportunity" value={moreInfoData.opportunity} onChange={handleMoreInfoChange} />
+                          <input
+                            type="text"
+                            name="opportunity"
+                            value={(showOpportunityMenu ? opportunitySearch : (opportunityList.find(o => String(o.id) === String(moreInfoData.opportunity))?.series || moreInfoData.opportunity)) || ''}
+                            onChange={(e) => {
+                              setOpportunitySearch(e.target.value);
+                              setShowOpportunityMenu(true);
+                            }}
+                            onFocus={() => setShowOpportunityMenu(true)}
+                            placeholder="Search Opportunity..."
+                          />
+                          {showOpportunityMenu && (
+                            <div className="custom-dropdown-menu">
+                              {opportunityList
+                                .filter((opp) => (opp.series || opp.title || opp.name || '').toLowerCase().includes(opportunitySearch.toLowerCase()))
+                                .map((opp) => {
+                                  const displayName = opp.series || opp.title || opp.name;
+                                  return (
+                                    <div key={opp.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
+                                      handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: opp.id } });
+                                      setOpportunitySearch('');
+                                      setShowOpportunityMenu(false);
+                                    }}>
+                                      {displayName}
+                                    </div>
+                                  );
+                                })}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2677,189 +2524,6 @@ const CreateQuotation = () => {
           </div>
         </div>
       </div>
-
-      {/* Advanced Search Modals for Currency & Price List (unchanged functionality) */}
-      {showAdvancedSearch && (
-        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: 'white', borderRadius: 24, width: 500, maxWidth: '90%', padding: 24 }}>
-            <h3 style={{ marginBottom: 16 }}>Select Currency</h3>
-            <input
-              type="text"
-              placeholder="Search..."
-              value={modalSearchTerm}
-              onChange={(e) => setModalSearchTerm(e.target.value)}
-              style={{ width: '100%', padding: 10, marginBottom: 16, borderRadius: 12, border: '1px solid #dee2e6' }}
-            />
-            <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-              {currencyList
-                .filter((c) => (c.currency_name || c.name || '').toLowerCase().includes(modalSearchTerm.toLowerCase()))
-                .map((curr) => (
-                  <div
-                    key={curr.id}
-                    style={{ padding: 10, cursor: 'pointer', borderBottom: '1px solid #eee' }}
-                    onClick={() => {
-                      handleHeaderChange({ target: { name: 'currency', value: curr.currency_name || curr.name } });
-                      setShowAdvancedSearch(false);
-                    }}
-                  >
-                    {curr.currency_name || curr.name}
-                  </div>
-                ))}
-            </div>
-            <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="btn-light-sm" onClick={() => setShowAdvancedSearch(false)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Price List Advanced Search Modal */}
-      {showAdvancedPriceListSearch && (
-        <div className="modal-backdrop" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: 'white', borderRadius: 24, width: 500, maxWidth: '90%', padding: 24 }}>
-            <h3 style={{ marginBottom: 16 }}>Select Price List</h3>
-            <input
-              type="text"
-              placeholder="Search..."
-              value={modalPriceListSearchTerm}
-              onChange={(e) => setModalPriceListSearchTerm(e.target.value)}
-              style={{ width: '100%', padding: 10, marginBottom: 16, borderRadius: 12, border: '1px solid #dee2e6' }}
-            />
-            <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-              {priceListOptions
-                .filter((pl) => (pl.price_list_name || pl.name || '').toLowerCase().includes(modalPriceListSearchTerm.toLowerCase()))
-                .map((pl) => (
-                  <div
-                    key={pl.id}
-                    style={{ padding: 10, cursor: 'pointer', borderBottom: '1px solid #eee' }}
-                    onClick={() => {
-                      handleHeaderChange({ target: { name: 'price_list', value: pl.price_list_name || pl.name } });
-                      setShowAdvancedPriceListSearch(false);
-                    }}
-                  >
-                    {pl.price_list_name || pl.name}
-                  </div>
-                ))}
-            </div>
-            <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end' }}>
-              <button className="btn-light-sm" onClick={() => setShowAdvancedPriceListSearch(false)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* 🛑 VERY IMPORTANT: Notice the bracket above! It closes the Price List Modal completely BEFORE the Tax Modal starts 🛑 */}
-
-
-      {/* 3. Tax Category Advanced Search Modal */}
-      {showAdvancedTaxSearch && (
-        <>
-          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
-              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
-                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h6 className="modal-title fw-bold text-dark mb-0">Select Tax Category</h6>
-                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedTaxSearch(false)}>✕</button>
-                </div>
-                <div className="modal-body p-3" style={{ padding: '24px' }}>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm mb-3"
-                    placeholder="Search..."
-                    value={modalTaxSearchTerm}
-                    onChange={(e) => setModalTaxSearchTerm(e.target.value)}
-                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
-                  />
-                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
-                        <tr>
-                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Name</th>
-                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {taxCategoryList
-                          .filter(tc => (tc.tax_category_name || tc.name || tc.title || '').toLowerCase().includes(modalTaxSearchTerm.toLowerCase()))
-                          .map((tc) => (
-                            <tr key={tc.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
-                              <td className="ps-3" style={{ padding: '12px' }}>{tc.tax_category_name || tc.name || tc.title}</td>
-                              <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
-                                <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
-                                  handleHeaderChange({ target: { name: 'tax_category', value: tc.tax_category_name || tc.name || tc.title } });
-                                  setShowAdvancedTaxSearch(false);
-                                  setModalTaxSearchTerm('');
-                                }}>Select</button>
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-
-      {/* 4. Sales Taxes Template Advanced Search Modal */}
-      {showAdvancedSalesTaxSearch && (
-        <>
-          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
-              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
-                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h6 className="modal-title fw-bold text-dark mb-0">Select Sales Taxes Template</h6>
-                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedSalesTaxSearch(false)}>✕</button>
-                </div>
-                <div className="modal-body p-3" style={{ padding: '24px' }}>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm mb-3"
-                    placeholder="Search Template..."
-                    value={modalSalesTaxSearchTerm}
-                    onChange={(e) => setModalSalesTaxSearchTerm(e.target.value)}
-                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
-                  />
-                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
-                        <tr>
-                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Template Name</th>
-                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {salesTaxTemplateList
-                          .filter(st => (st.title || st.name || '').toLowerCase().includes(modalSalesTaxSearchTerm.toLowerCase()))
-                          .map((st) => {
-                            const displayName = st.title || st.name;
-                            return (
-                              <tr key={st.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
-                                <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
-                                <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
-                                  <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
-                                    handleHeaderChange({ target: { name: 'tax_template', value: displayName } });
-                                    setShowAdvancedSalesTaxSearch(false);
-                                    setModalSalesTaxSearchTerm('');
-                                  }}>Select</button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
       {/* 5. Account Advanced Search Modal */}
       {showAdvancedAccountSearch && (
         <>
@@ -2939,65 +2603,6 @@ const CreateQuotation = () => {
         />
       )}
 
-
-
-      {/* Payment Terms Template Advanced Search Modal */}
-      {showAdvancedPaymentTermsSearch && (
-        <>
-          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="modal-dialog modal-dialog-centered" style={{ width: 500, maxWidth: '90%' }}>
-              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white' }}>
-                <div className="modal-header bg-light border-bottom py-2" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h6 className="modal-title fw-bold text-dark mb-0">Select Payment Terms Template</h6>
-                  <button type="button" className="btn-close shadow-none" style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer' }} onClick={() => setShowAdvancedPaymentTermsSearch(false)}>✕</button>
-                </div>
-                <div className="modal-body p-3" style={{ padding: '24px' }}>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm mb-3"
-                    placeholder="Search Template..."
-                    value={modalPaymentTermsSearchTerm}
-                    onChange={(e) => setModalPaymentTermsSearchTerm(e.target.value)}
-                    style={{ width: '100%', padding: '10px', marginBottom: '16px', borderRadius: '12px', border: '1px solid #dee2e6' }}
-                  />
-                  <div className="table-responsive border rounded-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                    <table className="table table-hover table-borderless align-middle mb-0" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <thead className="table-light text-secondary" style={{ fontSize: '12px', background: '#f8fafc' }}>
-                        <tr>
-                          <th className="ps-3" style={{ padding: '12px', textAlign: 'left' }}>Template Name</th>
-                          <th className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {paymentTermsTemplateList
-                          .filter(pt => (pt.template_name || pt.name || '').toLowerCase().includes(modalPaymentTermsSearchTerm.toLowerCase()))
-                          .map((pt) => {
-                            const displayName = pt.template_name || pt.name;
-                            return (
-                              <tr key={pt.id} className="border-bottom" style={{ borderBottom: '1px solid #eee' }}>
-                                <td className="ps-3" style={{ padding: '12px' }}>{displayName}</td>
-                                <td className="text-end pe-3" style={{ padding: '12px', textAlign: 'right' }}>
-                                  <button className="btn btn-sm btn-light border" style={{ padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', background: 'white', border: '1px solid #dee2e6' }} onClick={() => {
-                                    handleTermsChange({ target: { name: 'payment_terms_template', value: displayName } });
-                                    setShowAdvancedPaymentTermsSearch(false);
-                                    setModalPaymentTermsSearchTerm('');
-                                  }}>Select</button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-
       {/* Payment Term (Table Row) Advanced Search Modal */}
       {showAdvancedPaymentTermSearch && (
         <>
@@ -3055,192 +2660,7 @@ const CreateQuotation = () => {
         </>
       )}
 
-      {/* Item Row Detail Modal */}
-      {editingItemIndex !== null && (
-        <>
-          <div className="modal-backdrop fade show" style={{ zIndex: 1040, backgroundColor: 'rgba(0,0,0,0.5)', position: 'fixed', inset: 0 }}></div>
-          <div className="modal d-block" tabIndex="-1" style={{ zIndex: 1050, position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="modal-dialog modal-dialog-centered" style={{ width: 1000, maxWidth: '95%' }}>
-              <div className="modal-content border-0 shadow-lg rounded-3" style={{ background: 'white', padding: '28px' }}>
-                <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #eee', paddingBottom: '16px', marginBottom: '24px' }}>
-                  <h5 className="modal-title" style={{ fontWeight: 700, fontSize: '20px', color: '#0f172a', margin: 0 }}>Edit Item Row {editingItemIndex + 1}</h5>
-                  <button type="button" className="close" onClick={() => setEditingItemIndex(null)} style={{ border: 'none', background: 'transparent', fontSize: '28px', color: '#64748b', cursor: 'pointer' }}>&times;</button>
-                </div>
-                <div className="modal-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', maxHeight: '75vh', overflowY: 'auto' }}>
 
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Item Code</label>
-                    <input type="text" readOnly value={items[editingItemIndex]?.item_code || ''} style={{ background: '#f1f3f5' }} />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                    <label>Item Name</label>
-                    <input
-                      type="text"
-                      value={items[editingItemIndex]?.item_name || ''}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'item_name', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Quantity</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.qty || 0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'qty', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Rate</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.rate || 0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'rate', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Amount</label>
-                    <input type="text" readOnly value={items[editingItemIndex]?.amount?.toFixed(2) || '0.00'} style={{ background: '#f1f3f5' }} />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>UOM</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <select
-                        value={items[editingItemIndex]?.uom || ''}
-                        onChange={(e) => handleItemChange(editingItemIndex, 'uom', e.target.value)}
-                        style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                      >
-                        <option value="">Select UOM...</option>
-                        {uomList.map(u => (
-                          <option key={u.id} value={u.uom_name}>{u.uom_name}</option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="btn-light-sm"
-                        onClick={() => setShowUomModal(true)}
-                        style={{ padding: '8px 12px', fontSize: '16px', fontWeight: 'bold', color: '#099268' }}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Stock UOM</label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <select
-                        value={items[editingItemIndex]?.stock_uom || ''}
-                        onChange={(e) => handleItemChange(editingItemIndex, 'stock_uom', e.target.value)}
-                        style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                      >
-                        <option value="">Select Stock UOM...</option>
-                        {uomList.map(u => (
-                          <option key={u.id} value={u.uom_name}>{u.uom_name}</option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="btn-light-sm"
-                        onClick={() => setShowUomModal(true)}
-                        style={{ padding: '8px 12px', fontSize: '16px', fontWeight: 'bold', color: '#099268' }}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>UOM Conversion Factor</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.conversion_factor ?? 1.0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'conversion_factor', parseFloat(e.target.value) || 1.0)}
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                    <label>Warehouse</label>
-                    <select
-                      value={items[editingItemIndex]?.warehouse || ''}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'warehouse', e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid #dee2e6' }}
-                    >
-                      <option value="">Select Warehouse...</option>
-                      {warehouseList.map(w => (
-                        <option key={w.id} value={w.warehouse_name}>{w.warehouse_name}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="form-group" style={{ gridColumn: 'span 1' }}>
-                    <label>Valuation Rate</label>
-                    <input
-                      type="number"
-                      value={items[editingItemIndex]?.valuation_rate || 0}
-                      onChange={(e) => handleItemChange(editingItemIndex, 'valuation_rate', parseFloat(e.target.value) || 0)}
-                    />
-                  </div>
-
-                </div>
-                <div className="modal-footer" style={{ borderTop: '1px solid #eee', paddingTop: '16px', marginTop: '20px', display: 'flex', justifyContent: 'flex-end' }}>
-                  <button type="button" className="btn-light-sm" onClick={() => setEditingItemIndex(null)}>Close</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-
-
-
-      {showItemModal && (
-        <ItemModal
-          isOpen={showItemModal}
-          onClose={() => {
-            setShowItemModal(false);
-            fetchItemMaster();
-          }}
-          onSubmit={(newItem) => {
-            setShowItemModal(false);
-            fetchItemMaster();
-            // Automatically populate the row that triggered item creation
-            const rowIdx = pendingItemRowIndex;
-            if (rowIdx !== null && newItem) {
-              const updatedItems = [...items];
-              updatedItems[rowIdx] = {
-                ...updatedItems[rowIdx],
-                item_code: newItem.item_code || '',
-                item_name: newItem.item_name || '',
-                uom: newItem.stock_uom_name || newItem.sales_uom_name || '',
-                stock_uom: newItem.stock_uom_name || '',
-                valuation_rate: newItem.valuation_rate || 0,
-                rate: newItem.standard_rate || 0,
-                warehouse: newItem.default_warehouse_name || '',
-                conversion_factor: 1.0,
-                amount: (parseFloat(updatedItems[rowIdx].qty) || 0) * (newItem.standard_rate || 0),
-              };
-              setItems(updatedItems);
-            }
-            setPendingItemRowIndex(null);
-          }}
-          isEditing={false}
-        />
-      )}
-
-      {showUomModal && (
-        <UOMModal
-          isOpen={showUomModal}
-          onClose={() => {
-            setShowUomModal(false);
-            fetchUoms();
-          }}
-          isEditing={false}
-        />
-      )}
 
       {showAddressModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 99999 }}>

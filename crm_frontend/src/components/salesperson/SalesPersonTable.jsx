@@ -194,7 +194,8 @@ export default function SalesPersonTable({
       sessionStorage.removeItem("savedSalesTeam");
     }
 
-    if (location.state?.newSalesPerson) {
+    const newSalesPerson = sessionStorage.getItem("newlyCreatedSalesPerson");
+    if (newSalesPerson) {
       const pendingRowId = sessionStorage.getItem("pendingSalesPersonRowId");
       if (pendingRowId) {
         // We use currentTeam so we apply the new sales person on top of the restored state
@@ -202,11 +203,12 @@ export default function SalesPersonTable({
           const baseTeam = savedTeamStr ? currentTeam : prev;
           return baseTeam.map((r) =>
             r.id.toString() === pendingRowId
-              ? { ...r, sales_person: location.state.newSalesPerson }
+              ? { ...r, sales_person: newSalesPerson }
               : r
           );
         });
         sessionStorage.removeItem("pendingSalesPersonRowId");
+        sessionStorage.removeItem("newlyCreatedSalesPerson");
 
         // Scroll to the table gracefully
         setTimeout(() => {
@@ -214,9 +216,6 @@ export default function SalesPersonTable({
             tableRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         }, 300);
-
-        // Clear the state so a refresh doesn't trigger it again
-        navigate(location.pathname, { replace: true, state: {} });
       }
     }
   }, [location.state, location.pathname, navigate, setSalesTeam]);

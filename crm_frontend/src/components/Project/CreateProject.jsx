@@ -145,7 +145,7 @@ const CreateProject = () => {
         alert("Project saved successfully into Database!");
         sessionStorage.setItem('newlyCreatedProject', formData.projectName);
         if (location.state && location.state.returnTo) {
-          navigate(location.state.returnTo, { state: { newProject: formData.projectName } });
+          navigate(location.state.returnTo, { state: { ...location.state, newProject: formData.projectName } });
         } else {
           window.location.href = "/projects"; 
         }

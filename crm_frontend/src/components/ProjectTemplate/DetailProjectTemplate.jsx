@@ -14,6 +14,7 @@ const DetailProjectTemplate = () => {
   });
   const [tasks, setTasks] = useState([]);
 
+
   // Get initials for avatar
   const getInitials = (name) => {
     if (!name) return "PT";

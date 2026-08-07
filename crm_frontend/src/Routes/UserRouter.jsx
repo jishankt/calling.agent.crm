@@ -115,6 +115,12 @@ import CostCenterForm from '../components/CostCenter/CostCenterForm'
 import CreateSalesOrder from '../components/SalesOrder/CreateSalesOrder'
 import ListSalesOrder from '../components/SalesOrder/ListSalesOrder'
 import DetailsSalesOrder from '../components/SalesOrder/DetailsSalesOrder'
+import CreatePurchaseOrder from '../components/purchaseOrder/CreatePurchaseOrder'
+import ListPurchaseOrder from '../components/purchaseOrder/ListPurchaseOrder'
+import DetailPurchaseOrder from '../components/purchaseOrder/DetailPurchaseOrder'
+import CreatePurchaseReceipt from '../components/PurchaseReceipt/CreatePurchaseReceipt'
+import ListPurchaseReceipt from '../components/PurchaseReceipt/ListPurchaseReceipt'
+import DetailsPurchaseReceipt from '../components/PurchaseReceipt/DetailsPurchaseReceipt'
 import TaxCategoryModal from '../components/tax/TaxCategoryModal'
 import CreateProject from '../components/Project/CreateProject'
 import ListProject from '../components/Project/ListProject'
@@ -129,6 +135,9 @@ import DetailTerms from '../components/TermsAndTemplates/DetailTerms'
 import ListSalesTaxesTemplate from '../components/TaxTemplate/ListSalesTaxesTemplate'
 import CreateSalesTaxesTemplate from '../components/TaxTemplate/CreateSalesTaxesTemplate'
 import DetailSalesTaxesTemplate from '../components/TaxTemplate/DetailSalesTaxesTemplate'
+import CreatePurchaseChargeTemplate from '../components/PurchaseTaxTemplate/CreatePurchaseChargeTemplate'
+import ListPurchaseChargeTemplate from '../components/PurchaseTaxTemplate/ListPurchaseChargeTemplate'
+import DetailPurchaseChargeTemplate from '../components/PurchaseTaxTemplate/DetailPurchaseChargeTemplate'
 import UniversalPrintView from '../components/PrintFormat/UniversalPrintView'
 import PrintFormatSetup from '../components/PrintFormat/PrintFormatSetup'
 import PrintFormatList from '../components/PrintFormat/PrintFormatList'
@@ -207,25 +216,26 @@ import DetailsDeliveryTrip from '../components/deliveryTrip/DetailsDeliveryTrip'
 function CrmLayout() {
   const location = useLocation();
   const path = location.pathname;
-  
+
   const pathParts = path.split('/').filter(Boolean);
   const lastPart = pathParts[pathParts.length - 1] || '';
-  
-  // Check if last part is an ID (digits, UUID, or a long alphanumeric string)
-  const isId = /^[0-9]+$/.test(lastPart) || 
-               /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lastPart) || 
-               (lastPart.length >= 20 && /^[a-zA-Z0-9]+$/.test(lastPart));
 
-  const isFormOrDetail = 
-    lastPart === 'new' || 
-    lastPart === 'create' || 
-    lastPart === 'edit' || 
-    isId || 
-    path === '/create-sales-return' ||
+  // A list page typically has only 1 path segment (e.g. /customers, /sales-orders)
+  // Multi-segment list pages that should SHOW sidebar:
+  const isMultiSegmentList = path === '/items/groups' || path === '/uom/conversions';
+
+  // Specific 1-segment paths that are NOT lists and should HIDE sidebar:
+  const hideSidebarExplicitly = 
     path === '/system-settings' ||
     path === '/item-details' ||
     path === '/item-table-details' ||
-    path.startsWith('/print');
+    path === '/employee-create' ||
+    path.startsWith('/print') ||
+    path.startsWith('/create-');
+
+  // We hide the sidebar if the path has more than 1 segment (e.g. /sales-orders/SO-0001, /customers/new)
+  // unless it's a known multi-segment list. Also hide if explicitly marked above.
+  const isFormOrDetail = (pathParts.length > 1 && !isMultiSegmentList) || hideSidebarExplicitly;
 
   const showSidebar = !isFormOrDetail;
 
@@ -249,7 +259,7 @@ function CrmLayout() {
     <TrialBlocker>
       <Navbar />
       <div style={{ flex: 1, overflowX: 'hidden', overflowY: 'auto', backgroundColor: '#f9fafb', height: 'calc(100vh - 64px)' }}>
-        <Outlet /> 
+        <Outlet />
       </div>
     </TrialBlocker>
   );
@@ -387,7 +397,16 @@ function UserRouter() {
         <Route path="/sales-orders/new" element={<CreateSalesOrder />} />
         <Route path="/sales-orders" element={<ListSalesOrder />} />
         <Route path="/sales-orders/:id" element={<DetailsSalesOrder />} />
-        
+
+        {/* Purchase Order Routes */}
+        <Route path="/purchase-orders/new" element={<CreatePurchaseOrder />} />
+        <Route path="/purchase-orders" element={<ListPurchaseOrder />} />
+        <Route path="/purchase-orders/:id" element={<DetailPurchaseOrder />} />
+
+        <Route path="/purchase-receipts/new" element={<CreatePurchaseReceipt />} />
+        <Route path="/purchase-receipts" element={<ListPurchaseReceipt />} />
+        <Route path="/purchase-receipts/:id" element={<DetailsPurchaseReceipt />} />
+
         {/* Sales Person Routes */}
         <Route path="/salesperson" element={<SalesPersonList />} />
         <Route path="/salesperson/new" element={<SalesPersonForm />} />
@@ -412,6 +431,9 @@ function UserRouter() {
         <Route path="/sales-taxes-templates" element={<ListSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/new" element={<CreateSalesTaxesTemplate />} />
         <Route path="/sales-taxes-templates/:id" element={<DetailSalesTaxesTemplate />} />
+        <Route path="/purchase-taxes-templates" element={<ListPurchaseChargeTemplate />} />
+        <Route path="/purchase-taxes-templates/new" element={<CreatePurchaseChargeTemplate />} />
+        <Route path="/purchase-taxes-templates/:id" element={<DetailPurchaseChargeTemplate />} />
 
 
         <Route path="/print/:doctype/:id" element={<UniversalPrintView />} />

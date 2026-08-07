@@ -10,6 +10,7 @@ const ListDeliveryNote = () => {
     const [selectedNotes, setSelectedNotes] = useState([]);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
+
     useEffect(() => {
         fetchNotes();
     }, []);

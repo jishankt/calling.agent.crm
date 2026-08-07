@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { API_BASE_URL } from "../../config";
 import { ChevronDown, Plus } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -11,6 +10,8 @@ import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
+
+import { API_BASE_URL } from "../../config";
 
 const DetailsSalesOrder = () => {
   const { id } = useParams();
@@ -62,6 +63,7 @@ const DetailsSalesOrder = () => {
   const [sales_taxes, setSalesTaxes] = useState([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
   const [payment_schedule, setPaymentSchedule] = useState([]);
   const [tcDetails, setTcDetails] = useState("");
+
 
   // State variables for fetched data
   const [customers, setCustomers] = useState([]);
@@ -243,7 +245,7 @@ const DetailsSalesOrder = () => {
                 // Find addresses linked to this specific Sales Order
                 if (id) {
                   soMapped = allAddrs.filter(a => a.links && a.links.some(l =>
-                    l.link_doctype === 'Sales Order' && (String(l.link_name) === String(id) || String(l.link_title) === String(formData.series))
+                    l.link_doctype === 'Sales Order' && (String(l.link_name) === String(id) || String(l.link_name) === String(formData.id) || String(l.link_name) === String(orderId) || String(l.link_title) === String(formData.series))
                   ));
                 }
 
@@ -510,15 +512,6 @@ const DetailsSalesOrder = () => {
 
 
         // fetch letter heads
-        fetch(`${API_BASE_URL}/letter-heads`, { method: "GET", headers })
-          .then(res => res.ok ? res.json() : [])
-          .then(data => {
-            if (Array.isArray(data)) setLetterHeads(data);
-            else if (data && Array.isArray(data.data)) setLetterHeads(data.data);
-            else setLetterHeads([]);
-          })
-          .catch(err => console.error("Error fetching letter heads:", err));
-
         // fetch projects
         fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
           .then(res => {
@@ -875,6 +868,13 @@ const DetailsSalesOrder = () => {
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
 
+    // Determine address logic dynamically from the addresses state
+    const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+    const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+    const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+    const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+    const finalDispatchAddress = finalCustomerAddress || formData.dispatch_address_name;
+
     const itemsPayload = items.map(item => ({
       ...item,
       tax: item.tax !== undefined ? item.tax : 0,
@@ -886,13 +886,24 @@ const DetailsSalesOrder = () => {
       type: tax.type || tax.tax_type || ""
     }));
 
+    const paymentSchedulePayload = payment_schedule.map(ps => ({
+      ...ps,
+      payment_term: ps.payment_term ? String(ps.payment_term) : "",
+      due_date: ps.due_date === "" ? null : ps.due_date,
+      invoice_portion: String(ps.invoice_portion || "0"),
+      payment_amount: Number(ps.payment_amount || 0)
+    }));
+
     const payload = {
       ...formData,
       amended_from: formData.amended_from ? String(formData.amended_from) : null,
+      customer_address: finalCustomerAddress,
+      shipping_address_name: finalShippingAddress,
+      dispatch_address_name: finalDispatchAddress,
       delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
       items: itemsPayload,
       sales_taxes: salesTaxesPayload,
-      payment_schedule,
+      payment_schedule: paymentSchedulePayload,
       tc_details: tcDetails,
       sales_team: salesTeam.map(st => ({
         ...st,
@@ -974,6 +985,32 @@ const DetailsSalesOrder = () => {
         setPendingAttachments([]);
       }
 
+      // 3. Link addresses to this Sales Order via address_links table
+      if (addresses.length > 0 && currentOrderId) {
+        const linkToken = localStorage.getItem("access_token") || localStorage.getItem("token");
+        for (const addr of addresses) {
+          const addrId = addr.address_id || addr.id;
+          if (!addrId) continue;
+          try {
+            await fetch(`${API_BASE_URL}/addresses/${addrId}/links`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(linkToken && { "Authorization": `Bearer ${linkToken}` })
+              },
+              body: JSON.stringify({
+                link_doctype: "Sales Order",
+                link_name: String(currentOrderId),
+                link_title: formData.series || `SO-${currentOrderId}`
+              })
+            });
+            // Silently ignore 400 (duplicate link already exists)
+          } catch (linkErr) {
+            console.error("Error linking address to Sales Order:", linkErr);
+          }
+        }
+      }
+
       alert("Sales Order Saved Successfully!");
 
     } catch {
@@ -995,13 +1032,21 @@ const DetailsSalesOrder = () => {
         type: tax.type || tax.tax_type || ""
       }));
 
+      const paymentSchedulePayload = payment_schedule.map(ps => ({
+        ...ps,
+        payment_term: ps.payment_term ? String(ps.payment_term) : "",
+        due_date: ps.due_date === "" ? null : ps.due_date,
+        invoice_portion: String(ps.invoice_portion || "0"),
+        payment_amount: Number(ps.payment_amount || 0)
+      }));
+
       const payload = {
         ...formData,
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items: itemsPayload,
         sales_taxes: salesTaxesPayload,
-        payment_schedule,
+        payment_schedule: paymentSchedulePayload,
         tc_details: tcDetails,
         sales_team: salesTeam.map(st => ({
           ...st,
@@ -1044,13 +1089,20 @@ const DetailsSalesOrder = () => {
         ...tax,
         type: tax.type || tax.tax_type || ""
       }));
+      const paymentSchedulePayload = payment_schedule.map(ps => ({
+        ...ps,
+        payment_term: ps.payment_term ? String(ps.payment_term) : "",
+        due_date: ps.due_date === "" ? null : ps.due_date,
+        invoice_portion: String(ps.invoice_portion || "0"),
+        payment_amount: Number(ps.payment_amount || 0)
+      }));
       const payload = {
         ...formData,
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
         delivery_date: formData.delivery_date === "" ? null : formData.delivery_date,
         items: itemsPayload,
         sales_taxes: salesTaxesPayload,
-        payment_schedule,
+        payment_schedule: paymentSchedulePayload,
         tc_details: tcDetails,
         sales_team: salesTeam.map(st => ({
           ...st,

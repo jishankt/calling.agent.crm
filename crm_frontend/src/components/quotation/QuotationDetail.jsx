@@ -246,6 +246,10 @@ const QuotationDetail = () => {
     supplier_quotation: '',
   });
 
+  const [opportunityList, setOpportunityList] = useState([]);
+  const [showOpportunityMenu, setShowOpportunityMenu] = useState(false);
+  const [opportunitySearch, setOpportunitySearch] = useState('');
+
   // ---------- Totals State ----------
   const [totals, setTotals] = useState({
     total_qty: 0,
@@ -628,6 +632,18 @@ const QuotationDetail = () => {
     }
   };
 
+  const fetchOpportunities = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get(`${API_BASE_URL}/opportunities`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      setOpportunityList(response.data);
+    } catch (error) {
+      console.error('Error fetching opportunities:', error);
+    }
+  };
+
   useEffect(() => {
     fetchCurrencies();
     fetchPriceLists();
@@ -641,6 +657,7 @@ const QuotationDetail = () => {
     fetchUoms();
     fetchWarehouses();
     fetchNamingSeriesPool();
+    fetchOpportunities();
     if (id) {
       fetchAttachments();
     }
@@ -1827,9 +1844,37 @@ const QuotationDetail = () => {
                             <label>Status <span className="required-star">*</span></label>
                             <input type="text" name="status" value={moreInfoData.status || "Draft"} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
                           </div>
-                          <div className="form-group">
+                          <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowOpportunityMenu(false), 200)}>
                             <label>Opportunity</label>
-                            <input type="text" name="opportunity" value={moreInfoData.opportunity} onChange={handleMoreInfoChange} />
+                            <input
+                              type="text"
+                              name="opportunity"
+                              value={(showOpportunityMenu ? opportunitySearch : (opportunityList.find(o => String(o.id) === String(moreInfoData.opportunity))?.series || moreInfoData.opportunity)) || ''}
+                              onChange={(e) => {
+                                setOpportunitySearch(e.target.value);
+                                setShowOpportunityMenu(true);
+                              }}
+                              onFocus={() => setShowOpportunityMenu(true)}
+                              placeholder="Search Opportunity..."
+                            />
+                            {showOpportunityMenu && (
+                              <div className="custom-dropdown-menu">
+                                {opportunityList
+                                  .filter((opp) => (opp.series || opp.title || opp.name || '').toLowerCase().includes(opportunitySearch.toLowerCase()))
+                                  .map((opp) => {
+                                    const displayName = opp.series || opp.title || opp.name;
+                                    return (
+                                      <div key={opp.id} className="dropdown-item" onMouseDown={(e) => e.preventDefault()} onClick={() => {
+                                        handleMoreInfoChange({ target: { name: 'opportunity', type: 'text', value: opp.id } });
+                                        setOpportunitySearch('');
+                                        setShowOpportunityMenu(false);
+                                      }}>
+                                        {displayName}
+                                      </div>
+                                    );
+                                  })}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>

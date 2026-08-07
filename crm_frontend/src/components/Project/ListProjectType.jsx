@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const ListProjectType = () => {
   const [projectTypes, setProjectTypes] = useState([]);
@@ -7,7 +8,6 @@ const ListProjectType = () => {
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
-  const API_BASE_URL = "/api";
 
   useEffect(() => {
     const fetchProjectTypes = async () => {

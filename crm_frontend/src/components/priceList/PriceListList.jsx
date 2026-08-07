@@ -33,7 +33,7 @@ export default function PriceListList({ currentModule, onModuleChange }) {
     const shouldOpenModal = sessionStorage.getItem('priceListModalIsOpen') === 'true';
     const navigatingBack = sessionStorage.getItem('navigatingFromPriceListModal') === 'true';
     
-    if (shouldOpenModal && navigatingBack) {
+    if (shouldOpenModal) {
       setShowCreateModal(true);
       sessionStorage.removeItem('priceListModalIsOpen');
     }
@@ -578,9 +578,15 @@ export default function PriceListList({ currentModule, onModuleChange }) {
         <PriceListModal
           isOpen={showCreateModal}
           onClose={handleModalClose} // ← USE THE NEW HANDLER
-          onSubmit={() => {
+          onSubmit={(responseData) => {
             setShowCreateModal(false);
-            fetchPriceLists();
+            const createdName = responseData?.price_list_name || responseData?.name || "";
+            if (location.state && location.state.returnUrl && createdName) {
+              sessionStorage.setItem('newlyCreatedPriceList', createdName);
+              navigate(location.state.returnUrl);
+            } else {
+              fetchPriceLists();
+            }
           }}
           initialData={editData}
           isEditing={isEditing}

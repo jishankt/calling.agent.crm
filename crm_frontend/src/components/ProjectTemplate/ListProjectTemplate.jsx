@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { useNavigate } from "react-router-dom";
 
 const ListProjectTemplate = () => {
   const [templates, setTemplates] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
+
 
   useEffect(() => {
     const fetchTemplates = async () => {

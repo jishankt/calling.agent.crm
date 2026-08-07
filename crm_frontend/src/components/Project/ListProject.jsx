@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Trash2 } from "lucide-react";
+import { API_BASE_URL } from "../../config";
 
 const ListProject = () => {
   const [projects, setProjects] = useState([]);
@@ -16,7 +17,7 @@ const ListProject = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const response = await fetch("/api/projects");
+        const response = await fetch(`${API_BASE_URL}/projects`);
         if (!response.ok) {
           throw new Error("Failed to fetch projects");
         }
@@ -57,7 +58,7 @@ const ListProject = () => {
     e.stopPropagation();
     if (window.confirm("Are you sure you want to delete this project?")) {
       try {
-        const response = await fetch(`/api/projects/${id}`, {
+        const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
           method: "DELETE",
         });
         if (response.ok) {

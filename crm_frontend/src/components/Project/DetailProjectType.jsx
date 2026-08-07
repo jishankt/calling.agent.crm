@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const DetailProjectType = () => {
   const { id } = useParams();
@@ -20,8 +21,6 @@ const DetailProjectType = () => {
     tags: false, 
     share: false 
   });
-  const API_BASE_URL = "/api";
-
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
   useEffect(() => {

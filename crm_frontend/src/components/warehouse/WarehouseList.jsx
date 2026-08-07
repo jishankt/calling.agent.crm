@@ -673,7 +673,7 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
         const shouldOpenModal = sessionStorage.getItem('warehouseModalIsOpen') === 'true';
         const navigatingBack = sessionStorage.getItem('navigatingFromWarehouseModal') === 'true';
         
-        if (shouldOpenModal && navigatingBack) {
+        if (shouldOpenModal) {
             setShowCreateModal(true);
             sessionStorage.removeItem('warehouseModalIsOpen');
         }
@@ -1246,7 +1246,11 @@ export default function WarehouseList({ currentModule, onModuleChange }) {
                     }}
                     onSubmit={() => {
                         setShowCreateModal(false);
-                        fetchWarehouses();
+                        if (location.state && location.state.returnUrl) {
+                            navigate(location.state.returnUrl);
+                        } else {
+                            fetchWarehouses();
+                        }
                     }}
                     initialData={editData}
                     isEditing={isEditing}

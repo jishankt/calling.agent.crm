@@ -17,6 +17,7 @@ from app.auth import get_current_user, SECRET_KEY, ALGORITHM
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from app.api.naming_series import make_autoname
 
 router = APIRouter()
 DOCTYPES = [
@@ -39,6 +40,10 @@ def create_opportunity(opportunity: schemas.OpportunityCreate, db: Session = Dep
         # 👇 'addresses', 'items', 'attachments' എന്നിവ മെയിൻ ടേബിളിൽ നിന്ന് ഒഴിവാക്കുന്നു 👇
         opp_data = opportunity.model_dump(exclude={"addresses", "items", "attachments"})
         
+        # Generate the naming series
+        if opp_data.get('series'):
+            opp_data['series'] = make_autoname(opp_data['series'], db)
+
         db_opportunity = models.Opportunity(**opp_data)
         
         db.add(db_opportunity)

@@ -1,0 +1,221 @@
+616: 1 -> useEffect(() => {
+617: 1 -> const cached = sessionStorage.getItem('quotationCreateFormState');
+618: 2 -> if (cached) {
+619: 3 -> try {
+620: 3 -> const parsed = JSON.parse(cached);
+621: 3 -> let updatedParsed = false;
+622: 3 -> 
+623: 3 -> if (parsed.header) setHeader(parsed.header);
+624: 3 -> if (parsed.items) setItems(parsed.items);
+625: 3 -> if (parsed.taxes) setTaxes(parsed.taxes);
+626: 3 -> if (parsed.totals) setTotals(parsed.totals);
+627: 3 -> if (parsed.termsData) setTermsData(parsed.termsData);
+628: 3 -> if (parsed.paymentSchedules) setPaymentSchedules(parsed.paymentSchedules);
+629: 3 -> if (parsed.moreInfoData) setMoreInfoData(parsed.moreInfoData);
+630: 3 -> if (parsed.activeTab) setActiveTab(parsed.activeTab);
+631: 3 -> if (parsed.quotationTo) setQuotationTo(parsed.quotationTo);
+632: 3 -> if (parsed.selectedParty) setSelectedParty(parsed.selectedParty);
+633: 3 -> if (parsed.partySearch !== undefined) setPartySearch(parsed.partySearch);
+634: 3 -> 
+635: 3 -> const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+636: 4 -> if (newPriceList) {
+637: 4 -> setHeader(prev => ({ ...prev, price_list: newPriceList }));
+638: 4 -> if (parsed.header) { parsed.header.price_list = newPriceList; updatedParsed = true; }
+639: 4 -> sessionStorage.removeItem('newlyCreatedPriceList');
+640: 3 -> }
+641: 3 -> 
+642: 3 -> const newCustomer = sessionStorage.getItem('newlyCreatedCustomer');
+643: 4 -> if (newCustomer) {
+644: 4 -> setSelectedParty(newCustomer);
+645: 4 -> setHeader(prev => ({ ...prev, customer: newCustomer }));
+646: 4 -> if (parsed.header) { parsed.header.customer = newCustomer; updatedParsed = true; }
+647: 4 -> parsed.selectedParty = newCustomer;
+648: 4 -> sessionStorage.removeItem('newlyCreatedCustomer');
+649: 3 -> }
+650: 3 -> 
+651: 3 -> const newPaymentTermsTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+652: 4 -> if (newPaymentTermsTemplate) {
+653: 4 -> setTermsData(prev => ({ ...prev, payment_terms_template: newPaymentTermsTemplate }));
+654: 4 -> if (!parsed.termsData) parsed.termsData = {};
+655: 4 -> parsed.termsData.payment_terms_template = newPaymentTermsTemplate;
+656: 4 -> updatedParsed = true;
+657: 4 -> 
+658: 4 -> const token = localStorage.getItem('access_token');
+659: 4 -> fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+660: 4 -> .then(res => res.json())
+661: 5 -> .then(data => {
+662: 5 -> const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate);
+663: 6 -> if (ptFull && ptFull.rows) {
+664: 7 -> const newSchedules = ptFull.rows.map(row => ({
+665: 7 -> payment_term: row.payment_term?.term_name || '',
+666: 7 -> description: row.payment_term?.description || '',
+667: 7 -> due_date: '',
+668: 7 -> invoice_portion: parseFloat(row.invoice_portion) || 0,
+669: 7 -> payment_amount: 0
+670: 6 -> }));
+671: 6 -> setPaymentSchedules(newSchedules);
+672: 6 -> // Also update the parsed state and save it
+673: 6 -> parsed.paymentSchedules = newSchedules;
+674: 6 -> sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
+675: 5 -> }
+676: 4 -> });
+677: 4 -> 
+678: 4 -> sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+679: 3 -> }
+680: 3 -> 
+681: 3 -> const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+682: 4 -> if (newTaxCategory) {
+683: 4 -> setHeader(prev => ({ ...prev, tax_category: newTaxCategory }));
+684: 4 -> if (parsed.header) { parsed.header.tax_category = newTaxCategory; updatedParsed = true; }
+685: 4 -> sessionStorage.removeItem('newlyCreatedTaxCategory');
+686: 4 -> sessionStorage.setItem('triggerTaxAutofill', newTaxCategory);
+687: 3 -> }
+688: 3 -> 
+689: 3 -> const newSalesTaxTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+690: 4 -> if (newSalesTaxTemplate) {
+691: 4 -> setHeader(prev => ({ ...prev, tax_template: newSalesTaxTemplate }));
+692: 4 -> if (parsed.header) { parsed.header.tax_template = newSalesTaxTemplate; updatedParsed = true; }
+693: 4 -> sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+694: 4 -> 
+695: 4 -> // Re-fetch the template list and apply tax rows
+696: 4 -> const token = localStorage.getItem('access_token');
+697: 4 -> fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+698: 4 -> .then(res => res.json())
+699: 5 -> .then(freshList => {
+700: 5 -> setSalesTaxTemplateList(freshList);
+701: 5 -> fetchAndApplyTaxTemplate(newSalesTaxTemplate, freshList, setTaxes);
+702: 4 -> })
+703: 4 -> .catch(err => console.error('Error fetching sales tax templates after creation:', err));
+704: 3 -> }
+705: 3 -> 
+706: 3 -> const newTerms = sessionStorage.getItem('newlyCreatedTerms');
+707: 4 -> if (newTerms) {
+708: 4 -> const token = localStorage.getItem('access_token');
+709: 4 -> fetch(`${API_BASE_URL}/terms`, { headers: { 'Authorization': `Bearer ${token}` } })
+710: 4 -> .then(res => res.json())
+711: 5 -> .then(data => {
+712: 5 -> const matchedTerm = data.find(t => t.title === newTerms);
+713: 6 -> if (matchedTerm) {
+714: 7 -> setTermsData(prev => ({
+715: 7 -> ...prev,
+716: 7 -> terms: matchedTerm.title,
+717: 7 -> term_details: matchedTerm.terms_and_conditions
+718: 6 -> }));
+719: 6 -> if (!parsed.termsData) parsed.termsData = {};
+720: 6 -> parsed.termsData.terms = matchedTerm.title;
+721: 6 -> parsed.termsData.term_details = matchedTerm.terms_and_conditions;
+722: 6 -> sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
+723: 6 -> 
+724: 6 -> // Also update the local termsList state so it appears in the dropdown immediately
+725: 7 -> setTermsList(prev => {
+726: 8 -> if (!prev.some(t => t.id === matchedTerm.id)) {
+727: 8 -> return [...prev, matchedTerm];
+728: 7 -> }
+729: 7 -> return prev;
+730: 6 -> });
+731: 5 -> }
+732: 4 -> });
+733: 4 -> sessionStorage.removeItem('newlyCreatedTerms');
+734: 3 -> }
+735: 3 -> 
+736: 4 -> if (updatedParsed) {
+737: 4 -> sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
+738: 3 -> }
+739: 3 -> } catch (e) {
+740: 3 -> console.error("Error restoring cached create state:", e);
+741: 2 -> }
+742: 2 -> } else {
+743: 2 -> // If no cached state but we have a newly created price list (e.g. from an empty form)
+744: 2 -> const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+745: 3 -> if (newPriceList) {
+746: 3 -> setHeader(prev => ({ ...prev, price_list: newPriceList }));
+747: 3 -> sessionStorage.removeItem('newlyCreatedPriceList');
+748: 2 -> }
+749: 2 -> 
+750: 2 -> const newCustomer = sessionStorage.getItem('newlyCreatedCustomer');
+751: 3 -> if (newCustomer) {
+752: 3 -> setSelectedParty(newCustomer);
+753: 3 -> setHeader(prev => ({ ...prev, customer: newCustomer }));
+754: 3 -> sessionStorage.removeItem('newlyCreatedCustomer');
+755: 2 -> }
+756: 2 -> 
+757: 2 -> const newPaymentTermsTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+758: 3 -> if (newPaymentTermsTemplate) {
+759: 3 -> setTermsData(prev => ({ ...prev, payment_terms_template: newPaymentTermsTemplate }));
+760: 3 -> 
+761: 3 -> // We might not have paymentTermsTemplateList populated yet, so we fetch it manually if needed,
+762: 3 -> // or let a separate effect handle the population. It's safer to just set the name for now,
+763: 3 -> // and rely on the user to manually trigger or let another effect handle it, but for a
+764: 3 -> // new template, we can just do a direct fetch.
+765: 3 -> const token = localStorage.getItem('access_token');
+766: 3 -> fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+767: 3 -> .then(res => res.json())
+768: 4 -> .then(data => {
+769: 4 -> const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate);
+770: 5 -> if (ptFull && ptFull.rows) {
+771: 6 -> setPaymentSchedules(ptFull.rows.map(row => ({
+772: 6 -> payment_term: row.payment_term?.term_name || '',
+773: 6 -> description: row.payment_term?.description || '',
+774: 6 -> due_date: '',
+775: 6 -> invoice_portion: parseFloat(row.invoice_portion) || 0,
+776: 6 -> payment_amount: 0
+777: 5 -> })));
+778: 4 -> }
+779: 3 -> });
+780: 3 -> 
+781: 3 -> sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+782: 2 -> }
+783: 2 -> 
+784: 2 -> const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+785: 3 -> if (newTaxCategory) {
+786: 3 -> setHeader(prev => ({ ...prev, tax_category: newTaxCategory }));
+787: 3 -> sessionStorage.removeItem('newlyCreatedTaxCategory');
+788: 2 -> }
+789: 2 -> 
+790: 2 -> const newSalesTaxTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+791: 3 -> if (newSalesTaxTemplate) {
+792: 3 -> setHeader(prev => ({ ...prev, tax_template: newSalesTaxTemplate }));
+793: 3 -> sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+794: 3 -> 
+795: 3 -> // Re-fetch the template list and apply tax rows
+796: 3 -> const token = localStorage.getItem('access_token');
+797: 3 -> fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+798: 3 -> .then(res => res.json())
+799: 4 -> .then(freshList => {
+800: 4 -> setSalesTaxTemplateList(freshList);
+801: 4 -> fetchAndApplyTaxTemplate(newSalesTaxTemplate, freshList, setTaxes);
+802: 3 -> })
+803: 3 -> .catch(err => console.error('Error fetching sales tax templates after creation:', err));
+804: 2 -> }
+805: 2 -> 
+806: 1 -> }
+807: 1 -> 
+808: 1 -> const newTerms = sessionStorage.getItem('newlyCreatedTerms');
+809: 2 -> if (newTerms) {
+810: 2 -> const token = localStorage.getItem('access_token');
+811: 2 -> fetch(`${API_BASE_URL}/terms`, { headers: { 'Authorization': `Bearer ${token}` } })
+812: 2 -> .then(res => res.json())
+813: 3 -> .then(data => {
+814: 3 -> const matchedTerm = data.find(t => t.title === newTerms);
+815: 4 -> if (matchedTerm) {
+816: 5 -> setTermsData(prev => ({
+817: 5 -> ...prev,
+818: 5 -> terms: matchedTerm.title,
+819: 5 -> term_details: matchedTerm.terms_and_conditions
+820: 4 -> }));
+821: 4 -> 
+822: 5 -> setTermsList(prev => {
+823: 6 -> if (!prev.some(t => t.id === matchedTerm.id)) {
+824: 6 -> return [...prev, matchedTerm];
+825: 5 -> }
+826: 5 -> return prev;
+827: 4 -> });
+828: 3 -> }
+829: 2 -> });
+830: 2 -> sessionStorage.removeItem('newlyCreatedTerms');
+831: 1 -> }
+832: 0 -> }
+833: 0 -> setHasRestored(true);
+834: -1 -> }, []);
+835: -1 -> 
+836: -1 -> // Set selected party after creation if redirected back

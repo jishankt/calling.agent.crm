@@ -8,6 +8,7 @@ const ListTerms = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
 
+
   useEffect(() => {
     const token = localStorage.getItem('access_token');
     fetch(`${API_BASE_URL}/terms/`, {

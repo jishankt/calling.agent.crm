@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { API_BASE_URL } from "../../config";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import CustomerModal from "../customer/CustomerModal";
@@ -15,10 +14,15 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 
+import { API_BASE_URL } from "../../config";
+
 const CreateSalesOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeSection, setActiveSection] = useState("details");
+  const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem('soActiveSection') || "details");
+  React.useEffect(() => {
+    sessionStorage.setItem('soActiveSection', activeSection);
+  }, [activeSection]);
   const hasPrefilledAddresses = useRef(false);
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -93,6 +97,7 @@ const CreateSalesOrder = () => {
   const [tcDetails, setTcDetails] = useState("");
   const [justSavedOrder, setJustSavedOrder] = useState(false);
   const projectRef = useRef(null);
+
 
   // State variables for fetched data
   const [customers, setCustomers] = useState([]);
@@ -362,9 +367,11 @@ const CreateSalesOrder = () => {
     const nextState = location.state ? { ...location.state } : {};
 
 
-    if (nextState.newCostCenter) {
-      setFormData(prev => ({ ...prev, cost_center: nextState.newCostCenter }));
+    const newCostCenter = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+    if (newCostCenter) {
+      setFormData(prev => ({ ...prev, cost_center: newCostCenter }));
       delete nextState.newCostCenter;
+      sessionStorage.removeItem('newlyCreatedCostCenter');
       updated = true;
     }
     if (nextState.newModeOfPayment) {
@@ -388,6 +395,16 @@ const CreateSalesOrder = () => {
       delete nextState.newSalesTaxesTemplate;
       sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
       updated = true;
+
+      // Re-fetch the template list and apply tax rows
+      const token = localStorage.getItem('access_token');
+      fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(res => res.json())
+        .then(freshList => {
+          setSalesTaxesTemplates(freshList);
+          fetchAndApplyTaxTemplate(newSalesTaxTpl, freshList, setSalesTaxes);
+        })
+        .catch(err => console.error('Error fetching sales tax templates after creation:', err));
     }
 
     const newProject = nextState.newProject || sessionStorage.getItem('newlyCreatedProject');
@@ -412,6 +429,14 @@ const CreateSalesOrder = () => {
       updated = true;
     }
 
+    const newPaymentTermsTemplate = nextState.newPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+    if (newPaymentTermsTemplate) {
+      setFormData(prev => ({ ...prev, payment_terms: newPaymentTermsTemplate }));
+      delete nextState.newPaymentTermsTemplate;
+      sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+      updated = true;
+    }
+
     if (updated) {
       navigate(location.pathname, { replace: true, state: nextState });
     }
@@ -423,6 +448,7 @@ const CreateSalesOrder = () => {
       sessionStorage.removeItem('soItemsData');
       sessionStorage.removeItem('soSalesTaxesData');
       sessionStorage.removeItem('soPaymentScheduleData');
+      sessionStorage.removeItem('soActiveSection');
     };
     window.addEventListener('beforeunload', clearData);
     return () => window.removeEventListener('beforeunload', clearData);
@@ -619,15 +645,6 @@ const CreateSalesOrder = () => {
 
 
         // fetch letter heads
-        fetch(`${API_BASE_URL}/letter-heads`, { method: "GET", headers })
-          .then(res => res.ok ? res.json() : [])
-          .then(data => {
-            if (Array.isArray(data)) setLetterHeads(data);
-            else if (data && Array.isArray(data.data)) setLetterHeads(data.data);
-            else setLetterHeads([]);
-          })
-          .catch(err => console.error("Error fetching letter heads:", err));
-
         // fetch projects
         fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
           .then(res => {
@@ -1002,6 +1019,32 @@ const CreateSalesOrder = () => {
         // Clear attachments from state if they are fully uploaded
         setPendingAttachments([]);
         setSidebarRefresh(prev => prev + 1);
+      }
+
+      // 3. Link addresses to this Sales Order via address_links table
+      if (addresses.length > 0 && currentOrderId) {
+        const linkToken = localStorage.getItem("access_token") || localStorage.getItem("token");
+        for (const addr of addresses) {
+          const addrId = addr.address_id || addr.id;
+          if (!addrId) continue;
+          try {
+            await fetch(`${API_BASE_URL}/addresses/${addrId}/links`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(linkToken && { "Authorization": `Bearer ${linkToken}` })
+              },
+              body: JSON.stringify({
+                link_doctype: "Sales Order",
+                link_name: String(currentOrderId),
+                link_title: formData.series || `SO-${currentOrderId}`
+              })
+            });
+            // Silently ignore 400 (duplicate link already exists)
+          } catch (linkErr) {
+            console.error("Error linking address to Sales Order:", linkErr);
+          }
+        }
       }
 
       alert("Sales Order Saved Successfully!");
