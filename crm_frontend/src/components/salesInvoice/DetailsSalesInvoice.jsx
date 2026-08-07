@@ -770,14 +770,6 @@ const DetailsSalesInvoice = () => {
                     })
                     .catch(err => console.error("Error fetching terms:", err));
 
-                fetch(`${API_BASE_URL}/letter-heads`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        if (Array.isArray(data)) setLetterHeads(data);
-                        else if (data && Array.isArray(data.data)) setLetterHeads(data.data);
-                        else setLetterHeads([]);
-                    })
-                    .catch(err => console.error("Error fetching letter heads:", err));
             } catch (err) {
                 console.error("Network error while fetching API data:", err);
             }
