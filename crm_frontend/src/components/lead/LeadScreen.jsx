@@ -6077,53 +6077,33 @@ export default function LeadScreen() {
       const raw = await res.json();
       setLead(raw);
 
-      // Improved mobile number parsing
-      let parsedCode = "";
-      let parsedNumber = raw.mobile_no || "";
-
-      if (raw.mobile_no && typeof raw.mobile_no === 'string') {
-        let mobileStr = raw.mobile_no;
-
-        // Remove any duplicate country codes pattern like +91+91+91
-        // Replace multiple consecutive country codes with single one
-        mobileStr = mobileStr.replace(/(\+\d{1,4})+/, (match) => {
-          // If there are multiple +XX patterns, take only the first one
+      // Improved phone number parsing using country code
+      const parsePhone = (phoneStr, knownCode) => {
+        if (!phoneStr || typeof phoneStr !== 'string') return { code: "", number: "" };
+        phoneStr = phoneStr.replace(/(\+\d{1,4})+/, (match) => {
           const matches = match.match(/\+(\d{1,4})/g);
           return matches ? matches[0] : match;
         });
-
-        // Check if it starts with a plus sign
-        if (mobileStr.startsWith('+')) {
-          if (mobileStr.includes(" ")) {
-            const parts = mobileStr.split(" ");
-            parsedCode = parts[0];
-            parsedNumber = parts.slice(1).join(" ").replace(/[^\d\s]/g, "");
-          } else {
-            if (mobileStr.startsWith('+91')) {
-              parsedCode = '+91';
-              parsedNumber = mobileStr.substring(3).replace(/[^\d\s]/g, '');
-            } else {
-              // Extract country code (assuming it's the first 2-4 digits after +)
-              const match = mobileStr.match(/^\+(\d{1,4})(.*)$/);
-              if (match) {
-                parsedCode = '+' + match[1];
-                // Clean the remaining number - allow digits and spaces
-                parsedNumber = match[2].replace(/[^\d\s]/g, '');
-              } else {
-                parsedNumber = mobileStr.replace(/[^\d\s]/g, '');
-              }
-            }
-          }
-        } else if (mobileStr.includes(" ")) {
-          // Handle space-separated format (legacy)
-          const parts = mobileStr.split(" ");
-          parsedCode = parts[0];
-          parsedNumber = parts.slice(1).join(" ").replace(/[^\d\s]/g, '');
-        } else {
-          // Just digits and spaces
-          parsedNumber = mobileStr.replace(/[^\d\s]/g, '');
+        
+        if (phoneStr.includes(" ")) {
+          const parts = phoneStr.split(" ");
+          return { code: parts[0], number: parts.slice(1).join("").replace(/[^\d\s]/g, '') };
         }
-      }
+        if (knownCode && phoneStr.startsWith(knownCode)) {
+          return { code: knownCode, number: phoneStr.substring(knownCode.length).replace(/[^\d\s]/g, '') };
+        }
+        if (phoneStr.startsWith('+')) {
+          const match = phoneStr.match(/^\+(\d{1,4})/);
+          if (match) {
+            return { code: match[0], number: phoneStr.substring(match[0].length).replace(/[^\d\s]/g, '') };
+          }
+        }
+        return { code: "", number: phoneStr.replace(/[^\d\s]/g, '') };
+      };
+
+      const mobParsed = parsePhone(raw.mobile_no, raw.country_code);
+      const waParsed = parsePhone(raw.whatsapp, raw.country_code);
+      const pcParsed = parsePhone(raw.custom_fields?.primary_contact_number, raw.country_code);
 
       setForm({
         image: raw.image || "",
@@ -6145,8 +6125,8 @@ export default function LeadScreen() {
         email: raw.email || "",
         phone: raw.phone || "",
         website: raw.website || "",
-        whatsappCode: raw.whatsapp && raw.whatsapp.startsWith('+') ? raw.whatsapp.match(/^\+\d{1,4}/)?.[0] || "+91" : "+91",
-        whatsapp: raw.whatsapp ? raw.whatsapp.replace(/^\+\d{1,4}\s?/, '').replace(/\D/g, '') : "",
+        whatsappCode: waParsed.code || "",
+        whatsapp: waParsed.number,
         phoneExt: raw.phone_ext || "",
         organizationName: raw.organization_name || raw.company || "",
         company: raw.company || "",
@@ -6171,10 +6151,10 @@ export default function LeadScreen() {
         custom_fields: raw.custom_fields || {},
         estimatedValue: raw.custom_fields?.estimated_value || "",
         date: raw.custom_fields?.date || "",
-        mobileNo: parsedNumber,
-        countryCode: raw.country_code || parsedCode || "+91",
-        primaryContactNumber: raw.custom_fields?.primary_contact_number ? raw.custom_fields.primary_contact_number.split(" ").slice(1).join("").replace(/\D/g, '') || raw.custom_fields.primary_contact_number.replace(/\D/g, '') : "",
-        primaryContactCode: raw.custom_fields?.primary_contact_number && raw.custom_fields.primary_contact_number.includes(" ") ? raw.custom_fields.primary_contact_number.split(" ")[0] : "+91",
+        mobileNo: mobParsed.number,
+        countryCode: raw.country_code || mobParsed.code || "",
+        primaryContactNumber: pcParsed.number,
+        primaryContactCode: pcParsed.code || "",
         addressLine1: raw.address_line_1 || "",
         addressLine2: raw.address_line_2 || "",
         landmark: raw.landmark || "",
@@ -6264,8 +6244,8 @@ export default function LeadScreen() {
             updated.countryCode = parts[0];
             updated.mobileNo = parts.slice(1).join(" ").replace(/[^\d\s]/g, "");
           } else {
-            if (valStr.startsWith('+91')) {
-              updated.countryCode = '+91';
+            if (valStr.startsWith('')) {
+              updated.countryCode = '';
               updated.mobileNo = valStr.substring(3).replace(/[^\d\s]/g, "");
             } else {
               const match = valStr.match(/^\+(\d{1,4})(.*)$/);
@@ -6322,7 +6302,7 @@ export default function LeadScreen() {
 
       if ((form.email || "") !== (lead.email || "")) changedFields.push('email');
 
-      const formMobileStr = form.mobileNo ? (form.countryCode || "") + form.mobileNo : "";
+      const formMobileStr = form.mobileNo ? (form.countryCode || "") + " " + form.mobileNo : "";
       const formMobileDigits = formMobileStr.replace(/\D/g, '');
       const leadMobileDigits = (lead.mobile_no || "").replace(/\D/g, '');
 
@@ -6349,7 +6329,8 @@ export default function LeadScreen() {
         email: form.email || null,
         phone: form.phone || null,
         website: form.website || null,
-        whatsapp: form.whatsapp ? (form.whatsappCode || "+91") + form.whatsapp : null,
+        whatsapp: form.whatsapp ? (form.whatsappCode || "") + " " + form.whatsapp : null,
+        whatsapp_code: form.whatsappCode || "",
         phone_ext: form.phoneExt || null,
         currency: form.currency || null,
         organization_name: form.organizationName,
@@ -6378,13 +6359,17 @@ export default function LeadScreen() {
           next_follow_up: form.nextFollowUp || null,
           date: form.date || null,
           primary_contact_number: form.primaryContactNumber
-            ? (form.primaryContactCode || "+91") + " " + form.primaryContactNumber
+            ? (form.primaryContactCode || "") + " " + form.primaryContactNumber
             : null,
         },
+        primary_contact_number: form.primaryContactNumber
+          ? (form.primaryContactCode || "") + " " + form.primaryContactNumber
+          : null,
+        primary_contact_code: form.primaryContactCode || "",
 
         // FIX: Just use form.mobileNo directly since it's already clean
         mobile_no: form.mobileNo
-          ? (form.countryCode || "") + form.mobileNo
+          ? (form.countryCode || "") + " " + form.mobileNo
           : null,
         country_code: form.countryCode || null,
 
@@ -6602,6 +6587,12 @@ export default function LeadScreen() {
     };
 
     console.log("Converting lead with data:", opportunityData);
+    
+    // Clear any stale opportunity form data from previous drafts
+    // to ensure the new opportunity starts fresh with this Lead's data.
+    sessionStorage.removeItem('oppFormData');
+    sessionStorage.removeItem('oppItemsData');
+    sessionStorage.removeItem('oppAddressesData');
 
     navigate('/opportunities/new', { state: { initialData: opportunityData } });
   };
@@ -7020,7 +7011,7 @@ export default function LeadScreen() {
             <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
               <SearchableCountryCodeDropdown
                 options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
-                value={form.countryCode || "+91"}
+                value={form.countryCode || ""}
                 onChange={(val) => handleChange("countryCode", val)}
               />
               <input
@@ -7051,7 +7042,7 @@ export default function LeadScreen() {
             <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
               <SearchableCountryCodeDropdown
                 options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
-                value={form.primaryContactCode || "+91"}
+                value={form.primaryContactCode || ""}
                 onChange={(val) => handleChange("primaryContactCode", val)}
               />
               <input
@@ -7104,7 +7095,7 @@ export default function LeadScreen() {
             <div style={{ display: "flex", alignItems: "center", gap: "0" }}>
               <SearchableCountryCodeDropdown
                 options={countriesRawData && countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code).filter(Boolean))] : []}
-                value={form.whatsappCode || "+91"}
+                value={form.whatsappCode || ""}
                 onChange={(val) => handleChange("whatsappCode", val)}
               />
               <input
@@ -7719,7 +7710,7 @@ export default function LeadScreen() {
               ) : (
                 <>
                   {renderField('mobileNo', 'Mobile No', form.mobileNo ? `${form.countryCode || ''} ${form.mobileNo}` : '')}
-                  {renderField('primaryContactNumber', 'Primary Contact Number', form.primaryContactNumber ? `${form.primaryContactCode || '+91'} ${form.primaryContactNumber}` : '')}
+                  {renderField('primaryContactNumber', 'Primary Contact Number', form.primaryContactNumber ? `${form.primaryContactCode || ''} ${form.primaryContactNumber}` : '')}
                   {renderField('email', 'Email', form.email, 'email')}
                   {renderField('phone', 'Phone', form.phone)}
                   {renderField('whatsapp', 'WhatsApp', form.whatsapp ? `${form.whatsappCode || ''} ${form.whatsapp}` : '')}
@@ -9759,16 +9750,16 @@ export default function LeadScreen() {
                     </div>
                   </div>
 
-                  
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', minHeight: '28px', alignItems: 'center' }}>
-                      {tags && tags.length > 0 ? tags.map(tag => (
-                        <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
-                          {tag.tag_name || tag.name}
-                        </span>
-                      )) : (
-                        <span style={{ fontSize: '13px', color: '#94a3b8' }}>No tags added yet. Click Add Tags to add one.</span>
-                      )}
-                    </div>
+
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', minHeight: '28px', alignItems: 'center' }}>
+                    {tags && tags.length > 0 ? tags.map(tag => (
+                      <span key={tag.id} style={{ padding: '4px 12px', background: '#eff6ff', color: '#1e3a8a', borderRadius: '16px', fontSize: '12px', fontWeight: 600 }}>
+                        {tag.tag_name || tag.name}
+                      </span>
+                    )) : (
+                      <span style={{ fontSize: '13px', color: '#94a3b8' }}>No tags added yet. Click Add Tags to add one.</span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Notes Section Container */}
@@ -10715,7 +10706,7 @@ export default function LeadScreen() {
           leadSeries={lead?.series || "Lead"}
         />
       )}
-     {showCreateCustomerModal && (
+      {showCreateCustomerModal && (
         <CustomerModal
           isOpen={showCreateCustomerModal}
           onClose={() => setShowCreateCustomerModal(false)}

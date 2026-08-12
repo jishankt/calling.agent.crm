@@ -256,8 +256,15 @@ export default function CreateContact() {
 
         // 1. Check if we navigated here from the Customer Modal
         const isFromCustomerModal = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
+        const returnUrl = location.state?.returnUrl;
 
-        if (isFromCustomerModal) {
+        if (returnUrl) {
+          if (newContactId) {
+            const fullName = `${payloadData.first_name} ${payloadData.last_name}`.trim() || newContactId;
+            sessionStorage.setItem('newlyCreatedContact', fullName);
+          }
+          navigate(returnUrl, { state: { ...location.state } });
+        } else if (isFromCustomerModal) {
           // 2. Save the new ID to session storage so Customer Modal can pick it up
           if (newContactId) {
             sessionStorage.setItem('newlyCreatedContactId', newContactId);

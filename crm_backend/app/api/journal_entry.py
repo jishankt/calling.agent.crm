@@ -1,0 +1,104 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from typing import List
+
+from app import models, schemas
+from app.database import get_db
+from app.auth import get_current_user
+from app.api.naming_series import make_autoname
+
+router = APIRouter(
+    prefix="/api/journal-entries",
+    tags=["Journal Entry"]
+)
+
+@router.post("/", response_model=schemas.JournalEntry, status_code=status.HTTP_201_CREATED)
+def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    
+    # Exclude accounts from data to create main entry
+    journal_entry_data = journal_entry.model_dump(exclude={"accounts"})
+    if not journal_entry_data.get("company_id") and company_id:
+        journal_entry_data["company_id"] = company_id
+
+    if journal_entry_data.get("series"):
+        journal_entry_data["series"] = make_autoname(journal_entry_data["series"], db)
+
+    db_journal_entry = models.JournalEntryDB(**journal_entry_data)
+    
+    # Create child entries
+    for account_data in journal_entry.accounts:
+        db_account = models.JournalEntryAccountDB(**account_data.model_dump())
+        db_journal_entry.accounts.append(db_account)
+
+    db.add(db_journal_entry)
+    db.commit()
+    db.refresh(db_journal_entry)
+    return db_journal_entry
+
+@router.get("/", response_model=List[schemas.JournalEntry])
+def list_journal_entries(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    
+    query = db.query(models.JournalEntryDB)
+    if company_id:
+        query = query.filter(models.JournalEntryDB.company_id == company_id)
+        
+    return query.offset(skip).limit(limit).all()
+
+@router.get("/{journal_entry_id}", response_model=schemas.JournalEntry)
+def get_journal_entry(journal_entry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    
+    query = db.query(models.JournalEntryDB).filter(models.JournalEntryDB.id == journal_entry_id)
+    if company_id:
+        query = query.filter(models.JournalEntryDB.company_id == company_id)
+        
+    db_journal_entry = query.first()
+    if db_journal_entry is None:
+        raise HTTPException(status_code=404, detail="Journal Entry not found")
+        
+    return db_journal_entry
+
+@router.delete("/{journal_entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_journal_entry(journal_entry_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    
+    query = db.query(models.JournalEntryDB).filter(models.JournalEntryDB.id == journal_entry_id)
+    if company_id:
+        query = query.filter(models.JournalEntryDB.company_id == company_id)
+        
+    db_journal_entry = query.first()
+    if db_journal_entry is None:
+        raise HTTPException(status_code=404, detail="Journal Entry not found")
+        
+    db.delete(db_journal_entry)
+    db.commit()
+    return None
+
+@router.put("/{journal_entry_id}", response_model=schemas.JournalEntry)
+def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEntryUpdate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    company_id = current_user.get("company_id")
+    
+    query = db.query(models.JournalEntryDB).filter(models.JournalEntryDB.id == journal_entry_id)
+    if company_id:
+        query = query.filter(models.JournalEntryDB.company_id == company_id)
+        
+    db_journal_entry = query.first()
+    if db_journal_entry is None:
+        raise HTTPException(status_code=404, detail="Journal Entry not found")
+        
+    # Update main fields
+    for key, value in journal_entry.model_dump(exclude={"accounts"}).items():
+        setattr(db_journal_entry, key, value)
+        
+    # Replace accounts
+    db.query(models.JournalEntryAccountDB).filter(models.JournalEntryAccountDB.journal_entry_id == journal_entry_id).delete()
+    
+    for account in journal_entry.accounts:
+        db_account = models.JournalEntryAccountDB(**account.model_dump(), journal_entry_id=db_journal_entry.id)
+        db.add(db_account)
+        
+    db.commit()
+    db.refresh(db_journal_entry)
+    return db_journal_entry

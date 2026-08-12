@@ -750,7 +750,7 @@ const CreateSalesOrder = () => {
             const portion = parseFloat(row.invoice_portion) || 0;
             return {
               id: Date.now() + Math.random(),
-              payment_term: row.payment_term_id || row.payment_term?.id || "",
+              payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
               description: row.description || row.payment_term?.description || "",
               due_date: "",
               invoice_portion: portion,

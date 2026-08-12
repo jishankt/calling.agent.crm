@@ -163,7 +163,7 @@ const Onboarding = () => {
     const goals = ['Grow Revenue', 'Save Time', 'Scale Operations', 'Improve Team', 'Launch Product', 'Enter Market'];
 
     const [countries, setCountries] = useState([]);
-    const [selectedPhoneCode, setSelectedPhoneCode] = useState('+91');
+    const [selectedPhoneCode, setSelectedPhoneCode] = useState('');
 
 
     useEffect(() => {
@@ -187,7 +187,7 @@ const Onboarding = () => {
     useEffect(() => {
         const fetchCountries = async () => {
             const fallbackCountries = [
-                { id: 1, country_name: "India", phone_code: "+91" },
+                { id: 1, country_name: "India", phone_code: "" },
                 { id: 2, country_name: "United States", phone_code: "+1" },
                 { id: 3, country_name: "United Arab Emirates", phone_code: "+971" },
                 { id: 4, country_name: "United Kingdom", phone_code: "+44" },

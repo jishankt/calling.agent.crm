@@ -1600,9 +1600,100 @@ def setup_tenant_database(db: Session, schema_name: str):
             CREATE TABLE IF NOT EXISTS public.user_area_mappings (
                 id SERIAL PRIMARY KEY,
                 user_id INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-                country VARCHAR(100) NOT NULL,
-                territory VARCHAR(100) NOT NULL,
+                region VARCHAR(100),
+                countries JSON DEFAULT '[]',
+                territories JSON DEFAULT '[]',
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.delivery_trips (
+                id SERIAL PRIMARY KEY,
+                series VARCHAR,
+                company VARCHAR,
+                driver VARCHAR,
+                vehicle VARCHAR,
+                driver_address VARCHAR,
+                departure_time VARCHAR,
+                initial_email_notification_sent BOOLEAN DEFAULT FALSE,
+                status VARCHAR DEFAULT 'Draft'
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.delivery_trip_stops (
+                id SERIAL PRIMARY KEY,
+                trip_id INTEGER REFERENCES {schema_name}.delivery_trips(id) ON DELETE CASCADE,
+                customer VARCHAR,
+                address_name VARCHAR,
+                locked BOOLEAN DEFAULT FALSE,
+                delivery_note VARCHAR,
+                estimated_arrival VARCHAR
+            );
+        """))
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.drivers (
+                id SERIAL PRIMARY KEY,
+                series VARCHAR,
+                full_name VARCHAR NOT NULL,
+                status VARCHAR DEFAULT 'Active',
+                transporter VARCHAR,
+                employee VARCHAR,
+                cellphone_number VARCHAR,
+                address VARCHAR,
+                license_number VARCHAR,
+                issuing_date VARCHAR,
+                expiry_date VARCHAR
+            );
+        """))
+
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.driver_license_categories (
+                id SERIAL PRIMARY KEY,
+                driver_id INTEGER REFERENCES {schema_name}.drivers(id) ON DELETE CASCADE,
+                driver_licence_class VARCHAR,
+                description VARCHAR,
+                issuing_date VARCHAR,
+                expiry_date VARCHAR
+            );
+        """))
+        db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.vehicles (
+                id SERIAL PRIMARY KEY,
+                license_plate VARCHAR NOT NULL,
+                make VARCHAR NOT NULL,
+                model VARCHAR NOT NULL,
+                owner_email VARCHAR NOT NULL,
+                
+                odometer_value VARCHAR NOT NULL,
+                chassis_no VARCHAR,
+                acquisition_date VARCHAR,
+                vehicle_value VARCHAR,
+                location VARCHAR,
+                employee VARCHAR,
+                
+                insurance_company VARCHAR,
+                insurance_start_date VARCHAR,
+                policy_no VARCHAR,
+                insurance_end_date VARCHAR,
+                
+                registration_number VARCHAR,
+                registration_start_date VARCHAR,
+                registration_end_date VARCHAR,
+                authority VARCHAR,
+                
+                bank VARCHAR,
+                loan_start_date VARCHAR,
+                loan_amount VARCHAR,
+                loan_end_date VARCHAR,
+                
+                fuel_type VARCHAR NOT NULL,
+                color VARCHAR,
+                fuel_uom VARCHAR NOT NULL,
+                wheels VARCHAR,
+                last_carbon_check VARCHAR,
+                doors VARCHAR
             );
         """))
 

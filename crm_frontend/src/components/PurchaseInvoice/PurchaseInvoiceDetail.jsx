@@ -20,11 +20,11 @@ const PurchaseInvoiceDetail = () => {
     const navLinks = ["Details", "Payments", "Address & Contact", "Terms", "More Info"];
 
     // Collapsible sections for More Info tab
-    const [isStatusOpen, setIsStatusOpen] = useState(true);
-    const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
-    const [isGstDetailsOpen, setIsGstDetailsOpen] = useState(true);
-    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(true);
+    const [isStatusOpen, setIsStatusOpen] = useState(false);
+    const [isAccountingOpen, setIsAccountingOpen] = useState(false);
+    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
+    const [isGstDetailsOpen, setIsGstDetailsOpen] = useState(false);
+    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
 
     // Collapsible states
     const [isSupplierInvoiceOpen, setIsSupplierInvoiceOpen] = useState(true);
@@ -350,7 +350,7 @@ const PurchaseInvoiceDetail = () => {
                     }
                     if (data.items && !location.state?.preservedItems) setItems(data.items);
                     if (data.taxes && !location.state?.preservedTaxes) setTaxes(data.taxes);
-                    if (data.payment_schedules) setPaymentSchedules(data.payment_schedules);
+                    if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
                     if (data.addresses) setAddresses(data.addresses);
                 }
             } catch (err) {
@@ -417,7 +417,7 @@ const PurchaseInvoiceDetail = () => {
                         const portion = parseFloat(row.invoice_portion) || 0;
                         return {
                             id: Date.now() + Math.random(),
-                            payment_term: row.payment_term_id || row.payment_term?.id || "",
+                            payment_term: row.payment_term?.term_name || row.payment_term?.name || row.payment_term_id || row.payment_term?.id || "",
                             description: row.description || row.payment_term?.description || "",
                             due_date: "",
                             invoice_portion: portion,
@@ -502,6 +502,13 @@ const PurchaseInvoiceDetail = () => {
                 tax_rate: parseFloat(tax.tax_rate) || 0,
                 amount: parseFloat(tax.amount) || 0,
                 total: parseFloat(tax.total) || 0
+            })),
+            payment_schedule: payment_schedule.map(ps => ({
+                payment_term: ps.payment_term,
+                description: ps.description,
+                due_date: formatDate(ps.due_date),
+                invoice_portion: parseFloat(ps.invoice_portion) || 0,
+                payment_amount: parseFloat(ps.payment_amount) || 0
             }))
         };
 
@@ -523,7 +530,7 @@ const PurchaseInvoiceDetail = () => {
                 if (newStatus === "Cancelled") msg = "Purchase Invoice cancelled successfully!";
                 if (newStatus === "Draft") msg = "Purchase Invoice amended successfully!";
                 alert(msg);
-                
+
                 if (responseData.series && responseData.series !== id) {
                     navigate(`/purchase-invoices/${responseData.series}`);
                 } else {
@@ -705,796 +712,796 @@ const PurchaseInvoiceDetail = () => {
 
                     <main className="so-main">
                         <fieldset disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
-                        {activeTab === "Details" && (
-                            <>
-                                {/* General Details */}
-                                <div className="so-card" style={{ padding: '24px', marginBottom: '24px' }}>
-                                    <div className="grid-2">
-                                        <div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Series <span className="so-star">*</span></label>
-                                                {id && form.series && !seriesOptions.includes(form.series) ? (
-                                                    <input
-                                                        className="so-input"
-                                                        type="text"
-                                                        value={form.series}
-                                                        readOnly
-                                                        style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                    />
-                                                ) : (
-                                                    <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)}>
-                                                        {seriesOptions.map((opt, i) => (
-                                                            <option key={i} value={opt}>{opt}</option>
-                                                        ))}
-                                                    </select>
-                                                )}
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Supplier <span className="so-star">*</span></label>
-                                                <SearchableSelect
-                                                    options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
-                                                    value={form.supplier}
-                                                    onChange={(val) => handleChange("supplier", val)}
-                                                    placeholder="Select a supplier..."
-                                                    onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } })}
-                                                    disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                />
-                                            </div>
-                                            <div className="so-fg" style={{ marginTop: '16px' }}>
-                                                <label className="so-label">Due Date</label>
-                                                <input type="date" className="so-input" value={form.due_date} onChange={e => handleChange("due_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Date <span className="so-star">*</span></label>
-                                                <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                <input
-                                                    type="date"
-                                                    className="so-input hide-date-icon"
-                                                    value={form.date}
-                                                    onChange={(e) => handleChange("date", e.target.value)}
-                                                    readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
-                                                    style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                    onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
-                                                />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Posting Time</label>
-                                                <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                <input
-                                                    type="time"
-                                                    step="1"
-                                                    className="so-input hide-time-icon"
-                                                    value={form.posting_time}
-                                                    onChange={(e) => handleChange("posting_time", e.target.value)}
-                                                    readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
-                                                    style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                    onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
-                                                />
-                                            </div>
-                                            <div className="checkbox-group" style={{ marginTop: '8px' }}>
-                                                <input type="checkbox" id="edit_posting" checked={form.edit_posting_date_and_time} onChange={e => handleChange("edit_posting_date_and_time", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                <label htmlFor="edit_posting">Edit Posting Date and Time</label>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div style={{ marginTop: '12px' }}>
-                                        <div className="checkbox-group">
-                                            <input type="checkbox" id="is_paid" checked={form.is_paid} onChange={e => handleChange("is_paid", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                            <label htmlFor="is_paid">Is Paid</label>
-                                        </div>
-                                        <div className="checkbox-group">
-                                            <input type="checkbox" id="is_return" checked={form.is_return} onChange={e => handleChange("is_return", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                            <label htmlFor="is_return">Is Return (Debit Note)</label>
-                                        </div>
-                                        <div className="checkbox-group">
-                                            <input type="checkbox" id="apply_tax" checked={form.apply_tax_withholding_amount} onChange={e => handleChange("apply_tax_withholding_amount", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                            <label htmlFor="apply_tax">Apply Tax Withholding Amount</label>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Supplier Invoice */}
-                                <div className="so-card" style={{ marginTop: '24px' }}>
-                                    <div className="so-card-header" onClick={() => setIsSupplierInvoiceOpen(!isSupplierInvoiceOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Supplier Invoice</span>
-                                            {isSupplierInvoiceOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isSupplierInvoiceOpen && (
-                                        <div className="grid-2">
-                                            <div className="so-fg">
-                                                <label className="so-label">Supplier Invoice No</label>
-                                                <input type="text" className="so-input" value={form.supplier_invoice_no} onChange={e => handleChange("supplier_invoice_no", e.target.value)} />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Supplier Invoice Date</label>
-                                                <input type="date" className="so-input" value={form.supplier_invoice_date} onChange={e => handleChange("supplier_invoice_date", e.target.value)} />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Accounting Dimensions */}
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Accounting Dimensions</span>
-                                            {isAccountingOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isAccountingOpen && (
-                                        <div className="grid-2">
-                                            <div className="so-fg">
-                                                <label className="so-label">Cost Center <span className="so-star">*</span></label>
-                                                <SearchableSelect
-                                                    options={costCenters.map(cc => ({ value: cc.name || cc.cost_center_name || cc.id, label: cc.name || cc.cost_center_name || cc.id || JSON.stringify(cc) }))}
-                                                    value={form.cost_center}
-                                                    onChange={(val) => handleChange("cost_center", val)}
-                                                    placeholder="Select Cost Center..."
-                                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    onCreateNew={() => navigate('/cost-centers/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                    createNewText="+ Create a new Cost Center"
-                                                    disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                />
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label">Project</label>
-                                                <SearchableSelect
-                                                    options={projects.map(p => ({ value: p.name || p.project_name || p.id, label: p.name || p.project_name || p.id || JSON.stringify(p) }))}
-                                                    value={form.project}
-                                                    onChange={(val) => handleChange("project", val)}
-                                                    placeholder="Select Project..."
-                                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    onCreateNew={() => navigate('/create-project', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                    createNewText="+ Create a new Project"
-                                                    disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Currency and Price List */}
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Currency and Price List</span>
-                                            {isCurrencyOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isCurrencyOpen && (
+                            {activeTab === "Details" && (
+                                <>
+                                    {/* General Details */}
+                                    <div className="so-card" style={{ padding: '24px', marginBottom: '24px' }}>
                                         <div className="grid-2">
                                             <div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Currency</label>
-                                                    <SearchableSelect
-                                                        options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
-                                                        value={form.currency}
-                                                        onChange={(val) => handleChange("currency", val)}
-                                                        placeholder="Select Currency..."
-                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        onCreateNew={() => navigate('/currencies/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                        createNewText="+ Create a new Currency"
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
-                                                </div>
-                                                <div className="checkbox-group">
-                                                    <input type="checkbox" id="use_trans_date" checked={form.use_transaction_date_exchange_rate} onChange={e => handleChange("use_transaction_date_exchange_rate", e.target.checked)} />
-                                                    <label htmlFor="use_trans_date">Use Transaction Date Exchange Rate</label>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Price List</label>
-                                                    <SearchableSelect
-                                                        options={priceLists.map(pl => ({ value: pl.name || pl.price_list_name || pl.id, label: pl.name || pl.price_list_name || pl.id || JSON.stringify(pl) }))}
-                                                        value={form.price_list}
-                                                        onChange={(val) => handleChange("price_list", val)}
-                                                        placeholder="Select Price List..."
-                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        onCreateNew={() => navigate('/price-lists/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                        createNewText="+ Create a new Price List"
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
-                                                </div>
-                                                <div className="checkbox-group">
-                                                    <input type="checkbox" id="ignore_pricing" checked={form.ignore_pricing_rule} onChange={e => handleChange("ignore_pricing_rule", e.target.checked)} />
-                                                    <label htmlFor="ignore_pricing">Ignore Pricing Rule</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Items */}
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsItemsOpen(!isItemsOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Items</span>
-                                            {isItemsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isItemsOpen && (
-                                        <div>
-                                            <div className="grid-2" style={{ marginBottom: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Scan Barcode</label>
-                                                    <input type="text" className="so-input" value={form.scan_barcode} onChange={e => handleChange("scan_barcode", e.target.value)} />
-                                                </div>
-                                                <div>
-                                                    <div className="checkbox-group">
-                                                        <input type="checkbox" id="update_stock" checked={form.update_stock} onChange={e => handleChange("update_stock", e.target.checked)} />
-                                                        <label htmlFor="update_stock">Update Stock</label>
-                                                    </div>
-                                                    <div className="checkbox-group">
-                                                        <input type="checkbox" id="is_sub" checked={form.is_subcontracted} onChange={e => handleChange("is_subcontracted", e.target.checked)} />
-                                                        <label htmlFor="is_sub">Is Subcontracted</label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="so-fg">
-                                                <label className="so-label" style={{ textTransform: "none" }}>Items</label>
-                                                <ItemTable items={items} setItems={setItems} />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Taxes and Charges */}
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsTaxesOpen(!isTaxesOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Taxes and Charges</span>
-                                            {isTaxesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isTaxesOpen && (
-                                        <div>
-                                            <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr 1fr", marginBottom: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Tax Category</label>
-                                                    <SearchableSelect
-                                                        options={taxCategories.map(tc => ({ value: tc.title || tc.name || tc.tax_category_name || tc.id, label: tc.title || tc.name || tc.tax_category_name || tc.id || JSON.stringify(tc) }))}
-                                                        value={form.tax_category}
-                                                        onChange={(val) => handleChange("tax_category", val)}
-                                                        placeholder="Select Tax Category..."
-                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        onCreateNew={() => navigate('/create-tax-category', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                        createNewText="+ Create a new Tax Category"
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Shipping Rule</label>
-                                                    <input type="text" className="so-input" value={form.shipping_rule} onChange={e => handleChange("shipping_rule", e.target.value)} />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Incoterm</label>
-                                                    <input type="text" className="so-input" value={form.incoterm} onChange={e => handleChange("incoterm", e.target.value)} />
-                                                </div>
-                                            </div>
-                                            <div className="so-fg" style={{ width: "33%" }}>
-                                                <label className="so-label">Purchase Taxes and Charges Template</label>
-                                                <SearchableSelect
-                                                    options={purchaseTaxesTemplates.map(t => ({ value: t.name || t.title || t.id, label: t.name || t.title || t.id || JSON.stringify(t) }))}
-                                                    value={form.purchase_taxes_and_charges_template}
-                                                    onChange={(val) => {
-                                                        handleChange("purchase_taxes_and_charges_template", val);
-                                                        fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
-                                                    }}
-                                                    placeholder="Select Template..."
-                                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
-                                                    createNewText="+ Create a new Template"
-                                                    disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                />
-                                            </div>
-
-                                            <div className="so-fg" style={{ marginTop: "16px" }}>
-                                                <label className="so-label" style={{ textTransform: "none" }}>Purchase Taxes and Charges</label>
-                                                <PurchaseTaxTable
-                                                    taxes={taxes}
-                                                    setTaxes={setTaxes}
-                                                    subtotal={form.total || 0}
-                                                    totalQuantity={form.total_quantity || 0}
-                                                />
-                                            </div>
-
-                                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
-                                                <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Added (AED)</label>
-                                                        <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Deducted (AED)</label>
-                                                        <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Total Taxes and Charges (AED)</label>
-                                                        <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Totals */}
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsTotalsOpen(!isTotalsOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Totals</span>
-                                            {isTotalsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isTotalsOpen && (
-                                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                            <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Grand Total (AED)</label>
-                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
-                                                </div>
-                                                <div className="checkbox-group">
-                                                    <input type="checkbox" id="round_off" checked={form.use_company_default_round_off_cost_center} onChange={e => handleChange("use_company_default_round_off_cost_center", e.target.checked)} />
-                                                    <label htmlFor="round_off">Use Company Default Round Off Cost Center</label>
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Total Advance (AED)</label>
-                                                    <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Additional Discount */}
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsAdditionalDiscountOpen(!isAdditionalDiscountOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Additional Discount</span>
-                                            {isAdditionalDiscountOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isAdditionalDiscountOpen && (
-                                        <div className="grid-2">
-                                            <div className="so-fg">
-                                                <label className="so-label">Apply Additional Discount On</label>
-                                                <select className="so-select" value={form.apply_additional_discount_on} onChange={e => handleChange("apply_additional_discount_on", e.target.value)}>
-                                                    <option>Grand Total</option>
-                                                    <option>Net Total</option>
-                                                </select>
-                                            </div>
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Additional Discount Percentage</label>
-                                                    <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Additional Discount Amount (AED)</label>
-                                                    <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </>
-                        )}
-
-                        {activeTab === "Payments" && (
-                            <>
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsAdvancePaymentsOpen(!isAdvancePaymentsOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Advance Payments</span>
-                                            {isAdvancePaymentsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isAdvancePaymentsOpen && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                                            <div className="checkbox-group">
-                                                <input
-                                                    type="checkbox"
-                                                    id="fifo"
-                                                    checked={form.set_advances_and_allocate_fifo}
-                                                    onChange={e => handleChange("set_advances_and_allocate_fifo", e.target.checked)}
-                                                    disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                />
-                                                <label htmlFor="fifo">Set Advances and Allocate (FIFO)</label>
-                                            </div>
-                                            <div>
-                                                <button type="button" style={{
-                                                    border: '1px solid #cbd5e1', background: '#fff', color: '#475569',
-                                                    fontSize: '12.5px', padding: '6px 14px', borderRadius: '4px', cursor: 'pointer', fontWeight: 500
-                                                }} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                    Get Advances Paid
-                                                </button>
-                                            </div>
-                                            <AdvanceTable
-                                                advances={advances}
-                                                setAdvances={setAdvances}
-                                                readOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="so-card">
-                                    <div className="so-card-header" onClick={() => setIsWriteOffOpen(!isWriteOffOpen)}>
-                                        <div className="so-card-header-left">
-                                            <span className="so-card-title">Write Off</span>
-                                            {isWriteOffOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                                        </div>
-                                    </div>
-                                    {isWriteOffOpen && (
-                                        <div className="so-fg" style={{ width: '50%' }}>
-                                            <label className="so-label">Write Off Amount (AED)</label>
-                                            <input
-                                                type="text"
-                                                className="so-input"
-                                                value={form.write_off_amount}
-                                                onChange={e => handleChange("write_off_amount", e.target.value)}
-                                                readOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            </>
-                        )}
-
-                        {activeTab === "Address & Contact" && (
-                            <div className="so-card">
-                                <div className="so-card-header">
-                                    <span className="so-card-title">Address</span>
-                                </div>
-                                <div className="section-title-wrapper">
-                                    <h3 className="section-title" style={{ fontSize: '13px', marginBottom: '16px', color: '#475569' }}>Dynamic Mapped Office Locations</h3>
-                                </div>
-
-                                <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
-                                    <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
-                                    <input
-                                        type="text"
-                                        className="search-as-you-type-input-box"
-                                        placeholder="🔍 Search address title or city locations..."
-                                        value={addressSearchQuery}
-                                        onFocus={() => { if (form.status !== "Submitted" && form.status !== "Cancelled") { setShowAddressDropdown(true); fetchAddresses(); } }}
-                                        onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
-                                        onChange={(e) => setAddressSearchQuery(e.target.value)}
-                                        style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
-                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                    />
-
-                                    {showAddressDropdown && (
-                                        <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
-                                            {filteredSearchOptions.length > 0 ? (
-                                                filteredSearchOptions.map(mAddr => (
-                                                    <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
-                                                        <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
-                                                        <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
-                                                    </div>
-                                                ))
-                                            ) : (
-                                                <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
-                                            )}
-                                            <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-                                                ➕  Create New Address Node Inline ➡️
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {addresses.length === 0 ? (
-                                    <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
-                                        No physical address nodes mapped to this invoice yet. Use the search input box above to generate records layout.
-                                    </div>
-                                ) : (
-                                    <div className="grid-2-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
-                                        {addresses.map((addr, idx) => (
-                                            <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
-                                                <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                                                    <h4
-                                                        className="card-index-header-title hover:text-blue-600 transition-colors"
-                                                        style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
-                                                        onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
-                                                    >
-                                                        Linked Corporate Address Card #{idx + 1}
-                                                    </h4>
-                                                    {form.status !== "Submitted" && form.status !== "Cancelled" && (
-                                                        <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                                                    <label className="so-label">Series <span className="so-star">*</span></label>
+                                                    {id && form.series && !seriesOptions.includes(form.series) ? (
+                                                        <input
+                                                            className="so-input"
+                                                            type="text"
+                                                            value={form.series}
+                                                            readOnly
+                                                            style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                        />
+                                                    ) : (
+                                                        <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)}>
+                                                            {seriesOptions.map((opt, i) => (
+                                                                <option key={i} value={opt}>{opt}</option>
+                                                            ))}
+                                                        </select>
                                                     )}
                                                 </div>
-                                                <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
-                                                    <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
-                                                    <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
-                                                    <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
-                                                    <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
-                                                        <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "default" : "pointer" }}>
-                                                            <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                            Primary Global Node
-                                                        </label>
-                                                        <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "default" : "pointer" }}>
-                                                            <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                            Routing/Shipping Site
-                                                        </label>
+                                                <div className="so-fg">
+                                                    <label className="so-label">Supplier <span className="so-star">*</span></label>
+                                                    <SearchableSelect
+                                                        options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
+                                                        value={form.supplier}
+                                                        onChange={(val) => handleChange("supplier", val)}
+                                                        placeholder="Select a supplier..."
+                                                        onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } })}
+                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                    />
+                                                </div>
+                                                <div className="so-fg" style={{ marginTop: '16px' }}>
+                                                    <label className="so-label">Due Date</label>
+                                                    <input type="date" className="so-input" value={form.due_date} onChange={e => handleChange("due_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div className="so-fg">
+                                                    <label className="so-label">Date <span className="so-star">*</span></label>
+                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                    <input
+                                                        type="date"
+                                                        className="so-input hide-date-icon"
+                                                        value={form.date}
+                                                        onChange={(e) => handleChange("date", e.target.value)}
+                                                        readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
+                                                        style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                        onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
+                                                    />
+                                                </div>
+                                                <div className="so-fg">
+                                                    <label className="so-label">Posting Time</label>
+                                                    <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                    <input
+                                                        type="time"
+                                                        step="1"
+                                                        className="so-input hide-time-icon"
+                                                        value={form.posting_time}
+                                                        onChange={(e) => handleChange("posting_time", e.target.value)}
+                                                        readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
+                                                        style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                        onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
+                                                    />
+                                                </div>
+                                                <div className="checkbox-group" style={{ marginTop: '8px' }}>
+                                                    <input type="checkbox" id="edit_posting" checked={form.edit_posting_date_and_time} onChange={e => handleChange("edit_posting_date_and_time", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                    <label htmlFor="edit_posting">Edit Posting Date and Time</label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ marginTop: '12px' }}>
+                                            <div className="checkbox-group">
+                                                <input type="checkbox" id="is_paid" checked={form.is_paid} onChange={e => handleChange("is_paid", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                <label htmlFor="is_paid">Is Paid</label>
+                                            </div>
+                                            <div className="checkbox-group">
+                                                <input type="checkbox" id="is_return" checked={form.is_return} onChange={e => handleChange("is_return", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                <label htmlFor="is_return">Is Return (Debit Note)</label>
+                                            </div>
+                                            <div className="checkbox-group">
+                                                <input type="checkbox" id="apply_tax" checked={form.apply_tax_withholding_amount} onChange={e => handleChange("apply_tax_withholding_amount", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                <label htmlFor="apply_tax">Apply Tax Withholding Amount</label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Supplier Invoice */}
+                                    <div className="so-card" style={{ marginTop: '24px' }}>
+                                        <div className="so-card-header" onClick={() => setIsSupplierInvoiceOpen(!isSupplierInvoiceOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Supplier Invoice</span>
+                                                {isSupplierInvoiceOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isSupplierInvoiceOpen && (
+                                            <div className="grid-2">
+                                                <div className="so-fg">
+                                                    <label className="so-label">Supplier Invoice No</label>
+                                                    <input type="text" className="so-input" value={form.supplier_invoice_no} onChange={e => handleChange("supplier_invoice_no", e.target.value)} />
+                                                </div>
+                                                <div className="so-fg">
+                                                    <label className="so-label">Supplier Invoice Date</label>
+                                                    <input type="date" className="so-input" value={form.supplier_invoice_date} onChange={e => handleChange("supplier_invoice_date", e.target.value)} />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Accounting Dimensions */}
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Accounting Dimensions</span>
+                                                {isAccountingOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isAccountingOpen && (
+                                            <div className="grid-2">
+                                                <div className="so-fg">
+                                                    <label className="so-label">Cost Center <span className="so-star">*</span></label>
+                                                    <SearchableSelect
+                                                        options={costCenters.map(cc => ({ value: cc.name || cc.cost_center_name || cc.id, label: cc.name || cc.cost_center_name || cc.id || JSON.stringify(cc) }))}
+                                                        value={form.cost_center}
+                                                        onChange={(val) => handleChange("cost_center", val)}
+                                                        placeholder="Select Cost Center..."
+                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                        onCreateNew={() => navigate('/cost-centers/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                        createNewText="+ Create a new Cost Center"
+                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                    />
+                                                </div>
+                                                <div className="so-fg">
+                                                    <label className="so-label">Project</label>
+                                                    <SearchableSelect
+                                                        options={projects.map(p => ({ value: p.name || p.project_name || p.id, label: p.name || p.project_name || p.id || JSON.stringify(p) }))}
+                                                        value={form.project}
+                                                        onChange={(val) => handleChange("project", val)}
+                                                        placeholder="Select Project..."
+                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                        onCreateNew={() => navigate('/create-project', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                        createNewText="+ Create a new Project"
+                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Currency and Price List */}
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Currency and Price List</span>
+                                                {isCurrencyOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isCurrencyOpen && (
+                                            <div className="grid-2">
+                                                <div>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Currency</label>
+                                                        <SearchableSelect
+                                                            options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
+                                                            value={form.currency}
+                                                            onChange={(val) => handleChange("currency", val)}
+                                                            placeholder="Select Currency..."
+                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                            onCreateNew={() => navigate('/currencies/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                            createNewText="+ Create a new Currency"
+                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                        />
+                                                    </div>
+                                                    <div className="checkbox-group">
+                                                        <input type="checkbox" id="use_trans_date" checked={form.use_transaction_date_exchange_rate} onChange={e => handleChange("use_transaction_date_exchange_rate", e.target.checked)} />
+                                                        <label htmlFor="use_trans_date">Use Transaction Date Exchange Rate</label>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Price List</label>
+                                                        <SearchableSelect
+                                                            options={priceLists.map(pl => ({ value: pl.name || pl.price_list_name || pl.id, label: pl.name || pl.price_list_name || pl.id || JSON.stringify(pl) }))}
+                                                            value={form.price_list}
+                                                            onChange={(val) => handleChange("price_list", val)}
+                                                            placeholder="Select Price List..."
+                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                            onCreateNew={() => navigate('/price-lists/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                            createNewText="+ Create a new Price List"
+                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                        />
+                                                    </div>
+                                                    <div className="checkbox-group">
+                                                        <input type="checkbox" id="ignore_pricing" checked={form.ignore_pricing_rule} onChange={e => handleChange("ignore_pricing_rule", e.target.checked)} />
+                                                        <label htmlFor="ignore_pricing">Ignore Pricing Rule</label>
                                                     </div>
                                                 </div>
                                             </div>
-                                        ))}
+                                        )}
                                     </div>
-                                )}
-                            </div>
-                        )}
 
-                        {activeTab === "Terms" && (
-                            <div className="so-card">
-                                <div className="so-card-header">
-                                    <span className="so-card-title">Terms</span>
+                                    {/* Items */}
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsItemsOpen(!isItemsOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Items</span>
+                                                {isItemsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isItemsOpen && (
+                                            <div>
+                                                <div className="grid-2" style={{ marginBottom: "16px" }}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Scan Barcode</label>
+                                                        <input type="text" className="so-input" value={form.scan_barcode} onChange={e => handleChange("scan_barcode", e.target.value)} />
+                                                    </div>
+                                                    <div>
+                                                        <div className="checkbox-group">
+                                                            <input type="checkbox" id="update_stock" checked={form.update_stock} onChange={e => handleChange("update_stock", e.target.checked)} />
+                                                            <label htmlFor="update_stock">Update Stock</label>
+                                                        </div>
+                                                        <div className="checkbox-group">
+                                                            <input type="checkbox" id="is_sub" checked={form.is_subcontracted} onChange={e => handleChange("is_subcontracted", e.target.checked)} />
+                                                            <label htmlFor="is_sub">Is Subcontracted</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="so-fg">
+                                                    <label className="so-label" style={{ textTransform: "none" }}>Items</label>
+                                                    <ItemTable items={items} setItems={setItems} />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Taxes and Charges */}
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsTaxesOpen(!isTaxesOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Taxes and Charges</span>
+                                                {isTaxesOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isTaxesOpen && (
+                                            <div>
+                                                <div className="grid-2" style={{ gridTemplateColumns: "1fr 1fr 1fr", marginBottom: "16px" }}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Tax Category</label>
+                                                        <SearchableSelect
+                                                            options={taxCategories.map(tc => ({ value: tc.title || tc.name || tc.tax_category_name || tc.id, label: tc.title || tc.name || tc.tax_category_name || tc.id || JSON.stringify(tc) }))}
+                                                            value={form.tax_category}
+                                                            onChange={(val) => handleChange("tax_category", val)}
+                                                            placeholder="Select Tax Category..."
+                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                            onCreateNew={() => navigate('/create-tax-category', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                            createNewText="+ Create a new Tax Category"
+                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                        />
+                                                    </div>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Shipping Rule</label>
+                                                        <input type="text" className="so-input" value={form.shipping_rule} onChange={e => handleChange("shipping_rule", e.target.value)} />
+                                                    </div>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Incoterm</label>
+                                                        <input type="text" className="so-input" value={form.incoterm} onChange={e => handleChange("incoterm", e.target.value)} />
+                                                    </div>
+                                                </div>
+                                                <div className="so-fg" style={{ width: "33%" }}>
+                                                    <label className="so-label">Purchase Taxes and Charges Template</label>
+                                                    <SearchableSelect
+                                                        options={purchaseTaxesTemplates.map(t => ({ value: t.name || t.title || t.id, label: t.name || t.title || t.id || JSON.stringify(t) }))}
+                                                        value={form.purchase_taxes_and_charges_template}
+                                                        onChange={(val) => {
+                                                            handleChange("purchase_taxes_and_charges_template", val);
+                                                            fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
+                                                        }}
+                                                        placeholder="Select Template..."
+                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                        onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                        createNewText="+ Create a new Template"
+                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                    />
+                                                </div>
+
+                                                <div className="so-fg" style={{ marginTop: "16px" }}>
+                                                    <label className="so-label" style={{ textTransform: "none" }}>Purchase Taxes and Charges</label>
+                                                    <PurchaseTaxTable
+                                                        taxes={taxes}
+                                                        setTaxes={setTaxes}
+                                                        subtotal={form.total || 0}
+                                                        totalQuantity={form.total_quantity || 0}
+                                                    />
+                                                </div>
+
+                                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
+                                                    <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Taxes and Charges Added (AED)</label>
+                                                            <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
+                                                        </div>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Taxes and Charges Deducted (AED)</label>
+                                                            <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
+                                                        </div>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Total Taxes and Charges (AED)</label>
+                                                            <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Totals */}
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsTotalsOpen(!isTotalsOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Totals</span>
+                                                {isTotalsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isTotalsOpen && (
+                                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                                <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Grand Total (AED)</label>
+                                                        <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
+                                                    </div>
+                                                    <div className="checkbox-group">
+                                                        <input type="checkbox" id="round_off" checked={form.use_company_default_round_off_cost_center} onChange={e => handleChange("use_company_default_round_off_cost_center", e.target.checked)} />
+                                                        <label htmlFor="round_off">Use Company Default Round Off Cost Center</label>
+                                                    </div>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Total Advance (AED)</label>
+                                                        <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Additional Discount */}
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsAdditionalDiscountOpen(!isAdditionalDiscountOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Additional Discount</span>
+                                                {isAdditionalDiscountOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isAdditionalDiscountOpen && (
+                                            <div className="grid-2">
+                                                <div className="so-fg">
+                                                    <label className="so-label">Apply Additional Discount On</label>
+                                                    <select className="so-select" value={form.apply_additional_discount_on} onChange={e => handleChange("apply_additional_discount_on", e.target.value)}>
+                                                        <option>Grand Total</option>
+                                                        <option>Net Total</option>
+                                                    </select>
+                                                </div>
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Additional Discount Percentage</label>
+                                                        <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} />
+                                                    </div>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Additional Discount Amount (AED)</label>
+                                                        <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+
+                            {activeTab === "Payments" && (
+                                <>
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsAdvancePaymentsOpen(!isAdvancePaymentsOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Advance Payments</span>
+                                                {isAdvancePaymentsOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isAdvancePaymentsOpen && (
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                                                <div className="checkbox-group">
+                                                    <input
+                                                        type="checkbox"
+                                                        id="fifo"
+                                                        checked={form.set_advances_and_allocate_fifo}
+                                                        onChange={e => handleChange("set_advances_and_allocate_fifo", e.target.checked)}
+                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                    />
+                                                    <label htmlFor="fifo">Set Advances and Allocate (FIFO)</label>
+                                                </div>
+                                                <div>
+                                                    <button type="button" style={{
+                                                        border: '1px solid #cbd5e1', background: '#fff', color: '#475569',
+                                                        fontSize: '12.5px', padding: '6px 14px', borderRadius: '4px', cursor: 'pointer', fontWeight: 500
+                                                    }} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                        Get Advances Paid
+                                                    </button>
+                                                </div>
+                                                <AdvanceTable
+                                                    advances={advances}
+                                                    setAdvances={setAdvances}
+                                                    readOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="so-card">
+                                        <div className="so-card-header" onClick={() => setIsWriteOffOpen(!isWriteOffOpen)}>
+                                            <div className="so-card-header-left">
+                                                <span className="so-card-title">Write Off</span>
+                                                {isWriteOffOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                            </div>
+                                        </div>
+                                        {isWriteOffOpen && (
+                                            <div className="so-fg" style={{ width: '50%' }}>
+                                                <label className="so-label">Write Off Amount (AED)</label>
+                                                <input
+                                                    type="text"
+                                                    className="so-input"
+                                                    value={form.write_off_amount}
+                                                    onChange={e => handleChange("write_off_amount", e.target.value)}
+                                                    readOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+
+                            {activeTab === "Address & Contact" && (
+                                <div className="so-card">
+                                    <div className="so-card-header">
+                                        <span className="so-card-title">Address</span>
+                                    </div>
+                                    <div className="section-title-wrapper">
+                                        <h3 className="section-title" style={{ fontSize: '13px', marginBottom: '16px', color: '#475569' }}>Dynamic Mapped Office Locations</h3>
+                                    </div>
+
+                                    <div className="search-field-control-container" style={{ marginBottom: '20px', position: 'relative' }}>
+                                        <label className="search-box-label" style={{ fontSize: "13px", fontWeight: "400", color: "#475569", display: "block", marginBottom: "8px" }}>Select Address Link Entry Node (Type to search, or open options pool) *</label>
+                                        <input
+                                            type="text"
+                                            className="search-as-you-type-input-box"
+                                            placeholder="🔍 Search address title or city locations..."
+                                            value={addressSearchQuery}
+                                            onFocus={() => { if (form.status !== "Submitted" && form.status !== "Cancelled") { setShowAddressDropdown(true); fetchAddresses(); } }}
+                                            onBlur={() => setTimeout(() => setShowAddressDropdown(false), 200)}
+                                            onChange={(e) => setAddressSearchQuery(e.target.value)}
+                                            style={{ width: "100%", height: "40px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}
+                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                        />
+
+                                        {showAddressDropdown && (
+                                            <div className="dropdown-options-floating-matrix-box" style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, maxHeight: "250px", overflowY: "auto" }}>
+                                                {filteredSearchOptions.length > 0 ? (
+                                                    filteredSearchOptions.map(mAddr => (
+                                                        <div key={mAddr.id} className="dropdown-option-row-item" onMouseDown={(e) => { e.preventDefault(); selectExistingAddressRow(mAddr); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}>
+                                                            <div className="title-bold" style={{ fontWeight: 600, fontSize: "13px", color: "#1e293b" }}>{mAddr.address_title}</div>
+                                                            <div className="sub-details" style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>{mAddr.address_line1}, {mAddr.city}, {mAddr.country}</div>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="no-records-matched-row" style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>No matching records registered in data rows.</div>
+                                                )}
+                                                <div className="dropdown-action-option-footer-row" onMouseDown={(e) => { e.preventDefault(); launchDirectAddressCreationForm(); }} style={{ padding: "12px 16px", fontSize: "13px", fontWeight: 600, color: "#099268", cursor: "pointer", background: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
+                                                    ➕  Create New Address Node Inline ➡️
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {addresses.length === 0 ? (
+                                        <div className="workspace-empty-grid-notice" style={{ padding: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", textAlign: "center", fontSize: "13px", color: "#64748b" }}>
+                                            No physical address nodes mapped to this invoice yet. Use the search input box above to generate records layout.
+                                        </div>
+                                    ) : (
+                                        <div className="grid-2-fixed" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: '16px' }}>
+                                            {addresses.map((addr, idx) => (
+                                                <div key={idx} className="sub-input-matrix-card clean-white-border" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden" }}>
+                                                    <div className="card-inner-removal-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                                                        <h4
+                                                            className="card-index-header-title hover:text-blue-600 transition-colors"
+                                                            style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#0f172a", cursor: "pointer", textDecoration: "underline" }}
+                                                            onClick={() => navigate(`/addresses/${addr.id || addr.address_id}`)}
+                                                        >
+                                                            Linked Corporate Address Card #{idx + 1}
+                                                        </h4>
+                                                        {form.status !== "Submitted" && form.status !== "Cancelled" && (
+                                                            <button type="button" onClick={() => setAddresses(prev => prev.filter((_, i) => i !== idx))} className="btn-drop-card-cross" style={{ background: "none", border: "none", fontSize: "18px", color: "#94a3b8", cursor: "pointer", padding: "0 4px" }}>&times;</button>
+                                                        )}
+                                                    </div>
+                                                    <div className="address-linked-summary-preview-card" style={{ padding: "16px" }}>
+                                                        <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}><strong>Title Identifier:</strong> {addr.address_title}</p>
+                                                        <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Mapped Site Target Location:</strong> {addr.city} ({addr.country})</p>
+                                                        <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#334155" }}><strong>Address Link Usage Role Type:</strong> {addr.address_type || "Office"}</p>
+                                                        <div className="check-box-selections-row mt-3" style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                                                            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "default" : "pointer" }}>
+                                                                <input type="checkbox" checked={addr.is_primary_address || false} onChange={(e) => updateAddressField(idx, 'is_primary_address', e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                                Primary Global Node
+                                                            </label>
+                                                            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "default" : "pointer" }}>
+                                                                <input type="checkbox" checked={addr.is_shipping_address || false} onChange={(e) => updateAddressField(idx, 'is_shipping_address', e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                                Routing/Shipping Site
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
+                            )}
 
-                                <div style={{ marginBottom: 28 }}>
-                                    <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
+                            {activeTab === "Terms" && (
+                                <div className="so-card">
+                                    <div className="so-card-header">
+                                        <span className="so-card-title">Terms</span>
+                                    </div>
 
-                                    <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
-                                        <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
-                                            Payment Terms Template
-                                        </label>
-                                        <SearchableSelect
-                                            value={form.payment_terms}
-                                            onChange={(val) => handleChange("payment_terms", val)}
-                                            options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
-                                            placeholder="Select Template..."
+                                    <div style={{ marginBottom: 28 }}>
+                                        <p style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 700, color: "#1e293b", marginBottom: 16 }}>Payment Terms</p>
+
+                                        <div className="so-fg" style={{ maxWidth: 380, marginBottom: 20 }}>
+                                            <label className="so-label" style={{ textTransform: "none", fontSize: 12, color: "#64748b", fontWeight: 500, marginBottom: 6, display: "block" }}>
+                                                Payment Terms Template
+                                            </label>
+                                            <SearchableSelect
+                                                value={form.payment_terms}
+                                                onChange={(val) => handleChange("payment_terms", val)}
+                                                options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
+                                                placeholder="Select Template..."
+                                                isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                onCreateNew={() => navigate("/create-payment-terms-template", {
+                                                    state: {
+                                                        returnUrl: location.pathname,
+                                                        preservedForm: form,
+                                                        preservedItems: items,
+                                                        preservedTaxes: taxes
+                                                    }
+                                                })}
+                                                createNewText="+ Create a new Template"
+                                            />
+                                        </div>
+
+                                        <PaymentScheduleTable
+                                            payment_schedule={payment_schedule}
+                                            setPaymentSchedule={setPaymentSchedule}
+                                            paymentTermsList={paymentTermsList}
                                             isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                            onCreateNew={() => navigate("/create-payment-terms-template", {
-                                                state: {
-                                                    returnUrl: location.pathname,
-                                                    preservedForm: form,
-                                                    preservedItems: items,
-                                                    preservedTaxes: taxes
-                                                }
-                                            })}
-                                            createNewText="+ Create a new Template"
                                         />
                                     </div>
 
-                                    <PaymentScheduleTable
-                                        payment_schedule={payment_schedule}
-                                        setPaymentSchedule={setPaymentSchedule}
-                                        paymentTermsList={paymentTermsList}
+                                    <hr className="so-divider" style={{ border: 'none', borderTop: '1px solid #eef2f6', margin: '0 0 28px 0' }} />
+
+                                    <TermsandCondition
+                                        tcName={form.tc_name}
+                                        onTcNameChange={(val) => handleChange('tc_name', val)}
+                                        tcDetails={tcDetails}
+                                        onTcDetailsChange={setTcDetails}
+                                        termsList={termsList}
                                         isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
                                     />
                                 </div>
+                            )}
 
-                                <hr className="so-divider" style={{ border: 'none', borderTop: '1px solid #eef2f6', margin: '0 0 28px 0' }} />
-
-                                <TermsandCondition
-                                    tcName={form.tc_name}
-                                    onTcNameChange={(val) => handleChange('tc_name', val)}
-                                    tcDetails={tcDetails}
-                                    onTcDetailsChange={setTcDetails}
-                                    termsList={termsList}
-                                    isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                />
-                            </div>
-                        )}
-
-                        {activeTab === "More Info" && (
-                            <div className="so-card">
-                                <div className="so-card-header">
-                                    <span className="so-card-title">More Info</span>
-                                </div>
-                                <div style={{ marginBottom: '24px' }}>
-                                    <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsStatusOpen(!isStatusOpen)}>
-                                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Status</h3>
-                                        {isStatusOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                            {activeTab === "More Info" && (
+                                <div className="so-card">
+                                    <div className="so-card-header">
+                                        <span className="so-card-title">More Info</span>
                                     </div>
-                                    {isStatusOpen && (
-                                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                            <div className="grid-2">
-                                                <div className="so-fg">
-                                                    <label className="so-label">Status</label>
-                                                    <select className="so-input" value={form.status} onChange={(e) => handleChange("status", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                        <option value="Draft">Draft</option>
-                                                        <option value="Return">Return</option>
-                                                        <option value="Debit Note Issued">Debit Note Issued</option>
-                                                        <option value="Submitted">Submitted</option>
-                                                        <option value="Paid">Paid</option>
-                                                        <option value="Partly Paid">Partly Paid</option>
-                                                        <option value="Unpaid">Unpaid</option>
-                                                        <option value="Overdue">Overdue</option>
-                                                        <option value="Cancelled">Cancelled</option>
-                                                        <option value="Internal Transfer">Internal Transfer</option>
-                                                    </select>
-                                                </div>
-                                            </div>
+                                    <div style={{ marginBottom: '24px' }}>
+                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsStatusOpen(!isStatusOpen)}>
+                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Status</h3>
+                                            {isStatusOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                                         </div>
-                                    )}
-                                </div>
-
-                                <div style={{ marginBottom: '24px' }}>
-                                    <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
-                                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Accounting Details</h3>
-                                        {isAccountingOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                    </div>
-                                    {isAccountingOpen && (
-                                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                            <div className="grid-2">
-                                                <div className="so-fg">
-                                                    <label className="so-label">Credit To <span style={{ color: 'red' }}>*</span></label>
-                                                    <SearchableSelect
-                                                        value={form.credit_to}
-                                                        onChange={(val) => handleChange("credit_to", val)}
-                                                        options={accountsList}
-                                                        placeholder="Select Account"
-                                                        isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
-                                                        onCreateNew={() => setShowAccountModal(true)}
-                                                        createNewText="+ Create a new Account"
-                                                    />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Is Opening Entry</label>
-                                                    <select className="so-input" value={form.is_opening_entry} onChange={(e) => handleChange("is_opening_entry", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                        <option value="No">No</option>
-                                                        <option value="Yes">Yes</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div style={{ marginBottom: '24px' }}>
-                                    <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
-                                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>VAT Details</h3>
-                                        {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                    </div>
-                                    {isVatDetailsOpen && (
-                                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                            <div className="grid-2">
-                                                <div>
-                                                    <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">Permit Number</label>
-                                                        <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                        {isStatusOpen && (
+                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                <div className="grid-2">
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Status</label>
+                                                        <select className="so-input" value={form.status} onChange={(e) => handleChange("status", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                            <option value="Draft">Draft</option>
+                                                            <option value="Return">Return</option>
+                                                            <option value="Debit Note Issued">Debit Note Issued</option>
+                                                            <option value="Submitted">Submitted</option>
+                                                            <option value="Paid">Paid</option>
+                                                            <option value="Partly Paid">Partly Paid</option>
+                                                            <option value="Unpaid">Unpaid</option>
+                                                            <option value="Overdue">Overdue</option>
+                                                            <option value="Cancelled">Cancelled</option>
+                                                            <option value="Internal Transfer">Internal Transfer</option>
+                                                        </select>
                                                     </div>
-                                                    <div className="so-fg" style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
-                                                        <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div style={{ marginBottom: '24px' }}>
+                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAccountingOpen(!isAccountingOpen)}>
+                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Accounting Details</h3>
+                                            {isAccountingOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                        </div>
+                                        {isAccountingOpen && (
+                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                <div className="grid-2">
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Credit To <span style={{ color: 'red' }}>*</span></label>
+                                                        <SearchableSelect
+                                                            value={form.credit_to}
+                                                            onChange={(val) => handleChange("credit_to", val)}
+                                                            options={accountsList}
+                                                            placeholder="Select Account"
+                                                            isReadOnly={form.status === "Submitted" || form.status === "Cancelled"}
+                                                            onCreateNew={() => setShowAccountModal(true)}
+                                                            createNewText="+ Create a new Account"
+                                                        />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Reverse Charge Applicable</label>
-                                                        <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="N">N</option>
-                                                            <option value="Y">Y</option>
+                                                        <label className="so-label">Is Opening Entry</label>
+                                                        <select className="so-input" value={form.is_opening_entry} onChange={(e) => handleChange("is_opening_entry", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                            <option value="No">No</option>
+                                                            <option value="Yes">Yes</option>
                                                         </select>
                                                     </div>
                                                 </div>
-                                                <div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Print Heading</label>
-                                                        <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    </div>
-                                                </div>
                                             </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div style={{ marginBottom: '24px' }}>
-                                    <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsGstDetailsOpen(!isGstDetailsOpen)}>
-                                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>GST Details</h3>
-                                        {isGstDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                        )}
                                     </div>
-                                    {isGstDetailsOpen && (
-                                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                            <div className="grid-2">
-                                                <div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">GST Category</label>
-                                                        <select className="so-input" value={form.gst_category} onChange={(e) => handleChange("gst_category", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="">Select...</option>
-                                                            <option value="Registered Regular">Registered Regular</option>
-                                                            <option value="Registered Composition">Registered Composition</option>
-                                                            <option value="Unregistered">Unregistered</option>
-                                                            <option value="SEZ">SEZ</option>
-                                                            <option value="Overseas">Overseas</option>
-                                                            <option value="UIN Holders">UIN Holders</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">Invoice Copy</label>
-                                                        <select className="so-input" value={form.invoice_copy} onChange={(e) => handleChange("invoice_copy", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="Original for Recipient">Original for Recipient</option>
-                                                            <option value="Duplicate for Transporter">Duplicate for Transporter</option>
-                                                            <option value="Duplicate for Supplier">Duplicate for Supplier</option>
-                                                            <option value="Triplicate for Supplier">Triplicate for Supplier</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">Reverse Charge Applicable</label>
-                                                        <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="N">N</option>
-                                                            <option value="Y">Y</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">Invoice Type</label>
-                                                        <select className="so-input" value={form.invoice_type} onChange={(e) => handleChange("invoice_type", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="Regular">Regular</option>
-                                                            <option value="SEZ">SEZ</option>
-                                                            <option value="Export">Export</option>
-                                                            <option value="Deemed Export">Deemed Export</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">E-commerce GSTIN</label>
-                                                        <input type="text" className="so-input" value={form.ecommerce_gstin} onChange={(e) => handleChange("ecommerce_gstin", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">Eligibility For ITC</label>
-                                                        <select className="so-input" value={form.eligibility_for_itc} onChange={(e) => handleChange("eligibility_for_itc", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                            <option value="Input Service Distributor">Input Service Distributor</option>
-                                                            <option value="Import Of Service">Import Of Service</option>
-                                                            <option value="Import Of Capital Goods">Import Of Capital Goods</option>
-                                                            <option value="ITC on Reverse Charge">ITC on Reverse Charge</option>
-                                                            <option value="Ineligible As Per Section 17(5)">Ineligible As Per Section 17(5)</option>
-                                                            <option value="Ineligible Others">Ineligible Others</option>
-                                                            <option value="All Other ITC">All Other ITC</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">Availed ITC Integrated Tax</label>
-                                                        <input type="text" className="so-input" value={form.availed_itc_integrated_tax} onChange={(e) => handleChange("availed_itc_integrated_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">Availed ITC Central Tax</label>
-                                                        <input type="text" className="so-input" value={form.availed_itc_central_tax} onChange={(e) => handleChange("availed_itc_central_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    </div>
-                                                    <div className="so-fg" style={{ marginBottom: "16px" }}>
-                                                        <label className="so-label">Availed ITC State/UT Tax</label>
-                                                        <input type="text" className="so-input" value={form.availed_itc_state_tax} onChange={(e) => handleChange("availed_itc_state_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Availed ITC Cess</label>
-                                                        <input type="text" className="so-input" value={form.availed_itc_cess} onChange={(e) => handleChange("availed_itc_cess", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
 
-                                <div style={{ marginBottom: '24px' }}>
-                                    <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
-                                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Additional Info</h3>
-                                        {isAdditionalInfoOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
-                                    </div>
-                                    {isAdditionalInfoOpen && (
-                                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
-                                            <div className="grid-2" style={{ marginBottom: "16px" }}>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Instructions</label>
-                                                    <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.instructions} onChange={(e) => handleChange("instructions", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
-                                                </div>
-                                                <div className="so-fg">
-                                                    <label className="so-label">Remarks</label>
-                                                    <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.remarks} onChange={(e) => handleChange("remarks", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                    <div style={{ marginBottom: '24px' }}>
+                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsVatDetailsOpen(!isVatDetailsOpen)}>
+                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>VAT Details</h3>
+                                            {isVatDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                        </div>
+                                        {isVatDetailsOpen && (
+                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                <div className="grid-2">
+                                                    <div>
+                                                        <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                            <label className="so-label">Permit Number</label>
+                                                            <input type="text" className="so-input" value={form.permit_number} onChange={(e) => handleChange("permit_number", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                        <div className="so-fg" style={{ marginBottom: '16px' }}>
+                                                            <label className="so-label">Recoverable Standard Rated Expenses (AED)</label>
+                                                            <input type="text" className="so-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Reverse Charge Applicable</label>
+                                                            <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                <option value="N">N</option>
+                                                                <option value="Y">Y</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Print Heading</label>
+                                                            <input type="text" className="so-input" value={form.print_heading} onChange={(e) => handleChange("print_heading", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer" }}>
-                                                <input type="checkbox" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ width: "16px", height: "16px" }} />
-                                                Is Internal Supplier
-                                            </label>
+                                        )}
+                                    </div>
+
+                                    <div style={{ marginBottom: '24px' }}>
+                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsGstDetailsOpen(!isGstDetailsOpen)}>
+                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>GST Details</h3>
+                                            {isGstDetailsOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                                         </div>
-                                    )}
+                                        {isGstDetailsOpen && (
+                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                <div className="grid-2">
+                                                    <div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">GST Category</label>
+                                                            <select className="so-input" value={form.gst_category} onChange={(e) => handleChange("gst_category", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                <option value="">Select...</option>
+                                                                <option value="Registered Regular">Registered Regular</option>
+                                                                <option value="Registered Composition">Registered Composition</option>
+                                                                <option value="Unregistered">Unregistered</option>
+                                                                <option value="SEZ">SEZ</option>
+                                                                <option value="Overseas">Overseas</option>
+                                                                <option value="UIN Holders">UIN Holders</option>
+                                                            </select>
+                                                        </div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">Invoice Copy</label>
+                                                            <select className="so-input" value={form.invoice_copy} onChange={(e) => handleChange("invoice_copy", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                <option value="Original for Recipient">Original for Recipient</option>
+                                                                <option value="Duplicate for Transporter">Duplicate for Transporter</option>
+                                                                <option value="Duplicate for Supplier">Duplicate for Supplier</option>
+                                                                <option value="Triplicate for Supplier">Triplicate for Supplier</option>
+                                                            </select>
+                                                        </div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">Reverse Charge Applicable</label>
+                                                            <select className="so-input" value={form.reverse_charge_applicable} onChange={(e) => handleChange("reverse_charge_applicable", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                <option value="N">N</option>
+                                                                <option value="Y">Y</option>
+                                                            </select>
+                                                        </div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">Invoice Type</label>
+                                                            <select className="so-input" value={form.invoice_type} onChange={(e) => handleChange("invoice_type", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                <option value="Regular">Regular</option>
+                                                                <option value="SEZ">SEZ</option>
+                                                                <option value="Export">Export</option>
+                                                                <option value="Deemed Export">Deemed Export</option>
+                                                            </select>
+                                                        </div>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">E-commerce GSTIN</label>
+                                                            <input type="text" className="so-input" value={form.ecommerce_gstin} onChange={(e) => handleChange("ecommerce_gstin", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">Eligibility For ITC</label>
+                                                            <select className="so-input" value={form.eligibility_for_itc} onChange={(e) => handleChange("eligibility_for_itc", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                                <option value="Input Service Distributor">Input Service Distributor</option>
+                                                                <option value="Import Of Service">Import Of Service</option>
+                                                                <option value="Import Of Capital Goods">Import Of Capital Goods</option>
+                                                                <option value="ITC on Reverse Charge">ITC on Reverse Charge</option>
+                                                                <option value="Ineligible As Per Section 17(5)">Ineligible As Per Section 17(5)</option>
+                                                                <option value="Ineligible Others">Ineligible Others</option>
+                                                                <option value="All Other ITC">All Other ITC</option>
+                                                            </select>
+                                                        </div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">Availed ITC Integrated Tax</label>
+                                                            <input type="text" className="so-input" value={form.availed_itc_integrated_tax} onChange={(e) => handleChange("availed_itc_integrated_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">Availed ITC Central Tax</label>
+                                                            <input type="text" className="so-input" value={form.availed_itc_central_tax} onChange={(e) => handleChange("availed_itc_central_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                        <div className="so-fg" style={{ marginBottom: "16px" }}>
+                                                            <label className="so-label">Availed ITC State/UT Tax</label>
+                                                            <input type="text" className="so-input" value={form.availed_itc_state_tax} onChange={(e) => handleChange("availed_itc_state_tax", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Availed ITC Cess</label>
+                                                            <input type="text" className="so-input" value={form.availed_itc_cess} onChange={(e) => handleChange("availed_itc_cess", e.target.value)} readOnly={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div style={{ marginBottom: '24px' }}>
+                                        <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAdditionalInfoOpen(!isAdditionalInfoOpen)}>
+                                            <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Additional Info</h3>
+                                            {isAdditionalInfoOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
+                                        </div>
+                                        {isAdditionalInfoOpen && (
+                                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "16px" }}>
+                                                <div className="grid-2" style={{ marginBottom: "16px" }}>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Instructions</label>
+                                                        <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.instructions} onChange={(e) => handleChange("instructions", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                    </div>
+                                                    <div className="so-fg">
+                                                        <label className="so-label">Remarks</label>
+                                                        <textarea className="so-input" rows="4" style={{ resize: "vertical" }} value={form.remarks} onChange={(e) => handleChange("remarks", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} />
+                                                    </div>
+                                                </div>
+                                                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer" }}>
+                                                    <input type="checkbox" checked={form.is_internal_supplier} onChange={(e) => handleChange("is_internal_supplier", e.target.checked)} disabled={form.status === "Submitted" || form.status === "Cancelled"} style={{ width: "16px", height: "16px" }} />
+                                                    Is Internal Supplier
+                                                </label>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            )}
                         </fieldset>
                     </main>
                 </div>

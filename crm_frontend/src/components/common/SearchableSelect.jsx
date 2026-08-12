@@ -8,7 +8,8 @@ const SearchableSelect = ({
   isReadOnly = false,
   onCreateNew,
   createNewText = "+ Create New",
-  className = "so-select" // class used for native selects in these forms
+  className = "so-select", // class used for native selects in these forms
+  onLinkClick
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState(value != null ? String(value) : "");
@@ -62,9 +63,42 @@ const SearchableSelect = ({
         style={{
           cursor: isReadOnly ? "not-allowed" : "text",
           width: "100%",
+          paddingRight: (onLinkClick && value) ? "30px" : undefined,
           ...(isReadOnly ? { background: "#f8fafc", color: "#64748b" } : {})
         }}
       />
+      
+      {/* Link Icon */}
+      {onLinkClick && value && (
+        <div
+          onClick={(e) => {
+             e.preventDefault();
+             e.stopPropagation();
+             onLinkClick(value);
+          }}
+          style={{
+            position: "absolute",
+            right: "8px",
+            top: "50%",
+            transform: "translateY(-50%)",
+            cursor: "pointer",
+            color: "#099268",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "transparent",
+            padding: "0 4px",
+            zIndex: 10
+          }}
+          title="Go to detail"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </div>
+      )}
       
       {/* Dropdown Menu */}
       {isOpen && !isReadOnly && (
@@ -95,7 +129,8 @@ const SearchableSelect = ({
               return (
                 <div
                   key={idx}
-                  onClick={() => {
+                  onMouseDown={(e) => {
+                    e.preventDefault();
                     onChange(optValue);
                     setSearch(optLabel);
                     setIsOpen(false);
@@ -123,7 +158,8 @@ const SearchableSelect = ({
           {/* Sticky Create New Button */}
           {onCreateNew && (
             <div
-              onClick={() => {
+              onMouseDown={(e) => {
+                e.preventDefault();
                 setIsOpen(false);
                 onCreateNew();
               }}

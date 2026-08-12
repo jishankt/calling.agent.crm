@@ -33,11 +33,10 @@ def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = D
     if not sales_person_data.get("company_id") and current_user.get("company_id"):
         sales_person_data["company_id"] = current_user.get("company_id")
 
-    db_sales_person = models.SalesPersonDB(
-        **sales_person_data,
-        parent_sales_person_id=parent_id,
-        user_id=current_user.get("email")
-    )
+    sales_person_data["parent_sales_person_id"] = parent_id
+    sales_person_data["user_id"] = current_user.get("email")
+
+    db_sales_person = models.SalesPersonDB(**sales_person_data)
 
     # 2. Add the child rows (Targets)
     for target in sales_person.targets:
@@ -71,13 +70,9 @@ def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = D
 
 @router.get("/{sales_person_id}", response_model=schemas.SalesPerson)
 def read_sales_person(sales_person_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    user_email = current_user.get("email")
-    user_role = str(current_user.get("role", "")).lower()
     company_id = current_user.get("company_id")
     
     query = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id)
-    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
-        query = query.filter(models.SalesPersonDB.user_id == user_email)
     if company_id:
         query = query.filter(models.SalesPersonDB.company_id == company_id)
         
@@ -89,15 +84,10 @@ def read_sales_person(sales_person_id: int, db: Session = Depends(get_db), curre
 
 @router.get("/", response_model=list[schemas.SalesPerson])
 def list_sales_persons(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    user_email = current_user.get("email")
-    user_role = str(current_user.get("role", "")).lower()
     company_id = current_user.get("company_id")
     
     query = db.query(models.SalesPersonDB)
 
-    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
-        query = query.filter(models.SalesPersonDB.user_id == user_email)
-        
     if company_id:
         query = query.filter(models.SalesPersonDB.company_id == company_id)
         
@@ -105,13 +95,9 @@ def list_sales_persons(skip: int = 0, limit: int = 100, db: Session = Depends(ge
 
 @router.put("/{sales_person_id}", response_model=schemas.SalesPerson)
 def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    user_email = current_user.get("email")
-    user_role = str(current_user.get("role", "")).lower()
     company_id = current_user.get("company_id")
     
     query = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id)
-    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
-        query = query.filter(models.SalesPersonDB.user_id == user_email)
     if company_id:
         query = query.filter(models.SalesPersonDB.company_id == company_id)
         
@@ -175,13 +161,9 @@ def update_sales_person(sales_person_id: int, sales_person: schemas.SalesPersonC
 
 @router.delete("/{sales_person_id}", status_code=204)
 def delete_sales_person(sales_person_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    user_email = current_user.get("email")
-    user_role = str(current_user.get("role", "")).lower()
     company_id = current_user.get("company_id")
     
     query = db.query(models.SalesPersonDB).filter(models.SalesPersonDB.id == sales_person_id)
-    if user_role not in ["super_admin", "admin", "administrator", "system manager"]:
-        query = query.filter(models.SalesPersonDB.user_id == user_email)
     if company_id:
         query = query.filter(models.SalesPersonDB.company_id == company_id)
         

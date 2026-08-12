@@ -107,6 +107,10 @@ class LeadBase(BaseModel):
     website: Optional[str] = None
     primary_contact: Optional[str] = None
     image: Optional[str] = None
+    country_code: Optional[str] = None
+    whatsapp_code: Optional[str] = None
+    primary_contact_code: Optional[str] = None
+    primary_contact_number: Optional[str] = None
 
     # Organization
     organization_name: Optional[str] = None
@@ -4714,6 +4718,90 @@ class PurchaseReceiptCreate(PurchaseReceiptBase):
     payment_schedule: List[PurchaseReceiptPaymentScheduleCreate] = []
     addresses: Optional[List[dict]] = []
 
+# --- Journal Entry Schemas ---
+class JournalEntryAccountBase(BaseModel):
+    account: str
+    party_type: Optional[str] = None
+    party: Optional[str] = None
+    debit: float = 0.0
+    credit: float = 0.0
+
+class JournalEntryAccountCreate(JournalEntryAccountBase):
+    pass
+
+class JournalEntryAccount(JournalEntryAccountBase):
+    id: int
+    journal_entry_id: int
+
+    class Config:
+        from_attributes = True
+
+class JournalEntryBase(BaseModel):
+    entry_type: str
+    from_template: Optional[str] = None
+    series: str
+    company_id: Optional[str] = None
+    posting_date: date
+    reference_number: Optional[str] = None
+    reference_date: Optional[date] = None
+    multi_currency: bool = False
+    user_remark: Optional[str] = None
+    bill_no: Optional[str] = None
+    bill_date: Optional[date] = None
+    due_date: Optional[date] = None
+    mode_of_payment: Optional[str] = None
+    is_opening: Optional[str] = None
+    status: str = "Draft"
+    amended_from: Optional[str] = None
+    payment_type: Optional[str] = None
+    paid_from: Optional[str] = None
+    paid_to: Optional[str] = None
+
+class JournalEntryCreate(JournalEntryBase):
+    accounts: List[JournalEntryAccountCreate] = []
+
+class JournalEntryUpdate(JournalEntryBase):
+    accounts: List[JournalEntryAccountCreate] = []
+
+class JournalEntry(JournalEntryBase):
+    id: int
+    accounts: List[JournalEntryAccount] = []
+
+    class Config:
+        from_attributes = True
+
+# --- Journal Entry Template Schemas ---
+class JournalEntryTemplateAccountBase(BaseModel):
+    account: str
+
+class JournalEntryTemplateAccountCreate(JournalEntryTemplateAccountBase):
+    pass
+
+class JournalEntryTemplateAccount(JournalEntryTemplateAccountBase):
+    id: int
+    template_id: int
+
+    class Config:
+        from_attributes = True
+
+class JournalEntryTemplateBase(BaseModel):
+    template_title: str
+    company_id: str
+    entry_type: str
+    is_opening: str
+    series: str
+    multi_currency: bool = False
+
+class JournalEntryTemplateCreate(JournalEntryTemplateBase):
+    accounts: List[JournalEntryTemplateAccountCreate] = []
+
+class JournalEntryTemplate(JournalEntryTemplateBase):
+    id: int
+    accounts: List[JournalEntryTemplateAccount] = []
+
+    class Config:
+        from_attributes = True
+
 class PurchaseReceipt(PurchaseReceiptBase):
     id: int
     created_at: Optional[datetime] = None
@@ -4757,6 +4845,22 @@ class PurchaseInvoiceTaxCreate(PurchaseInvoiceTaxBase):
     pass
 
 class PurchaseInvoiceTax(PurchaseInvoiceTaxBase):
+    id: int
+    purchase_invoice_id: int
+    class Config:
+        orm_mode = True
+
+class PurchaseInvoicePaymentScheduleBase(BaseModel):
+    payment_term: Optional[str] = None
+    description: Optional[str] = None
+    due_date: Optional[dt.date] = None
+    invoice_portion: Optional[float] = 0.0
+    payment_amount: Optional[float] = 0.0
+
+class PurchaseInvoicePaymentScheduleCreate(PurchaseInvoicePaymentScheduleBase):
+    pass
+
+class PurchaseInvoicePaymentSchedule(PurchaseInvoicePaymentScheduleBase):
     id: int
     purchase_invoice_id: int
     class Config:
@@ -4841,15 +4945,155 @@ class PurchaseInvoiceBase(BaseModel):
     is_internal_supplier: Optional[bool] = False
     remarks: Optional[str] = None
     supplier_group: Optional[str] = None
+    
+    payment_terms: Optional[str] = None
+    tc_name: Optional[str] = None
 
 class PurchaseInvoiceCreate(PurchaseInvoiceBase):
     items: List[PurchaseInvoiceItemCreate] = []
     taxes: List[PurchaseInvoiceTaxCreate] = []
+    payment_schedule: List[PurchaseInvoicePaymentScheduleCreate] = []
     addresses: Optional[List[dict]] = []
+
 class PurchaseInvoice(PurchaseInvoiceBase):
     id: int
     items: List[PurchaseInvoiceItem] = []
     taxes: List[PurchaseInvoiceTax] = []
+    payment_schedule: List[PurchaseInvoicePaymentSchedule] = []
     addresses: Optional[List[AddressResponse]] = []
     class Config:
         orm_mode = True
+
+# ---------------------------------------------------------
+# DELIVERY TRIP SCHEMAS
+# ---------------------------------------------------------
+
+class DeliveryTripStopBase(BaseModel):
+    customer: Optional[str] = None
+    address_name: Optional[str] = None
+    locked: Optional[bool] = False
+    delivery_note: Optional[str] = None
+    estimated_arrival: Optional[str] = None
+
+class DeliveryTripStopCreate(DeliveryTripStopBase):
+    pass
+
+class DeliveryTripStopResponse(DeliveryTripStopBase):
+    id: int
+    trip_id: int
+
+    class Config:
+        from_attributes = True
+
+class DeliveryTripBase(BaseModel):
+    series: Optional[str] = None
+    company: Optional[str] = None
+    driver: Optional[str] = None
+    vehicle: Optional[str] = None
+    driver_address: Optional[str] = None
+    departure_time: Optional[str] = None
+    initial_email_notification_sent: Optional[bool] = False
+    status: Optional[str] = "Draft"
+    amended_from: Optional[str] = None
+
+class DeliveryTripCreate(DeliveryTripBase):
+    stops: List[DeliveryTripStopCreate] = []
+
+class DeliveryTripUpdate(DeliveryTripBase):
+    stops: Optional[List[DeliveryTripStopCreate]] = None
+
+class DeliveryTripResponse(DeliveryTripBase):
+    id: int
+    stops: List[DeliveryTripStopResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+# ---------------------------------------------------------
+# DRIVER SCHEMAS
+# ---------------------------------------------------------
+
+class DriverLicenseCategoryBase(BaseModel):
+    driver_licence_class: Optional[str] = None
+    description: Optional[str] = None
+    issuing_date: Optional[str] = None
+    expiry_date: Optional[str] = None
+
+class DriverLicenseCategoryCreate(DriverLicenseCategoryBase):
+    pass
+
+class DriverLicenseCategoryResponse(DriverLicenseCategoryBase):
+    id: int
+    class Config:
+        from_attributes = True
+
+class DriverBase(BaseModel):
+    series: Optional[str] = None
+    full_name: str
+    status: str = "Active"
+    transporter: Optional[str] = None
+    employee: Optional[str] = None
+    cellphone_number: Optional[str] = None
+    address: Optional[str] = None
+    license_number: Optional[str] = None
+    issuing_date: Optional[str] = None
+    expiry_date: Optional[str] = None
+
+class DriverCreate(DriverBase):
+    categories: List[DriverLicenseCategoryCreate] = []
+
+class DriverUpdate(DriverBase):
+    categories: Optional[List[DriverLicenseCategoryCreate]] = None
+
+class DriverResponse(DriverBase):
+    id: int
+    categories: List[DriverLicenseCategoryResponse] = []
+    class Config:
+        from_attributes = True
+
+# ---------------------------------------------------------
+# VEHICLE SCHEMAS
+# ---------------------------------------------------------
+
+class VehicleBase(BaseModel):
+    license_plate: str
+    make: str
+    model: str
+    owner_email: str
+    odometer_value: str
+    chassis_no: Optional[str] = None
+    acquisition_date: Optional[str] = None
+    vehicle_value: Optional[str] = None
+    location: Optional[str] = None
+    employee: Optional[str] = None
+    insurance_company: Optional[str] = None
+    insurance_start_date: Optional[str] = None
+    policy_no: Optional[str] = None
+    insurance_end_date: Optional[str] = None
+    registration_number: Optional[str] = None
+    registration_start_date: Optional[str] = None
+    registration_end_date: Optional[str] = None
+    authority: Optional[str] = None
+    bank: Optional[str] = None
+    loan_start_date: Optional[str] = None
+    loan_amount: Optional[str] = None
+    loan_end_date: Optional[str] = None
+    fuel_type: str
+    color: Optional[str] = None
+    fuel_uom: str
+    wheels: Optional[str] = None
+    last_carbon_check: Optional[str] = None
+    doors: Optional[str] = None
+
+class VehicleCreate(VehicleBase):
+    pass
+
+class VehicleUpdate(VehicleBase):
+    pass
+
+class VehicleResponse(VehicleBase):
+    id: int
+    
+    class Config:
+        from_attributes = True

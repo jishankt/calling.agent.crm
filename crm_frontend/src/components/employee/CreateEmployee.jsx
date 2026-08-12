@@ -372,8 +372,14 @@ const CreateEmployee = () => {
       const response = await axios.post(`${API_BASE_URL}/employees/`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      alert("Employee saved successfully!");
-      navigate('/employee-list');
+      if (response.status === 201 || response.status === 200) {
+        alert('Employee Created Successfully!');
+        if (location.state?.returnTo) {
+          navigate(location.state.returnTo);
+        } else {
+          navigate('/employee-list');
+        }
+      }
     } catch (error) {
       console.error("Error saving employee:", error);
       alert("Failed to save employee.");

@@ -22,10 +22,10 @@ const DetailPurchaseOrder = () => {
   const [isAccountingOpen, setIsAccountingOpen] = useState(true);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
 
-  const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
+  const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
   const [isAutoRepeatOpen, setIsAutoRepeatOpen] = useState(false);
   const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
-  const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(true);
+  const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(true);
 
   const [form, setForm] = useState(() => {
@@ -121,7 +121,7 @@ const DetailPurchaseOrder = () => {
             const portion = parseFloat(row.invoice_portion) || 0;
             return {
               id: Date.now() + Math.random(),
-              payment_term: row.payment_term_id || row.payment_term?.id || "",
+              payment_term: row.payment_term?.term_name || row.payment_term?.name || row.payment_term_id || row.payment_term?.id || "",
               description: row.description || row.payment_term?.description || "",
               due_date: "",
               invoice_portion: portion,
@@ -220,7 +220,7 @@ const DetailPurchaseOrder = () => {
       window.history.replaceState({}, document.title);
     }
   }, [location.state]);
-  
+
   React.useEffect(() => {
     let tQty = 0;
     let tSubtotal = 0;
@@ -302,7 +302,7 @@ const DetailPurchaseOrder = () => {
           .then(data => {
             const templates = Array.isArray(data) ? data : (data.data || []);
             setPurchaseTaxesTemplates(templates);
-            
+
             const newTemplate = sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate');
             if (newTemplate) {
               setForm(prev => ({ ...prev, purchase_taxes_and_charges_template: newTemplate }));
@@ -655,17 +655,17 @@ const DetailPurchaseOrder = () => {
         sessionStorage.removeItem('poDetailPaymentScheduleData');
         setIsEditing(false);
         const responseData = await res.json();
-        
+
         let msg = "Purchase Order saved successfully!";
         if (newStatus === "Submitted") msg = "Purchase Order submitted successfully!";
         if (newStatus === "Cancelled") msg = "Purchase Order cancelled successfully!";
         if (newStatus === "Draft") msg = "Purchase Order amended successfully!";
         alert(msg);
-        
+
         if (responseData.series && responseData.series !== id) {
-            navigate(`/purchase-orders/${responseData.series}`);
+          navigate(`/purchase-orders/${responseData.series}`);
         } else {
-            setForm(prev => ({ ...prev, status: newStatus || prev.status, series: responseData.series || prev.series }));
+          setForm(prev => ({ ...prev, status: newStatus || prev.status, series: responseData.series || prev.series }));
         }
       } else {
         const errData = await res.json();
@@ -951,34 +951,34 @@ const DetailPurchaseOrder = () => {
                           <div className="so-fg">
                             <label className="so-label">Currency</label>
                             <select
-                                className="so-select"
-                                name="currency"
-                                value={form.currency || ""}
-                                onChange={(e) => {
-                                    if (e.target.value === "CREATE_NEW") {
-                                        navigate("/create-currency");
-                                    } else {
-                                        handleChange("currency", e.target.value);
-                                    }
-                                }}
+                              className="so-select"
+                              name="currency"
+                              value={form.currency || ""}
+                              onChange={(e) => {
+                                if (e.target.value === "CREATE_NEW") {
+                                  navigate("/create-currency");
+                                } else {
+                                  handleChange("currency", e.target.value);
+                                }
+                              }}
                             >
-                                <option value="" disabled>Select Currency...</option>
-                                {currencies.map((item, index) => (
-                                    <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                                        {item.name || item.currency_name}
-                                    </option>
-                                ))}
+                              <option value="" disabled>Select Currency...</option>
+                              {currencies.map((item, index) => (
+                                <option key={item.id || index} value={item.name || item.currency_name || item.id}>
+                                  {item.name || item.currency_name}
+                                </option>
+                              ))}
                             </select>
                           </div>
                           <div className="so-fg">
                             <label className="so-label">Price List</label>
                             <SearchableSelect
-                                value={form.price_list}
-                                onChange={(val) => handleChange("price_list", val)}
-                                options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
-                                placeholder="Select Price List..."
-                                onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: `/purchase-orders/${id}` } })}
-                                createNewText="+ Create a new Price List"
+                              value={form.price_list}
+                              onChange={(val) => handleChange("price_list", val)}
+                              options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                              placeholder="Select Price List..."
+                              onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: `/purchase-orders/${id}` } })}
+                              createNewText="+ Create a new Price List"
                             />
                           </div>
                         </div>
@@ -1326,18 +1326,18 @@ const DetailPurchaseOrder = () => {
                     {/* Auto Repeat Section */}
                     <div style={{ marginBottom: "24px" }}>
                       <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAutoRepeatOpen(!isAutoRepeatOpen)}>
-                        <h3 style={{ fontSize: "15px", fontWeight: "600", color: "#334155", margin: 0, marginRight: "8px" }}>Auto Repeat</h3>
-                        {isAutoRepeatOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
+                        <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Auto Repeat</h3>
+                        {isAutoRepeatOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                       </div>
                       {isAutoRepeatOpen && (
                         <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "16px" }}>
                           <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "16px", maxWidth: "500px" }}>
                             <label style={{ fontSize: "13px", fontWeight: "500", color: "#64748b", textTransform: "none", letterSpacing: "0" }}>From Date</label>
-                            <input type="date" value={form.from_date} onChange={(e) => handleChange("from_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) {} } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
+                            <input type="date" value={form.from_date} onChange={(e) => handleChange("from_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) { } } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
                           </div>
                           <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "16px", maxWidth: "500px" }}>
                             <label style={{ fontSize: "13px", fontWeight: "500", color: "#64748b", textTransform: "none", letterSpacing: "0" }}>To Date</label>
-                            <input type="date" value={form.to_date} onChange={(e) => handleChange("to_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) {} } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
+                            <input type="date" value={form.to_date} onChange={(e) => handleChange("to_date", e.target.value)} disabled={form.status === "Submitted" || form.status === "Cancelled"} onClick={(e) => { if (form.status !== "Submitted" && form.status !== "Cancelled") { try { e.target.showPicker(); } catch (err) { } } }} style={{ width: "100%", height: "38px", padding: "0 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", color: "#1e293b", outline: "none", cursor: form.status === "Submitted" || form.status === "Cancelled" ? "not-allowed" : "pointer", backgroundColor: form.status === "Submitted" || form.status === "Cancelled" ? "#f8fafc" : "white" }} />
                           </div>
                         </div>
                       )}

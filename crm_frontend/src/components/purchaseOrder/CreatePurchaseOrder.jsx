@@ -21,10 +21,10 @@ const CreatePurchase = () => {
   const [isAccountingOpen, setIsAccountingOpen] = useState(true);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
 
-  const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
+  const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
   const [isAutoRepeatOpen, setIsAutoRepeatOpen] = useState(false);
   const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
-  const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(true);
+  const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(false);
 
   const [form, setForm] = useState(() => {
     const navEntries = window.performance?.getEntriesByType?.("navigation");
@@ -139,7 +139,7 @@ const CreatePurchase = () => {
             const portion = parseFloat(row.invoice_portion) || 0;
             return {
               id: Date.now() + Math.random(),
-              payment_term: row.payment_term_id || row.payment_term?.id || "",
+              payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
               description: row.description || row.payment_term?.description || "",
               due_date: "",
               invoice_portion: portion,
@@ -1123,8 +1123,8 @@ const CreatePurchase = () => {
                   {/* Auto Repeat Section */}
                   <div style={{ marginBottom: "24px" }}>
                     <div style={{ display: "flex", alignItems: "center", cursor: "pointer", marginBottom: "16px" }} onClick={() => setIsAutoRepeatOpen(!isAutoRepeatOpen)}>
-                      <h3 style={{ fontSize: "15px", fontWeight: "600", color: "#334155", margin: 0, marginRight: "8px" }}>Auto Repeat</h3>
-                      {isAutoRepeatOpen ? <ChevronUp size={16} color="#64748b" /> : <ChevronDown size={16} color="#64748b" />}
+                      <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#1e293b", margin: 0, flex: 1 }}>Auto Repeat</h3>
+                      {isAutoRepeatOpen ? <ChevronUp size={20} color="#64748b" /> : <ChevronDown size={20} color="#64748b" />}
                     </div>
                     {isAutoRepeatOpen && (
                       <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "16px" }}>

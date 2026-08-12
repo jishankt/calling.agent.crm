@@ -395,16 +395,16 @@ const defaultFormState = {
   jobTitle: '',
   contactEmail: '',
 
-  contactPhoneCode: '+91',
+  contactPhoneCode: '',
   contactPhone: '',
 
-  primaryContactCode: '+91',
+  primaryContactCode: '',
   primaryContactNumber: '',
 
-  alternativeNumberCode: '+91',
+  alternativeNumberCode: '',
   alternativeNumber: '',
 
-  whatsappCode: '+91',
+  whatsappCode: '',
   whatsapp: '',
   // ─────────────────────────
 
@@ -795,17 +795,24 @@ export default function DetailOpportunityPage() {
             formattedOppDate = oppDateObj.toISOString().split('T')[0];
           }
 
-          const parsePhoneNumber = (fullNumber) => {
-            if (!fullNumber) return { code: '+91', number: '' };
-            const knownCodes = ['+971', '+91', '+44', '+1'];
-            let cleaned = fullNumber.trim();
-
-            for (let c of knownCodes) {
-              if (cleaned.startsWith(c)) {
-                return { code: c, number: cleaned.substring(c.length).replace(/\s+/g, '') };
+          const parsePhoneNumber = (phoneStr) => {
+            if (!phoneStr || typeof phoneStr !== 'string') return { code: "", number: "" };
+            phoneStr = phoneStr.replace(/(\+\d{1,4})+/, (match) => {
+              const matches = match.match(/\+(\d{1,4})/g);
+              return matches ? matches[0] : match;
+            });
+            
+            if (phoneStr.includes(" ")) {
+              const parts = phoneStr.split(" ");
+              return { code: parts[0], number: parts.slice(1).join("").replace(/[^\d\s]/g, '') };
+            }
+            if (phoneStr.startsWith('+')) {
+              const match = phoneStr.match(/^\+(\d{1,4})/);
+              if (match) {
+                return { code: match[0], number: phoneStr.substring(match[0].length).replace(/[^\d\s]/g, '') };
               }
             }
-            return { code: '+91', number: cleaned.replace(/\s+/g, '') };
+            return { code: "", number: phoneStr.replace(/[^\d\s]/g, '') };
           };
 
           const contactPhoneObj = parsePhoneNumber(initialData.contact_phone);
@@ -1337,10 +1344,10 @@ export default function DetailOpportunityPage() {
         job_title: formData.jobTitle,
         contact_email: formData.contactEmail,
 
-        contact_phone: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
-        primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` : '',
-        alternative_number: formData.alternativeNumber ? `${formData.alternativeNumberCode || '+91'} ${formData.alternativeNumber}` : '',
-        whatsapp: formData.whatsapp ? `${formData.whatsappCode || '+91'} ${formData.whatsapp}` : '',
+        contact_phone: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}` : '',
+        primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}` : '',
+        alternative_number: formData.alternativeNumber ? `${formData.alternativeNumberCode || ''} ${formData.alternativeNumber}` : '',
+        whatsapp: formData.whatsapp ? `${formData.whatsappCode || ''} ${formData.whatsapp}` : '',
 
         opportunity_date: formData.opportunityDate || null,
         deal_value: formData.dealValue ? parseFloat(formData.dealValue) : 0,
@@ -1352,7 +1359,7 @@ export default function DetailOpportunityPage() {
         pipeline: formData.pipeline,
         opportunity_type: formData.opportunityType,
         source: formData.leadSource,
-        opportunity_owner: formData.assignedTo,
+        opportunity_owner: formData.opportunityOwner,
         assigned_to: formData.assignedTo,
         priority: formData.priority,
         no_of_employees: formData.noOfEmployees,
@@ -1470,8 +1477,8 @@ export default function DetailOpportunityPage() {
                           customer_group: '',
                           territory: formData.territory || 'All Territories',
                           email_id: formData.contactEmail || '',
-                          mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
-                          primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
+                          mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}` : '',
+                          primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}` : '',
                           opportunity_id: id
                         };
                         sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
@@ -1688,8 +1695,8 @@ export default function DetailOpportunityPage() {
                             customer_group: '',
                             territory: formData.territory || 'All Territories',
                             email_id: formData.contactEmail || '',
-                            mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
-                            primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
+                            mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}` : '',
+                            primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}` : '',
                             opportunity_id: id
                           };
                           sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
@@ -2020,14 +2027,13 @@ export default function DetailOpportunityPage() {
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="contactPhoneCode"
-                                value={formData.contactPhoneCode || '+91'}
+                                value={formData.contactPhoneCode || ''}
                                 onChange={handleChange}
                                 style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
                               >
-                                <option value="+91">+91 </option>
-                                <option value="+971">+971 </option>
-                                <option value="+1">+1 </option>
-                                <option value="+44">+44 </option>
+                                {[...new Set([formData.contactPhoneCode || '', ''])].filter(c => c !== null && c !== undefined).map((code, idx) => (
+                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
+                                ))}
                               </select>
                               <input
                                 type="tel"
@@ -2046,14 +2052,13 @@ export default function DetailOpportunityPage() {
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="primaryContactCode"
-                                value={formData.primaryContactCode || '+91'}
+                                value={formData.primaryContactCode || ''}
                                 onChange={handleChange}
                                 style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
                               >
-                                <option value="+91">+91 </option>
-                                <option value="+971">+971 </option>
-                                <option value="+1">+1 </option>
-                                <option value="+44">+44 </option>
+                                {[...new Set([formData.primaryContactCode || '', ''])].filter(c => c !== null && c !== undefined).map((code, idx) => (
+                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
+                                ))}
                               </select>
                               <input
                                 type="tel"
@@ -2072,14 +2077,13 @@ export default function DetailOpportunityPage() {
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="alternativeNumberCode"
-                                value={formData.alternativeNumberCode || '+91'}
+                                value={formData.alternativeNumberCode || ''}
                                 onChange={handleChange}
                                 style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
                               >
-                                <option value="+91">+91 </option>
-                                <option value="+971">+971 </option>
-                                <option value="+1">+1 </option>
-                                <option value="+44">+44 </option>
+                                {[...new Set([formData.alternativeNumberCode || '', ''])].filter(c => c !== null && c !== undefined).map((code, idx) => (
+                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
+                                ))}
                               </select>
                               <input
                                 type="tel"
@@ -2098,14 +2102,13 @@ export default function DetailOpportunityPage() {
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="whatsappCode"
-                                value={formData.whatsappCode || '+91'}
+                                value={formData.whatsappCode || ''}
                                 onChange={handleChange}
                                 style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
                               >
-                                <option value="+91">+91 </option>
-                                <option value="+971">+971 </option>
-                                <option value="+1">+1 </option>
-                                <option value="+44">+44 </option>
+                                {[...new Set([formData.whatsappCode || '', ''])].filter(c => c !== null && c !== undefined).map((code, idx) => (
+                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
+                                ))}
                               </select>
                               <input
                                 type="tel"
@@ -2259,15 +2262,15 @@ export default function DetailOpportunityPage() {
 
                           <div className="form-group" style={{ position: "relative" }}>
                             <label>Opportunity Owner</label>
-                            <div onClick={() => setIsOwnerDropdownOpen(!isOwnerDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.assignedTo ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isOwnerDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
-                              {formData.assignedTo || "Select user..."}
+                            <div onClick={() => setIsOwnerDropdownOpen(!isOwnerDropdownOpen)} style={{ height: "44px", padding: "0 16px", border: `1px solid ${isOwnerDropdownOpen ? "#099268" : "#cbd5e1"}`, borderRadius: "8px", fontSize: "14px", color: formData.opportunityOwner ? "#1e293b" : "#94a3b8", background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer", boxShadow: isOwnerDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none", transition: "all 0.2s ease" }}>
+                              {formData.opportunityOwner || "Select user..."}
                             </div>
                             {isOwnerDropdownOpen && (
                               <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: "4px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, overflow: "hidden", display: "flex", flexDirection: "column" }}>
                                 <div style={{ maxHeight: "180px", overflowY: "auto", flex: 1 }}>
                                   {ownerOptions.filter(opt => (opt.email && opt.email.toLowerCase().includes(ownerSearchTerm.toLowerCase())) || (opt.name && opt.name.toLowerCase().includes(ownerSearchTerm.toLowerCase()))).map((opt, index) => (
-                                    <div key={index} onClick={() => { setFormData(prev => ({ ...prev, assignedTo: opt.email })); setIsOwnerDropdownOpen(false); setOwnerSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
-                                      <div style={{ fontSize: "14px", fontWeight: formData.assignedTo === opt.email ? "700" : "600", color: "#0f172a" }}>{opt.email}</div>
+                                    <div key={index} onClick={() => { setFormData(prev => ({ ...prev, opportunityOwner: opt.email })); setIsOwnerDropdownOpen(false); setOwnerSearchTerm(""); }} style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }} onMouseEnter={(e) => e.currentTarget.style.background = "#f8fafc"} onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
+                                      <div style={{ fontSize: "14px", fontWeight: formData.opportunityOwner === opt.email ? "700" : "600", color: "#0f172a" }}>{opt.email}</div>
                                       <div style={{ fontSize: "13px", color: "#64748b", marginTop: "2px" }}>{opt.name}</div>
                                     </div>
                                   ))}
@@ -2563,8 +2566,8 @@ export default function DetailOpportunityPage() {
                                 opportunity_id: id,
                                 customer_name: formData.leadName || formData.company,
                                 email_id: formData.contactEmail,
-                                mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
-                                primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}` : '',
+                                mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}` : '',
+                                primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}` : '',
                                 territory: formData.territory || '',
                                 sales_person: formData.assignedTo || ''
                               };
@@ -3026,7 +3029,7 @@ export default function DetailOpportunityPage() {
                       <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600 }}>{o.email}</td>
                       <td style={{ padding: "12px 16px", fontSize: "13px", color: "#64748b" }}>{o.name}</td>
                       <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <button onClick={() => { setFormData(prev => ({ ...prev, assignedTo: o.email })); setIsOwnerAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
+                        <button onClick={() => { setFormData(prev => ({ ...prev, opportunityOwner: o.email })); setIsOwnerAdvSearchOpen(false); }} style={{ padding: "6px 14px", background: "#099268", color: "#fff", border: "none", borderRadius: "6px" }}>Select</button>
                       </td>
                     </tr>
                   ))}

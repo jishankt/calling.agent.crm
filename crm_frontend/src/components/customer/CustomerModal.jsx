@@ -2024,7 +2024,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           sessionStorage.removeItem('customerModalIsOpen');
           sessionStorage.removeItem('navigatingFromCustomerModal');
           if (location.state?.returnUrl) {
-            navigate(location.state.returnUrl, { replace: true, state: { newCustomer: resData.customer_name || resData.name } });
+            navigate(location.state.returnUrl, { replace: true, state: { ...location.state, newCustomer: resData.customer_name || resData.name } });
           } else {
             navigate(`/customers/${resData.id}`, { replace: true });
           }

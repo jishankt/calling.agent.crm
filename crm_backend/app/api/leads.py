@@ -285,7 +285,7 @@ async def create_lead(
         # Find if a user is mapped to this country and territory
         mappings = db.query(UserAreaMapping).all()
         
-        mapping = next((m for m in mappings if m.country and lead_dict["country"] in m.country and m.territory and lead_dict["territory"] in m.territory), None)
+        mapping = next((m for m in mappings if m.countries and lead_dict["country"] in m.countries and m.territories and lead_dict["territory"] in m.territories), None)
         
         if mapping:
             mapped_user = db.query(User).filter(User.id == mapping.user_id).first()
@@ -301,7 +301,7 @@ async def create_lead(
     db.add(new_lead)
     db.commit()
 
-    print(f"🔵 new_lead.id after commit: {new_lead.id}")
+    print(f"[DEBUG] new_lead.id after commit: {new_lead.id}")
     
     # ← ADD THIS ACTIVITY LOGGING
     log_activity(

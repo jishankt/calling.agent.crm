@@ -567,6 +567,8 @@ const PAGES = [
   { title: "Cost Centers", path: "/cost-centers", icon: "CC", keywords: ["cost center", "cost centers", "accounting", "finance", "budget", "department"] },
   { title: "Sales Orders", path: "/sales-orders", icon: "SO", keywords: ["sales order", "sales orders", "order list", "so"] },
   { title: "Purchase Orders", path: "/purchase-orders", icon: "PO", keywords: ["purchase order", "purchase orders", "order list", "po"] },
+  { title: "Journal Entries", path: "/journal-entries", icon: "JE", keywords: ["journal entry", "journal entries", "accounting", "je"] },
+  { title: "Journal Entry Templates", path: "/journal-entry-templates", icon: "JET", keywords: ["journal entry template", "templates", "accounting", "jet"] },
   { title: "Purchase Receipts", path: "/purchase-receipts", icon: "PRE", keywords: ["purchase receipt", "purchase receipts", "receipt list", "pre", "pr"] },
   { title: "Purchase Invoices", path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice", "purchase invoices", "invoice list", "pi"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
@@ -593,7 +595,8 @@ const PAGES = [
   { title: "Employees List", path: "/employee-list", icon: "E", keywords: ["employee", "employees", "staff", "team"] },
   { title: "Lead Settings", path: "/lead-settings", icon: "LS", keywords: ["lead", "leads", "settings", "lead settings"] },
   { title: "Delivery Trips", path: "/delivery-trips", icon: "DT", keywords: ["delivery trip", "delivery trips", "trip", "trips"] },
-  
+  { title: "Drivers List", path: "/drivers", icon: "D", keywords: ["driver", "drivers", "driver list", "dr", "drv"] },
+  { title: "Vehicles List", path: "/vehicles", icon: "V", keywords: ["vehicle", "vehicles", "vehicle list", "vh"] },
 
 ];
 
@@ -650,6 +653,10 @@ const getPageTitle = (pathname) => {
   if (pathname === "/purchase-orders/new") return "Create Purchase Order";
   if (pathname === "/purchase-receipts") return "Purchase Receipts";
   if (pathname === "/purchase-receipts/new") return "Create Purchase Receipt";
+  if (pathname === "/journal-entries") return "Journal Entries";
+  if (pathname === "/journal-entries/new") return "Create Journal Entry";
+  if (pathname === "/journal-entry-templates") return "Journal Entry Templates";
+  if (pathname === "/journal-entry-templates/new") return "Create Journal Entry Template";
   if (pathname === "/purchase-invoices") return "Purchase Invoices";
   if (pathname === "/purchase-invoices/new") return "Create Purchase Invoice";
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
@@ -1042,7 +1049,7 @@ export default function Navbar() {
 
       {daysLeft !== null && daysLeft <= 7 && daysLeft > 0 && showWarning && (
         <div style={{
-          backgroundColor: '#fffbeb', 
+          backgroundColor: '#fffbeb',
           borderBottom: '1px solid #fde68a',
           color: '#92400e',
           padding: '10px 24px',

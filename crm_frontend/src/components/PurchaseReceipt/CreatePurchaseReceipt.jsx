@@ -25,11 +25,11 @@ const CreatePurchaseReceipt = () => {
     const [isCurrencyOpen, setIsCurrencyOpen] = useState(false); // Collapsed as seen in screenshot
     const [isAdditionalDiscountOpen, setIsAdditionalDiscountOpen] = useState(true);
 
-    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
-
+    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
+    const [isPrintHeadingOpen, setIsPrintHeadingOpen] = useState(false);
     const [isTransporterOpen, setIsTransporterOpen] = useState(false);
-    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(true);
-    const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(true);
+    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
+    const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(false);
 
     const [form, setForm] = useState(() => {
         const navEntries = window.performance?.getEntriesByType?.("navigation");
@@ -179,7 +179,7 @@ const CreatePurchaseReceipt = () => {
                         const portion = parseFloat(row.invoice_portion) || 0;
                         return {
                             id: Date.now() + Math.random(),
-                            payment_term: row.payment_term_id || row.payment_term?.id || "",
+                            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
                             description: row.description || row.payment_term?.description || "",
                             due_date: "",
                             invoice_portion: portion,

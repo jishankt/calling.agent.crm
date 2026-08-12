@@ -20,7 +20,7 @@ import CountryCreateForm from "../country/CountryCreateForm";
 
 const INITIAL_FORM = {
     price_list_name: "",
-    currency: "INR",
+    currency: "",
     buying: false,
     selling: false,
     price_not_uom_dependent: false,
@@ -511,7 +511,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
 
         const payload = {
             price_list_name: formData.price_list_name,
-            currency: formData.currency || "INR",
+            currency: formData.currency,
             buying: formData.buying || false,
             selling: formData.selling || false,
             price_not_uom_dependent: formData.price_not_uom_dependent || false,

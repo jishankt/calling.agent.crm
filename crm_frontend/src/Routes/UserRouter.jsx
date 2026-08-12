@@ -198,6 +198,12 @@ import DetailsBankAccountSubtype from '../components/bankAccountSubtype/DetailsB
 import CreateEmployee from '../components/employee/CreateEmployee'
 import ListEmployee from '../components/employee/ListEmployee';
 import DetailsEmployee from '../components/employee/DetailsEmployee';
+import ListJournalEntry from '../components/JournalEntry/ListJournalEntry';
+import DetailsJournalEntry from '../components/JournalEntry/DetailsJournalEntry';
+import CreateJournalEntry from '../components/JournalEntry/CreateJournalEntry';
+import CreateJournalEntryTemplate from '../components/JournalEntry/CreateJournalEntryTemplate';
+import DetailsJournalEntryTemplate from '../components/JournalEntry/DetailsJournalEntryTemplate';
+import ListJournalEntryTemplate from '../components/JournalEntry/ListJournalEntryTemplate';
 
 import LeadSettings from '../components/lead/LeadSettings'
 
@@ -207,9 +213,19 @@ import DynamicRouterComponent from './DynamicRouterComponent'
 import AdminSettings from '../Pages/AdminSettings'
 
 import TrialBlocker from '../components/common/TrialBlocker'
+
 import CreateDeliveryTrip from '../components/deliveryTrip/CreateDeliveryTrip'
 import ListDeliveryTrip from '../components/deliveryTrip/ListDeliveryTrip'
 import DetailsDeliveryTrip from '../components/deliveryTrip/DetailsDeliveryTrip'
+
+import CreateDriver from '../components/driver/CreateDriver'
+import ListDriver from '../components/driver/ListDriver'
+import DetailsDriver from '../components/driver/DetailsDriver'
+
+import CreateVehicle from '../components/vehicle/CreateVehicle'
+import ListVehicle from '../components/vehicle/ListVehicle'
+import DetailsVehicle from '../components/vehicle/DetailsVehicle'
+
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -226,7 +242,7 @@ function CrmLayout() {
   const isMultiSegmentList = path === '/items/groups' || path === '/uom/conversions';
 
   // Specific 1-segment paths that are NOT lists and should HIDE sidebar:
-  const hideSidebarExplicitly = 
+  const hideSidebarExplicitly =
     path === '/system-settings' ||
     path === '/item-details' ||
     path === '/item-table-details' ||
@@ -383,6 +399,13 @@ function UserRouter() {
         <Route path="/accounts" element={<AccountList />} />
         <Route path="/accounts/:id" element={<AccountDetail />} />
         <Route path="/accounts/new" element={<AccountModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/journal-entries" element={<ListJournalEntry />} />
+        <Route path="/journal-entries/new" element={<CreateJournalEntry />} />
+        <Route path="/journal-entries/:id" element={<DetailsJournalEntry />} />
+
+        <Route path="/journal-entry-templates" element={<ListJournalEntryTemplate />} />
+        <Route path="/journal-entry-templates/new" element={<CreateJournalEntryTemplate />} />
+        <Route path="/journal-entry-templates/:id" element={<DetailsJournalEntryTemplate />} />
         <Route path="/warehouses" element={<WarehouseList />} />
         <Route path="/warehouses/:id" element={<WarehouseDetail />} />
         <Route path='/contact-list' element={<ContactList />} />
@@ -553,10 +576,20 @@ function UserRouter() {
         <Route path="/app/:moduleName/:docType" element={<DynamicRouterComponent />} />
         <Route path="/app/:moduleName/:docType/:id" element={<DynamicRouterComponent />} />
 
-        
-      <Route path="/delivery-trips" element={<ListDeliveryTrip />} />
-      <Route path="/delivery-trips/new" element={<CreateDeliveryTrip />} />
-      <Route path="/delivery-trips/:id" element={<DetailsDeliveryTrip />} />
+
+        <Route path="/delivery-trips" element={<ListDeliveryTrip />} />
+        <Route path="/delivery-trips/new" element={<CreateDeliveryTrip />} />
+        <Route path="/delivery-trips/:id" element={<DetailsDeliveryTrip />} />
+
+        {/* Driver Routes */}
+        <Route path="/drivers/new" element={<CreateDriver />} />
+        <Route path="/drivers" element={<ListDriver />} />
+        <Route path="/drivers/:id" element={<DetailsDriver />} />
+
+        {/* Vehicle Routes */}
+        <Route path="/vehicles/new" element={<CreateVehicle />} />
+        <Route path="/vehicles" element={<ListVehicle />} />
+        <Route path="/vehicles/:id" element={<DetailsVehicle />} />
 
       </Route>
     </Routes>

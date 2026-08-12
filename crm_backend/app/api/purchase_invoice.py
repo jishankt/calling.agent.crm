@@ -51,7 +51,9 @@ def create_purchase_invoice(invoice: schemas.PurchaseInvoiceCreate, request: Req
             company_trn=invoice.company_trn,
             company_address_display=invoice.company_address_display,
             tags=invoice.tags,
-            assigned_to=invoice.assigned_to
+            assigned_to=invoice.assigned_to,
+            payment_terms=invoice.payment_terms,
+            tc_name=invoice.tc_name
         )
         
         db.add(db_invoice)
@@ -79,6 +81,17 @@ def create_purchase_invoice(invoice: schemas.PurchaseInvoiceCreate, request: Req
                 total=tax.total
             )
             db.add(db_tax)
+
+        for ps in invoice.payment_schedule:
+            db_ps = models.PurchaseInvoicePaymentSchedule(
+                purchase_invoice_id=db_invoice.id,
+                payment_term=ps.payment_term,
+                description=ps.description,
+                due_date=ps.due_date,
+                invoice_portion=ps.invoice_portion,
+                payment_amount=ps.payment_amount
+            )
+            db.add(db_ps)
 
         if invoice.addresses is not None:
             for addr_payload in invoice.addresses:
@@ -160,7 +173,7 @@ def update_purchase_invoice(id: str, invoice: schemas.PurchaseInvoiceCreate, db:
         is_submitting = invoice.status == "Submitted" and db_invoice.status == "Draft"
 
         # Update main fields
-        for field, value in invoice.dict(exclude={"items", "taxes", "addresses", "series", "amended_from"}).items():
+        for field, value in invoice.dict(exclude={"items", "taxes", "payment_schedule", "addresses", "series", "amended_from"}).items():
             setattr(db_invoice, field, value)
 
         if is_submitting and hasattr(db_invoice, "amended_from") and db_invoice.amended_from:
@@ -196,6 +209,10 @@ def update_purchase_invoice(id: str, invoice: schemas.PurchaseInvoiceCreate, db:
         db.query(models.PurchaseInvoiceTax).filter(models.PurchaseInvoiceTax.purchase_invoice_id == db_invoice.id).delete()
         for tax in invoice.taxes:
             db.add(models.PurchaseInvoiceTax(purchase_invoice_id=db_invoice.id, **tax.dict()))
+
+        db.query(models.PurchaseInvoicePaymentSchedule).filter(models.PurchaseInvoicePaymentSchedule.purchase_invoice_id == db_invoice.id).delete()
+        for ps in invoice.payment_schedule:
+            db.add(models.PurchaseInvoicePaymentSchedule(purchase_invoice_id=db_invoice.id, **ps.dict()))
 
         if invoice.addresses is not None:
             # Delete old links

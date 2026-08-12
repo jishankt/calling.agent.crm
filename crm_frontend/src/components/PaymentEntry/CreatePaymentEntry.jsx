@@ -226,11 +226,29 @@ const CreatePaymentEntry = () => {
                 party: sd.customer || "",
                 party_name: sd.customer || "",
                 account_balance: sd.grand_total || "",
+                account_currency: sd.currency || "",
                 project: sd.project || "",
                 cost_center: sd.cost_center || "",
                 sales_taxes_template: sd.sales_taxes_template || "",
                 purchase_taxes_template: sd.purchase_taxes_template || ""
             }));
+
+            // Attempt to fetch customer's currency if not present in sourceData
+            if (!sd.currency && sd.customer) {
+                const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+                fetch(`${API_BASE_URL}/customers`, {
+                    headers: { ...(token && { "Authorization": `Bearer ${token}` }) }
+                })
+                .then(res => res.ok ? res.json() : [])
+                .then(data => {
+                    const customers = Array.isArray(data) ? data : data.data || [];
+                    const customer = customers.find(c => (c.full_name || c.customer_name || c.name || c.id) === sd.customer);
+                    if (customer) {
+                        setFormData(prev => ({ ...prev, account_currency: customer.currency || currentCurrency || "" }));
+                    }
+                })
+                .catch(err => console.error("Error fetching customer currency:", err));
+            }
             if (sd.taxes && Array.isArray(sd.taxes) && sd.taxes.length > 0) {
                 setAdvanceTaxes(sd.taxes.map(t => ({
                     ...t,
@@ -252,11 +270,36 @@ const CreatePaymentEntry = () => {
                 party: sd.supplier || "",
                 party_name: sd.supplier || "",
                 account_balance: sd.grand_total || "",
+                account_currency: sd.currency || currentCurrency || "",
                 project: sd.project || "",
                 cost_center: sd.cost_center || "",
                 sales_taxes_template: sd.sales_taxes_template || "",
-                purchase_taxes_template: sd.purchase_taxes_template || ""
+                purchase_taxes_template: sd.purchase_taxes_and_charges_template || sd.purchase_taxes_template || ""
             }));
+
+            // Attempt to fetch supplier's currency if not correctly present in sourceData
+            if (!sd.currency && sd.supplier) {
+                const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+                fetch(`${API_BASE_URL}/suppliers`, {
+                    headers: { ...(token && { "Authorization": `Bearer ${token}` }) }
+                })
+                .then(res => res.ok ? res.json() : [])
+                .then(data => {
+                    const suppliers = Array.isArray(data) ? data : data.data || [];
+                    const supplier = suppliers.find(s => (s.full_name || s.supplier_name || s.name || s.id) === sd.supplier);
+                    if (supplier) {
+                        setFormData(prev => ({ ...prev, account_currency: supplier.currency || currentCurrency || "" }));
+                    }
+                })
+                .catch(err => console.error("Error fetching supplier currency:", err));
+            }
+            if (sd.taxes && Array.isArray(sd.taxes) && sd.taxes.length > 0) {
+                setAdvanceTaxes(sd.taxes.map(t => ({
+                    ...t,
+                    id: t.id || Date.now() + Math.random(),
+                    total: t.total || t.tax_amount || t.amount || 0
+                })));
+            }
             delete nextState.sourceData;
             updated = true;
         }
@@ -393,40 +436,55 @@ const CreatePaymentEntry = () => {
     // Auto-populate Account Currency and Balance based on Payment Type and selected account
     useEffect(() => {
         let targetAccountName = "";
-        
+
         if (formData.payment_type === "Receive") {
             targetAccountName = formData.account_paid_from;
         } else if (formData.payment_type === "Pay") {
             targetAccountName = formData.account_paid_to;
         }
-        
+
         if (targetAccountName && targetAccountName !== "CREATE_NEW" && accounts.length > 0) {
             const selectedAcc = accounts.find(a => (a.name || a.account_name || a.id) === targetAccountName);
             if (selectedAcc) {
-                // If account_currency is a string like "INR" or "USD", use it. If it's a number (ID), fallback to "INR".
-                let currency = "INR";
+                // If account_currency is a string like "INR" or "USD", use it. If it's a number (ID), fallback to empty.
+                let currency = "";
                 if (selectedAcc.account_currency_name) currency = selectedAcc.account_currency_name;
                 else if (selectedAcc.currency_name) currency = selectedAcc.currency_name;
                 else if (selectedAcc.account_currency && isNaN(selectedAcc.account_currency)) currency = selectedAcc.account_currency;
                 else if (selectedAcc.currency && isNaN(selectedAcc.currency)) currency = selectedAcc.currency;
-                
+
                 const balance = selectedAcc.balance || selectedAcc.current_balance || 0;
-                
-                if (formData.account_currency !== currency || formData.account_balance !== balance) {
-                    setFormData(prev => ({ ...prev, account_currency: currency, account_balance: balance }));
-                }
+
+                setFormData(prev => {
+                    const updates = {};
+                    // Only update if currently empty so we don't overwrite values fetched from PI/SI
+                    if (!prev.account_currency && currency) {
+                        updates.account_currency = currency;
+                    }
+                    if (!prev.account_balance && balance) {
+                        updates.account_balance = balance;
+                    }
+                    if (Object.keys(updates).length > 0) {
+                        return { ...prev, ...updates };
+                    }
+                    return prev;
+                });
             }
         }
     }, [formData.payment_type, formData.account_paid_from, formData.account_paid_to, accounts, formData.account_currency, formData.account_balance]);
 
     // --- Handle Payment Type Change Dynamically ---
+    const prevPaymentTypeRef = React.useRef(formData.payment_type);
     useEffect(() => {
-        if (formData.payment_type === "Receive") {
-            setFormData(prev => ({ ...prev, party_type: "Customer", account_paid_from: "", purchase_taxes_template: "", apply_tax_withholding: false }));
-        } else if (formData.payment_type === "Pay") {
-            setFormData(prev => ({ ...prev, party_type: "Supplier", account_paid_to: "", sales_taxes_template: "" }));
-        } else if (formData.payment_type === "Internal Transfer") {
-            setFormData(prev => ({ ...prev, party_type: "", party: "", party_name: "", sales_taxes_template: "", purchase_taxes_template: "" }));
+        if (prevPaymentTypeRef.current !== formData.payment_type) {
+            if (formData.payment_type === "Receive") {
+                setFormData(prev => ({ ...prev, party_type: "Customer", account_paid_from: "", purchase_taxes_template: "", apply_tax_withholding: false }));
+            } else if (formData.payment_type === "Pay") {
+                setFormData(prev => ({ ...prev, party_type: "Supplier", account_paid_to: "", sales_taxes_template: "" }));
+            } else if (formData.payment_type === "Internal Transfer") {
+                setFormData(prev => ({ ...prev, party_type: "", party: "", party_name: "", sales_taxes_template: "", purchase_taxes_template: "" }));
+            }
+            prevPaymentTypeRef.current = formData.payment_type;
         }
     }, [formData.payment_type]);
 
@@ -559,6 +617,12 @@ const CreatePaymentEntry = () => {
             cost_center: formData.cost_center || null,
             docstatus: targetStatus || docStatus,
             amended_from: formData.amended_from ? String(formData.amended_from) : null,
+            company_bank_account: formData.company_bank_account || null,
+            party_bank_account: formData.party_bank_account || null,
+            contact: formData.contact || null,
+            party_balance: formData.party_balance ? Number(formData.party_balance) : 0,
+            account_currency_from: formData.account_currency || null,
+            account_balance_from: formData.account_balance ? Number(formData.account_balance) : 0,
             taxes: validTaxes
         };
     };
@@ -996,7 +1060,7 @@ const CreatePaymentEntry = () => {
                                                         value={formData.contact || ""}
                                                         onChange={(val) => {
                                                             if (val === "CREATE_NEW") {
-                                                                navigate("/contacts/new", { state: { returnUrl: "/payment-entries/new" } });
+                                                                navigate("/create-contact", { state: { returnUrl: "/payment-entries/new" } });
                                                             } else {
                                                                 handleChange({ target: { name: "contact", value: val } });
                                                             }
@@ -1004,7 +1068,7 @@ const CreatePaymentEntry = () => {
                                                         options={contacts.map(c => ({ value: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id, label: c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id }))}
                                                         placeholder="Select Contact..."
                                                         isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/contacts/new", { state: { returnUrl: "/payment-entries/new" } })}
+                                                        onCreateNew={() => navigate("/create-contact", { state: { returnUrl: "/payment-entries/new" } })}
                                                         createNewText="+ Create a new Contact"
                                                     />
                                                 </div>

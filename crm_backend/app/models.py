@@ -113,14 +113,14 @@ class Lead(Base):
 
     # Contact Information
     email = Column(String, unique=True, index=True, nullable=True)
-    country_code = Column(String(10), default="+91")
+    country_code = Column(String(10), default="")
     mobile_no = Column(String(20), nullable=True)
     phone = Column(String(20), nullable=True)
     phone_ext = Column(String(10), nullable=True)
-    whatsapp_code = Column(String(10), default="+91")
+    whatsapp_code = Column(String(10), default="")
     whatsapp = Column(String(20), nullable=True)
     website = Column(String(255), nullable=True)
-    primary_contact_code = Column(String(10), default="+91")
+    primary_contact_code = Column(String(10), default="")
     primary_contact_number = Column(String(20), nullable=True)
     primary_contact = Column(String(255), nullable=True)
     image = Column(String, nullable=True)
@@ -3596,8 +3596,9 @@ class UserAreaMapping(Base):
     __table_args__ = {'schema': 'public'}
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    country = Column(String(100), nullable=False)
-    territory = Column(String(100), nullable=False)
+    region = Column(String(100), nullable=True)
+    countries = Column(JSON, default=list)
+    territories = Column(JSON, default=list)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 # ---------------------------------------------------------
@@ -3768,6 +3769,9 @@ class PurchaseInvoice(Base):
     remarks = Column(String, nullable=True)
     supplier_group = Column(String, nullable=True)
     amended_from = Column(String, nullable=True)
+    
+    payment_terms = Column(String, nullable=True)
+    tc_name = Column(String, nullable=True)
 
     # Address and Contact fields
     supplier_address = Column(String, nullable=True)
@@ -3784,6 +3788,7 @@ class PurchaseInvoice(Base):
     # Relationships
     items = relationship("PurchaseInvoiceItem", back_populates="purchase_invoice", cascade="all, delete-orphan")
     taxes = relationship("PurchaseInvoiceTax", back_populates="purchase_invoice", cascade="all, delete-orphan")
+    payment_schedule = relationship("PurchaseInvoicePaymentSchedule", back_populates="purchase_invoice", cascade="all, delete-orphan")
 
     addresses: Mapped[List["Address"]] = relationship(
         "Address",
@@ -3818,3 +3823,186 @@ class PurchaseInvoiceTax(Base):
     total = Column(Float, default=0.0)
     
     purchase_invoice = relationship("PurchaseInvoice", back_populates="taxes")
+
+
+class PurchaseInvoicePaymentSchedule(Base):
+    __tablename__ = "purchase_invoice_payment_schedules"
+    id = Column(Integer, primary_key=True, index=True)
+    purchase_invoice_id = Column(Integer, ForeignKey("purchase_invoices.id", ondelete="CASCADE"))
+    payment_term = Column(String, nullable=True)
+    description = Column(String, nullable=True)
+    due_date = Column(Date, nullable=True)
+    invoice_portion = Column(Float, default=0.0)
+    payment_amount = Column(Float, default=0.0)
+    
+    purchase_invoice = relationship("PurchaseInvoice", back_populates="payment_schedule")
+
+
+# --- Journal Entry Database Models ---
+class JournalEntryDB(Base):
+    __tablename__ = "journal_entries"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    entry_type = Column(String, nullable=False)
+    from_template = Column(String, nullable=True)
+    series = Column(String, nullable=False)
+    company_id = Column(String, ForeignKey("companies.id", ondelete="CASCADE"), nullable=True)
+    posting_date = Column(Date, nullable=False)
+    reference_number = Column(String, nullable=True)
+    reference_date = Column(Date, nullable=True)
+    multi_currency = Column(Boolean, default=False)
+    user_remark = Column(Text, nullable=True)
+    bill_no = Column(String, nullable=True)
+    bill_date = Column(Date, nullable=True)
+    due_date = Column(Date, nullable=True)
+    mode_of_payment = Column(String, nullable=True)
+    is_opening = Column(String, nullable=True)
+    status = Column(String, default="Draft")
+    amended_from = Column(String, nullable=True)
+    payment_type = Column(String, nullable=True)
+    paid_from = Column(String, nullable=True)
+    paid_to = Column(String, nullable=True)
+    
+    accounts = relationship("JournalEntryAccountDB", back_populates="journal_entry", cascade="all, delete-orphan")
+
+
+class JournalEntryAccountDB(Base):
+    __tablename__ = "journal_entry_accounts"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    journal_entry_id = Column(Integer, ForeignKey("journal_entries.id", ondelete="CASCADE"), nullable=False)
+    account = Column(String, nullable=False)
+    party_type = Column(String, nullable=True)
+    party = Column(String, nullable=True)
+    debit = Column(Float, default=0.0)
+    credit = Column(Float, default=0.0)
+    
+    journal_entry = relationship("JournalEntryDB", back_populates="accounts")
+
+# --- Journal Entry Template Database Models ---
+class JournalEntryTemplateDB(Base):
+    __tablename__ = "journal_entry_templates"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    template_title = Column(String, nullable=False, unique=True)
+    company_id = Column(String, ForeignKey("companies.id", ondelete="CASCADE"), nullable=False)
+    entry_type = Column(String, nullable=False)
+    is_opening = Column(String, nullable=False, default="No")
+    series = Column(String, nullable=False)
+    multi_currency = Column(Boolean, default=False)
+    
+    accounts = relationship("JournalEntryTemplateAccountDB", back_populates="template", cascade="all, delete-orphan")
+
+class JournalEntryTemplateAccountDB(Base):
+    __tablename__ = "journal_entry_template_accounts"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    template_id = Column(Integer, ForeignKey("journal_entry_templates.id", ondelete="CASCADE"), nullable=False)
+    account = Column(String, nullable=False)
+    
+    template = relationship("JournalEntryTemplateDB", back_populates="accounts")
+
+# ---------------------------------------------------------
+# DELIVERY TRIP MODELS
+# ---------------------------------------------------------
+
+class DeliveryTrip(Base):
+    __tablename__ = "delivery_trips"
+    id = Column(Integer, primary_key=True, index=True)
+    series = Column(String, index=True, nullable=True)
+    company = Column(String, nullable=True)
+    driver = Column(String, nullable=True)
+    vehicle = Column(String, nullable=True)
+    driver_address = Column(String, nullable=True)
+    departure_time = Column(String, nullable=True)
+    initial_email_notification_sent = Column(Boolean, default=False)
+    status = Column(String, default="Draft")
+    amended_from = Column(String, nullable=True)
+    
+    stops = relationship("DeliveryTripStop", back_populates="trip", cascade="all, delete-orphan")
+
+class DeliveryTripStop(Base):
+    __tablename__ = "delivery_trip_stops"
+    id = Column(Integer, primary_key=True, index=True)
+    trip_id = Column(Integer, ForeignKey("delivery_trips.id", ondelete="CASCADE"))
+    customer = Column(String, nullable=True)
+    address_name = Column(String, nullable=True)
+    locked = Column(Boolean, default=False)
+    delivery_note = Column(String, nullable=True)
+    estimated_arrival = Column(String, nullable=True)
+    
+    trip = relationship("DeliveryTrip", back_populates="stops")
+
+
+# ---------------------------------------------------------
+# DRIVER MODELS
+# ---------------------------------------------------------
+
+class Driver(Base):
+    __tablename__ = "drivers"
+    id = Column(Integer, primary_key=True, index=True)
+    series = Column(String, nullable=True)
+    full_name = Column(String, nullable=False)
+    status = Column(String, default="Active")
+    transporter = Column(String, nullable=True)
+    employee = Column(String, nullable=True)
+    cellphone_number = Column(String, nullable=True)
+    address = Column(String, nullable=True)
+    
+    license_number = Column(String, nullable=True)
+    issuing_date = Column(String, nullable=True)
+    expiry_date = Column(String, nullable=True)
+    
+    categories = relationship("DriverLicenseCategory", back_populates="driver", cascade="all, delete-orphan")
+
+class DriverLicenseCategory(Base):
+    __tablename__ = "driver_license_categories"
+    id = Column(Integer, primary_key=True, index=True)
+    driver_id = Column(Integer, ForeignKey("drivers.id", ondelete="CASCADE"))
+    driver_licence_class = Column(String, nullable=True)
+    description = Column(String, nullable=True)
+    issuing_date = Column(String, nullable=True)
+    expiry_date = Column(String, nullable=True)
+    
+    driver = relationship("Driver", back_populates="categories")
+
+# ---------------------------------------------------------
+# VEHICLE MODELS
+# ---------------------------------------------------------
+
+class Vehicle(Base):
+    __tablename__ = "vehicles"
+    id = Column(Integer, primary_key=True, index=True)
+    license_plate = Column(String, nullable=False)
+    make = Column(String, nullable=False)
+    model = Column(String, nullable=False)
+    owner_email = Column(String, nullable=False)
+    
+    odometer_value = Column(String, nullable=False)
+    chassis_no = Column(String, nullable=True)
+    acquisition_date = Column(String, nullable=True)
+    vehicle_value = Column(String, nullable=True)
+    location = Column(String, nullable=True)
+    employee = Column(String, nullable=True)
+    
+    insurance_company = Column(String, nullable=True)
+    insurance_start_date = Column(String, nullable=True)
+    policy_no = Column(String, nullable=True)
+    insurance_end_date = Column(String, nullable=True)
+    
+    registration_number = Column(String, nullable=True)
+    registration_start_date = Column(String, nullable=True)
+    registration_end_date = Column(String, nullable=True)
+    authority = Column(String, nullable=True)
+    
+    bank = Column(String, nullable=True)
+    loan_start_date = Column(String, nullable=True)
+    loan_amount = Column(String, nullable=True)
+    loan_end_date = Column(String, nullable=True)
+    
+    fuel_type = Column(String, nullable=False)
+    color = Column(String, nullable=True)
+    fuel_uom = Column(String, nullable=False)
+    wheels = Column(String, nullable=True)
+    last_carbon_check = Column(String, nullable=True)
+    doors = Column(String, nullable=True)

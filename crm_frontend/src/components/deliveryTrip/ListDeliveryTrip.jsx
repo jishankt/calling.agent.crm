@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 import { Search, Filter, Eye, Trash2 } from "lucide-react";
 
@@ -6,32 +7,30 @@ const ListDeliveryTrip = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Dummy data since API is not ready
-  const dummyTrips = [
-    {
-      id: 1,
-      series: "MAT-DT-2023-001",
-      company: "KEPLER TECH LLC",
-      driver: "John Doe",
-      vehicle: "Van - V001",
-      departure_time: "2023-10-15T08:00",
-      status: "Draft",
-    },
-    {
-      id: 2,
-      series: "MAT-DT-2023-002",
-      company: "KEPLER TECH LLC",
-      driver: "Jane Smith",
-      vehicle: "Truck - T005",
-      departure_time: "2023-10-16T09:30",
-      status: "Scheduled",
-    },
-  ];
-
-  const [trips, setTrips] = useState(dummyTrips);
+  const [trips, setTrips] = useState([]);
   const [selectedTrips, setSelectedTrips] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    fetchTrips();
+  }, []);
+
+  const fetchTrips = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${API_BASE_URL}/delivery-trips/`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch delivery trips");
+      }
+      const data = await response.json();
+      setTrips(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
@@ -48,17 +47,37 @@ const ListDeliveryTrip = () => {
     );
   };
 
-  const deleteTrip = (e, id) => {
+  const deleteTrip = async (e, id) => {
     e.stopPropagation();
     if (!window.confirm("Are you sure you want to delete this trip?")) return;
-    setTrips(trips.filter((t) => t.id !== id));
-    setSelectedTrips(selectedTrips.filter((tId) => tId !== id));
+    try {
+      const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
+        method: "DELETE"
+      });
+      if (!response.ok) throw new Error("Failed to delete");
+      setTrips(trips.filter((t) => t.id !== id));
+      setSelectedTrips(selectedTrips.filter((tId) => tId !== id));
+    } catch (error) {
+      console.error("Error deleting trip:", error);
+      alert("Failed to delete trip");
+    }
   };
 
-  const handleDeleteSelected = () => {
+  const handleDeleteSelected = async () => {
     if (!window.confirm(`Are you sure you want to delete ${selectedTrips.length} selected items?`)) return;
-    setTrips(trips.filter((t) => !selectedTrips.includes(t.id)));
-    setSelectedTrips([]);
+
+    try {
+      await Promise.all(
+        selectedTrips.map((id) =>
+          fetch(`${API_BASE_URL}/delivery-trips/${id}`, { method: "DELETE" })
+        )
+      );
+      setTrips(trips.filter((t) => !selectedTrips.includes(t.id)));
+      setSelectedTrips([]);
+    } catch (error) {
+      console.error("Error deleting trips:", error);
+      alert("Failed to delete some trips");
+    }
   };
 
   const filteredTrips = trips.filter((trip) =>
@@ -212,9 +231,9 @@ const ListDeliveryTrip = () => {
                 </p>
               </div>
               <div style={{ display: 'flex', gap: '12px' }}>
-                <input 
-                  type="text" 
-                  placeholder="Search trips..." 
+                <input
+                  type="text"
+                  placeholder="Search trips..."
                   className="search-input"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -252,8 +271,8 @@ const ListDeliveryTrip = () => {
                     <thead>
                       <tr>
                         <th className="checkbox-cell">
-                          <input 
-                            type="checkbox" 
+                          <input
+                            type="checkbox"
                             onChange={handleSelectAll}
                             checked={filteredTrips.length > 0 && selectedTrips.length === filteredTrips.length}
                           />
@@ -278,8 +297,8 @@ const ListDeliveryTrip = () => {
                         filteredTrips.map((trip) => (
                           <tr key={trip.id} onClick={() => navigate(`/delivery-trips/${trip.id}`)} style={{ cursor: "pointer" }}>
                             <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
-                              <input 
-                                type="checkbox" 
+                              <input
+                                type="checkbox"
                                 checked={selectedTrips.includes(trip.id)}
                                 onChange={(e) => handleSelectTrip(e, trip.id)}
                               />

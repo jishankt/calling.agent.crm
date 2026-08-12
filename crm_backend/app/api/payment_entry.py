@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from typing import List
 from app import models, schemas
 from app.database import engine, get_db, create_all_tables_in_all_schemas
+from app.api.naming_series import make_autoname
 
 create_all_tables_in_all_schemas()
 
@@ -12,6 +13,10 @@ router = APIRouter(prefix="/api/payment-entries", tags=["Payment Entries"])
 
 @router.post("/", response_model=schemas.PaymentEntry)
 def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db)):
+    # Auto-generate series if it contains '#' characters
+    if payload.series and '#' in payload.series:
+        payload.series = make_autoname(payload.series, db)
+        
     db_payment_entry = models.PaymentEntry(
         series=payload.series,
         posting_date=payload.posting_date,
@@ -75,6 +80,10 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
         
     if db_payment_entry.docstatus == "Submitted" and payload.docstatus != "Cancelled":
         raise HTTPException(status_code=400, detail="Cannot edit a Submitted document.")
+
+    # Auto-generate series if it contains '#' characters
+    if payload.series and '#' in payload.series:
+        payload.series = make_autoname(payload.series, db)
 
     db_payment_entry.series = payload.series
     db_payment_entry.posting_date = payload.posting_date

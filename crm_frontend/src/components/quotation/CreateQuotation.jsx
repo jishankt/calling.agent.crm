@@ -611,7 +611,7 @@ const CreateQuotation = () => {
         if (navLeadId || navOppId || navCust) {
           if (
             (navLeadId && String(parsed.selectedParty) !== String(navLeadId)) ||
-            (navOppId && String(parsed.selectedParty) !== String(navOppId)) ||
+            (navOppId && String(parsed.moreInfoData?.opportunity) !== String(navOppId)) ||
             (navCust && String(parsed.selectedParty) !== String(navCust))
           ) {
             sessionStorage.removeItem('quotationCreateFormState');
@@ -1315,7 +1315,8 @@ const CreateQuotation = () => {
         const portion = parseFloat(row.invoice_portion) || 0;
         const termData = row.payment_term || {};
         return {
-          payment_term: termData.term_name || '',
+          id: Date.now() + Math.random(),
+          payment_term: termData.term_name || termData.name || '',
           description: termData.description || '',
           due_date: row.due_date || null,
           invoice_portion: String(portion),

@@ -21,7 +21,10 @@ function NamingSeries() {
     "Purchase Receipt",
     "Purchase Invoice",
     "Delivery Note",
-    "Sales Invoice"
+    "Delivery Trip",
+    "Sales Invoice",
+    "Payment Entry",
+    "Journal Entry"
   ];
 
   // Side-effect hook to pull data from backend whenever the selected DocType changes
@@ -61,7 +64,7 @@ function NamingSeries() {
       // Replaced localhost string with your environment-aware API_BASE_URL configuration
       const response = await fetch(`${API_BASE_URL}/naming-series-setup/update`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${localStorage.getItem('access_token')}`
         },

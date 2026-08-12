@@ -7,7 +7,7 @@ const css = `
 
   .fu-page {
     position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
+    top: 64px; left: 0; right: 0; bottom: 0;
     z-index: 1000;
     overflow-y: auto;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -145,7 +145,7 @@ const css = `
   .fu-tab:hover:not(.active) { color: #1f272e; }
 
   .fu-body {
-    padding: 24px 28px;
+    padding: 24px 28px 80px 28px;
   }
 
   .fu-card {
@@ -153,6 +153,7 @@ const css = `
     border: 1px solid #e2e6ea;
     border-radius: 10px;
     padding: 28px 32px;
+    margin-bottom: 20px;
   }
 
   .fu-enabled-row {
@@ -476,7 +477,7 @@ const css = `
       grid-template-columns: repeat(2, 1fr);
       gap: 20px;
     }
-    .fu-body { padding: 20px; }
+    .fu-body { padding: 20px 20px 80px 20px; }
     .fu-card { padding: 20px; }
   }
 
@@ -488,7 +489,7 @@ const css = `
     .fu-topbar { flex-direction: column; gap: 12px; align-items: flex-start; }
     .fu-topbar-right { width: 100%; justify-content: flex-end; }
     .fu-tabs { padding: 0 16px; overflow-x: auto; }
-    .fu-body { padding: 16px; }
+    .fu-body { padding: 16px 16px 80px 16px; }
     .fu-card { padding: 16px; }
   }
 `;
@@ -673,7 +674,7 @@ const ALL_TIMEZONES = [
 
 // Popular timezone presets
 const POPULAR_TIMEZONES = [
-  "UTC-08:00", "UTC-05:00", "UTC+00:00", "UTC+01:00", "UTC+02:00", 
+  "UTC-08:00", "UTC-05:00", "UTC+00:00", "UTC+01:00", "UTC+02:00",
   "UTC+03:00", "UTC+04:00", "UTC+05:30", "UTC+08:00", "UTC+09:00"
 ];
 
@@ -698,8 +699,8 @@ function TimezoneSelector({ value, onChange }) {
       return [...popular, ...others].slice(0, 10);
     }
     const t = search.toLowerCase();
-    return ALL_TIMEZONES.filter(tz => 
-      tz.label.toLowerCase().includes(t) || 
+    return ALL_TIMEZONES.filter(tz =>
+      tz.label.toLowerCase().includes(t) ||
       tz.value.toLowerCase().includes(t)
     ).slice(0, 10);
   }, [search]);
@@ -707,8 +708,8 @@ function TimezoneSelector({ value, onChange }) {
   const modalList = useMemo(() => {
     if (!modalSearch.trim()) return ALL_TIMEZONES;
     const t = modalSearch.toLowerCase();
-    return ALL_TIMEZONES.filter(tz => 
-      tz.label.toLowerCase().includes(t) || 
+    return ALL_TIMEZONES.filter(tz =>
+      tz.label.toLowerCase().includes(t) ||
       tz.value.toLowerCase().includes(t)
     );
   }, [modalSearch]);
@@ -726,7 +727,7 @@ function TimezoneSelector({ value, onChange }) {
       <select
         className="ls-box"
         value={value}
-        onChange={() => {}}
+        onChange={() => { }}
         onMouseDown={(e) => { e.preventDefault(); setOpen(o => !o); }}
       >
         <option value={value}>{getDisplayLabel()}</option>
@@ -734,25 +735,25 @@ function TimezoneSelector({ value, onChange }) {
 
       {open && (
         <div className="ls-dropdown">
-          <input 
-            className="ls-search" 
-            placeholder="Search timezone..." 
-            value={search} 
-            autoFocus 
-            onChange={e => setSearch(e.target.value)} 
+          <input
+            className="ls-search"
+            placeholder="Search timezone..."
+            value={search}
+            autoFocus
+            onChange={e => setSearch(e.target.value)}
           />
           {quickList.map(tz => (
-            <div 
-              key={tz.value} 
-              className={`ls-opt ${value === tz.value ? "sel" : ""}`} 
+            <div
+              key={tz.value}
+              className={`ls-opt ${value === tz.value ? "sel" : ""}`}
               onMouseDown={() => pick(tz.value)}
             >
               {tz.label}
             </div>
           ))}
           <hr className="ls-divider" />
-          <button 
-            className="ls-adv" 
+          <button
+            className="ls-adv"
             onMouseDown={(e) => { e.stopPropagation(); setOpen(false); setModalOpen(true); setModalSearch(""); }}
           >
             🔍 Browse All Timezones
@@ -769,11 +770,11 @@ function TimezoneSelector({ value, onChange }) {
             </div>
             <div className="ls-modal-search">
               <label>Search Timezones</label>
-              <input 
-                autoFocus 
-                placeholder="Type timezone name or UTC offset..." 
-                value={modalSearch} 
-                onChange={e => setModalSearch(e.target.value)} 
+              <input
+                autoFocus
+                placeholder="Type timezone name or UTC offset..."
+                value={modalSearch}
+                onChange={e => setModalSearch(e.target.value)}
               />
               <div className="hint">Example: "Eastern", "UTC+05:30", "India"</div>
             </div>
@@ -781,9 +782,9 @@ function TimezoneSelector({ value, onChange }) {
               {modalList.length === 0
                 ? <div style={{ padding: "32px", textAlign: "center", color: "#a0aec0" }}>No timezones found</div>
                 : modalList.map(tz => (
-                  <div 
-                    key={tz.value} 
-                    className={`ls-modal-opt ${value === tz.value ? "sel" : ""}`} 
+                  <div
+                    key={tz.value}
+                    className={`ls-modal-opt ${value === tz.value ? "sel" : ""}`}
                     onClick={() => { onChange(tz.value); setModalOpen(false); }}
                   >
                     <span>{tz.label}</span>
@@ -805,7 +806,7 @@ function TimezoneSelector({ value, onChange }) {
 
 // Popular countries (shown first)
 const POPULAR_COUNTRIES = [
-  "India", "United States", "United Kingdom", "United Arab Emirates", 
+  "India", "United States", "United Kingdom", "United Arab Emirates",
   "Australia", "Canada", "Singapore", "Germany", "France", "Saudi Arabia"
 ];
 
@@ -833,17 +834,17 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
   const quickList = useMemo(() => {
     if (!search.trim()) {
       // Show popular countries first when no search
-      const popular = POPULAR_COUNTRIES.map(countryName => 
+      const popular = POPULAR_COUNTRIES.map(countryName =>
         countries.find(c => getCountryName(c) === countryName)
       ).filter(Boolean);
-      
+
       // Add other countries that are not in popular list
       const others = countries.filter(c => !POPULAR_COUNTRIES.includes(getCountryName(c)));
       return [...popular, ...others].slice(0, 10);
     }
     const t = search.toLowerCase();
-    return countries.filter(c => 
-      getCountryName(c).toLowerCase().includes(t) || 
+    return countries.filter(c =>
+      getCountryName(c).toLowerCase().includes(t) ||
       getDialCode(c).toLowerCase().includes(t)
     ).slice(0, 10);
   }, [search, countries]);
@@ -851,16 +852,16 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
   const modalList = useMemo(() => {
     if (!modalSearch.trim()) return countries;
     const t = modalSearch.toLowerCase();
-    return countries.filter(c => 
-      getCountryName(c).toLowerCase().includes(t) || 
+    return countries.filter(c =>
+      getCountryName(c).toLowerCase().includes(t) ||
       getDialCode(c).toLowerCase().includes(t)
     );
   }, [modalSearch, countries]);
 
-  const pick = (country) => { 
-    onChange(getCountryName(country)); 
-    setOpen(false); 
-    setSearch(""); 
+  const pick = (country) => {
+    onChange(getCountryName(country));
+    setOpen(false);
+    setSearch("");
   };
 
   const getDisplayValue = () => {
@@ -888,7 +889,7 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
       <select
         className="ls-box"
         value={value}
-        onChange={() => {}}
+        onChange={() => { }}
         onMouseDown={(e) => { e.preventDefault(); setOpen(o => !o); }}
       >
         <option value={value}>{getDisplayValue()}</option>
@@ -896,20 +897,20 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
 
       {open && (
         <div className="ls-dropdown">
-          <input 
-            className="ls-search" 
-            placeholder="Search country..." 
-            value={search} 
-            autoFocus 
-            onChange={e => setSearch(e.target.value)} 
+          <input
+            className="ls-search"
+            placeholder="Search country..."
+            value={search}
+            autoFocus
+            onChange={e => setSearch(e.target.value)}
           />
           {quickList.map(country => {
             const countryName = getCountryName(country);
             const dialCode = getDialCode(country);
             return (
-              <div 
-                key={country.id || countryName} 
-                className={`ls-opt ${value === countryName ? "sel" : ""}`} 
+              <div
+                key={country.id || countryName}
+                className={`ls-opt ${value === countryName ? "sel" : ""}`}
                 onMouseDown={() => pick(country)}
               >
                 {countryName} {dialCode ? `(${dialCode})` : ""}
@@ -917,8 +918,8 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
             );
           })}
           <hr className="ls-divider" />
-          <button 
-            className="ls-adv" 
+          <button
+            className="ls-adv"
             onMouseDown={(e) => { e.stopPropagation(); setOpen(false); setModalOpen(true); setModalSearch(""); }}
           >
             🔍 Browse All Countries
@@ -935,11 +936,11 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
             </div>
             <div className="ls-modal-search">
               <label>Search Countries</label>
-              <input 
-                autoFocus 
-                placeholder="Type country name or dial code..." 
-                value={modalSearch} 
-                onChange={e => setModalSearch(e.target.value)} 
+              <input
+                autoFocus
+                placeholder="Type country name or dial code..."
+                value={modalSearch}
+                onChange={e => setModalSearch(e.target.value)}
               />
               <div className="hint">Example: "India", "+91", "United"</div>
             </div>
@@ -947,19 +948,19 @@ function CountrySelector({ value, onChange, countries = [], loading = false }) {
               {modalList.length === 0
                 ? <div style={{ padding: "32px", textAlign: "center", color: "#a0aec0" }}>No countries found</div>
                 : modalList.map(country => {
-                    const countryName = getCountryName(country);
-                    const dialCode = getDialCode(country);
-                    return (
-                      <div 
-                        key={country.id || countryName} 
-                        className={`ls-modal-opt ${value === countryName ? "sel" : ""}`} 
-                        onClick={() => { onChange(countryName); setModalOpen(false); }}
-                      >
-                        <span>{countryName}</span>
-                        <span style={{ fontSize: 12, color: "#a0aec0", fontFamily: "monospace" }}>{dialCode}</span>
-                      </div>
-                    );
-                  })
+                  const countryName = getCountryName(country);
+                  const dialCode = getDialCode(country);
+                  return (
+                    <div
+                      key={country.id || countryName}
+                      className={`ls-modal-opt ${value === countryName ? "sel" : ""}`}
+                      onClick={() => { onChange(countryName); setModalOpen(false); }}
+                    >
+                      <span>{countryName}</span>
+                      <span style={{ fontSize: 12, color: "#a0aec0", fontFamily: "monospace" }}>{dialCode}</span>
+                    </div>
+                  );
+                })
               }
             </div>
             <div className="ls-modal-ftr">
@@ -1017,7 +1018,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
       const response = await fetch(`${API_BASE_URL}/countries`, { headers });
-      
+
       if (response.ok) {
         const data = await response.json();
         // Handle both array formats
@@ -1082,7 +1083,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
       let updatedMobile = prev.mobile || "";
       if (selectedCountryObj) {
         const newDialCode = selectedCountryObj.phone_code || selectedCountryObj.dial_code || "";
-        
+
         // Find if old country has a dial code
         const oldCountryObj = countryOptions.find(c => (c.country_name || c.name) === prev.country);
         if (oldCountryObj) {
@@ -1170,7 +1171,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         ? `${API_BASE_URL}/users/${initialData.id}`
         : `${API_BASE_URL}/create-user`;
 
-      const res = await fetch(url, { 
+      const res = await fetch(url, {
         method: isEditing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),
@@ -1183,14 +1184,14 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
       }
 
       const result = await res.json();
-      if (onSubmit) onSubmit(result); 
-      
+      if (onSubmit) onSubmit(result);
+
       if (location.state?.returnUrl) {
-          navigate(location.state.returnUrl, { state: { newUser: result.id || result.email }, replace: true });
+        navigate(location.state.returnUrl, { state: { newUser: result.id || result.email }, replace: true });
       } else if (finalClose) {
-          finalClose();
+        finalClose();
       } else {
-          window.history.back(); // Fallback if no close provided
+        window.history.back(); // Fallback if no close provided
       }
     } catch (err) {
       console.error("Error:", err);
@@ -1209,9 +1210,9 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         <div className="fu-topbar">
           <div className="fu-topbar-left">
             <button className="fu-menu-btn" onClick={() => {
-                if (location.state?.returnUrl) { navigate(location.state.returnUrl, { replace: true }); }
-                else if (finalClose) finalClose();
-                else window.history.back();
+              if (location.state?.returnUrl) { navigate(location.state.returnUrl, { replace: true }); }
+              else if (finalClose) finalClose();
+              else window.history.back();
             }}>☰</button>
             <h1 className="fu-title">{isEditing ? "Edit User" : "New User"}</h1>
             <span className="fu-badge">Not Saved</span>
@@ -1293,9 +1294,9 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
               <div className="fu-form-row">
                 <div className="fu-field">
                   <label className="fu-label">Time Zone</label>
-                  <TimezoneSelector 
-                    value={formData.timezone} 
-                    onChange={val => setFormData(p => ({ ...p, timezone: val }))} 
+                  <TimezoneSelector
+                    value={formData.timezone}
+                    onChange={val => setFormData(p => ({ ...p, timezone: val }))}
                   />
                 </div>
                 <div className="fu-field">
@@ -1324,8 +1325,8 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
               <div className="fu-form-row">
                 <div className="fu-field">
                   <label className="fu-label">Country</label>
-                  <CountrySelector 
-                    value={formData.country} 
+                  <CountrySelector
+                    value={formData.country}
                     onChange={handleCountryChange}
                     countries={countryOptions}
                     loading={countriesLoading}

@@ -20,7 +20,7 @@ const CreatePurchaseInvoice = () => {
 
     // Collapsible states
     const [isSupplierInvoiceOpen, setIsSupplierInvoiceOpen] = useState(true);
-    const [isAccountingOpen, setIsAccountingOpen] = useState(true);
+    const [isAccountingOpen, setIsAccountingOpen] = useState(false);
     const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
     const [isItemsOpen, setIsItemsOpen] = useState(true);
     const [isTaxesOpen, setIsTaxesOpen] = useState(true);
@@ -30,10 +30,11 @@ const CreatePurchaseInvoice = () => {
     const [isWriteOffOpen, setIsWriteOffOpen] = useState(true);
 
     // Collapsible sections for More Info tab
-    const [isStatusOpen, setIsStatusOpen] = useState(true);
-    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
-    const [isGstDetailsOpen, setIsGstDetailsOpen] = useState(true);
-    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(true);
+    const [isStatusOpen, setIsStatusOpen] = useState(false);
+
+    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
+    const [isGstDetailsOpen, setIsGstDetailsOpen] = useState(false);
+    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
 
     const [form, setForm] = useState({
         series: "",
@@ -531,7 +532,7 @@ const CreatePurchaseInvoice = () => {
                         const portion = parseFloat(row.invoice_portion) || 0;
                         return {
                             id: Date.now() + Math.random(),
-                            payment_term: row.payment_term_id || row.payment_term?.id || "",
+                            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
                             description: row.description || row.payment_term?.description || "",
                             due_date: "",
                             invoice_portion: portion,
@@ -597,6 +598,13 @@ const CreatePurchaseInvoice = () => {
                     tax_rate: parseFloat(tax.tax_rate) || 0,
                     amount: parseFloat(tax.amount) || 0,
                     total: parseFloat(tax.total) || 0
+                })),
+                payment_schedule: payment_schedule.map(ps => ({
+                    payment_term: ps.payment_term,
+                    description: ps.description,
+                    due_date: formatDate(ps.due_date),
+                    invoice_portion: parseFloat(ps.invoice_portion) || 0,
+                    payment_amount: parseFloat(ps.payment_amount) || 0
                 }))
             };
 

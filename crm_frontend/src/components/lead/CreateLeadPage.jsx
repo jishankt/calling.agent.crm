@@ -958,7 +958,7 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
           padding: "0 5px"
         }}
       >
-        {value || "+91"}
+        {value || "+XX"}
       </div>
       {isOpen && (
         <div style={{
@@ -1247,7 +1247,7 @@ const INITIAL_FORM = {
   phone: "",
   website: "",
   whatsapp: "",
-  whatsappCode: "+91",
+  whatsappCode: "",
   phoneExt: "",
   primaryContact: "Mobile No",
   organizationName: "",
@@ -1269,10 +1269,10 @@ const INITIAL_FORM = {
   disabled: false,
   unsubscribed: false,
   blogSubscriber: false,
-  country: "India",
-  countryCode: "+91",
+  country: "",
+  countryCode: "",
   mobileNo: "",
-  primaryContactCode: "+91",
+  primaryContactCode: "",
   primaryContactNumber: "",
   addressLine1: "",
   addressLine2: "",
@@ -2343,7 +2343,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <div style={{ display: "flex", gap: "0" }}>
               <SearchableCountryCodeDropdown
                 options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
-                value={formData.countryCode || "+91"}
+                value={formData.countryCode || ""}
                 onChange={(val) => handleChange("countryCode", val)}
               />
               <input
@@ -2371,7 +2371,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <div style={{ display: "flex", gap: "0" }}>
               <SearchableCountryCodeDropdown
                 options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
-                value={formData.primaryContactCode || "+91"}
+                value={formData.primaryContactCode || ""}
                 onChange={(val) => handleChange("primaryContactCode", val)}
               />
               <input
@@ -2399,7 +2399,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <div style={{ display: "flex" }}>
               <SearchableCountryCodeDropdown
                 options={countriesRawData.length > 0 ? [...new Set(countriesRawData.map(c => c.phone_code))].filter(Boolean) : []}
-                value={formData.whatsappCode || "+91"}
+                value={formData.whatsappCode || ""}
                 onChange={(val) => handleChange("whatsappCode", val)}
               />
               <input
@@ -2628,6 +2628,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                     const selectedCountry = countriesRawData.find(c => c.country_name === val);
                     if (selectedCountry?.phone_code) {
                       handleChange("countryCode", selectedCountry.phone_code);
+                      handleChange("whatsappCode", selectedCountry.phone_code);
+                      handleChange("primaryContactCode", selectedCountry.phone_code);
                     }
                   }
                 }}
@@ -3136,12 +3138,15 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         request_type: formData.requestType,
         lead_category: formData.leadCategory || null,
         email: formData.email || null,
-        mobile_no: formData.mobileNo ? (formData.countryCode || "+91") + formData.mobileNo : null,
+        mobile_no: formData.mobileNo ? (formData.countryCode || "") + " " + formData.mobileNo : null,
         phone: formData.phone || null,
         website: formData.website || null,
-        whatsapp: formData.whatsapp ? (formData.whatsappCode || "+91") + formData.whatsapp : null,
+        whatsapp: formData.whatsapp ? (formData.whatsappCode || "") + " " + formData.whatsapp : null,
+        whatsapp_code: formData.whatsappCode || "",
         phone_ext: formData.phoneExt || null,
         primary_contact: formData.primaryContact || null,
+        primary_contact_number: formData.primaryContactNumber ? (formData.primaryContactCode || "") + " " + formData.primaryContactNumber : null,
+        primary_contact_code: formData.primaryContactCode || "",
         organization_name: formData.organizationName,
         annual_revenue: formData.annualRevenue || null,
         territory: formData.territory,
@@ -3156,6 +3161,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         city: formData.city,
         state_province: formData.stateProvince,
         country: formData.country,
+        country_code: formData.countryCode || "",
         postal_code: formData.postalCode,
         address_type: formData.addressType,
         qualification_status: formData.qualificationStatus,
@@ -3181,7 +3187,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         blog_subscriber: formData.blogSubscriber || false,
         custom_fields: {
           ...formData.custom_fields,
-          primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}` : null,
+          primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}` : null,
           estimated_value: formData.estimatedValue ? parseFloat(formData.estimatedValue) : null,
           date: formData.date ? `${formData.date.getFullYear()}-${String(formData.date.getMonth() + 1).padStart(2, '0')}-${String(formData.date.getDate()).padStart(2, '0')}` : null,
           next_follow_up: formData.nextFollowUp ? `${formData.nextFollowUp.getFullYear()}-${String(formData.nextFollowUp.getMonth() + 1).padStart(2, '0')}-${String(formData.nextFollowUp.getDate()).padStart(2, '0')}` : null

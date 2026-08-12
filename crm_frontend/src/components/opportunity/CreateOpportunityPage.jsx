@@ -443,7 +443,7 @@ const defaultFormState = {
   pipeline: 'Sales',
   opportunityType: '',
   leadSource: '',
-  opportunityOwner: '',
+  opportunityOwner: localStorage.getItem("user_email") || '',
   assignedTo: '',
   priority: 'Medium',
   noOfEmployees: '',
@@ -461,10 +461,10 @@ const defaultFormState = {
   notes: '',
   address: '',
   jobTitle: '',
-  contactPhoneCode: '+91',
-  primaryContactCode: '+91',
+  contactPhoneCode: '',
+  primaryContactCode: '',
   phoneExt: '',
-  whatsappCode: '+91',
+  whatsappCode: '',
 };
 
 export default function CreateOpportunityPage({ initialData, onSubmit, onClose }) {
@@ -525,10 +525,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         ...defaultFormState,
         ...pageInitialData,
         series: pageInitialData.series || "CRM-OPP-.YYYY.-",
-        title: pageInitialData.title || "",
+        title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || "",
         party: pageInitialData.party || pageInitialData.leadName || pageInitialData.company || "",
         leadName: pageInitialData.leadName || pageInitialData.party || "",
-        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || "",
+        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || localStorage.getItem("user_email") || "",
         assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || "",
         stage: pageInitialData.stage || "Qualification",
         opportunityType: pageInitialData.opportunityType || "Sales",
@@ -540,6 +540,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         probability: pageInitialData.probability || "",
         company: pageInitialData.company || localStorage.getItem("setup_company_name") || "",
         jobTitle: pageInitialData.jobTitle || pageInitialData.job_title || "",
+        opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || "",
       };
     }
     // 2. സേവ് ചെയ്ത ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default നൽകുക
@@ -612,6 +613,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   useEffect(() => {
     const clearDataOnRefresh = () => {
       sessionStorage.removeItem('oppFormData');
+      sessionStorage.removeItem('oppItemsData');
+      sessionStorage.removeItem('oppAddressesData');
     };
     window.addEventListener('beforeunload', clearDataOnRefresh);
 
@@ -696,6 +699,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   // Country Dropdown States
   const [countryOptions, setCountryOptions] = useState([]);
+  const [countriesRawData, setCountriesRawData] = useState([]);
   const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
   const [countrySearchTerm, setCountrySearchTerm] = useState("");
 
@@ -797,6 +801,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   // Dynamic Mapped Office Locations States
   const [addresses, setAddresses] = useState(() => {
+    const savedAddrs = sessionStorage.getItem('oppAddressesData');
+    if (savedAddrs) {
+      try { return JSON.parse(savedAddrs); } catch (e) { }
+    }
     if (pageInitialData?.addresses && pageInitialData.addresses.length > 0) return pageInitialData.addresses;
     if (pageInitialData?.opportunity_from === 'Lead' || pageInitialData?.opportunityFrom === 'Lead') {
       if (pageInitialData.addressLine1 || pageInitialData.city) {
@@ -820,6 +828,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     }
     return [];
   });
+
+  useEffect(() => {
+    sessionStorage.setItem('oppAddressesData', JSON.stringify(addresses));
+  }, [addresses]);
+
   const [addressSearchQuery, setAddressSearchQuery] = useState('');
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
 
@@ -1116,6 +1129,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           // പേര് മാത്രം എടുക്കുന്നു
           const countriesList = rawCountries.map(c => c.name || c.country_name || c);
           setCountryOptions(countriesList);
+          setCountriesRawData(rawCountries);
         } else {
           console.error("Failed to fetch countries, Status:", response.status);
         }
@@ -1473,7 +1487,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
           setLeadFullData(rawLeads); // 👈 മുഴുവൻ ഡാറ്റയും ഇവിടെ സേവ് ചെയ്യുന്നു
 
-          let parsedLeads = rawLeads.map(l => l.name || l.first_name || l.id || l);
+          let parsedLeads = rawLeads.map(l => `${l.first_name || ""} ${l.last_name || ""}`.trim() || l.lead_name || l.name || l.id || l);
           setLeadOptions(parsedLeads);
         }
 
@@ -1486,7 +1500,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
           setCustomerFullData(rawCusts); // 👈 മുഴുവൻ ഡാറ്റയും ഇവിടെ സേവ് ചെയ്യുന്നു
 
-          let parsedCusts = rawCusts.map(c => c.name || c.customer_name || c.id || c);
+          let parsedCusts = rawCusts.map(c => c.customer_name || c.name || c.id || c);
           setCustomerOptions(parsedCusts);
         }
       } catch (error) {
@@ -1537,16 +1551,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
       job_title: formData.jobTitle, // 👈 Job Title പുതിയതായി ചേർത്തു
       contact_email: formData.contactEmail,
       contact_phone: formData.contactPhone
-        ? `${formData.contactPhoneCode || '+91'} ${formData.contactPhone}`
+        ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}`
         : '',
       primary_contact_number: formData.primaryContactNumber
-        ? `${formData.primaryContactCode || '+91'} ${formData.primaryContactNumber}`
+        ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}`
         : '',
       alternative_number: formData.alternativeNumber
         ? `${formData.phoneExt ? formData.phoneExt + ' ' : ''}${formData.alternativeNumber}`
         : '',
       whatsapp: formData.whatsapp
-        ? `${formData.whatsappCode || '+91'} ${formData.whatsapp}`
+        ? `${formData.whatsappCode || ''} ${formData.whatsapp}`
         : '',
 
       territory: formData.territory,
@@ -1641,6 +1655,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   const handleCloseModal = () => {
     sessionStorage.removeItem('oppFormData');
+    sessionStorage.removeItem('oppItemsData');
+    sessionStorage.removeItem('oppAddressesData');
     if (onClose) {
       onClose();
     } else {
@@ -1657,6 +1673,13 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   useEffect(() => {
     // മോഡൽ തുറക്കുമ്പോഴും pageInitialData ലഭ്യമാകുമ്പോഴും മാത്രം പ്രവർത്തിക്കുക
     if (pageInitialData) {
+      const hasSavedData = sessionStorage.getItem('oppFormData');
+      if (hasSavedData) {
+        // If we have saved data in sessionStorage, the user is returning from a sub-page 
+        // (e.g. creating a new Market Segment) and the state has already been restored. 
+        // Overwriting it with pageInitialData would wipe out their edits.
+        return;
+      }
       console.log("Modal Received pageInitialData:", pageInitialData);
 
       let formattedDate = '';
@@ -1686,9 +1709,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         contactPerson: pageInitialData.contactPerson || pageInitialData.contact_person || '',
         contactEmail: pageInitialData.contactEmail || pageInitialData.contact_email || pageInitialData.email || '',
         contactPhone: pageInitialData.contactPhone || pageInitialData.contact_phone || pageInitialData.phone || '',
-        contactPhoneCode: pageInitialData.contactPhoneCode || '+91',
+        contactPhoneCode: pageInitialData.contactPhoneCode || '',
         primaryContactNumber: pageInitialData.primaryContactNumber || '',
-        primaryContactCode: pageInitialData.primaryContactCode || '+91',
+        primaryContactCode: pageInitialData.primaryContactCode || '',
         alternativeNumber: pageInitialData.alternativeNumber || '',
         phoneExt: pageInitialData.phoneExt || '',
 
@@ -1704,7 +1727,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         // 3. Source & Assignment
         leadSource: pageInitialData.leadSource || pageInitialData.source || '',
         opportunityType: pageInitialData.opportunityType || pageInitialData.opportunity_type || '',
-        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || '',
+        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || localStorage.getItem("user_email") || '',
         assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
         tags: pageInitialData.tags || '',
 
@@ -1726,7 +1749,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         opportunityDate: formattedOppDate,
         jobTitle: pageInitialData.jobTitle || pageInitialData.job_title || '',
         whatsapp: pageInitialData.whatsapp || '',
-        whatsappCode: pageInitialData.whatsappCode || '+91',
+        whatsappCode: pageInitialData.whatsappCode || '',
       });
     } else {
       // 🟢 മാറ്റം: ബ്രൗസർ ബാക്ക് അടിച്ചു വരുമ്പോൾ ഡാറ്റ പോവാതിരിക്കാൻ sessionStorage-ൽ ഡാറ്റ ഇല്ലെങ്കിൽ മാത്രം Default State കൊടുക്കുക
@@ -2007,18 +2030,18 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                           <div className="form-group">
                             <label>Series <span className="required-star">*</span></label>
                             <select
-                                name="series"
-                                value={formData.series || ""}
-                                onChange={(e) => setFormData(prev => ({ ...prev, series: e.target.value }))}
-                                style={{
-                                    height: "44px", padding: "0 16px", border: "1px solid #cbd5e1",
-                                    borderRadius: "8px", fontSize: "14px", color: "#1e293b",
-                                    background: "#ffffff", display: "flex", alignItems: "center", outline: "none"
-                                }}
+                              name="series"
+                              value={formData.series || ""}
+                              onChange={(e) => setFormData(prev => ({ ...prev, series: e.target.value }))}
+                              style={{
+                                height: "44px", padding: "0 16px", border: "1px solid #cbd5e1",
+                                borderRadius: "8px", fontSize: "14px", color: "#1e293b",
+                                background: "#ffffff", display: "flex", alignItems: "center", outline: "none"
+                              }}
                             >
-                                {seriesOptions.map((opt, i) => (
-                                    <option key={i} value={opt}>{opt}</option>
-                                ))}
+                              {seriesOptions.map((opt, i) => (
+                                <option key={i} value={opt}>{opt}</option>
+                              ))}
                             </select>
                           </div>
 
@@ -2119,7 +2142,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
                           <div className="form-group dropdown-container-class" data-dropdown-id="party" style={{ position: "relative" }}>
                             <label>
-                              {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Company Name'}
+                              {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Lead'}
                               <span className="required-star"> *</span>
                             </label>
 
@@ -2155,7 +2178,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                           let additionalData = {};
 
                                           if (formData.opportunityFrom === 'Customer') {
-                                            const custObj = customerFullData.find(c => (c.name || c.customer_name || c.id || c) === item);
+                                            const custObj = customerFullData.find(c => (c.customer_name || c.name || c.id || c) === item);
                                             mappedCompany = custObj?.company || custObj?.customer_name || "";
                                             if (custObj) {
                                               additionalData = {
@@ -2176,14 +2199,17 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                             }
                                           } else {
                                             // Lead case
-                                            const leadObj = leadFullData.find(l => (l.name || l.first_name || l.id || l) === item);
+                                            const leadObj = leadFullData.find(l => (`${l.first_name || ""} ${l.last_name || ""}`.trim() || l.lead_name || l.name || l.id || l) === item);
                                             mappedCompany = leadObj?.organization_name || leadObj?.organizationName || leadObj?.company || "";
                                             if (leadObj) {
                                               additionalData = {
                                                 lead_id: leadObj.id || leadObj.name || "",
-                                                contactPerson: `${leadObj.first_name || ""} ${leadObj.last_name || ""}`.trim(),
+                                                contactPerson: `${leadObj.first_name || ""} ${leadObj.last_name || ""}`.trim() || leadObj.lead_name || "",
                                                 contactEmail: leadObj.email_id || leadObj.email || "",
                                                 contactPhone: leadObj.mobile_no || leadObj.phone || "",
+                                                jobTitle: leadObj.job_title || leadObj.designation || formData.jobTitle,
+                                                whatsapp: leadObj.whatsapp || formData.whatsapp,
+                                                opportunityOwner: leadObj.lead_owner || formData.opportunityOwner,
                                                 // All required fields
                                                 territory: leadObj.territory || formData.territory,
                                                 industry: leadObj.industry || formData.industry,
@@ -2203,7 +2229,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                           setFormData(prev => ({
                                             ...prev,
                                             leadName: item,
-                                            title: item,
+                                            title: (formData.opportunityFrom === 'Lead' && leadObj) 
+                                                   ? ((leadObj.lead_name || leadObj.full_name || leadObj.first_name || item) + " - Opportunity") 
+                                                   : item,
                                             company: mappedCompany || prev.company,
                                             ...additionalData,
                                             custom_fields: {
@@ -2294,14 +2322,17 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="contactPhoneCode"
-                                value={formData.contactPhoneCode || '+91'}
+                                value={formData.contactPhoneCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || ''}
                                 onChange={handleChange}
                                 style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
                               >
-                                <option value="+91">+91</option>
-                                <option value="+971">+971</option>
-                                <option value="+1">+1 </option>
-                                <option value="+44">+44 </option>
+                                {[...new Set([
+                                  formData.contactPhoneCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || '',
+                                  '',
+                                  ...(countriesRawData?.length > 0 ? countriesRawData.map(c => c.phone_code) : ['+971', '+1', '+44'])
+                                ])].map((code, idx) => (
+                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
+                                ))}
                               </select>
                               <input
                                 type="tel"
@@ -2320,14 +2351,17 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="primaryContactCode"
-                                value={formData.primaryContactCode || '+91'}
+                                value={formData.primaryContactCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || ''}
                                 onChange={handleChange}
                                 style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
                               >
-                                <option value="+91">+91</option>
-                                <option value="+971">+971</option>
-                                <option value="+1">+1 </option>
-                                <option value="+44">+44 </option>
+                                {[...new Set([
+                                  formData.primaryContactCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || '',
+                                  '',
+                                  ...(countriesRawData?.length > 0 ? countriesRawData.map(c => c.phone_code) : ['+971', '+1', '+44'])
+                                ])].map((code, idx) => (
+                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
+                                ))}
                               </select>
                               <input
                                 type="tel"
@@ -2346,14 +2380,17 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                             <div style={{ display: "flex", gap: "8px" }}>
                               <select
                                 name="whatsappCode"
-                                value={formData.whatsappCode || '+91'}
+                                value={formData.whatsappCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || ''}
                                 onChange={handleChange}
                                 style={{ width: "60px", height: "44px", padding: "0 8px", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#f8fafc", outline: "none", color: "#475569", fontSize: "14px" }}
                               >
-                                <option value="+91">+91</option>
-                                <option value="+971">+971</option>
-                                <option value="+1">+1 </option>
-                                <option value="+44">+44 </option>
+                                {[...new Set([
+                                  formData.whatsappCode || (formData.country && countriesRawData?.find(c => c.country_name === formData.country)?.phone_code) || '',
+                                  '',
+                                  ...(countriesRawData?.length > 0 ? countriesRawData.map(c => c.phone_code) : ['+971', '+1', '+44'])
+                                ])].map((code, idx) => (
+                                  <option key={idx} value={code || ''}>{code || '+XX'}</option>
+                                ))}
                               </select>
                               <input
                                 type="tel"
@@ -3113,8 +3150,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                       <div
                                         key={index}
                                         onClick={() => {
-                                          // Country മാറുമ്പോൾ State റീസെറ്റ് ആവാൻ കൂടെ ചേർക്കുന്നു
-                                          setFormData(prev => ({ ...prev, country: opt, stateProvince: "" }));
+                                          let updates = { country: opt, stateProvince: "" };
+                                          if (countriesRawData?.length > 0) {
+                                            const selectedCountry = countriesRawData.find(c => (c.name || c.country_name || c) === opt);
+                                            if (selectedCountry?.phone_code) {
+                                              updates.contactPhoneCode = selectedCountry.phone_code;
+                                              updates.whatsappCode = selectedCountry.phone_code;
+                                              updates.primaryContactCode = selectedCountry.phone_code;
+                                            }
+                                          }
+                                          setFormData(prev => ({ ...prev, ...updates }));
                                           setIsCountryDropdownOpen(false);
                                           setCountrySearchTerm("");
                                         }}

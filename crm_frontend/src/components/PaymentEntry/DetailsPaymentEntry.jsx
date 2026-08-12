@@ -169,7 +169,8 @@ const DetailsPaymentEntry = () => {
                         setEntryId(data.id);
                         setIsSaved(true);
                         setDocStatus(data.docstatus || "Draft");
-                        setFormData({
+                        setFormData(prev => ({
+                            ...prev,
                             series: data.series || "",
                             posting_date: data.posting_date || new Date().toISOString().split("T")[0],
                             payment_type: data.payment_type || "Receive",
@@ -179,12 +180,18 @@ const DetailsPaymentEntry = () => {
                             party_name: data.party_name || "",
                             account_paid_to: data.account_paid_to || "",
                             account_paid_from: data.account_paid_from || "",
+                            company_bank_account: data.company_bank_account || "",
+                            party_bank_account: data.party_bank_account || "",
+                            contact: data.contact || "",
+                            party_balance: data.party_balance ?? "",
+                            account_currency: data.account_currency_from ?? "",
+                            account_balance: data.account_balance_from ?? "",
                             sales_taxes_template: data.sales_taxes_template || "",
                             purchase_taxes_template: data.purchase_taxes_template || "",
                             apply_tax_withholding: data.apply_tax_withholding || false,
                             project: data.project || "",
                             cost_center: data.cost_center || "",
-                        });
+                        }));
                         if (data.taxes && Array.isArray(data.taxes) && data.taxes.length > 0) {
                             setAdvanceTaxes(data.taxes.map(t => ({
                                 id: t.id || Date.now() + Math.random(),
@@ -359,11 +366,11 @@ const DetailsPaymentEntry = () => {
             targetAccountName = formData.account_paid_to;
         }
         
-        if (targetAccountName && targetAccountName !== "CREATE_NEW" && accounts.length > 0) {
+        if (!isReadOnly && targetAccountName && targetAccountName !== "CREATE_NEW" && accounts.length > 0) {
             const selectedAcc = accounts.find(a => (a.name || a.account_name || a.id) === targetAccountName);
             if (selectedAcc) {
-                // If account_currency is a string like "INR" or "USD", use it. If it's a number (ID), fallback to "INR".
-                let currency = "INR";
+                // If account_currency is a string like "INR" or "USD", use it. If it's a number (ID), fallback to empty.
+                let currency = "";
                 if (selectedAcc.account_currency_name) currency = selectedAcc.account_currency_name;
                 else if (selectedAcc.currency_name) currency = selectedAcc.currency_name;
                 else if (selectedAcc.account_currency && isNaN(selectedAcc.account_currency)) currency = selectedAcc.account_currency;

@@ -170,7 +170,7 @@ export default function ModeOfPaymentDetail({ isModal = false, onClose, onSucces
           setIsEditing(false);
           setSuccess("");
           if (location.state?.returnUrl) {
-            navigate(location.state.returnUrl, { state: { newModeOfPayment: updated.mode_name }, replace: true });
+            navigate(location.state.returnUrl, { state: { ...location.state, newModeOfPayment: updated.mode_name }, replace: true });
           } else {
             navigate("/mode-of-payment");
           }

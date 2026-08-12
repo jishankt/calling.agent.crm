@@ -78,7 +78,7 @@ export default function PaymentScheduleTable({
                   >
                     <option value="" disabled>Select Term</option>
                     {paymentTermsList && paymentTermsList.map((term, tIdx) => (
-                      <option key={term.id || tIdx} value={term.id || term.term_name || term.name}>
+                      <option key={term.id || tIdx} value={term.term_name || term.name || term.id}>
                         {term.term_name || term.name || "No Name"}
                       </option>
                     ))}

@@ -88,6 +88,12 @@ from app.api import bank_account_type
 from app.api import bank_account_subtypes
 from app.api import employees
 from app.api import lead_settings
+from app.api import journal_entry
+from app.api import journal_entry_template
+
+from app.api import delivery_trips
+from app.api import drivers
+from app.api import vehicles
 
 # NEW
 from app.api import modules,doctypes,docfields,dynamic_documents
@@ -152,6 +158,59 @@ if not os.path.exists(LEADS_UPLOAD_DIR):
 app = FastAPI()
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
+@app.on_event("startup")
+def startup_db_migrations():
+    from sqlalchemy import inspect
+    try:
+        with engine.connect() as conn:
+            insp = inspect(conn)
+            schemas = insp.get_schema_names()
+            for schema in schemas:
+                if schema not in ["information_schema", "pg_catalog", "pg_toast"]:
+                    try:
+                        conn.execute(text(f'ALTER TABLE "{schema}".journal_entries ADD COLUMN status VARCHAR DEFAULT \'Draft\''))
+                        conn.commit()
+                    except Exception as e:
+                        conn.rollback()
+                        with open("error_log.txt", "a") as f:
+                            f.write(f"MIGRATION ERROR status schema {schema}: {str(e)}\n")
+                    
+                    try:
+                        conn.execute(text(f'ALTER TABLE "{schema}".journal_entries ADD COLUMN amended_from VARCHAR'))
+                        conn.commit()
+                    except Exception as e:
+                        conn.rollback()
+                        with open("error_log.txt", "a") as f:
+                            f.write(f"MIGRATION ERROR amended_from schema {schema}: {str(e)}\n")
+    except Exception as e:
+        with open("error_log.txt", "a") as f:
+            f.write(f"MIGRATION ERROR CRITICAL: {str(e)}\n")
+
+@app.get("/api/run-migrations-test")
+def run_migrations_test():
+    results = []
+    from sqlalchemy import inspect
+    try:
+        with engine.begin() as conn:
+            insp = inspect(conn)
+            schemas = insp.get_schema_names()
+            for schema in schemas:
+                if schema not in ["information_schema", "pg_catalog", "pg_toast"]:
+                    try:
+                        conn.execute(text(f'ALTER TABLE "{schema}".journal_entries ADD COLUMN status VARCHAR DEFAULT \'Draft\''))
+                        results.append(f"Added status to {schema}")
+                    except Exception as e:
+                        results.append(f"Failed status {schema}: {e}")
+                    
+                    try:
+                        conn.execute(text(f'ALTER TABLE "{schema}".journal_entries ADD COLUMN amended_from VARCHAR'))
+                        results.append(f"Added amended_from to {schema}")
+                    except Exception as e:
+                        results.append(f"Failed amended_from {schema}: {e}")
+        return {"status": "ok", "results": results}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -174,9 +233,9 @@ from fastapi import Request
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     import traceback
     with open("error_log.txt", "a") as f:
-        f.write("422 VALIDATION ERROR:\\n")
-        f.write(str(exc.errors()) + "\\n")
-        f.write(str(exc.body) + "\\n")
+        f.write("422 VALIDATION ERROR:\n")
+        f.write(str(exc.errors()) + "\n")
+        f.write(str(exc.body) + "\n")
     return JSONResponse(
         status_code=422,
         content={"detail": exc.errors()}
@@ -190,6 +249,10 @@ import traceback
 async def global_exception_handler(request: Request, exc: Exception):
     print(f"Unhandled Exception: {exc}")
     traceback.print_exc()
+    with open("error_log.txt", "a") as f:
+        f.write("500 INTERNAL SERVER ERROR:\n")
+        f.write(f"{str(exc)}\n")
+        f.write(traceback.format_exc() + "\n")
     return JSONResponse(
         status_code=500,
         content={"detail": "Internal Server Error", "error": str(exc)},
@@ -343,7 +406,12 @@ app.include_router(bank_account_subtypes.router)
 app.include_router(payment_entry.router)
 app.include_router(employees.router)
 app.include_router(lead_settings.router)
+app.include_router(journal_entry.router)
+app.include_router(journal_entry_template.router)
 
+app.include_router(delivery_trips.router)
+app.include_router(drivers.router)
+app.include_router(vehicles.router)
 
 class CustomFieldCreate(BaseModel):
     doctype: str
@@ -374,6 +442,8 @@ app.include_router(supplier_group.router)
 app.include_router(document_permissions.router)
 app.include_router(document_attachments.router)
 app.include_router(sales_person.router)
+from app.api import journal_entry
+app.include_router(journal_entry.router)
 app.include_router(fiscal_year.router)
 app.include_router(system_settings.router)
 

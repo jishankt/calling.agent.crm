@@ -434,6 +434,26 @@ const CreateSalesInvoice = () => {
         setIsDirty(true);
     };
 
+    const applyPaymentTermsTemplate = (templateName, templateList) => {
+        const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName || String(t.id) === String(templateName));
+        if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
+            const newSchedules = ptFull.rows.map(row => {
+                const portion = parseFloat(row.invoice_portion) || 0;
+                const termData = row.payment_term || {};
+                const grandTotal = parseFloat(formData.grand_total) || 0;
+                return {
+                    id: Date.now() + Math.random(),
+                    payment_term: termData.term_name || termData.name || '',
+                    description: termData.description || '',
+                    due_date: row.due_date || null,
+                    invoice_portion: String(portion),
+                    payment_amount: (grandTotal * (portion / 100)).toFixed(2)
+                };
+            });
+            setPaymentSchedule(newSchedules);
+        }
+    };
+
     const launchItemCreationForm = (rowIndex) => {
         sessionStorage.setItem('itemTableRowIndex', rowIndex);
         sessionStorage.setItem('siFormData', JSON.stringify(formData));
@@ -1528,7 +1548,10 @@ const CreateSalesInvoice = () => {
                                                 </label>
                                                 <SearchableSelect
                                                     value={formData.payment_terms}
-                                                    onChange={(val) => handleChange({ target: { name: "payment_terms", value: val } })}
+                                                    onChange={(val) => {
+                                                        handleChange({ target: { name: "payment_terms", value: val } });
+                                                        if (val) applyPaymentTermsTemplate(val, paymentTermTemplates);
+                                                    }}
                                                     options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
                                                     placeholder="Select Template..."
                                                     isReadOnly={isReadOnly}
