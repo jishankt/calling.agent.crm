@@ -94,7 +94,9 @@ from app.api import journal_entry_template
 from app.api import delivery_trips
 from app.api import drivers
 from app.api import vehicles
+from app.api import supplier_quotation
 
+from app.api import user_group
 # NEW
 from app.api import modules,doctypes,docfields,dynamic_documents
 
@@ -412,6 +414,9 @@ app.include_router(journal_entry_template.router)
 app.include_router(delivery_trips.router)
 app.include_router(drivers.router)
 app.include_router(vehicles.router)
+
+app.include_router(supplier_quotation.router)
+app.include_router(user_group.router)
 
 class CustomFieldCreate(BaseModel):
     doctype: str

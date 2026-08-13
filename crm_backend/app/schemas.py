@@ -5099,3 +5099,114 @@ class VehicleResponse(VehicleBase):
     
     class Config:
         from_attributes = True
+
+# SUPPLIER QUOTATION
+
+class SupplierQuotationItemCreate(BaseModel):
+    item_code: Optional[str] = None
+    qty: Optional[float] = 0.0
+    uom: Optional[str] = None
+    rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+
+class SupplierQuotationTaxCreate(BaseModel):
+    type: Optional[str] = None
+    account_head: Optional[str] = None
+    tax_rate: Optional[float] = 0.0
+    amount: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+
+class SupplierQuotationCreate(BaseModel):
+    series: Optional[str] = None
+    date: Optional[dt.date] = None
+    valid_till: Optional[dt.date] = None
+    quotation_number: Optional[str] = None
+    status: Optional[str] = "Draft"
+    amended_from: Optional[str] = None
+    supplier: Optional[str] = None
+    cost_center: Optional[str] = None
+    project: Optional[str] = None
+    supplier_address: Optional[str] = None
+    customer_address: Optional[str] = None
+    shipping_address_name: Optional[str] = None
+    dispatch_address_name: Optional[str] = None
+    currency: Optional[str] = ""
+    price_list: Optional[str] = ""
+    ignore_pricing_rule: Optional[bool] = False
+    
+    total_quantity: Optional[float] = 0.0
+    total: Optional[float] = 0.0
+    
+    tax_category: Optional[str] = None
+    shipping_rule: Optional[str] = None
+    incoterm: Optional[str] = None
+    purchase_taxes_and_charges_template: Optional[str] = None
+    total_taxes_and_charges: Optional[float] = 0.0
+    
+    apply_additional_discount_on: Optional[str] = "Grand Total"
+    additional_discount_percentage: Optional[float] = 0.0
+    additional_discount_amount: Optional[float] = 0.0
+    
+    grand_total: Optional[float] = 0.0
+    disable_rounded_total: Optional[bool] = True
+    
+    # Totals & Taxes
+    subtotal: Optional[float] = 0.0
+    net_total: Optional[float] = 0.0
+    taxes_and_charges_added: Optional[float] = 0.0
+    taxes_and_charges_deducted: Optional[float] = 0.0
+    rounded_total: Optional[float] = 0.0
+    rounding_adjustment: Optional[float] = 0.0
+    advance_paid: Optional[float] = 0.0
+    
+    # More Info & Terms
+    tc_name: Optional[str] = None
+    tc_details: Optional[str] = None
+    payment_terms: Optional[str] = None
+    delivery_terms: Optional[str] = None
+    coupon_code: Optional[str] = None
+    source: Optional[str] = None
+    campaign: Optional[str] = None
+    inter_company_order_reference: Optional[str] = None
+    company: Optional[str] = None
+    amended_from: Optional[str] = None
+    sales_partner: Optional[str] = None
+    commission_rate: Optional[float] = 0.0
+    total_commission: Optional[float] = 0.0
+    mode_of_payment: Optional[str] = None
+    
+    # Printing Settings
+    letter_head: Optional[str] = None
+    group_same_items: Optional[bool] = False
+    
+    status: Optional[str] = "Draft"
+    assigned_to: Optional[str] = None
+    tags: Optional[str] = None
+    
+    items: List[SupplierQuotationItemCreate] = []
+    taxes: List[SupplierQuotationTaxCreate] = []
+    
+    class Config:
+        from_attributes = True
+
+class SupplierQuotationResponse(SupplierQuotationCreate):
+    id: int
+    created_at: Optional[datetime] = None
+
+# User Group
+
+
+class UserGroupBase(BaseModel):
+    name: str
+    members: Optional[List[str]] = []
+
+class UserGroupCreate(UserGroupBase):
+    pass
+
+class UserGroupUpdate(BaseModel):
+    name: Optional[str] = None
+    members: Optional[List[str]] = None
+
+class UserGroupResponse(UserGroupBase):
+    id: str
+    model_config = ConfigDict(from_attributes=True)

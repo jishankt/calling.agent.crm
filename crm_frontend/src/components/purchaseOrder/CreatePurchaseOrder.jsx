@@ -83,6 +83,9 @@ const CreatePurchase = () => {
       status: "Draft",
       net_total: 0
     };
+    if (location.state && location.state.sourceData && !saved) {
+      return { ...defaultForm, ...location.state.sourceData };
+    }
     return saved ? JSON.parse(saved) : defaultForm;
   });
 
@@ -93,7 +96,11 @@ const CreatePurchase = () => {
       try { savedItems = JSON.parse(saved); } catch (e) { }
     }
     if (!savedItems) {
-      savedItems = [{ id: Date.now(), item_code: "", qty: 0, uom: "Nos", rate: 0, amount: 0 }];
+      if (location.state && location.state.sourceData && location.state.sourceData.items) {
+        savedItems = location.state.sourceData.items.map(i => ({ ...i, id: i.id || Date.now() + Math.random() }));
+      } else {
+        savedItems = [{ id: Date.now(), item_code: "", qty: 0, uom: "Nos", rate: 0, amount: 0 }];
+      }
     }
 
     const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
@@ -121,8 +128,35 @@ const CreatePurchase = () => {
     return savedItems;
   });
   const [taxes, setTaxes] = useState(() => {
+    let savedTaxes = null;
     const saved = sessionStorage.getItem('poTaxesData');
-    return saved ? JSON.parse(saved) : [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
+    if (saved) {
+        try { savedTaxes = JSON.parse(saved); } catch (e) { }
+    }
+    if (!savedTaxes) {
+      if (location.state && location.state.sourceData && location.state.sourceData.taxes) {
+        savedTaxes = location.state.sourceData.taxes.map(t => ({ ...t, id: t.id || Date.now() + Math.random() }));
+      } else {
+        savedTaxes = [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
+      }
+    }
+    return savedTaxes;
+  });
+
+  const [payment_schedule, setPaymentSchedule] = useState(() => {
+    let savedPaymentSchedule = null;
+    const saved = sessionStorage.getItem('poPaymentScheduleData');
+    if (saved) {
+        try { savedPaymentSchedule = JSON.parse(saved); } catch (e) { }
+    }
+    if (!savedPaymentSchedule) {
+      if (location.state && location.state.sourceData && location.state.sourceData.payment_schedule) {
+        savedPaymentSchedule = location.state.sourceData.payment_schedule.map(ps => ({ ...ps, id: ps.id || Date.now() + Math.random() }));
+      } else {
+        savedPaymentSchedule = [{ id: Date.now(), payment_term: "", due_date: "", invoice_portion: 0, payment_amount: 0 }];
+      }
+    }
+    return savedPaymentSchedule;
   });
 
   const handleChange = (field, value) => {
@@ -160,7 +194,12 @@ const CreatePurchase = () => {
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const [sidebarRefresh, setSidebarRefresh] = useState(0);
 
-  const [addresses, setAddresses] = useState([]);
+  const [addresses, setAddresses] = useState(() => {
+    if (location.state && location.state.sourceData && location.state.sourceData.addresses) {
+      return location.state.sourceData.addresses.map(a => ({ ...a, id: a.id || Date.now() + Math.random() }));
+    }
+    return [];
+  });
   const [addressSearchQuery, setAddressSearchQuery] = useState("");
   const [showAddressDropdown, setShowAddressDropdown] = useState(false);
   const [addressOptions, setAddressOptions] = useState([]);
@@ -177,10 +216,6 @@ const CreatePurchase = () => {
   const [paymentTermsList, setPaymentTermsList] = useState([]);
   const [termsList, setTermsList] = useState([]);
   const [tcDetails, setTcDetails] = useState("");
-  const [payment_schedule, setPaymentSchedule] = useState(() => {
-    const saved = sessionStorage.getItem('poPaymentScheduleData');
-    return saved ? JSON.parse(saved) : [];
-  });
 
   const [costCenters, setCostCenters] = useState([]);
   const [projects, setProjects] = useState([]);

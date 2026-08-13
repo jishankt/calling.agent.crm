@@ -1704,3 +1704,101 @@ def setup_tenant_database(db: Session, schema_name: str):
         db.rollback()
         print(f"Error Initializing Tenant: {e}")
         return False
+
+    db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.supplier_quotations (
+                id SERIAL PRIMARY KEY,
+                series VARCHAR,
+                date DATE,
+                valid_till DATE,
+                quotation_number VARCHAR,
+                supplier VARCHAR,
+                cost_center VARCHAR,
+                project VARCHAR,
+                currency VARCHAR DEFAULT '',
+                price_list VARCHAR DEFAULT '',
+                ignore_pricing_rule BOOLEAN DEFAULT FALSE,
+                
+                total_quantity FLOAT DEFAULT 0.0,
+                total FLOAT DEFAULT 0.0,
+                
+                tax_category VARCHAR,
+                shipping_rule VARCHAR,
+                incoterm VARCHAR,
+                purchase_taxes_and_charges_template VARCHAR,
+                total_taxes_and_charges FLOAT DEFAULT 0.0,
+                
+                apply_additional_discount_on VARCHAR DEFAULT 'Grand Total',
+                additional_discount_percentage FLOAT DEFAULT 0.0,
+                additional_discount_amount FLOAT DEFAULT 0.0,
+                
+                grand_total FLOAT DEFAULT 0.0,
+                disable_rounded_total BOOLEAN DEFAULT TRUE,
+                
+                subtotal FLOAT DEFAULT 0.0,
+                net_total FLOAT DEFAULT 0.0,
+                taxes_and_charges_added FLOAT DEFAULT 0.0,
+                taxes_and_charges_deducted FLOAT DEFAULT 0.0,
+                rounded_total FLOAT DEFAULT 0.0,
+                rounding_adjustment FLOAT DEFAULT 0.0,
+                advance_paid FLOAT DEFAULT 0.0,
+                
+                tc_name VARCHAR,
+                tc_details VARCHAR,
+                payment_terms VARCHAR,
+                delivery_terms VARCHAR,
+                coupon_code VARCHAR,
+                source VARCHAR,
+                campaign VARCHAR,
+                inter_company_order_reference VARCHAR,
+                company VARCHAR,
+                amended_from VARCHAR,
+                sales_partner VARCHAR,
+                commission_rate FLOAT DEFAULT 0.0,
+                total_commission FLOAT DEFAULT 0.0,
+                mode_of_payment VARCHAR,
+                
+                letter_head VARCHAR,
+                group_same_items BOOLEAN DEFAULT FALSE,
+                
+                status VARCHAR DEFAULT 'Draft',
+                assigned_to VARCHAR,
+                tags VARCHAR,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+    db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.supplier_quotation_items (
+                id SERIAL PRIMARY KEY,
+                supplier_quotation_id INTEGER REFERENCES {schema_name}.supplier_quotations(id) ON DELETE CASCADE,
+                item_code VARCHAR,
+                qty FLOAT DEFAULT 0.0,
+                uom VARCHAR,
+                rate FLOAT DEFAULT 0.0,
+                amount FLOAT DEFAULT 0.0
+            );
+        """))
+
+    db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.supplier_quotation_taxes (
+                id SERIAL PRIMARY KEY,
+                supplier_quotation_id INTEGER REFERENCES {schema_name}.supplier_quotations(id) ON DELETE CASCADE,
+                type VARCHAR,
+                account_head VARCHAR,
+                tax_rate FLOAT DEFAULT 0.0,
+                amount FLOAT DEFAULT 0.0,
+                total FLOAT DEFAULT 0.0
+            );
+        """))
+
+    db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.user_groups (
+                id VARCHAR PRIMARY KEY,
+                name VARCHAR UNIQUE NOT NULL,
+                members JSON DEFAULT '[]'::json
+            );
+            CREATE INDEX IF NOT EXISTS ix_{schema_name}_user_groups_name ON {schema_name}.user_groups (name);
+        """))
+
+    

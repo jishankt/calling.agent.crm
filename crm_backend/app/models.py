@@ -4008,3 +4008,117 @@ class Vehicle(Base):
     wheels = Column(String, nullable=True)
     last_carbon_check = Column(String, nullable=True)
     doors = Column(String, nullable=True)
+
+    # Suppier Quotation
+
+class SupplierQuotation(Base):
+    __tablename__ = "supplier_quotations"
+    id = Column(Integer, primary_key=True, index=True)
+    series = Column(String, index=True, nullable=True)
+    date = Column(Date, nullable=True)
+    valid_till = Column(Date, nullable=True)
+    quotation_number = Column(String, nullable=True)
+    supplier = Column(String, nullable=True)
+    cost_center = Column(String, nullable=True)
+    project = Column(String, nullable=True)
+    supplier_address = Column(String, nullable=True)
+    customer_address = Column(String, nullable=True)
+    shipping_address_name = Column(String, nullable=True)
+    dispatch_address_name = Column(String, nullable=True)
+    currency = Column(String, default="")
+    price_list = Column(String, default="")
+    ignore_pricing_rule = Column(Boolean, default=False)
+    
+    total_quantity = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    
+    tax_category = Column(String, nullable=True)
+    shipping_rule = Column(String, nullable=True)
+    incoterm = Column(String, nullable=True)
+    purchase_taxes_and_charges_template = Column(String, nullable=True)
+    total_taxes_and_charges = Column(Float, default=0.0)
+    
+    apply_additional_discount_on = Column(String, default="Grand Total")
+    additional_discount_percentage = Column(Float, default=0.0)
+    additional_discount_amount = Column(Float, default=0.0)
+    
+    grand_total = Column(Float, default=0.0)
+    disable_rounded_total = Column(Boolean, default=True)
+    
+    # Totals & Taxes
+    subtotal = Column(Float, default=0.0)
+    net_total = Column(Float, default=0.0)
+    taxes_and_charges_added = Column(Float, default=0.0)
+    taxes_and_charges_deducted = Column(Float, default=0.0)
+    rounded_total = Column(Float, default=0.0)
+    rounding_adjustment = Column(Float, default=0.0)
+    advance_paid = Column(Float, default=0.0)
+    
+    # More Info & Terms
+    tc_name = Column(String, nullable=True)
+    tc_details = Column(String, nullable=True)
+    payment_terms = Column(String, nullable=True)
+    delivery_terms = Column(String, nullable=True)
+    coupon_code = Column(String, nullable=True)
+    source = Column(String, nullable=True)
+    campaign = Column(String, nullable=True)
+    inter_company_order_reference = Column(String, nullable=True)
+    company = Column(String, nullable=True)
+    amended_from = Column(String, nullable=True)
+    sales_partner = Column(String, nullable=True)
+    commission_rate = Column(Float, default=0.0)
+    total_commission = Column(Float, default=0.0)
+    mode_of_payment = Column(String, nullable=True)
+    
+    # Printing Settings
+    letter_head = Column(String, nullable=True)
+    group_same_items = Column(Boolean, default=False)
+    
+    status = Column(String, default="Draft")
+    assigned_to = Column(String, nullable=True)
+    tags = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    items = relationship("SupplierQuotationItem", back_populates="supplier_quotation", cascade="all, delete-orphan")
+    taxes = relationship("SupplierQuotationTax", back_populates="supplier_quotation", cascade="all, delete-orphan")
+
+    addresses: Mapped[List["Address"]] = relationship(
+        "Address",
+        secondary="address_links",
+        primaryjoin="and_(AddressLink.link_doctype=='Supplier Quotation', foreign(AddressLink.link_name)==cast(SupplierQuotation.id, String))",
+        secondaryjoin="Address.id==foreign(AddressLink.address_id)",
+        viewonly=True
+    )
+
+
+class SupplierQuotationItem(Base):
+    __tablename__ = "supplier_quotation_items"
+    id = Column(Integer, primary_key=True, index=True)
+    supplier_quotation_id = Column(Integer, ForeignKey("supplier_quotations.id", ondelete="CASCADE"), index=True)
+    item_code = Column(String, nullable=True)
+    qty = Column(Float, default=0.0)
+    uom = Column(String, nullable=True)
+    rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    
+    supplier_quotation = relationship("SupplierQuotation", back_populates="items")
+
+
+class SupplierQuotationTax(Base):
+    __tablename__ = "supplier_quotation_taxes"
+    id = Column(Integer, primary_key=True, index=True)
+    supplier_quotation_id = Column(Integer, ForeignKey("supplier_quotations.id", ondelete="CASCADE"), index=True)
+    type = Column(String, nullable=True)
+    account_head = Column(String, nullable=True)
+    tax_rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+    total = Column(Float, default=0.0)
+    
+    supplier_quotation = relationship("SupplierQuotation", back_populates="taxes")
+
+class UserGroup(Base):
+    __tablename__ = "user_groups"
+    
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String, unique=True, index=True, nullable=False)
+    members = Column(JSON, default=list)

@@ -226,6 +226,15 @@ import CreateVehicle from '../components/vehicle/CreateVehicle'
 import ListVehicle from '../components/vehicle/ListVehicle'
 import DetailsVehicle from '../components/vehicle/DetailsVehicle'
 
+import CreateSupplierQuotation from '../components/supplierQuotation/CreateSupplierQuotation'
+import ListSupplierQuotation from '../components/supplierQuotation/ListSupplierQuotation'
+import DetailsSupplierQuotation from '../components/supplierQuotation/DetailsSupplierQuotation'
+
+import CreateUserGroup from '../components/userGroup/CreateUserGroup'
+import UserGroupList from '../components/userGroup/UserGroupList'
+import DetailsUserGroup from '../components/userGroup/DetailsUserGroup'
+
+
 // ... Keep all your existing imports exactly as they are ...
 
 
@@ -590,6 +599,16 @@ function UserRouter() {
         <Route path="/vehicles/new" element={<CreateVehicle />} />
         <Route path="/vehicles" element={<ListVehicle />} />
         <Route path="/vehicles/:id" element={<DetailsVehicle />} />
+
+
+        {/* --- Supplier Quotation --- */}
+        <Route path="/supplier-quotations/new" element={<CreateSupplierQuotation />} />
+        <Route path="/supplier-quotations" element={<ListSupplierQuotation />} />
+        <Route path="/supplier-quotations/:id" element={<DetailsSupplierQuotation />} />
+
+        <Route path="/user-groups" element={<UserGroupList />} />
+        <Route path="/user-groups/new" element={<CreateUserGroup />} />
+        <Route path="/user-groups/:id" element={<DetailsUserGroup />} />
 
       </Route>
     </Routes>

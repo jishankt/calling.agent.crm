@@ -597,6 +597,8 @@ const PAGES = [
   { title: "Delivery Trips", path: "/delivery-trips", icon: "DT", keywords: ["delivery trip", "delivery trips", "trip", "trips"] },
   { title: "Drivers List", path: "/drivers", icon: "D", keywords: ["driver", "drivers", "driver list", "dr", "drv"] },
   { title: "Vehicles List", path: "/vehicles", icon: "V", keywords: ["vehicle", "vehicles", "vehicle list", "vh"] },
+  { title: "Supplier Quotations", path: "/supplier-quotations", icon: "SQ", keywords: ["supplier quotation", "supplier quotations", "sq"] },
+  { title: "User Group", path: "/user-groups", icon: "UG", keywords: ["user", "group", "user group"] },
 
 ];
 
