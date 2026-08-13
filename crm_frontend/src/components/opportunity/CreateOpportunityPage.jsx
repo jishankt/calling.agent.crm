@@ -3374,7 +3374,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                 {/* ── ITEMS TAB CONTENT ── */}
                 {activeTab === "Items" && (
                   <div className="modal-body">
-                    <ItemTable items={items} setItems={setItems} onCreateNewItem={launchItemCreationForm} />
+                    <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} onCreateNewItem={launchItemCreationForm} />
 
 
 

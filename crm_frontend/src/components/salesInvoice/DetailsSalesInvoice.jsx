@@ -18,7 +18,7 @@ const DetailsSalesInvoice = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
-    const currentCurrency = companyCurrency || 'AED';
+    
 
     const [activeSection, setActiveSection] = useState("Details");
     const [isSaved, setIsSaved] = useState(true);
@@ -51,6 +51,8 @@ const DetailsSalesInvoice = () => {
         discount_approval: "",
         cost_center: "",
         project: "",
+        currency: "",
+        price_list: "",
         scan_barcode: "",
         update_stock: false,
         total_quantity: "0",
@@ -125,8 +127,10 @@ const DetailsSalesInvoice = () => {
     const [activities, setActivities] = useState([]);
     const [isPrintSettingsOpen, setIsPrintSettingsOpen] = useState(true);
     const [letterHeads, setLetterHeads] = useState([]);
-
     const [customers, setCustomers] = useState([]);
+    const [currencies, setCurrencies] = useState([]);
+    const [priceLists, setPriceLists] = useState([]);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
     const [seriesOptions, setSeriesOptions] = useState([]);
     const [costCenters, setCostCenters] = useState([]);
     const [projects, setProjects] = useState([]);
@@ -751,6 +755,13 @@ const DetailsSalesInvoice = () => {
                         else setTaxCategories([]);
                     })
                     .catch(err => console.error("Error fetching tax categories:", err));
+
+                fetch(`${API_BASE_URL}/currencies`, { method: "GET", headers })
+                    .then(res => res.json()).then(data => setCurrencies(data.data || data)).catch(err => console.error(err));
+
+                fetch(`${API_BASE_URL}/price-lists`, { method: "GET", headers })
+                    .then(res => res.json()).then(data => setPriceLists(data.data || data)).catch(err => console.error(err));
+
                 fetch(`${API_BASE_URL}/sales-taxes-templates`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
@@ -1113,10 +1124,61 @@ const DetailsSalesInvoice = () => {
                                                 </div>
                                             </div>
 
+                                            {/* Currency and Price List */}
+                                            <div className="so-card">
+                                                <div className="so-card-header" style={{ cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }} onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}>
+                                                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                        <div className="so-section-badge">3</div>
+                                                        <span className="so-card-title">Currency and Price List</span>
+                                                    </div>
+                                                    <svg className={`so-collapsible-icon ${isCurrencyOpen ? 'open' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                                    </svg>
+                                                </div>
+                                                {isCurrencyOpen && (
+                                                    <div className="so-two-col">
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Currency</label>
+                                                            <select
+                                                                className="so-select"
+                                                                name="currency"
+                                                                value={formData.currency}
+                                                                onChange={(e) => {
+                                                                    if (e.target.value === "CREATE_NEW") {
+                                                                        navigate("/create-currency", { state: { returnUrl: location.pathname } });
+                                                                    } else {
+                                                                        handleChange(e);
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <option value="" disabled>Select Currency...</option>
+                                                                {currencies.map((item, index) => (
+                                                                    <option key={item.id || index} value={item.name || item.currency_name || item.id}>
+                                                                        {item.name || item.currency_name}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                        <div className="so-fg">
+                                                            <label className="so-label">Price List</label>
+                                                            <SearchableSelect
+                                                                value={formData.price_list}
+                                                                onChange={(val) => handleChange({ target: { name: "price_list", value: val } })}
+                                                                options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
+                                                                placeholder="Select Price List..."
+                                                                isReadOnly={isReadOnly}
+                                                                onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: location.pathname } })}
+                                                                createNewText="+ Create a new Price List"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
                                             {/* Items */}
                                             <div className="so-card">
                                                 <div className="so-card-header">
-                                                    <div className="so-section-badge">3</div>
+                                                    <div className="so-section-badge">4</div>
                                                     <span className="so-card-title">Item Details</span>
                                                 </div>
                                                 <div className="so-fg" style={{ marginBottom: 16 }}>
@@ -1132,7 +1194,7 @@ const DetailsSalesInvoice = () => {
                                                 </div>
 
                                                 <div style={{ marginBottom: "24px" }}>
-                                                    <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} hideHeader={true} />
+                                                    <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} hideHeader={true} />
                                                 </div>
                                             </div>
 
@@ -1202,28 +1264,28 @@ const DetailsSalesInvoice = () => {
                                                 <div className="so-totals-row">
                                                     <div className="so-totals-panel" style={{ gap: 16 }}>
                                                         <div>
-                                                            <span className="so-sum-label">Grand Total ({currentCurrency}) <span className="so-star">*</span></span>
-                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.grand_total}`} />
+                                                            <span className="so-sum-label">Grand Total ({(formData?.currency || companyCurrency || 'AED')}) <span className="so-star">*</span></span>
+                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.grand_total}`} />
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Rounding Adjustment ({currentCurrency})</span>
-                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.rounding_adjustment}`} />
+                                                            <span className="so-sum-label">Rounding Adjustment ({(formData?.currency || companyCurrency || 'AED')})</span>
+                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.rounding_adjustment}`} />
                                                         </div>
                                                         <div className="so-checkbox-row">
                                                             <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center} onChange={handleChange} />
                                                             <label htmlFor="use_default_cost">Use Company default Cost Center for Round off</label>
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Rounded Total ({currentCurrency})</span>
-                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.rounded_total}`} />
+                                                            <span className="so-sum-label">Rounded Total ({(formData?.currency || companyCurrency || 'AED')})</span>
+                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.rounded_total}`} />
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Total Advance ({currentCurrency})</span>
-                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.total_advance}`} />
+                                                            <span className="so-sum-label">Total Advance ({(formData?.currency || companyCurrency || 'AED')})</span>
+                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.total_advance}`} />
                                                         </div>
                                                         <div>
-                                                            <span className="so-sum-label">Outstanding Amount ({currentCurrency})</span>
-                                                            <input className="so-sum-input" disabled value={`${currentCurrency} ${formData.outstanding_amount}`} />
+                                                            <span className="so-sum-label">Outstanding Amount ({(formData?.currency || companyCurrency || 'AED')})</span>
+                                                            <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.outstanding_amount}`} />
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1252,7 +1314,7 @@ const DetailsSalesInvoice = () => {
                                                         <label htmlFor="cash_discount">Is Cash or Non Trade Discount</label>
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({currentCurrency})</label>
+                                                        <label className="so-label">Additional Discount Amount ({(formData?.currency || companyCurrency || 'AED')})</label>
                                                         <input className="so-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} />
                                                     </div>
                                                 </div>
@@ -1595,3 +1657,5 @@ const DetailsSalesInvoice = () => {
 };
 
 export default DetailsSalesInvoice;
+
+

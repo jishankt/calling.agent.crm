@@ -17,10 +17,12 @@ import CustomizeFormModal from '../CustomizeFormModal';
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
 import TermsandCondition from "../Terms/TermsandCondition";
+import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 
 const QuotationDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const companyCurrency = useCompanyCurrency();
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
@@ -904,7 +906,7 @@ const QuotationDetail = () => {
       net_total: netTotal,
       total_taxes: totalTaxes,
       grand_total: grandTotal,
-      in_words: `INR ${grandTotal} Only`,
+      in_words: `${header.currency || companyCurrency} ${grandTotal} Only`,
     });
 
     if (taxes.length > 0) {
@@ -913,7 +915,7 @@ const QuotationDetail = () => {
       });
       if (JSON.stringify(taxes) !== JSON.stringify(updatedTaxes)) setTaxes(updatedTaxes);
     }
-  }, [items, header.disable_rounded_total, taxes]);
+    }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency]);
 
   // ---------- Submit Update Function ----------
   const handleUpdate = async (e) => {
@@ -1561,6 +1563,7 @@ const QuotationDetail = () => {
                       <ItemTable
                         items={items}
                         setItems={setItems}
+                        currency={header.currency || ""}
                         sectionNumber={3}
                         onCreateNewItem={(index) => {
                           setPendingItemRowIndex(index);
@@ -1640,7 +1643,7 @@ const QuotationDetail = () => {
                         </div>
 
                         <div style={{ marginTop: 20 }}>
-                          <label style={{ fontSize: 13, fontWeight: 600 }}>Sales Taxes and Charges</label>
+                          <label style={{ fontSize: 13, fontWeight: 600 }}>Total Taxes and Charges ({header.currency || companyCurrency})</label>
                           <div style={{ marginTop: 12 }}>
                             <SalesTaxTable
                               taxes={taxes.map((t, idx) => ({ ...t, id: t.id || idx + Date.now() }))}
@@ -1674,14 +1677,14 @@ const QuotationDetail = () => {
                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                           <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: 20 }}>
                             <div className="form-group">
-                              <label>Grand Total (INR)</label>
+                              <label>Grand Total ({header.currency || companyCurrency})</label>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                <span>₹</span>
+                                <span>{header.currency || companyCurrency}</span>
                                 <input type="text" readOnly value={totals.grand_total.toFixed(2)} />
                               </div>
                             </div>
                             <div className="form-group">
-                              <label>In Words (INR)</label>
+                              <label>In Words ({header.currency || companyCurrency})</label>
                               <input type="text" readOnly value={totals.in_words} />
                             </div>
                           </div>
@@ -2094,3 +2097,5 @@ const QuotationDetail = () => {
 };
 
 export default QuotationDetail;
+
+

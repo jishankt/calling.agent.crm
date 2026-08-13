@@ -10,8 +10,10 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import PurchaseTaxTable, { fetchAndApplyTaxTemplate } from "../purchaseOrder/PurchaseTaxTable";
 import SearchableSelect from "../common/SearchableSelect";
 import AccountModal from "../accounts/AccountModal";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 const PurchaseInvoiceDetail = () => {
+    const companyCurrency = useCompanyCurrency();
     const navigate = useNavigate();
     const location = useLocation();
     const { id } = useParams();
@@ -21,7 +23,7 @@ const PurchaseInvoiceDetail = () => {
 
     // Collapsible sections for More Info tab
     const [isStatusOpen, setIsStatusOpen] = useState(false);
-    const [isAccountingOpen, setIsAccountingOpen] = useState(false);
+    const [isAccountingOpen, setIsAccountingOpen] = useState(true);
     const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
     const [isGstDetailsOpen, setIsGstDetailsOpen] = useState(false);
     const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
@@ -945,7 +947,7 @@ const PurchaseInvoiceDetail = () => {
                                                 </div>
                                                 <div className="so-fg">
                                                     <label className="so-label" style={{ textTransform: "none" }}>Items</label>
-                                                    <ItemTable items={items} setItems={setItems} />
+                                                    <ItemTable items={items} setItems={setItems} currency={form.currency || ""} />
                                                 </div>
                                             </div>
                                         )}
@@ -1014,15 +1016,15 @@ const PurchaseInvoiceDetail = () => {
                                                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
                                                     <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                         <div className="so-fg">
-                                                            <label className="so-label">Taxes and Charges Added (AED)</label>
+                                                            <label className="so-label">Taxes and Charges Added ({form?.currency || companyCurrency || 'AED'})</label>
                                                             <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
                                                         </div>
                                                         <div className="so-fg">
-                                                            <label className="so-label">Taxes and Charges Deducted (AED)</label>
+                                                            <label className="so-label">Taxes and Charges Deducted ({form?.currency || companyCurrency || 'AED'})</label>
                                                             <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
                                                         </div>
                                                         <div className="so-fg">
-                                                            <label className="so-label">Total Taxes and Charges (AED)</label>
+                                                            <label className="so-label">Total Taxes and Charges ({form?.currency || companyCurrency || 'AED'})</label>
                                                             <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
                                                         </div>
                                                     </div>
@@ -1043,7 +1045,7 @@ const PurchaseInvoiceDetail = () => {
                                             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                                 <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Grand Total (AED)</label>
+                                                        <label className="so-label">Grand Total ({form?.currency || companyCurrency || 'AED'})</label>
                                                         <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
                                                     </div>
                                                     <div className="checkbox-group">
@@ -1051,7 +1053,7 @@ const PurchaseInvoiceDetail = () => {
                                                         <label htmlFor="round_off">Use Company Default Round Off Cost Center</label>
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Total Advance (AED)</label>
+                                                        <label className="so-label">Total Advance ({form?.currency || companyCurrency || 'AED'})</label>
                                                         <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
                                                     </div>
                                                 </div>
@@ -1082,7 +1084,7 @@ const PurchaseInvoiceDetail = () => {
                                                         <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount (AED)</label>
+                                                        <label className="so-label">Additional Discount Amount ({form?.currency || companyCurrency || 'AED'})</label>
                                                         <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} />
                                                     </div>
                                                 </div>

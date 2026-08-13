@@ -205,7 +205,7 @@ const DetailsEmployee = () => {
         try {
           setFormData(JSON.parse(saved));
           return;
-        } catch (e) {}
+        } catch (e) { }
       }
       try {
         const token = localStorage.getItem('token');
@@ -219,6 +219,23 @@ const DetailsEmployee = () => {
           updatedData[key] = data[key] === null ? '' : data[key];
         });
         setFormData(prev => ({ ...prev, ...updatedData }));
+
+        if (data.educational_qualifications) {
+          try {
+            setEduQualifications(typeof data.educational_qualifications === 'string' ? JSON.parse(data.educational_qualifications) : data.educational_qualifications);
+          } catch (e) { }
+        }
+        if (data.previous_work_experience) {
+          try {
+            setPrevWorkExperience(typeof data.previous_work_experience === 'string' ? JSON.parse(data.previous_work_experience) : data.previous_work_experience);
+          } catch (e) { }
+        }
+        if (data.history_in_company) {
+          try {
+            setHistoryInCompany(typeof data.history_in_company === 'string' ? JSON.parse(data.history_in_company) : data.history_in_company);
+          } catch (e) { }
+        }
+
       } catch (err) {
         console.error('Failed to fetch employee details:', err);
       }
@@ -227,6 +244,10 @@ const DetailsEmployee = () => {
       fetchEmployee();
     }
   }, [id]);
+
+  const [eduQualifications, setEduQualifications] = useState([]);
+  const [prevWorkExperience, setPrevWorkExperience] = useState([]);
+  const [historyInCompany, setHistoryInCompany] = useState([]);
 
   // Sidebar Feature States
   const [assignedTo, setAssignedTo] = useState("");
@@ -282,7 +303,7 @@ const DetailsEmployee = () => {
   };
 
 
-  
+
   // Dropdown states
   const [genders, setGenders] = useState([]);
   const [salutations, setSalutations] = useState([]);
@@ -300,7 +321,7 @@ const DetailsEmployee = () => {
       try {
         const token = localStorage.getItem('token');
         const headers = { Authorization: `Bearer ${token}` };
-        
+
         const [genRes, salRes, usrRes, compRes, costRes, currRes, accRes, namingRes] = await Promise.all([
           axios.get(`${API_BASE_URL}/genders`, { headers }),
           axios.get(`${API_BASE_URL}/salutations`, { headers }),
@@ -311,7 +332,7 @@ const DetailsEmployee = () => {
           axios.get(`${API_BASE_URL}/accounts`, { headers }).catch(() => ({ data: [] })),
           axios.get(`${API_BASE_URL}/naming-series-setup/Employee`, { headers }).catch(() => ({ data: {} }))
         ]);
-        
+
         setGenders(genRes.data || []);
         setSalutations(salRes.data || []);
         setUsers(usrRes.data.users || []);
@@ -319,12 +340,12 @@ const DetailsEmployee = () => {
         setCostCenters(costRes.data?.data || costRes.data || []);
         setCurrencies(currRes.data?.data || currRes.data || []);
         setAccounts(accRes.data?.data || accRes.data || []);
-        
+
         if (namingRes.data && namingRes.data.series_list) {
-            const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
-            setNamingSeriesList(seriesArray);
+          const seriesArray = namingRes.data.series_list.split('\n').map(s => s.trim()).filter(s => s);
+          setNamingSeriesList(seriesArray);
         }
-        
+
         setDesignations(desigRes.data?.data || desigRes.data || []);
         setDepartments(deptRes.data?.data || deptRes.data || []);
       } catch (err) {
@@ -337,12 +358,12 @@ const DetailsEmployee = () => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    
+
     if (value === "CREATE_NEW") {
-        if (name === "series") {
-            navigate("/naming-series", { state: { returnTo: location.pathname } });
-        }
-        return;
+      if (name === "series") {
+        navigate("/naming-series", { state: { returnTo: location.pathname } });
+      }
+      return;
     }
 
     setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
@@ -350,6 +371,33 @@ const DetailsEmployee = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const requiredFields = [
+      { field: 'series', name: 'Series' },
+      { field: 'first_name', name: 'First Name' },
+      { field: 'gender', name: 'Gender' },
+      { field: 'date_of_birth', name: 'Date of Birth' },
+      { field: 'status', name: 'Status' },
+      { field: 'company', name: 'Company' },
+      { field: 'date_of_joining', name: 'Date of Joining' },
+      { field: 'confirmation_date', name: 'Confirmation Date' },
+      { field: 'notice_days', name: 'Notice (days)' },
+      { field: 'contract_end_date', name: 'Contract End Date' },
+      { field: 'mobile', name: 'Mobile' },
+      { field: 'personal_email', name: 'Personal Email' },
+      { field: 'company_email', name: 'Company Email' },
+      { field: 'emergency_contact_name', name: 'Emergency Contact Name' },
+      { field: 'emergency_phone', name: 'Emergency Phone' },
+      { field: 'relation', name: 'Relation' }
+    ];
+
+    for (const req of requiredFields) {
+      if (!formData[req.field]) {
+        alert(`Please fill in the required field: ${req.name}`);
+        return;
+      }
+    }
+
     try {
       const token = localStorage.getItem('token');
       // Format data: ensure empty strings become null so backend validations don't fail
@@ -359,7 +407,11 @@ const DetailsEmployee = () => {
           payload[key] = null;
         }
       });
-      
+
+      payload.educational_qualifications = eduQualifications;
+      payload.previous_work_experience = prevWorkExperience;
+      payload.history_in_company = historyInCompany;
+
       const response = await axios.put(`${API_BASE_URL}/employees/${id}`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -655,10 +707,10 @@ const DetailsEmployee = () => {
                       <select className="emp-select" name="series" value={formData.series} onChange={handleChange} required disabled={formData.status === "Submitted" || formData.status === "Cancelled"}>
                         <option value="" disabled>Select Series</option>
                         {formData.series && formData.series !== "CREATE_NEW" && !namingSeriesList.includes(formData.series) && (
-                            <option value={formData.series}>{formData.series}</option>
+                          <option value={formData.series}>{formData.series}</option>
                         )}
                         {namingSeriesList.map((s, idx) => (
-                            <option key={idx} value={s}>{s}</option>
+                          <option key={idx} value={s}>{s}</option>
                         ))}
                         <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Naming Series</option>
                       </select>
@@ -800,7 +852,7 @@ const DetailsEmployee = () => {
                 </div>
               </form>
             )}
-            
+
             {activeSection === "Joining" && (
               <form id="employee-joining-form" onSubmit={handleSubmit}>
                 <div className="emp-card">
@@ -841,7 +893,7 @@ const DetailsEmployee = () => {
                 </div>
               </form>
             )}
-            
+
             {activeSection === "Address & Contacts" && (
               <form id="employee-address-form" onSubmit={handleSubmit}>
                 <div className="emp-card">
@@ -866,7 +918,7 @@ const DetailsEmployee = () => {
                         <option value="Personal Email">Personal Email</option>
                       </select>
                     </div>
-                    
+
                     <div className="emp-fg">
                       <label className="emp-label">Personal Mobile Number</label>
                       <input type="text" className="emp-input" name="personal_mobile_number" value={formData.personal_mobile_number} onChange={handleChange} />
@@ -960,7 +1012,7 @@ const DetailsEmployee = () => {
                       <label className="emp-label">Holiday List</label>
                       <input type="text" className="emp-input" name="holiday_list" value={formData.holiday_list} onChange={handleChange} />
                       <div className="emp-subtext" style={{ marginBottom: '8px' }}>Applicable Holiday List</div>
-                      
+
                       <label className="emp-label">Default Shift</label>
                       <input type="text" className="emp-input" name="default_shift" value={formData.default_shift} onChange={handleChange} />
                     </div>
@@ -983,7 +1035,7 @@ const DetailsEmployee = () => {
                         entityName="Expense Approver"
                         onCreateNew={() => navigate('/users/create')}
                       />
-                      
+
                       <label className="emp-label" style={{ marginTop: '16px' }}>Leave Approver</label>
                       <SearchableDropdown
                         options={users.map(u => u.email)}
@@ -1294,7 +1346,7 @@ const DetailsEmployee = () => {
                         <button type="button" className="emp-btn emp-btn-secondary" style={{ padding: '0 12px', height: '30px', fontSize: '13px' }}>Attach</button>
                       </div>
                     </div>
-                    
+
                     <div className="emp-fg" style={{ gap: '16px', justifyContent: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <input type="checkbox" name="visa_attached" checked={formData.visa_attached} onChange={handleChange} style={{ width: '16px', height: '16px' }} />
@@ -1372,19 +1424,59 @@ const DetailsEmployee = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          <tr>
-                            <td colSpan="7" style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                                <span>No Data</span>
-                              </div>
-                            </td>
-                          </tr>
+                          {eduQualifications.length === 0 ? (
+                            <tr>
+                              <td colSpan="7" style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                  <span>No Data</span>
+                                </div>
+                              </td>
+                            </tr>
+                          ) : (
+                            eduQualifications.map((row, index) => (
+                              <tr key={index}>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}><input type="checkbox" /></td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', fontSize: '13px', color: '#475569' }}>{index + 1}</td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.school} onChange={e => {
+                                    const newRows = [...eduQualifications];
+                                    newRows[index].school = e.target.value;
+                                    setEduQualifications(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.qualification} onChange={e => {
+                                    const newRows = [...eduQualifications];
+                                    newRows[index].qualification = e.target.value;
+                                    setEduQualifications(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.level} onChange={e => {
+                                    const newRows = [...eduQualifications];
+                                    newRows[index].level = e.target.value;
+                                    setEduQualifications(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.year} onChange={e => {
+                                    const newRows = [...eduQualifications];
+                                    newRows[index].year = e.target.value;
+                                    setEduQualifications(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', textAlign: 'center' }}>
+                                  <button type="button" onClick={() => setEduQualifications(eduQualifications.filter((_, i) => i !== index))} style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer', fontSize: '16px' }}>&times;</button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
                     <div style={{ marginTop: '12px' }}>
-                      <button type="button" className="emp-btn emp-btn-secondary" style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
+                      <button type="button" className="emp-btn emp-btn-secondary" onClick={() => setEduQualifications([...eduQualifications, { school: '', qualification: '', level: '', year: '' }])} style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
                     </div>
                   </div>
                 </div>
@@ -1410,19 +1502,59 @@ const DetailsEmployee = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          <tr>
-                            <td colSpan="7" style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                                <span>No Data</span>
-                              </div>
-                            </td>
-                          </tr>
+                          {prevWorkExperience.length === 0 ? (
+                            <tr>
+                              <td colSpan="7" style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                  <span>No Data</span>
+                                </div>
+                              </td>
+                            </tr>
+                          ) : (
+                            prevWorkExperience.map((row, index) => (
+                              <tr key={index}>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}><input type="checkbox" /></td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', fontSize: '13px', color: '#475569' }}>{index + 1}</td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.company} onChange={e => {
+                                    const newRows = [...prevWorkExperience];
+                                    newRows[index].company = e.target.value;
+                                    setPrevWorkExperience(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.designation} onChange={e => {
+                                    const newRows = [...prevWorkExperience];
+                                    newRows[index].designation = e.target.value;
+                                    setPrevWorkExperience(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.salary} onChange={e => {
+                                    const newRows = [...prevWorkExperience];
+                                    newRows[index].salary = e.target.value;
+                                    setPrevWorkExperience(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.address} onChange={e => {
+                                    const newRows = [...prevWorkExperience];
+                                    newRows[index].address = e.target.value;
+                                    setPrevWorkExperience(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', textAlign: 'center' }}>
+                                  <button type="button" onClick={() => setPrevWorkExperience(prevWorkExperience.filter((_, i) => i !== index))} style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer', fontSize: '16px' }}>&times;</button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
                     <div style={{ marginTop: '12px' }}>
-                      <button type="button" className="emp-btn emp-btn-secondary" style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
+                      <button type="button" className="emp-btn emp-btn-secondary" onClick={() => setPrevWorkExperience([...prevWorkExperience, { company: '', designation: '', salary: '', address: '' }])} style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
                     </div>
                   </div>
                 </div>
@@ -1449,19 +1581,66 @@ const DetailsEmployee = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          <tr>
-                            <td colSpan="8" style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                                <span>No Data</span>
-                              </div>
-                            </td>
-                          </tr>
+                          {historyInCompany.length === 0 ? (
+                            <tr>
+                              <td colSpan="8" style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                                  <span>No Data</span>
+                                </div>
+                              </td>
+                            </tr>
+                          ) : (
+                            historyInCompany.map((row, index) => (
+                              <tr key={index}>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}><input type="checkbox" /></td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', fontSize: '13px', color: '#475569' }}>{index + 1}</td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.branch} onChange={e => {
+                                    const newRows = [...historyInCompany];
+                                    newRows[index].branch = e.target.value;
+                                    setHistoryInCompany(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.department} onChange={e => {
+                                    const newRows = [...historyInCompany];
+                                    newRows[index].department = e.target.value;
+                                    setHistoryInCompany(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="text" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.designation} onChange={e => {
+                                    const newRows = [...historyInCompany];
+                                    newRows[index].designation = e.target.value;
+                                    setHistoryInCompany(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="date" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.from_date} onChange={e => {
+                                    const newRows = [...historyInCompany];
+                                    newRows[index].from_date = e.target.value;
+                                    setHistoryInCompany(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9' }}>
+                                  <input type="date" className="emp-input" style={{ height: '30px', fontSize: '12.5px' }} value={row.to_date} onChange={e => {
+                                    const newRows = [...historyInCompany];
+                                    newRows[index].to_date = e.target.value;
+                                    setHistoryInCompany(newRows);
+                                  }} />
+                                </td>
+                                <td style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', textAlign: 'center' }}>
+                                  <button type="button" onClick={() => setHistoryInCompany(historyInCompany.filter((_, i) => i !== index))} style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer', fontSize: '16px' }}>&times;</button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
                     <div style={{ marginTop: '12px' }}>
-                      <button type="button" className="emp-btn emp-btn-secondary" style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
+                      <button type="button" className="emp-btn emp-btn-secondary" onClick={() => setHistoryInCompany([...historyInCompany, { branch: '', department: '', designation: '', from_date: '', to_date: '' }])} style={{ padding: '0 12px', height: '32px', fontSize: '13px', border: '1px solid #cbd5e1' }}>Add Row</button>
                     </div>
                   </div>
                 </div>
@@ -1527,7 +1706,7 @@ const DetailsEmployee = () => {
                 {activeSection} content will be here.
               </div>
             )}
-          
+
             <input
               type="file"
               id="emp-attachment-upload"
@@ -1538,7 +1717,7 @@ const DetailsEmployee = () => {
           </main>
         </div>
       </div>
-    
+
       {showAddToDoModal && (
         <AddToDoModal
           isOpen={showAddToDoModal}

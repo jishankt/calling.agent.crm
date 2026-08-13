@@ -10,7 +10,7 @@ const DetailsPaymentEntry = () => {
     const location = useLocation();
     const { id } = useParams();
     const companyCurrency = useCompanyCurrency();
-    const currentCurrency = companyCurrency || 'AED';
+    
 
     // --- Document Status ---
     const [docStatus, setDocStatus] = useState("Draft");
@@ -1127,10 +1127,10 @@ const DetailsPaymentEntry = () => {
                                     <div className="so-totals-row">
                                         <div className="so-totals-panel">
                                             <div>
-                                                <span className="so-sum-label">Total Taxes and Charges ({currentCurrency})</span>
+                                                <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || 'AED')})</span>
                                                 <input
                                                     className="so-sum-input"
-                                                    value={`${currentCurrency} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
+                                                    value={`${(formData?.account_currency || companyCurrency || 'AED')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
                                                     readOnly
                                                     disabled={isReadOnly}
                                                 />
@@ -1189,3 +1189,4 @@ const DetailsPaymentEntry = () => {
 };
 
 export default DetailsPaymentEntry;
+

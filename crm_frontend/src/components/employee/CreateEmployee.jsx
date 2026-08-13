@@ -354,6 +354,33 @@ const CreateEmployee = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const requiredFields = [
+      { field: 'series', name: 'Series' },
+      { field: 'first_name', name: 'First Name' },
+      { field: 'gender', name: 'Gender' },
+      { field: 'date_of_birth', name: 'Date of Birth' },
+      { field: 'status', name: 'Status' },
+      { field: 'company', name: 'Company' },
+      { field: 'date_of_joining', name: 'Date of Joining' },
+      { field: 'confirmation_date', name: 'Confirmation Date' },
+      { field: 'notice_days', name: 'Notice (days)' },
+      { field: 'contract_end_date', name: 'Contract End Date' },
+      { field: 'mobile', name: 'Mobile' },
+      { field: 'personal_email', name: 'Personal Email' },
+      { field: 'company_email', name: 'Company Email' },
+      { field: 'emergency_contact_name', name: 'Emergency Contact Name' },
+      { field: 'emergency_phone', name: 'Emergency Phone' },
+      { field: 'relation', name: 'Relation' }
+    ];
+
+    for (const req of requiredFields) {
+      if (!formData[req.field]) {
+        alert(`Please fill in the required field: ${req.name}`);
+        return;
+      }
+    }
+
     try {
       const token = localStorage.getItem('token');
       // Format data: ensure empty strings become null so backend validations don't fail
@@ -372,14 +399,8 @@ const CreateEmployee = () => {
       const response = await axios.post(`${API_BASE_URL}/employees/`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      if (response.status === 201 || response.status === 200) {
-        alert('Employee Created Successfully!');
-        if (location.state?.returnTo) {
-          navigate(location.state.returnTo);
-        } else {
-          navigate('/employee-list');
-        }
-      }
+      alert("Employee saved successfully!");
+      navigate('/employee-list');
     } catch (error) {
       console.error("Error saving employee:", error);
       alert("Failed to save employee.");

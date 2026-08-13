@@ -774,7 +774,12 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
 
 
 
-              <button className="btn btn-primary" onClick={() => navigate('/opportunities/new')}>+ Create Opportunity</button>
+              <button className="btn btn-primary" onClick={() => {
+                sessionStorage.removeItem('oppFormData');
+                sessionStorage.removeItem('oppItemsData');
+                sessionStorage.removeItem('oppAddressesData');
+                navigate('/opportunities/new');
+              }}>+ Create Opportunity</button>
             </div>
           </div>
 

@@ -6593,7 +6593,6 @@ export default function LeadScreen() {
     sessionStorage.removeItem('oppFormData');
     sessionStorage.removeItem('oppItemsData');
     sessionStorage.removeItem('oppAddressesData');
-
     navigate('/opportunities/new', { state: { initialData: opportunityData } });
   };
 

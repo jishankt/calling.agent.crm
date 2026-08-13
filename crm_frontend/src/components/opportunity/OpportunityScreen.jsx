@@ -288,7 +288,12 @@ export default function OpportunityScreen() {
           </div>
           <div className="action-buttons">
             <button className="btn btn-danger" onClick={handleDelete}>Delete</button>
-            <button className="btn btn-secondary" onClick={() => navigate('/opportunities/new', { state: { initialData: opportunity } })}>Edit</button>
+            <button className="btn btn-secondary" onClick={() => {
+              sessionStorage.removeItem('oppFormData');
+              sessionStorage.removeItem('oppItemsData');
+              sessionStorage.removeItem('oppAddressesData');
+              navigate('/opportunities/new', { state: { initialData: opportunity } });
+            }}>Edit</button>
             <button className="btn btn-primary">Create Quote</button>
 
           </div>

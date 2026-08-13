@@ -33,6 +33,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
 
 
   useEffect(() => {
+    let active = true;
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
     fetch(`${API_BASE_URL}/items`, {
       method: "GET",
@@ -40,21 +41,42 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
     })
       .then(res => res.ok ? res.json() : [])
       .then(data => {
+        if (!active) return;
         if (Array.isArray(data)) setAvailableItems(data);
         else if (data && Array.isArray(data.data)) setAvailableItems(data.data);
         else setAvailableItems([]);
       })
       .catch(err => console.error("Error fetching items:", err));
 
-    if (currency) {
-      setDisplayCurrency(currency);
-    } else {
+    const syncCurrency = () => {
+      if (currency) {
+        setDisplayCurrency(currency);
+        return true;
+      }
+      const labels = document.querySelectorAll('label');
+      for (let i = 0; i < labels.length; i++) {
+        const text = labels[i].textContent.replace(/\*/g, '').trim().toLowerCase();
+        if (text === 'currency') {
+          const input = labels[i].parentElement.querySelector('input');
+          if (input && input.value) {
+            setDisplayCurrency(input.value);
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    const hasDomCurrency = syncCurrency();
+
+    if (!hasDomCurrency && !currency) {
       fetch(`${API_BASE_URL}/companies`, {
         method: "GET",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
       })
         .then(res => res.ok ? res.json() : [])
         .then(data => {
+          if (!active) return;
           const companies = Array.isArray(data) ? data : (data.data || []);
           if (companies.length > 0 && companies[0].default_currency) {
             setDisplayCurrency(companies[0].default_currency);
@@ -63,10 +85,30 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
           }
         })
         .catch(err => {
+          if (!active) return;
           console.error("Error fetching company currency:", err);
           setDisplayCurrency("AED");
         });
     }
+
+    if (!currency) {
+      const handleEvent = () => {
+        setTimeout(() => {
+          if (active) syncCurrency();
+        }, 150);
+      };
+
+      document.addEventListener('click', handleEvent, true);
+      document.addEventListener('keyup', handleEvent, true);
+
+      return () => {
+        active = false;
+        document.removeEventListener('click', handleEvent, true);
+        document.removeEventListener('keyup', handleEvent, true);
+      };
+    }
+
+    return () => { active = false; };
   }, [currency]);
 
   // Handle return from full page item creation has been moved to parent component (e.g. CreateSalesOrder)

@@ -44,7 +44,7 @@ const DetailsDeliveryNote = () => {
             project: "",
 
             // Currency and Price List
-            currency: "AED",
+            currency: "",
             price_list: "",
             ignore_pricing_rule: false,
 
@@ -1387,7 +1387,7 @@ const DetailsDeliveryNote = () => {
                                         </div>
 
                                         <div style={{ marginBottom: "24px" }}>
-                                            <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
+                                            <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
                                         </div>
                                     </div>
 
@@ -1451,7 +1451,7 @@ const DetailsDeliveryNote = () => {
 
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Total Taxes and Charges (AED)</span>
+                                                <span className="dn-sum-label">Total Taxes and Charges ({formData?.currency || 'AED'})</span>
                                                 <input className="dn-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
@@ -1461,7 +1461,7 @@ const DetailsDeliveryNote = () => {
                                     <div className="dn-card">
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Grand Total (AED)</span>
+                                                <span className="dn-sum-label">Grand Total ({formData?.currency || 'AED'})</span>
                                                 <input className="dn-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
@@ -1497,7 +1497,7 @@ const DetailsDeliveryNote = () => {
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_percent" value={formData.additional_discount_percent} onChange={handleChange} />
                                                     </div>
                                                     <div className="dn-fg dn-span2">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount (AED)</label>
+                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({formData?.currency || 'AED'})</label>
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={(e) => {
                                                             setFormData(prev => ({
                                                                 ...prev,

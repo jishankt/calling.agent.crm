@@ -18,11 +18,10 @@ const CreatePurchaseReceipt = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
-    const currentCurrency = companyCurrency || 'AED';
-
+    
     const [activeTab, setActiveTab] = useState("Details");
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false); // Collapsed as seen in screenshot
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true); // Collapsed as seen in screenshot
     const [isAdditionalDiscountOpen, setIsAdditionalDiscountOpen] = useState(true);
 
     const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
@@ -930,7 +929,7 @@ const CreatePurchaseReceipt = () => {
                                                 </label>
                                             </div>
                                         </div>
-                                        <ItemTable items={items} setItems={setItems} mode="purchase-receipt" />
+                                        <ItemTable items={items} setItems={setItems} currency={form.currency || ""} mode="purchase-receipt" />
                                     </div>
 
                                     {/* 5. Taxes and Charges */}
@@ -999,16 +998,16 @@ const CreatePurchaseReceipt = () => {
                                         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
                                             <div className="so-fg" style={{ width: "50%", gap: "16px" }}>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Taxes and Charges Added ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Taxes and Charges Added ({(form?.currency || companyCurrency || 'AED')})</label>
+                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Taxes and Charges Deducted ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Taxes and Charges Deducted ({(form?.currency || companyCurrency || 'AED')})</label>
+                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Total Taxes and Charges ({(form?.currency || companyCurrency || 'AED')})</label>
+                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                             </div>
                                         </div>
@@ -1023,8 +1022,8 @@ const CreatePurchaseReceipt = () => {
                                         <div style={{ display: "flex", justifyContent: "flex-end" }}>
                                             <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Grand Total ({currentCurrency})</label>
-                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Grand Total ({(form?.currency || companyCurrency || 'AED')})</label>
+                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                                 <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
                                                     <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
@@ -1060,7 +1059,7 @@ const CreatePurchaseReceipt = () => {
                                                         <input type="number" className="so-input" value={form.additional_discount_percentage || ""} onChange={(e) => handleChange("additional_discount_percentage", e.target.value)} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({currentCurrency})</label>
+                                                        <label className="so-label">Additional Discount Amount ({(form?.currency || companyCurrency || 'AED')})</label>
                                                         <input type="number" className="so-input" value={form.additional_discount_amount || ""} onChange={(e) => handleChange("additional_discount_amount", e.target.value)} />
                                                     </div>
                                                 </div>
@@ -1383,3 +1382,4 @@ const CreatePurchaseReceipt = () => {
 };
 
 export default CreatePurchaseReceipt;
+

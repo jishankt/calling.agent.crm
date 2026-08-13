@@ -146,7 +146,7 @@ const CreateSalesOrder = () => {
   const [shareInput, setShareInput] = useState("");
   const [isShareInputOpen, setIsShareInputOpen] = useState(false);
 
-  const currentCurrency = companyCurrency || 'AED';
+  
 
   const handleAddTag = () => {
     const trimmed = tagInput.trim();
@@ -1618,7 +1618,7 @@ const CreateSalesOrder = () => {
                     </div>
 
                     <div style={{ marginBottom: "24px" }}>
-                      <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} sectionNumber={3} />
+                      <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} sectionNumber={3} />
                     </div>
 
                     {/* 3. Tax Settings */}
@@ -1685,22 +1685,22 @@ const CreateSalesOrder = () => {
                       <div className="so-totals-row">
                         <div className="so-totals-panel">
                           <div>
-                            <span className="so-sum-label">Total Taxes and Charges ({currentCurrency})</span>
-                            <input className="so-sum-input" value={`${currentCurrency} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                            <span className="so-sum-label">Total Taxes and Charges ({(formData?.currency || companyCurrency || 'AED')})</span>
+                            <input className="so-sum-input" value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.total_taxes.toFixed(2)}`} readOnly disabled={isReadOnly} />
                           </div>
                           <hr className="so-divider" style={{ margin: "4px 0" }} />
                           <div>
-                            <span className="so-sum-label">Net Total ({currentCurrency})</span>
-                            <input className="so-sum-input" value={`${currentCurrency} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                            <span className="so-sum-label">Net Total ({(formData?.currency || companyCurrency || 'AED')})</span>
+                            <input className="so-sum-input" value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.net_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                           </div>
                           <div>
-                            <span className="so-sum-label">Grand Total ({currentCurrency})</span>
-                            <input className="so-sum-input bold" value={`${currentCurrency} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
+                            <span className="so-sum-label">Grand Total ({(formData?.currency || companyCurrency || 'AED')})</span>
+                            <input className="so-sum-input bold" value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.grand_total.toFixed(2)}`} readOnly disabled={isReadOnly} />
                           </div>
                           <div>
                             <span className="so-sum-label">Advance Paid</span>
                             <div style={{ position: "relative" }}>
-                              <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>{currentCurrency}</span>
+                              <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#94a3b8", fontSize: 13 }}>{(formData?.currency || companyCurrency || 'AED')}</span>
                               <input type="number" name="advance_paid" className="so-sum-input editable" style={{ paddingLeft: 44 }} value={formData.advance_paid} onChange={handleChange} disabled={isReadOnly} />
                             </div>
                           </div>
@@ -1738,7 +1738,7 @@ const CreateSalesOrder = () => {
                             <input type="text" className="so-input" value={formData.coupon_code} onChange={e => setFormData(prev => ({ ...prev, coupon_code: e.target.value }))} placeholder="Enter coupon" />
                           </div>
                           <div className="so-fg">
-                            <label className="so-label" style={{ textTransform: "none" }}>Discount Amount ({currentCurrency})</label>
+                            <label className="so-label" style={{ textTransform: "none" }}>Discount Amount ({(formData?.currency || companyCurrency || 'AED')})</label>
                             <input type="number" step="any" className="so-input" value={formData.additional_discount_amount} onChange={e => handleDiscountAmountChange(e.target.value)} />
                           </div>
                         </div>
@@ -2003,3 +2003,5 @@ const CreateSalesOrder = () => {
 };
 
 export default CreateSalesOrder;
+
+

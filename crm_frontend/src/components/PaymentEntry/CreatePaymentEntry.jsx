@@ -10,7 +10,7 @@ const CreatePaymentEntry = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
-    const currentCurrency = companyCurrency || 'AED';
+    
 
     // --- Document Status ---
     const [docStatus, setDocStatus] = useState("Draft");
@@ -244,7 +244,7 @@ const CreatePaymentEntry = () => {
                     const customers = Array.isArray(data) ? data : data.data || [];
                     const customer = customers.find(c => (c.full_name || c.customer_name || c.name || c.id) === sd.customer);
                     if (customer) {
-                        setFormData(prev => ({ ...prev, account_currency: customer.currency || currentCurrency || "" }));
+                        setFormData(prev => ({ ...prev, account_currency: customer.currency || (formData?.account_currency || companyCurrency || 'AED') || "" }));
                     }
                 })
                 .catch(err => console.error("Error fetching customer currency:", err));
@@ -270,7 +270,7 @@ const CreatePaymentEntry = () => {
                 party: sd.supplier || "",
                 party_name: sd.supplier || "",
                 account_balance: sd.grand_total || "",
-                account_currency: sd.currency || currentCurrency || "",
+                account_currency: sd.currency || (formData?.account_currency || companyCurrency || 'AED') || "",
                 project: sd.project || "",
                 cost_center: sd.cost_center || "",
                 sales_taxes_template: sd.sales_taxes_template || "",
@@ -288,7 +288,7 @@ const CreatePaymentEntry = () => {
                     const suppliers = Array.isArray(data) ? data : data.data || [];
                     const supplier = suppliers.find(s => (s.full_name || s.supplier_name || s.name || s.id) === sd.supplier);
                     if (supplier) {
-                        setFormData(prev => ({ ...prev, account_currency: supplier.currency || currentCurrency || "" }));
+                        setFormData(prev => ({ ...prev, account_currency: supplier.currency || (formData?.account_currency || companyCurrency || 'AED') || "" }));
                     }
                 })
                 .catch(err => console.error("Error fetching supplier currency:", err));
@@ -1242,10 +1242,10 @@ const CreatePaymentEntry = () => {
                                     <div className="so-totals-row">
                                         <div className="so-totals-panel">
                                             <div>
-                                                <span className="so-sum-label">Total Taxes and Charges ({currentCurrency})</span>
+                                                <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || 'AED')})</span>
                                                 <input
                                                     className="so-sum-input"
-                                                    value={`${currentCurrency} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
+                                                    value={`${(formData?.account_currency || companyCurrency || 'AED')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
                                                     readOnly
                                                     disabled={isReadOnly}
                                                 />
@@ -1310,3 +1310,4 @@ const CreatePaymentEntry = () => {
 };
 
 export default CreatePaymentEntry;
+

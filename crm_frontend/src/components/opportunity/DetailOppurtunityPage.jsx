@@ -2498,7 +2498,7 @@ export default function DetailOpportunityPage() {
             ) : activeTab === "Items" ? (
               // ITEMS TAB
               <div className="page-body">
-                <ItemTable items={items} setItems={setItems} />
+                <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} />
               </div>
             ) : null}
 

@@ -20,7 +20,7 @@ const CreateDeliveryNote = () => {
     const [searchParams] = useSearchParams();
     const salesOrderIdParam = searchParams.get("sales_order_id") || "";
     const companyCurrency = useCompanyCurrency();
-    const currentCurrency = companyCurrency || 'AED';
+
     const [activeSection, setActiveSection] = useState("details");
 
 
@@ -39,7 +39,7 @@ const CreateDeliveryNote = () => {
             project: "",
 
             // Currency and Price List
-            currency: "AED",
+            currency: "",
             price_list: "",
             ignore_pricing_rule: false,
 
@@ -1326,7 +1326,7 @@ const CreateDeliveryNote = () => {
                                         </div>
 
                                         <div style={{ marginBottom: "24px" }}>
-                                            <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
+                                            <ItemTable items={items} setItems={setItems} currency={formData.currency || ""} isReadOnly={isReadOnly} onCreateNewItem={launchItemCreationForm} />
                                         </div>
                                     </div>
 
@@ -1390,8 +1390,8 @@ const CreateDeliveryNote = () => {
 
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Total Taxes and Charges ({currentCurrency})</span>
-                                                <input className="dn-sum-input" value={`${currentCurrency} ${formData.total_taxes.toFixed(2)}`} readOnly />
+                                                <span className="dn-sum-label">Total Taxes and Charges ({(formData?.currency || companyCurrency || 'AED')})</span>
+                                                <input className="dn-sum-input" value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.total_taxes.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
                                     </div>
@@ -1400,8 +1400,8 @@ const CreateDeliveryNote = () => {
                                     <div className="dn-card">
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Grand Total ({currentCurrency})</span>
-                                                <input className="dn-sum-input bold" value={`${currentCurrency} ${formData.grand_total.toFixed(2)}`} readOnly />
+                                                <span className="dn-sum-label">Grand Total ({(formData?.currency || companyCurrency || 'AED')})</span>
+                                                <input className="dn-sum-input bold" value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.grand_total.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
                                     </div>
@@ -1436,7 +1436,7 @@ const CreateDeliveryNote = () => {
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_percent" value={formData.additional_discount_percent} onChange={handleChange} />
                                                     </div>
                                                     <div className="dn-fg dn-span2">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({currentCurrency})</label>
+                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({(formData?.currency || companyCurrency || 'AED')})</label>
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={(e) => {
                                                             setFormData(prev => ({
                                                                 ...prev,
@@ -1644,3 +1644,5 @@ const CreateDeliveryNote = () => {
 };
 
 export default CreateDeliveryNote;
+
+

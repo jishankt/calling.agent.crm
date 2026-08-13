@@ -15,6 +15,7 @@ import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesT
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SearchableSelect from "../common/SearchableSelect";
+import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ const CreateQuotation = () => {
   const leadId = searchParams.get('lead_id');
   const opportunityId = searchParams.get('opportunity_id');
   const [hasRestored, setHasRestored] = useState(false);
+  const companyCurrency = useCompanyCurrency();
 
   // ---------- Tab State ----------
   const [activeTab, setActiveTab] = useState('Details');
@@ -1340,7 +1342,7 @@ const CreateQuotation = () => {
       net_total: netTotal,
       total_taxes: totalTaxes,
       grand_total: grandTotal,
-      in_words: `INR ${grandTotal} Only`,
+      in_words: `${header.currency || companyCurrency} ${grandTotal} Only`,
     });
 
     if (taxes.length > 0) {
@@ -1349,7 +1351,7 @@ const CreateQuotation = () => {
       });
       if (JSON.stringify(taxes) !== JSON.stringify(updatedTaxes)) setTaxes(updatedTaxes);
     }
-  }, [items, header.disable_rounded_total, taxes]);
+    }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency]);
 
   // Auto-calculate payment amounts based on portions and grand total
   useEffect(() => {
@@ -2199,6 +2201,7 @@ const CreateQuotation = () => {
                     <ItemTable
                       items={items}
                       setItems={setItems}
+                      currency={header.currency || ""}
                       sectionNumber={3}
                     />
                     {/* Taxes and Charges Section */}
@@ -2277,9 +2280,9 @@ const CreateQuotation = () => {
                       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 24 }}>
                         <div style={{ width: '50%' }}>
                           <div className="form-group">
-                            <label>Total Taxes and Charges (INR)</label>
+                            <label>Total Taxes and Charges ({header.currency || companyCurrency})</label>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <span>₹</span>
+                              <span>{header.currency || companyCurrency}</span>
                               <input type="text" readOnly value={totals.total_taxes.toFixed(2)} />
                             </div>
                           </div>
@@ -2297,9 +2300,9 @@ const CreateQuotation = () => {
                       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: 20 }}>
                           <div className="form-group">
-                            <label>Grand Total (INR)</label>
+                            <label>Grand Total ({header.currency || companyCurrency})</label>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <span>₹</span>
+                              <span>{header.currency || companyCurrency}</span>
                               <input type="text" readOnly value={totals.grand_total.toFixed(2)} />
                             </div>
                           </div>
@@ -2314,7 +2317,7 @@ const CreateQuotation = () => {
                             <label style={{ margin: 0, textTransform: 'none', fontSize: 14 }}>Disable Rounded Total</label>
                           </div>
                           <div className="form-group">
-                            <label>In Words (INR)</label>
+                            <label>In Words ({header.currency || companyCurrency})</label>
                             <input type="text" readOnly value={totals.in_words} />
                           </div>
                         </div>
@@ -2697,3 +2700,5 @@ const CreateQuotation = () => {
 };
 
 export default CreateQuotation;
+
+

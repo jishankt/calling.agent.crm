@@ -191,8 +191,7 @@ const CreatePurchase = () => {
   const [priceLists, setPriceLists] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
 
-  const currentCurrency = companyCurrency || 'AED';
-
+  
   React.useEffect(() => {
     sessionStorage.setItem('poFormData', JSON.stringify(form));
     sessionStorage.setItem('poItemsData', JSON.stringify(items));
@@ -812,7 +811,7 @@ const CreatePurchase = () => {
                         />
                       </div>
                     </div>
-                    <ItemTable items={items} setItems={setItems} />
+                    <ItemTable items={items} setItems={setItems} currency={form.currency || ""} />
                   </div>
 
                   {/* 5. Taxes and Charges */}
@@ -880,8 +879,8 @@ const CreatePurchase = () => {
                     </div>
                     <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
                       <div className="so-fg" style={{ width: "50%" }}>
-                        <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
-                        <input type="text" className="so-input" value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                        <label className="so-label">Total Taxes and Charges ({(form?.currency || companyCurrency || 'AED')})</label>
+                        <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                       </div>
                     </div>
                   </div>
@@ -895,8 +894,8 @@ const CreatePurchase = () => {
                     <div style={{ display: "flex", justifyContent: "flex-end" }}>
                       <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
                         <div className="so-fg">
-                          <label className="so-label">Grand Total ({currentCurrency})</label>
-                          <input type="text" className="so-input" value={`${currentCurrency} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                          <label className="so-label">Grand Total ({(form?.currency || companyCurrency || 'AED')})</label>
+                          <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                         </div>
                         <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
                           <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
@@ -904,7 +903,7 @@ const CreatePurchase = () => {
                         </label>
                         <div className="so-fg">
                           <label className="so-label">Advance Paid</label>
-                          <input type="text" className="so-input" value={`${currentCurrency} ${form.advance_paid.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                          <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.advance_paid.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                         </div>
                       </div>
                     </div>
@@ -1200,3 +1199,4 @@ const CreatePurchase = () => {
 };
 
 export default CreatePurchase;
+
