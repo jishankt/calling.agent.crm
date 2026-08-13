@@ -2886,6 +2886,8 @@ class SalesInvoice(Base):
     sales_order = Column(String, nullable=True)
     cost_center = Column(String)
     project = Column(String)
+    currency = Column(String, nullable=True)
+    price_list = Column(String, nullable=True)
     scan_barcode = Column(String)
     update_stock = Column(Boolean, default=False)
     total_quantity = Column(Float, default=0.0)

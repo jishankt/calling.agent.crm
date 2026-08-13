@@ -3796,6 +3796,8 @@ class SalesInvoiceCreate(BaseModel):
     sales_order: Optional[str] = None
     cost_center: Optional[str] = None
     project: Optional[str] = None
+    currency: Optional[str] = None
+    price_list: Optional[str] = None
     scan_barcode: Optional[str] = None
     update_stock: bool = False
     total_quantity: float = 0.0
