@@ -61,7 +61,7 @@ function NamingSeries() {
     }
     setLoading(true);
     try {
-      // Replaced localhost string with your environment-aware API_BASE_URL configuration
+
       const response = await fetch(`${API_BASE_URL}/naming-series-setup/update`, {
         method: 'POST',
         headers: {

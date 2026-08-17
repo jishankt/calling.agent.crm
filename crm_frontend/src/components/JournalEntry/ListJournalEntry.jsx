@@ -263,7 +263,7 @@ const ListJournalEntry = () => {
                   Delete Selected ({selectedEntries.length})
                 </button>
               )}
-              <button style={{ padding: '6px 10px', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', fontWeight: 'bold' }}>≡ List View</button>
+              <button style={{ padding: '6px 10px', background: 'white', color: '#111827', border: '1px solid #dde3ea', borderRadius: '4px', fontWeight: '500' }}>List View</button>
               <button style={{ padding: '6px 10px', background: 'white', border: '1px solid #dde3ea', borderRadius: '4px' }}>↺</button>
               <button style={{ padding: '6px 10px', background: 'white', border: '1px solid #dde3ea', borderRadius: '4px' }}>...</button>
               <button

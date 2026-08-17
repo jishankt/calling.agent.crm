@@ -248,8 +248,7 @@ const ListJournalEntryTemplate = () => {
                     Delete ({selectedEntries.length})
                   </button>
                 )}
-                <button style={{ padding: '6px 10px', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '500' }}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+                <button style={{ padding: '6px 10px', background: 'white', color: '#111827', border: '1px solid #dde3ea', borderRadius: '4px', fontWeight: '500' }}>
                   List View
                 </button>
                 <button style={{ padding: '6px 10px', background: 'white', border: '1px solid #dde3ea', borderRadius: '4px' }}>↻</button>

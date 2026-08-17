@@ -2229,9 +2229,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                                           setFormData(prev => ({
                                             ...prev,
                                             leadName: item,
-                                            title: (formData.opportunityFrom === 'Lead' && leadObj) 
-                                                   ? ((leadObj.lead_name || leadObj.full_name || leadObj.first_name || item) + " - Opportunity") 
-                                                   : item,
+                                            title: (formData.opportunityFrom === 'Lead' && leadObj)
+                                              ? ((leadObj.lead_name || leadObj.full_name || leadObj.first_name || item) + " - Opportunity")
+                                              : item,
                                             company: mappedCompany || prev.company,
                                             ...additionalData,
                                             custom_fields: {
