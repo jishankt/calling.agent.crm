@@ -55,6 +55,13 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             exchange_rate=data.exchange_rate,
             ignore_pricing_rule=data.ignore_pricing_rule,
             
+            # Additional Discount
+            apply_additional_discount_on=data.apply_additional_discount_on,
+            additional_discount_percentage=data.additional_discount_percentage,
+            additional_discount_amount=data.additional_discount_amount,
+            coupon_code=data.coupon_code,
+            referral_sales_partner=data.referral_sales_partner,
+            
             # Totals
             total_qty=data.totals.total_qty,
             net_total=data.totals.net_total,
@@ -172,6 +179,18 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
                 )
                 db.add(db_link)
 
+        # Update Lead Status to Quotation
+        if db_quotation.quotation_to == "Lead" and db_quotation.customer:
+            lead = db.query(models.Lead).filter(models.Lead.id == db_quotation.customer).first()
+            if lead:
+                lead.status = "Quotation"
+        elif db_quotation.opportunity:
+            opp = db.query(models.Opportunity).filter(models.Opportunity.id == db_quotation.opportunity).first()
+            if opp and opp.lead_id:
+                lead = db.query(models.Lead).filter(models.Lead.id == opp.lead_id).first()
+                if lead:
+                    lead.status = "Quotation"
+
         db.commit()
 
         return {"message": "Quotation saved successfully", "quotation_id": db_quotation.id}
@@ -271,6 +290,13 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db_quotation.amended_from = data.amended_from
         db_quotation.assigned_to = data.assigned_to
         db_quotation.tags = data.tags
+        
+        # Additional Discount
+        db_quotation.apply_additional_discount_on = data.apply_additional_discount_on
+        db_quotation.additional_discount_percentage = data.additional_discount_percentage
+        db_quotation.additional_discount_amount = data.additional_discount_amount
+        db_quotation.coupon_code = data.coupon_code
+        db_quotation.referral_sales_partner = data.referral_sales_partner
         
         # Update Totals
         db_quotation.total_qty = data.totals.total_qty
@@ -561,6 +587,13 @@ def mark_quotation_lost(quotation_id: int, payload: LostReasonPayload, db: Sessi
         quotation.competitors = payload.competitors
     if payload.detailed_reason:
         quotation.content = payload.detailed_reason
+        
+    # Sync status back to Lead if applicable
+    if quotation.quotation_to == "Lead" and quotation.customer:
+        lead = db.query(models.Lead).filter(models.Lead.id == quotation.customer).first()
+        if lead:
+            lead.status = "Lost Quotation"
+            
     db.commit()
     return {"message": "Quotation marked as Lost", "quotation_id": quotation.id, "status": "Lost"}
 

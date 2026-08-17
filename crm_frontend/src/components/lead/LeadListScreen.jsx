@@ -331,13 +331,22 @@ const css = `
     display: inline-block;
   }
 
-  .trash-btn {
-    background: transparent; border: none; cursor: pointer;
-    color: var(--gray-400); padding: 6px; border-radius: 6px;
-    transition: all 0.2s; display: inline-flex;
+  .delete-btn-small {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    color: #dc3545;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
-  .trash-btn:hover { color: #dc2626; background: #fee2e2; }
-  .trash-btn svg { width: 16px; height: 16px; }
+  .delete-btn-small:hover {
+    background: #fce8e6;
+    color: #c5221f;
+  }
 
   /* Pagination */
   .pagination {
@@ -368,6 +377,35 @@ const css = `
     z-index: 1000; animation: fadeIn 0.3s ease;
   }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  /* Card View Styles */
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--spacing-lg); padding: var(--spacing-lg) var(--spacing-xl); overflow-y: auto; }
+  .quotation-card { background: white; border: 1px solid var(--gray-200); border-radius: var(--border-radius); padding: var(--spacing-lg); transition: all 0.2s; cursor: pointer; }
+  .quotation-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .card-header { display: flex; align-items: center; gap: 14px; margin-bottom: var(--spacing-md); }
+  .card-avatar { width: 52px; height: 52px; background: var(--primary-light); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--font-size-lg); }
+  .card-title h3 { font-size: var(--font-size-md); font-weight: 600; margin-bottom: 6px; color: var(--gray-900); }
+  .card-title p { font-size: var(--font-size-sm); color: var(--gray-600); }
+  .card-details { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); margin-bottom: var(--spacing-md); }
+  .detail-item { font-size: var(--font-size-sm); }
+  .detail-label { color: var(--gray-500); margin-bottom: 6px; font-size: var(--font-size-xs); text-transform: uppercase; letter-spacing: 0.3px; }
+  .detail-value { font-weight: 500; color: var(--gray-800); font-size: var(--font-size-sm); }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: var(--spacing-md); border-top: 1px solid var(--gray-200); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { padding: 4px 10px; background: var(--gray-100); border-radius: 6px; font-size: var(--font-size-xs); color: var(--gray-600); }
+  
+  /* Kanban View Styles */
+  .kanban-board { display: flex; gap: var(--spacing-lg); padding: var(--spacing-lg) var(--spacing-xl); overflow-x: auto; flex: 1; align-items: flex-start; }
+  .kanban-column { min-width: 320px; background: var(--gray-100); border-radius: var(--border-radius); display: flex; flex-direction: column; max-height: 100%; }
+  .column-header { padding: var(--spacing-md); background: white; border-radius: var(--border-radius) var(--border-radius) 0 0; border-bottom: 1px solid var(--gray-200); font-weight: 600; font-size: var(--font-size-sm); display: flex; justify-content: space-between; align-items: center; }
+  .column-count { background: var(--gray-200); padding: 4px 10px; border-radius: 20px; font-size: var(--font-size-xs); font-weight: 500; }
+  .column-cards { flex: 1; padding: var(--spacing-md); display: flex; flex-direction: column; gap: var(--spacing-sm); overflow-y: auto; min-height: 200px; }
+  .kanban-card { background: white; border-radius: var(--border-radius-sm); padding: var(--spacing-md); border: 1px solid var(--gray-200); transition: all 0.2s; }
+  .kanban-card:hover { box-shadow: var(--shadow-sm); border-color: var(--gray-300); }
+  .kanban-card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .kanban-card-content { flex: 1; cursor: pointer; }
+  .kanban-card-title { font-weight: 600; font-size: var(--font-size-sm); margin-bottom: 6px; }
+  .kanban-card-company { font-size: var(--font-size-xs); color: var(--gray-600); margin-bottom: 10px; }
+  .kanban-card-value { font-size: var(--font-size-sm); font-weight: 500; color: var(--gray-800); }
 `;
 
 /* Helper Functions */
@@ -540,12 +578,29 @@ export default function LeadListScreen({ currentModule }) {
     return map[status] || 'status-lead';
   };
 
+  const kanbanColumns = {
+    'Lead': filteredLeads.filter(l => l.status === 'Lead'),
+    'Open': filteredLeads.filter(l => l.status === 'Open'),
+    'Replied': filteredLeads.filter(l => l.status === 'Replied'),
+    'Opportunity': filteredLeads.filter(l => l.status === 'Opportunity'),
+    'Quotation': filteredLeads.filter(l => l.status === 'Quotation'),
+    'Lost Quotation': filteredLeads.filter(l => l.status === 'Lost Quotation'),
+    'Interested': filteredLeads.filter(l => l.status === 'Interested'),
+    'Converted': filteredLeads.filter(l => l.status === 'Converted'),
+    'Do Not Contact': filteredLeads.filter(l => l.status === 'Do Not Contact')
+  };
+
   // --- Icons ---
   const SearchIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>;
   const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
   const MoreIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>;
   const PlusIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>;
-  const TrashIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>;
+  const TrashIcon = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
 
   return (
     <>
@@ -639,65 +694,122 @@ export default function LeadListScreen({ currentModule }) {
             </div>
           </div>
 
-          {/* 4. Table Area */}
+          {/* 4. Views Area */}
           <div className="table-wrapper">
-            <div className="table-card">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>
-                      <input 
-                        type="checkbox" 
-                        className="row-checkbox" 
-                        onChange={handleSelectAll}
-                        checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
-                      />
-                    </th>
-                    <th>Name / Company</th>
-                    <th>Status</th>
-                    <th>Job Title</th>
-                    <th>ID</th>
-                    {isSuperAdmin && <th>Workspace</th>}
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedLeads.map(lead => (
-                    <tr key={lead.id} onClick={() => handleLeadClick(lead)}>
-                      <td onClick={(e) => e.stopPropagation()}>
+            {viewMode === 'table' && (
+              <div className="table-card">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>
                         <input 
                           type="checkbox" 
                           className="row-checkbox" 
-                          checked={selectedLeads.includes(lead.id)}
-                          onChange={(e) => handleSelectLead(lead.id, e)}
+                          onChange={handleSelectAll}
+                          checked={paginatedLeads.length > 0 && selectedLeads.length === paginatedLeads.length}
                         />
-                      </td>
-                      <td>
-                        <span className="lead-name">{lead.name}</span>
-                        <span className="lead-company">{lead.company}</span>
-                      </td>
-                      <td>
-                        <span className={`status-badge ${getStatusClass(lead.status)}`}>
-                          {lead.status}
-                        </span>
-                      </td>
-                      <td>{lead.title || '—'}</td>
-                      <td>{lead.series || lead.id}</td>
-                      {isSuperAdmin && (
-                        <td><span className="workspace-badge">{lead.companySchema || 'Main'}</span></td>
-                      )}
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <button className="trash-btn" onClick={(e) => handleDeleteLead(lead.id, e)}>
-                          <TrashIcon />
-                        </button>
-                      </td>
+                      </th>
+                      <th>Organization / Name</th>
+                      <th>Status</th>
+                      <th>Job Title</th>
+                      <th>ID</th>
+                      {isSuperAdmin && <th>Workspace</th>}
+                      <th>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {paginatedLeads.map(lead => (
+                      <tr key={lead.id} onClick={() => handleLeadClick(lead)}>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <input 
+                            type="checkbox" 
+                            className="row-checkbox" 
+                            checked={selectedLeads.includes(lead.id)}
+                            onChange={(e) => handleSelectLead(lead.id, e)}
+                          />
+                        </td>
+                        <td>
+                          <span className="lead-name">{lead.organization_name || lead.name}</span>
+                          <span className="lead-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</span>
+                        </td>
+                        <td>
+                          <span className={`status-badge ${getStatusClass(lead.status)}`}>
+                            {lead.status}
+                          </span>
+                        </td>
+                        <td>{lead.title || '—'}</td>
+                        <td>{lead.series || lead.id}</td>
+                        {isSuperAdmin && (
+                          <td><span className="workspace-badge">{lead.companySchema || 'Main'}</span></td>
+                        )}
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <button className="delete-btn-small" onClick={(e) => handleDeleteLead(lead.id, e)}>
+                            <TrashIcon />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                {totalPages > 1 && (
+                  <div className="pagination">
+                    <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</button>
+                    {[...Array(Math.min(totalPages, 5))].map((_, i) => (
+                      <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
+                    ))}
+                    {totalPages > 5 && <span style={{ padding: '6px 8px', color: 'var(--gray-400)' }}>...</span>}
+                    <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Card View */}
+            {viewMode === 'card' && (
+            <div className="card-grid">
+              {paginatedLeads.map((lead) => (
+                <div key={lead.id} className="quotation-card" onClick={() => handleLeadClick(lead)}>
+                  <div className="card-header">
+                    <div className="card-avatar">{(lead.organization_name || lead.name) ? (lead.organization_name || lead.name).charAt(0).toUpperCase() : 'L'}</div>
+                    <div className="card-title">
+                      <h3>{lead.organization_name || lead.name}</h3>
+                      <p>{lead.series || lead.id} {lead.organization_name && lead.organization_name !== lead.name ? `· ${lead.name}` : ''}</p>
+                    </div>
+                  </div>
+                  <div className="card-details">
+                    <div className="detail-item">
+                      <div className="detail-label">Status</div>
+                      <div className="detail-value">
+                        <span className={`status-badge ${getStatusClass(lead.status)}`}>{lead.status}</span>
+                      </div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="detail-label">Job Title</div>
+                      <div className="detail-value">{lead.title || '—'}</div>
+                    </div>
+                    {isSuperAdmin && (
+                      <div className="detail-item">
+                        <div className="detail-label">Workspace</div>
+                        <div className="detail-value">{lead.companySchema || 'Main'}</div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="card-footer">
+                    <div className="tags">
+                      <span className="tag">Lead</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button className="delete-btn-small" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
+                        <TrashIcon />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
 
               {totalPages > 1 && (
-                <div className="pagination">
+                <div className="pagination" style={{ gridColumn: '1 / -1' }}>
                   <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</button>
                   {[...Array(Math.min(totalPages, 5))].map((_, i) => (
                     <button key={i} className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
@@ -707,6 +819,37 @@ export default function LeadListScreen({ currentModule }) {
                 </div>
               )}
             </div>
+          )}
+
+          {/* Kanban View */}
+          {viewMode === 'kanban' && (
+            <div className="kanban-board">
+              {Object.entries(kanbanColumns).map(([status, statusLeads]) => (
+                <div key={status} className="kanban-column">
+                  <div className="column-header">
+                    <span>{status}</span>
+                    <span className="column-count">{statusLeads.length}</span>
+                  </div>
+                  <div className="column-cards">
+                    {statusLeads.map(lead => (
+                      <div key={lead.id} className="kanban-card" onClick={() => handleLeadClick(lead)}>
+                        <div className="kanban-card-header">
+                          <div className="kanban-card-content">
+                            <div className="kanban-card-title">{lead.organization_name || lead.name}</div>
+                            <div className="kanban-card-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</div>
+                            <div className="kanban-card-value">{lead.title || '—'}</div>
+                          </div>
+                          <button className="delete-btn-small" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
+                            <TrashIcon />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           </div>
             </>
           )}

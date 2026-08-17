@@ -157,9 +157,28 @@ const CreatePurchaseInvoice = () => {
 
         if (location.state) {
             if (location.state.sourceData) {
-                const { items, taxes, payment_schedule, addresses, ...sourceForm } = location.state.sourceData;
-                updatedForm = { ...updatedForm, ...sourceForm, date: new Date().toISOString().split("T")[0], posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }) };
-                if (items) setItems(items.map(i => ({ ...i, id: i.id || Date.now() + Math.random() })));
+                const { items, taxes, payment_schedule, addresses, id, name, series, status, ...sourceForm } = location.state.sourceData;
+                const isReturn = sourceForm.is_return;
+                updatedForm = {
+                    ...updatedForm,
+                    ...sourceForm,
+                    date: new Date().toISOString().split("T")[0],
+                    posting_time: new Date().toLocaleTimeString('en-US', { hour12: false })
+                };
+                if (isReturn) {
+                    updatedForm.total_quantity = -(Math.abs(parseFloat(sourceForm.total_quantity) || 0));
+                    updatedForm.total = -(Math.abs(parseFloat(sourceForm.total) || 0));
+                    updatedForm.total_taxes_and_charges = -(Math.abs(parseFloat(sourceForm.total_taxes_and_charges) || 0));
+                    updatedForm.grand_total = -(Math.abs(parseFloat(sourceForm.grand_total) || 0));
+                }
+
+                if (items) {
+                    setItems(items.map(i => {
+                        const qty = isReturn ? -(Math.abs(parseFloat(i.qty) || 0)) : i.qty;
+                        const amount = isReturn ? -(Math.abs(parseFloat(i.amount) || 0)) : i.amount;
+                        return { ...i, qty, amount, id: i.id || Date.now() + Math.random() };
+                    }));
+                }
                 if (taxes) setTaxes(taxes.map(t => ({ ...t, id: t.id || Date.now() + Math.random() })));
                 if (payment_schedule) setPaymentSchedule(payment_schedule.map(ps => ({ ...ps, id: ps.id || Date.now() + Math.random() })));
                 if (addresses) setAddresses(addresses.map(a => ({ ...a, id: a.id || Date.now() + Math.random() })));
@@ -242,18 +261,18 @@ const CreatePurchaseInvoice = () => {
         if (newPurchaseTaxTemplate) {
             updatedForm.purchase_taxes_and_charges_template = newPurchaseTaxTemplate;
             const newPurchaseTaxTemplateId = sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplateId');
-            
+
             const newItem = { name: newPurchaseTaxTemplate, title: newPurchaseTaxTemplate };
             if (newPurchaseTaxTemplateId) newItem.id = newPurchaseTaxTemplateId;
             const updatedTemplates = [...purchaseTaxesTemplates, newItem];
-            
+
             setPurchaseTaxesTemplates(prev => {
                 const exists = prev.some(t => (t.name || t.title) === newPurchaseTaxTemplate);
                 return exists ? prev : [...prev, newItem];
             });
             sessionStorage.removeItem('newlyCreatedPurchaseTaxesTemplate');
             sessionStorage.removeItem('newlyCreatedPurchaseTaxesTemplateId');
-            
+
             fetchAndApplyTaxTemplate(newPurchaseTaxTemplate, updatedTemplates, setTaxes);
             processed = true;
             skipSavedTaxes = true;
@@ -521,6 +540,37 @@ const CreatePurchaseInvoice = () => {
     };
 
     const handleChange = (field, value) => {
+        if (field === "supplier" && value && value !== "CREATE_NEW") {
+            const selectedSupplier = suppliers.find(s => s.supplier_name === value || s.name === value || (s.id && s.id.toString() === value));
+            if (selectedSupplier && (selectedSupplier.supplier_code || selectedSupplier.name)) {
+                const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+                const linkName = selectedSupplier.supplier_code || selectedSupplier.name;
+                fetch(`${API_BASE_URL}/addresses?link_doctype=Supplier&link_name=${linkName}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                })
+                    .then(res => res.ok ? res.json() : [])
+                    .then(data => {
+                        const addrs = Array.isArray(data) ? data : (data.data || []);
+                        if (addrs.length > 0) {
+                            setAddresses(addrs.map(a => ({
+                                address_id: a.id,
+                                address_title: a.address_title,
+                                address_type: a.address_type || "Office",
+                                is_primary_address: a.is_primary_address || false,
+                                is_shipping_address: a.is_shipping_address || false,
+                                city: a.city,
+                                country: a.country,
+                                address_line1: a.address_line1,
+                                address_line2: a.address_line2
+                            })));
+                        } else {
+                            setAddresses([]);
+                        }
+                    })
+                    .catch(err => console.error("Error fetching supplier addresses:", err));
+            }
+        }
+
         setForm(prev => {
             const newData = { ...prev, [field]: value };
             if (field === "payment_terms" && value && value !== "CREATE_NEW") {
@@ -721,7 +771,7 @@ const CreatePurchaseInvoice = () => {
                         <div className="so-avatar-block">
                             <div className="so-avatar-box">
                                 <span className="so-avatar-initials">PI</span>
-                                <span className="so-avatar-name">{form.supplier || "New Purchase Invoice"}</span>
+                                <span className="so-avatar-name">{form.supplier || (form.is_return ? "New Debit Note" : "New Purchase Invoice")}</span>
                             </div>
                         </div>
 
@@ -828,9 +878,21 @@ const CreatePurchaseInvoice = () => {
                                             <label htmlFor="is_paid">Is Paid</label>
                                         </div>
                                         <div className="checkbox-group">
-                                            <input type="checkbox" id="is_return" checked={form.is_return} onChange={e => handleChange("is_return", e.target.checked)} />
+                                            <input type="checkbox" id="is_return" checked={form.is_return} onChange={e => handleChange("is_return", e.target.checked)} disabled={location.state?.sourceData?.isFromPurchaseInvoice} />
                                             <label htmlFor="is_return">Is Return (Debit Note)</label>
                                         </div>
+                                        {form.is_return && (
+                                            <div style={{ marginTop: "8px", marginBottom: "12px" }}>
+                                                <label style={{ display: "block", marginBottom: "4px", fontSize: "12px", color: "#64748b", fontWeight: "600" }}>Return Against (Purchase Invoice)</label>
+                                                <input
+                                                    type="text"
+                                                    className="so-input"
+                                                    value={form.return_against || location.state?.sourceData?.original_invoice_id || location.state?.sourceData?.name || location.state?.sourceData?.id || ""}
+                                                    readOnly
+                                                    style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                />
+                                            </div>
+                                        )}
                                         <div className="checkbox-group">
                                             <input type="checkbox" id="apply_tax" checked={form.apply_tax_withholding_amount} onChange={e => handleChange("apply_tax_withholding_amount", e.target.checked)} />
                                             <label htmlFor="apply_tax">Apply Tax Withholding Amount</label>
@@ -1044,15 +1106,15 @@ const CreatePurchaseInvoice = () => {
                                             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
                                                 <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Added ({form?.currency || companyCurrency || 'AED'})</label>
+                                                        <label className="so-label">Taxes and Charges Added ({form?.currency || companyCurrency || ''})</label>
                                                         <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Deducted ({form?.currency || companyCurrency || 'AED'})</label>
+                                                        <label className="so-label">Taxes and Charges Deducted ({form?.currency || companyCurrency || ''})</label>
                                                         <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Total Taxes and Charges ({form?.currency || companyCurrency || 'AED'})</label>
+                                                        <label className="so-label">Total Taxes and Charges ({form?.currency || companyCurrency || ''})</label>
                                                         <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
                                                     </div>
                                                 </div>
@@ -1073,7 +1135,7 @@ const CreatePurchaseInvoice = () => {
                                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                             <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Grand Total ({form?.currency || companyCurrency || 'AED'})</label>
+                                                    <label className="so-label">Grand Total ({form?.currency || companyCurrency || ''})</label>
                                                     <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
                                                 </div>
                                                 <div className="checkbox-group">
@@ -1081,7 +1143,7 @@ const CreatePurchaseInvoice = () => {
                                                     <label htmlFor="round_off">Use Company Default Round Off Cost Center</label>
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Total Advance ({form?.currency || companyCurrency || 'AED'})</label>
+                                                    <label className="so-label">Total Advance ({form?.currency || companyCurrency || ''})</label>
                                                     <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
                                                 </div>
                                             </div>
@@ -1112,7 +1174,7 @@ const CreatePurchaseInvoice = () => {
                                                     <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} />
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Additional Discount Amount ({form?.currency || companyCurrency || 'AED'})</label>
+                                                    <label className="so-label">Additional Discount Amount ({form?.currency || companyCurrency || ''})</label>
                                                     <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} />
                                                 </div>
                                             </div>

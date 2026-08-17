@@ -7,8 +7,8 @@ const css = `
 
   .fu-page {
     position: fixed;
-    top: 64px; left: 0; right: 0; bottom: 0;
-    z-index: 1000;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 3000;
     overflow-y: auto;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     background: #f4f5f7;
@@ -145,7 +145,7 @@ const css = `
   .fu-tab:hover:not(.active) { color: #1f272e; }
 
   .fu-body {
-    padding: 24px 28px 80px 28px;
+    padding: 24px 28px;
   }
 
   .fu-card {
@@ -153,7 +153,6 @@ const css = `
     border: 1px solid #e2e6ea;
     border-radius: 10px;
     padding: 28px 32px;
-    margin-bottom: 20px;
   }
 
   .fu-enabled-row {
@@ -477,7 +476,7 @@ const css = `
       grid-template-columns: repeat(2, 1fr);
       gap: 20px;
     }
-    .fu-body { padding: 20px 20px 80px 20px; }
+    .fu-body { padding: 20px; }
     .fu-card { padding: 20px; }
   }
 
@@ -489,7 +488,7 @@ const css = `
     .fu-topbar { flex-direction: column; gap: 12px; align-items: flex-start; }
     .fu-topbar-right { width: 100%; justify-content: flex-end; }
     .fu-tabs { padding: 0 16px; overflow-x: auto; }
-    .fu-body { padding: 16px 16px 80px 16px; }
+    .fu-body { padding: 16px; }
     .fu-card { padding: 16px; }
   }
 `;
@@ -1160,6 +1159,7 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
         designation: formData.designation || null,
         employee_type: formData.employee_type,
         country: formData.country || null,
+        region: formData.region || null,
         location: formData.location || null,
       };
 
@@ -1323,6 +1323,12 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
 
               {/* Row 4: Country, Location, Designation */}
               <div className="fu-form-row">
+
+                <div className="fu-field">
+                  <label className="fu-label">Region</label>
+                  <input className="fu-input" type="text" name="region" value={formData.region || ""} onChange={handleChange} placeholder="e.g., North America, APAC" />
+                </div>
+
                 <div className="fu-field">
                   <label className="fu-label">Country</label>
                   <CountrySelector
@@ -1332,14 +1338,12 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
                     loading={countriesLoading}
                   />
                 </div>
+
                 <div className="fu-field">
                   <label className="fu-label">Location</label>
                   <input className="fu-input" type="text" name="location" value={formData.location || ""} onChange={handleChange} placeholder="e.g., Dubai, Kerala" />
                 </div>
-                <div className="fu-field">
-                  <label className="fu-label">Designation</label>
-                  <input className="fu-input" type="text" name="designation" value={formData.designation || ""} onChange={handleChange} placeholder="e.g., Sales Manager, Software Engineer" />
-                </div>
+
               </div>
 
               {/* Row 5: Password fields (only on create) */}
@@ -1415,6 +1419,11 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, isEd
                     </div>
                     {fieldErrors.confirmPassword && <div className="fu-err-msg">{fieldErrors.confirmPassword}</div>}
                   </div>
+                  <div className="fu-field">
+                    <label className="fu-label">Designation</label>
+                    <input className="fu-input" type="text" name="designation" value={formData.designation || ""} onChange={handleChange} placeholder="e.g., Sales Manager, Software Engineer" />
+                  </div>
+
                 </div>
               )}
 

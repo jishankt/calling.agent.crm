@@ -2588,6 +2588,13 @@ class QuotationCreate(BaseModel):
     price_list: Optional[str] = None
     exchange_rate: Optional[float] = 1.0
     ignore_pricing_rule: bool = False
+
+    # Additional Discount
+    apply_additional_discount_on: Optional[str] = "Grand Total"
+    additional_discount_percentage: Optional[float] = None
+    additional_discount_amount: Optional[float] = None
+    coupon_code: Optional[str] = None
+    referral_sales_partner: Optional[str] = None
     
     addresses: Optional[List[dict]] = None
 
@@ -2627,6 +2634,13 @@ class QuotationResponse(BaseModel):
     price_list: Optional[str] = None
     exchange_rate: Optional[float] = 1.0
     ignore_pricing_rule: bool = False
+
+    # Additional Discount
+    apply_additional_discount_on: Optional[str] = "Grand Total"
+    additional_discount_percentage: Optional[float] = None
+    additional_discount_amount: Optional[float] = None
+    coupon_code: Optional[str] = None
+    referral_sales_partner: Optional[str] = None
 
     # Totals (Flattened to match DB & React frontend)
     total_qty: float = 0.0
@@ -5210,3 +5224,91 @@ class UserGroupUpdate(BaseModel):
 class UserGroupResponse(UserGroupBase):
     id: str
     model_config = ConfigDict(from_attributes=True)
+
+class EstimationQuotationDetailBase(BaseModel):
+    item: Optional[str] = None
+    description: Optional[str] = None
+    qty: float = 1.0
+    rate: float = 0.0
+    amount: float = 0.0
+
+class EstimationQuotationDetailCreate(EstimationQuotationDetailBase):
+    pass
+
+class EstimationQuotationDetailResponse(EstimationQuotationDetailBase):
+    id: int
+    estimation_id: int
+    model_config = ConfigDict(from_attributes=True)
+
+class EstimationBase(BaseModel):
+    estimation_id: str
+    based_on: Optional[str] = None
+    quotation_id: Optional[str] = None
+    date: dt.date
+    status: str = "Draft"
+
+class EstimationCreate(EstimationBase):
+    quotation_details: List[EstimationQuotationDetailCreate] = []
+
+class EstimationUpdate(BaseModel):
+    estimation_id: Optional[str] = None
+    based_on: Optional[str] = None
+    quotation_id: Optional[str] = None
+    date: Optional[dt.date] = None
+    status: Optional[str] = None
+    quotation_details: Optional[List[EstimationQuotationDetailCreate]] = None
+
+class EstimationResponse(EstimationBase):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+    quotation_details: List[EstimationQuotationDetailResponse] = []
+    model_config = ConfigDict(from_attributes=True)
+
+class EstimationBasedOnBase(BaseModel):
+    name: str
+
+class EstimationBasedOnCreate(EstimationBasedOnBase):
+    pass
+
+class EstimationBasedOnResponse(EstimationBasedOnBase):
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+# ── REPORT DOCTYPE SCHEMAS ──────────────────────────────────────
+
+class ReportRoleSchema(BaseModel):
+    id: Optional[int] = None
+    role: str
+
+    class Config:
+        from_attributes = True
+
+
+class ReportCreate(BaseModel):
+    report_name: str
+    report_type: Optional[str] = "Report Builder"
+    ref_doctype: str
+    reference_report: Optional[str] = None
+    is_standard: Optional[str] = "No"
+    module: Optional[str] = None
+    add_total_row: Optional[bool] = False
+    disabled: Optional[bool] = False
+    prepared_report: Optional[bool] = True
+    add_translate_data: Optional[bool] = False
+    timeout: Optional[int] = 1500
+    assigned_to: Optional[str] = None
+    tags: Optional[str] = None
+    doc_status: Optional[str] = "Draft"
+    roles: List[ReportRoleSchema] = []
+
+    class Config:
+        from_attributes = True
+
+
+class ReportResponse(ReportCreate):
+    id: int
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True

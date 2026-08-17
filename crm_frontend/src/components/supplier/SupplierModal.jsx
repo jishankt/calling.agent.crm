@@ -26,7 +26,7 @@ export default function SupplierModal({ isOpen, onClose, onSuccess, fullScreen }
     mobile_number: "",
     email: "",
     trn_vat_number: "",
-    currency: "INR",
+    currency: "",
     pref_communication: "Email",
     naming_series: "SUP-.YYYY.-.#####",
   });

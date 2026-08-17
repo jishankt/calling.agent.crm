@@ -15,13 +15,13 @@ const defaultItem = {
   total: 0.00,
 };
 
-const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "" }) => {
+const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", isReadOnly = false }) => {
   // Use internal state if props are not provided
   const [internalItems, setInternalItems] = useState(
     items || [{ ...defaultItem }]
   );
 
-  const [displayCurrency, setDisplayCurrency] = useState(currency || "AED");
+  const [displayCurrency, setDisplayCurrency] = useState(currency || "");
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
@@ -269,8 +269,8 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
               <th style={{ minWidth: 150 }}>Item Code <span style={{ color: 'red' }}>*</span></th>
               <th style={{ minWidth: 200 }}>Description</th>
               <th style={{ minWidth: 100 }}>Qty <span style={{ color: 'red' }}>*</span></th>
-              <th style={{ minWidth: 120 }}>Rate ({displayCurrency || 'AED'})</th>
-              <th style={{ minWidth: 120 }}>Amount ({displayCurrency || 'AED'})</th>
+              <th style={{ minWidth: 120 }}>Rate ({displayCurrency || ''})</th>
+              <th style={{ minWidth: 120 }}>Amount ({displayCurrency || ''})</th>
               <th style={{ width: 70, textAlign: "center" }}>⚙️</th>
             </tr>
           </thead>
@@ -286,13 +286,15 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 <td style={{ position: 'relative' }}>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <input
+                      readOnly={isReadOnly}
                       ref={el => inputRefs.current[index] = el}
                       type="text"
                       className="so-ti"
-                      style={{ paddingRight: item.item_code ? '32px' : '9px' }}
+                      style={{ paddingRight: item.item_code ? '32px' : '9px', background: isReadOnly ? 'transparent' : '' }}
                       placeholder="Search/Type Item..."
                       value={item.item_code || ""}
                       onFocus={() => {
+                        if (isReadOnly) return;
                         const el = inputRefs.current[index];
                         if (el) {
                           const r = el.getBoundingClientRect();
@@ -385,9 +387,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Description Input */}
                 <td>
                   <input
+                    readOnly={isReadOnly}
                     type="text"
                     placeholder="Description"
                     className="so-ti"
+                    style={{ background: isReadOnly ? 'transparent' : '' }}
                     value={item.item_name || item.description || ""}
                     onChange={(e) => {
                       handleItemChange(index, 'item_name', e.target.value);
@@ -399,9 +403,10 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Quantity Input */}
                 <td>
                   <input
+                    readOnly={isReadOnly}
                     type="number"
-                    min="0"
                     className="so-ti num"
+                    style={{ background: isReadOnly ? 'transparent' : '' }}
                     value={item.qty}
                     onChange={(e) => handleItemChange(index, 'qty', e.target.value)}
                     onFocus={(e) => { if (e.target.value == 0) handleItemChange(index, 'qty', '') }}
@@ -411,10 +416,10 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Rate Input with Prefix */}
                 <td>
                   <div className="so-ti" style={{ display: 'flex', alignItems: 'center', padding: '0 8px', gap: '8px' }}>
-                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || 'AED'}</span>
+                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || ''}</span>
                     <input
+                      readOnly={isReadOnly}
                       type="number"
-                      min="0"
                       style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
                       value={item.rate}
                       onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
@@ -426,7 +431,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Amount Read-only */}
                 <td>
                   <div className="ro-cell" style={{ justifyContent: "space-between" }}>
-                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || 'AED'}</span>
+                    <span style={{ color: '#94a3b8', fontSize: 11 }}>{displayCurrency || ''}</span>
                     <span>{item.amount || '0.00'}</span>
                   </div>
                 </td>
@@ -437,7 +442,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 <td>
                   <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
                     <button type="button" onClick={() => openItemModal(index)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 14 }}>✏️</button>
-                    <button type="button" className="del-btn" onClick={() => removeRow(index)}>✕</button>
+                    {!isReadOnly && <button type="button" className="del-btn" onClick={() => removeRow(index)}>✕</button>}
                   </div>
                 </td>
               </tr>
@@ -449,8 +454,12 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
       {/* Table Actions */}
       <div style={{ marginTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button type="button" className="so-btn-ghost" onClick={addRow}>+ Add row</button>
-          <button type="button" className="so-btn-ghost" onClick={addMultipleRows}>+ Add multiple</button>
+          {!isReadOnly && (
+            <>
+              <button type="button" className="so-btn-ghost" onClick={addRow}>+ Add row</button>
+              <button type="button" className="so-btn-ghost" onClick={addMultipleRows}>+ Add multiple</button>
+            </>
+          )}
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button type="button" className="so-btn-ghost">Download</button>
@@ -473,9 +482,9 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
           />
         </div>
         <div className="so-fg">
-          <label className="so-label">Total ({displayCurrency || 'AED'})</label>
+          <label className="so-label">Total ({displayCurrency || ''})</label>
           <div className="so-input" style={{ display: 'flex', alignItems: 'center', background: "#f8fafc", padding: '0 14px' }}>
-            <span style={{ color: '#94a3b8', fontSize: 12, marginRight: 8 }}>{displayCurrency || 'AED'}</span>
+            <span style={{ color: '#94a3b8', fontSize: 12, marginRight: 8 }}>{displayCurrency || ''}</span>
             <input
               type="text"
               readOnly

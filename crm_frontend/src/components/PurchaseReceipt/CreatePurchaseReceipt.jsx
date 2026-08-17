@@ -18,17 +18,17 @@ const CreatePurchaseReceipt = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
-    
+
     const [activeTab, setActiveTab] = useState("Details");
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true); // Collapsed as seen in screenshot
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false); // Collapsed as seen in screenshot
     const [isAdditionalDiscountOpen, setIsAdditionalDiscountOpen] = useState(true);
 
-    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(false);
-    const [isPrintHeadingOpen, setIsPrintHeadingOpen] = useState(false);
+    const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
+
     const [isTransporterOpen, setIsTransporterOpen] = useState(false);
-    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(false);
-    const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(false);
+    const [isAdditionalInfoOpen, setIsAdditionalInfoOpen] = useState(true);
+    const [isOrderStatusOpen, setIsOrderStatusOpen] = useState(true);
 
     const [form, setForm] = useState(() => {
         const navEntries = window.performance?.getEntriesByType?.("navigation");
@@ -48,6 +48,7 @@ const CreatePurchaseReceipt = () => {
             sessionStorage.removeItem('prItemsData');
             sessionStorage.removeItem('prTaxesData');
             sessionStorage.removeItem('prPaymentScheduleData');
+            sessionStorage.removeItem('prAddressesData');
         }
 
         const saved = (!isReload || isReturningFromSubpage) ? sessionStorage.getItem('prFormData') : null;
@@ -96,9 +97,15 @@ const CreatePurchaseReceipt = () => {
             status: "Draft"
         };
         if (location.state && location.state.sourceData) {
+            const { id, name, series, status, created_at, updated_at, ...source } = location.state.sourceData;
+            const isReturn = source.is_return;
             return {
                 ...defaultForm,
-                ...location.state.sourceData,
+                ...source,
+                total_quantity: isReturn ? -(Math.abs(parseFloat(source.total_quantity) || 0)) : source.total_quantity,
+                total: isReturn ? -(Math.abs(parseFloat(source.total) || 0)) : source.total,
+                total_taxes_and_charges: isReturn ? -(Math.abs(parseFloat(source.total_taxes_and_charges) || 0)) : source.total_taxes_and_charges,
+                grand_total: isReturn ? -(Math.abs(parseFloat(source.grand_total) || 0)) : source.grand_total,
                 status: "Draft",
                 date: new Date().toISOString().split("T")[0]
             };
@@ -106,13 +113,20 @@ const CreatePurchaseReceipt = () => {
         return defaultForm;
     });
 
+    const currentCurrency = form?.currency || companyCurrency || "";
+
     const [items, setItems] = useState(() => {
         let savedItems = null;
         const saved = sessionStorage.getItem('prItemsData');
         if (saved && !location.state?.sourceData) {
             try { savedItems = JSON.parse(saved); } catch (e) { }
         } else if (location.state && location.state.sourceData && location.state.sourceData.items) {
-            savedItems = location.state.sourceData.items.map(i => ({ ...i, id: i.id || Date.now() + Math.random() }));
+            const isReturn = location.state.sourceData.is_return;
+            savedItems = location.state.sourceData.items.map(i => {
+                const qty = isReturn ? -(Math.abs(parseFloat(i.qty) || 0)) : i.qty;
+                const amount = isReturn ? -(Math.abs(parseFloat(i.amount) || 0)) : i.amount;
+                return { ...i, qty, amount, id: i.id || Date.now() + Math.random() };
+            });
         }
         if (!savedItems) {
             savedItems = [{ id: Date.now(), item_code: "", qty: 0, uom: "Nos", rate: 0, amount: 0 }];
@@ -165,6 +179,54 @@ const CreatePurchaseReceipt = () => {
     });
 
     const handleChange = (field, value) => {
+        // Restore supplier -> address auto-fetch from the first version.
+        if (field === "supplier" && value && value !== "CREATE_NEW") {
+            const selectedSupplier = suppliers.find(
+                s =>
+                    s.supplier_name === value ||
+                    s.name === value ||
+                    (s.id && s.id.toString() === value)
+            );
+
+            if (selectedSupplier && (selectedSupplier.supplier_code || selectedSupplier.name)) {
+                const token =
+                    localStorage.getItem("access_token") ||
+                    localStorage.getItem("token");
+                const linkName = selectedSupplier.supplier_code || selectedSupplier.name;
+
+                fetch(
+                    `${API_BASE_URL}/addresses?link_doctype=Supplier&link_name=${linkName}`,
+                    {
+                        headers: { Authorization: `Bearer ${token}` }
+                    }
+                )
+                    .then(res => (res.ok ? res.json() : []))
+                    .then(data => {
+                        const addrs = Array.isArray(data) ? data : data.data || [];
+                        if (addrs.length > 0) {
+                            setAddresses(
+                                addrs.map(a => ({
+                                    address_id: a.id,
+                                    address_title: a.address_title,
+                                    address_type: a.address_type || "Office",
+                                    is_primary_address: a.is_primary_address || false,
+                                    is_shipping_address: a.is_shipping_address || false,
+                                    city: a.city,
+                                    country: a.country,
+                                    address_line1: a.address_line1,
+                                    address_line2: a.address_line2
+                                }))
+                            );
+                        } else {
+                            setAddresses([]);
+                        }
+                    })
+                    .catch(err =>
+                        console.error("Error fetching supplier addresses:", err)
+                    );
+            }
+        }
+
         setForm(prev => {
             const newData = { ...prev, [field]: value };
             if (field === "payment_terms" && value && value !== "CREATE_NEW") {
@@ -178,7 +240,12 @@ const CreatePurchaseReceipt = () => {
                         const portion = parseFloat(row.invoice_portion) || 0;
                         return {
                             id: Date.now() + Math.random(),
-                            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
+                            payment_term:
+                                row.payment_term?.term_name ||
+                                row.payment_term?.name ||
+                                row.payment_term_id ||
+                                row.payment_term?.id ||
+                                "",
                             description: row.description || row.payment_term?.description || "",
                             due_date: "",
                             invoice_portion: portion,
@@ -200,6 +267,10 @@ const CreatePurchaseReceipt = () => {
     const [sidebarRefresh, setSidebarRefresh] = useState(0);
 
     const [addresses, setAddresses] = useState(() => {
+        const saved = sessionStorage.getItem('prAddressesData');
+        if (saved && !location.state?.sourceData) {
+            try { return JSON.parse(saved); } catch (e) { }
+        }
         if (location.state && location.state.sourceData && location.state.sourceData.addresses) {
             return location.state.sourceData.addresses.map(a => ({ ...a, id: a.id || Date.now() + Math.random() }));
         }
@@ -247,7 +318,8 @@ const CreatePurchaseReceipt = () => {
         sessionStorage.setItem('prConsumedItemsData', JSON.stringify(consumedItems));
         sessionStorage.setItem('prTaxesData', JSON.stringify(taxes));
         sessionStorage.setItem('prPaymentScheduleData', JSON.stringify(payment_schedule));
-    }, [form, items, consumedItems, taxes, payment_schedule]);
+        sessionStorage.setItem('prAddressesData', JSON.stringify(addresses));
+    }, [form, items, consumedItems, taxes, payment_schedule, addresses]);
 
     React.useEffect(() => {
         if (location.state) {
@@ -560,8 +632,8 @@ const CreatePurchaseReceipt = () => {
             alert(`Please fill the following required fields: ${missingFields.join(", ")}`);
             return;
         }
-        if (!items || items.length === 0 || items.some(item => !item.item_code || !item.qty || Number(item.qty) <= 0)) {
-            alert("Please ensure at least one item is added and every item has an Item Code and a valid Quantity.");
+        if (!items || items.length === 0 || items.some(item => !item.item_code || !item.qty || Number(item.qty) === 0)) {
+            alert("Please ensure at least one item is added and every item has an Item Code and a valid non-zero Quantity.");
             return;
         }
         try {
@@ -603,6 +675,7 @@ const CreatePurchaseReceipt = () => {
                 sessionStorage.removeItem('prItemsData');
                 sessionStorage.removeItem('prTaxesData');
                 sessionStorage.removeItem('prPaymentScheduleData');
+                sessionStorage.removeItem('prAddressesData');
                 if (newPoId) {
                     navigate(`/purchase-receipts/${newPoId}`);
                 } else {
@@ -782,9 +855,21 @@ const CreatePurchaseReceipt = () => {
                                                         Apply Putaway Rule
                                                     </label>
                                                     <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
-                                                        <input type="checkbox" checked={form.is_return} onChange={(e) => handleChange("is_return", e.target.checked)} />
+                                                        <input type="checkbox" checked={form.is_return} onChange={(e) => handleChange("is_return", e.target.checked)} disabled={location.state?.sourceData?.isFromPurchaseReceipt} />
                                                         Is Return
                                                     </label>
+                                                    {form.is_return && (
+                                                        <div style={{ marginTop: "8px" }}>
+                                                            <label style={{ display: "block", marginBottom: "4px", fontSize: "12px", color: "#64748b", fontWeight: "500" }}>Return Against</label>
+                                                            <input
+                                                                type="text"
+                                                                className="so-input"
+                                                                value={form.return_against || location.state?.sourceData?.name || location.state?.sourceData?.id || ""}
+                                                                readOnly
+                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                            />
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
@@ -929,7 +1014,12 @@ const CreatePurchaseReceipt = () => {
                                                 </label>
                                             </div>
                                         </div>
-                                        <ItemTable items={items} setItems={setItems} currency={form.currency || ""} mode="purchase-receipt" />
+                                        <ItemTable
+                                            items={items}
+                                            setItems={setItems}
+                                            currency={form?.currency || companyCurrency || ""}
+                                            mode="purchase-receipt"
+                                        />
                                     </div>
 
                                     {/* 5. Taxes and Charges */}
@@ -998,16 +1088,16 @@ const CreatePurchaseReceipt = () => {
                                         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
                                             <div className="so-fg" style={{ width: "50%", gap: "16px" }}>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Taxes and Charges Added ({(form?.currency || companyCurrency || 'AED')})</label>
-                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Taxes and Charges Added ({currentCurrency})</label>
+                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_added || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Taxes and Charges Deducted ({(form?.currency || companyCurrency || 'AED')})</label>
-                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Taxes and Charges Deducted ({currentCurrency})</label>
+                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.taxes_and_charges_deducted || '0.00'}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Total Taxes and Charges ({(form?.currency || companyCurrency || 'AED')})</label>
-                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
+                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                             </div>
                                         </div>
@@ -1022,8 +1112,8 @@ const CreatePurchaseReceipt = () => {
                                         <div style={{ display: "flex", justifyContent: "flex-end" }}>
                                             <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Grand Total ({(form?.currency || companyCurrency || 'AED')})</label>
-                                                    <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                                                    <label className="so-label">Grand Total ({currentCurrency})</label>
+                                                    <input type="text" className="so-input" value={`${currentCurrency} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                                                 </div>
                                                 <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
                                                     <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
@@ -1059,7 +1149,7 @@ const CreatePurchaseReceipt = () => {
                                                         <input type="number" className="so-input" value={form.additional_discount_percentage || ""} onChange={(e) => handleChange("additional_discount_percentage", e.target.value)} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({(form?.currency || companyCurrency || 'AED')})</label>
+                                                        <label className="so-label">Additional Discount Amount ({currentCurrency})</label>
                                                         <input type="number" className="so-input" value={form.additional_discount_amount || ""} onChange={(e) => handleChange("additional_discount_amount", e.target.value)} />
                                                     </div>
                                                 </div>
@@ -1299,7 +1389,7 @@ const CreatePurchaseReceipt = () => {
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Vehicle Date</label>
-                                                        <input type="date" className="so-input" value={form.vehicle_date} onChange={(e) => handleChange("vehicle_date", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) {} }} />
+                                                        <input type="date" className="so-input" value={form.vehicle_date} onChange={(e) => handleChange("vehicle_date", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
                                                     </div>
                                                 </div>
                                                 <div className="so-fg" style={{ gap: "16px" }}>
@@ -1382,4 +1472,3 @@ const CreatePurchaseReceipt = () => {
 };
 
 export default CreatePurchaseReceipt;
-

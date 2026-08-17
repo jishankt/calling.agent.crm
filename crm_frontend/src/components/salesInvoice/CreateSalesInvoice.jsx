@@ -1380,28 +1380,28 @@ const CreateSalesInvoice = () => {
                                             <div className="so-totals-row">
                                                 <div className="so-totals-panel" style={{ gap: 16 }}>
                                                     <div>
-                                                        <span className="so-sum-label">Grand Total ({(formData?.currency || companyCurrency || 'AED')}) <span className="so-star">*</span></span>
-                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.grand_total}`} />
+                                                        <span className="so-sum-label">Grand Total ({(formData?.currency || companyCurrency || '')}) <span className="so-star">*</span></span>
+                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total}`} />
                                                     </div>
                                                     <div>
-                                                        <span className="so-sum-label">Rounding Adjustment ({(formData?.currency || companyCurrency || 'AED')})</span>
-                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.rounding_adjustment}`} />
+                                                        <span className="so-sum-label">Rounding Adjustment ({(formData?.currency || companyCurrency || '')})</span>
+                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.rounding_adjustment}`} />
                                                     </div>
                                                     <div className="so-checkbox-row">
                                                         <input type="checkbox" id="use_default_cost" name="use_default_cost_center" checked={formData.use_default_cost_center} onChange={handleChange} />
                                                         <label htmlFor="use_default_cost">Use Company default Cost Center for Round off</label>
                                                     </div>
                                                     <div>
-                                                        <span className="so-sum-label">Rounded Total ({(formData?.currency || companyCurrency || 'AED')})</span>
-                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.rounded_total}`} />
+                                                        <span className="so-sum-label">Rounded Total ({(formData?.currency || companyCurrency || '')})</span>
+                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.rounded_total}`} />
                                                     </div>
                                                     <div>
-                                                        <span className="so-sum-label">Total Advance ({(formData?.currency || companyCurrency || 'AED')})</span>
-                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.total_advance}`} />
+                                                        <span className="so-sum-label">Total Advance ({(formData?.currency || companyCurrency || '')})</span>
+                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.total_advance}`} />
                                                     </div>
                                                     <div>
-                                                        <span className="so-sum-label">Outstanding Amount ({(formData?.currency || companyCurrency || 'AED')})</span>
-                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.outstanding_amount}`} />
+                                                        <span className="so-sum-label">Outstanding Amount ({(formData?.currency || companyCurrency || '')})</span>
+                                                        <input className="so-sum-input" disabled value={`${(formData?.currency || companyCurrency || '')} ${formData.outstanding_amount}`} />
                                                     </div>
                                                 </div>
                                             </div>
@@ -1430,7 +1430,7 @@ const CreateSalesInvoice = () => {
                                                     <label htmlFor="cash_discount">Is Cash or Non Trade Discount</label>
                                                 </div>
                                                 <div className="so-fg">
-                                                    <label className="so-label">Additional Discount Amount ({(formData?.currency || companyCurrency || 'AED')})</label>
+                                                    <label className="so-label">Additional Discount Amount ({(formData?.currency || companyCurrency || '')})</label>
                                                     <input className="so-input" type="number" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={handleChange} />
                                                 </div>
                                             </div>

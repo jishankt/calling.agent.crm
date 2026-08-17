@@ -357,9 +357,9 @@ const ListDeliveryNote = () => {
                                                     />
                                                 </td>
                                                 <td>
-                                                    {note.series || (note._type === 'sales_return' ? `RET-${note.id}` : `DEL-${note.id}`)}
+                                                    {note.series || (note._type === 'sales_return' || note.is_return ? `RET-${note.id}` : `DEL-${note.id}`)}
                                                     <span style={{ fontSize: '11px', color: '#64748b', display: 'block', marginTop: '2px' }}>
-                                                        {note._type === 'sales_return' ? 'Sales Return' : 'Delivery Note'}
+                                                        {note._type === 'sales_return' || note.is_return ? 'Sales Return' : 'Delivery Note'}
                                                     </span>
                                                 </td>
                                                 <td>{note.customer}</td>
@@ -370,7 +370,7 @@ const ListDeliveryNote = () => {
                                                     </span>
                                                 </td>
                                                 <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
-                                                    {note.currency || "AED"} {Number(note.grand_total || 0).toFixed(2)}
+                                                    {note.currency || ""} {Number(note.grand_total || 0).toFixed(2)}
                                                 </td>
                                                 <td style={{ textAlign: "center" }}>
                                                     <button

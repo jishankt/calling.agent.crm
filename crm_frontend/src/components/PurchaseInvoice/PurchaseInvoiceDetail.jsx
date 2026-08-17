@@ -406,6 +406,37 @@ const PurchaseInvoiceDetail = () => {
     };
 
     const handleChange = (field, value) => {
+        if (field === "supplier" && value && value !== "CREATE_NEW") {
+            const selectedSupplier = suppliers.find(s => s.supplier_name === value || s.name === value || (s.id && s.id.toString() === value));
+            if (selectedSupplier && (selectedSupplier.supplier_code || selectedSupplier.name)) {
+                const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+                const linkName = selectedSupplier.supplier_code || selectedSupplier.name;
+                fetch(`${API_BASE_URL}/addresses?link_doctype=Supplier&link_name=${linkName}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                })
+                    .then(res => res.ok ? res.json() : [])
+                    .then(data => {
+                        const addrs = Array.isArray(data) ? data : (data.data || []);
+                        if (addrs.length > 0) {
+                            setAddresses(addrs.map(a => ({
+                                address_id: a.id,
+                                address_title: a.address_title,
+                                address_type: a.address_type || "Office",
+                                is_primary_address: a.is_primary_address || false,
+                                is_shipping_address: a.is_shipping_address || false,
+                                city: a.city,
+                                country: a.country,
+                                address_line1: a.address_line1,
+                                address_line2: a.address_line2
+                            })));
+                        } else {
+                            setAddresses([]);
+                        }
+                    })
+                    .catch(err => console.error("Error fetching supplier addresses:", err));
+            }
+        }
+
         setForm(prev => {
             const newData = { ...prev, [field]: value };
             if (field === "payment_terms" && value && value !== "CREATE_NEW") {
@@ -655,6 +686,14 @@ const PurchaseInvoiceDetail = () => {
                                             onMouseDown={() => navigate('/payment-entries/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, advances, isFromPurchaseInvoice: true } } })}
                                         >
                                             Payment Entry
+                                        </div>
+                                        <div
+                                            style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
+                                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                            onMouseDown={() => navigate('/purchase-invoices/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses, isFromPurchaseInvoice: true, is_return: true, original_invoice_id: id } } })}
+                                        >
+                                            Debit Note
                                         </div>
                                     </div>
                                 )}
@@ -1016,15 +1055,15 @@ const PurchaseInvoiceDetail = () => {
                                                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
                                                     <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                         <div className="so-fg">
-                                                            <label className="so-label">Taxes and Charges Added ({form?.currency || companyCurrency || 'AED'})</label>
+                                                            <label className="so-label">Taxes and Charges Added ({form?.currency || companyCurrency || ''})</label>
                                                             <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_added} />
                                                         </div>
                                                         <div className="so-fg">
-                                                            <label className="so-label">Taxes and Charges Deducted ({form?.currency || companyCurrency || 'AED'})</label>
+                                                            <label className="so-label">Taxes and Charges Deducted ({form?.currency || companyCurrency || ''})</label>
                                                             <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.taxes_and_charges_deducted} />
                                                         </div>
                                                         <div className="so-fg">
-                                                            <label className="so-label">Total Taxes and Charges ({form?.currency || companyCurrency || 'AED'})</label>
+                                                            <label className="so-label">Total Taxes and Charges ({form?.currency || companyCurrency || ''})</label>
                                                             <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_taxes_and_charges} />
                                                         </div>
                                                     </div>
@@ -1045,7 +1084,7 @@ const PurchaseInvoiceDetail = () => {
                                             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                                 <div style={{ width: '50%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Grand Total ({form?.currency || companyCurrency || 'AED'})</label>
+                                                        <label className="so-label">Grand Total ({form?.currency || companyCurrency || ''})</label>
                                                         <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.grand_total} />
                                                     </div>
                                                     <div className="checkbox-group">
@@ -1053,7 +1092,7 @@ const PurchaseInvoiceDetail = () => {
                                                         <label htmlFor="round_off">Use Company Default Round Off Cost Center</label>
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Total Advance ({form?.currency || companyCurrency || 'AED'})</label>
+                                                        <label className="so-label">Total Advance ({form?.currency || companyCurrency || ''})</label>
                                                         <input type="text" className="so-input" style={{ background: "#f8fafc", borderColor: "transparent" }} readOnly value={form.total_advance} />
                                                     </div>
                                                 </div>
@@ -1084,7 +1123,7 @@ const PurchaseInvoiceDetail = () => {
                                                         <input type="text" className="so-input" value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} />
                                                     </div>
                                                     <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({form?.currency || companyCurrency || 'AED'})</label>
+                                                        <label className="so-label">Additional Discount Amount ({form?.currency || companyCurrency || ''})</label>
                                                         <input type="text" className="so-input" value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} />
                                                     </div>
                                                 </div>

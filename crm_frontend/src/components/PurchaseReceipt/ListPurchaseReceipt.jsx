@@ -343,7 +343,14 @@ const ListPurchaseReceipt = () => {
                                 onChange={(e) => handleSelectOrder(order.id, e)}
                               />
                             </td>
-                            <td style={{ fontWeight: 600, color: "#1e293b" }}>{order.supplier || order.supplier_name || "Unknown Supplier"}</td>
+                            <td style={{ fontWeight: 600, color: "#1e293b" }}>
+                              {order.supplier || order.supplier_name || "Unknown Supplier"}
+                              {(order.is_return || (order.grand_total !== undefined && order.grand_total < 0)) && (
+                                <span style={{ marginLeft: '8px', padding: '2px 6px', background: '#fee2e2', color: '#b91c1c', fontSize: '11px', borderRadius: '4px', fontWeight: 'bold' }}>
+                                  RETURN
+                                </span>
+                              )}
+                            </td>
                             <td>
                               <span style={{
                                 padding: '4px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: 600,
@@ -358,6 +365,14 @@ const ListPurchaseReceipt = () => {
                               }}>
                                 {order.status || 'Draft'}
                               </span>
+                              {order.is_return && (
+                                <span style={{
+                                  marginLeft: "8px", padding: '4px 8px', borderRadius: '12px', fontSize: '12px', fontWeight: 600,
+                                  background: "#fef3c7", color: "#d97706", border: "1px solid #fde68a"
+                                }}>
+                                  Return
+                                </span>
+                              )}
                             </td>
                             <td>{order.date || order.current_date || "21-05-2026"}</td>
                             <td style={{ color: "#475569" }}>

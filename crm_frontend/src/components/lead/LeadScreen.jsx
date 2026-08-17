@@ -3042,13 +3042,18 @@ const INITIAL_LAYOUT = [
   }
 ];
 
-function LeadStageStepper({ status, form, onChange }) {
+function LeadStageStepper({ status, form, onChange, opportunityCount = 0 }) {
   const stages = STATUS_OPTIONS;
   const actualStatusIdx = stages.findIndex(s => s.toLowerCase() === (status || "").toLowerCase());
 
   let visited = form?.custom_fields?.visited_stages;
   if (!visited) {
     visited = actualStatusIdx >= 0 ? stages.slice(0, actualStatusIdx + 1) : ["Lead"];
+  }
+
+  // If there's no opportunity, remove it from visited stages so it appears inactive (greyed out)
+  if (opportunityCount === 0) {
+    visited = visited.filter(s => s !== "Opportunity");
   }
 
   return (
@@ -6084,7 +6089,7 @@ export default function LeadScreen() {
           const matches = match.match(/\+(\d{1,4})/g);
           return matches ? matches[0] : match;
         });
-        
+
         if (phoneStr.includes(" ")) {
           const parts = phoneStr.split(" ");
           return { code: parts[0], number: parts.slice(1).join("").replace(/[^\d\s]/g, '') };
@@ -6532,7 +6537,7 @@ export default function LeadScreen() {
     sessionStorage.setItem('leadModalOpen', 'true');
     sessionStorage.setItem('navigatingFromModal', 'true');
 
-    const partyName = fullName || form?.organizationName || form?.firstName;
+    const partyName = form?.organizationName || fullName || form?.firstName;
 
     // Prepare the data for the opportunity modal
     const opportunityData = {
@@ -6572,7 +6577,7 @@ export default function LeadScreen() {
       whatsappCode: form?.whatsappCode,
       alternativeNumber: form?.phone,
       phoneExt: form?.phoneExt,
-      contactPerson: partyName,
+      contactPerson: fullName || form?.firstName || "",
       // Add these for better mapping
       market_segment: form?.marketSegment,  // Alternative field name
       organization_name: form?.organizationName,  // For company fallback
@@ -6587,7 +6592,7 @@ export default function LeadScreen() {
     };
 
     console.log("Converting lead with data:", opportunityData);
-    
+
     // Clear any stale opportunity form data from previous drafts
     // to ensure the new opportunity starts fresh with this Lead's data.
     sessionStorage.removeItem('oppFormData');
@@ -7566,7 +7571,7 @@ export default function LeadScreen() {
                 Lifecycle stage: <strong style={{ color: '#1e293b' }}>{form.status || "-"}</strong>
               </span>
             </div>
-            <LeadStageStepper form={form} status={form.status} />
+            <LeadStageStepper form={form} status={form.status} opportunityCount={opportunityCount} />
           </div>
         </div>
         {/* Card 1: Overview, Organization Info, Additional Info */}
@@ -8601,8 +8606,8 @@ export default function LeadScreen() {
                           setShowCreateDropdown(false);
                           const quotationData = {
                             lead_id: id,
-                            party: fullName || form?.organizationName || form?.firstName,
-                            customer_name: fullName || form?.organizationName || form?.firstName,
+                            party: form?.organizationName || fullName || form?.firstName,
+                            customer_name: form?.organizationName || fullName || form?.firstName,
                             company: form?.organizationName || form?.company,
                             email: form?.email,
                             phone: form?.phone || form?.mobileNo,
@@ -8626,7 +8631,7 @@ export default function LeadScreen() {
                             addresses: (form?.addressLine1 || form?.addressLine2 || form?.city || form?.country) ? [{
                               id: "temp_lead_address",
                               address_id: "temp_lead_address",
-                              address_title: (fullName || form?.organizationName || form?.firstName || '') + " - Address",
+                              address_title: (form?.organizationName || fullName || form?.firstName || '') + " - Address",
                               address_type: form?.addressType || "Billing",
                               address_line1: form?.addressLine1 || "",
                               address_line2: form?.addressLine2 || "",
@@ -8693,6 +8698,27 @@ export default function LeadScreen() {
                         <path d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z" />
                       </svg>
                       Customize Form
+                    </div>
+
+                    {/* Duplicate */}
+                    <div
+                      onClick={() => {
+                        setShowActionDropdown(false);
+                        const duplicateData = { ...form, id: null, series: null, created_at: null, updated_at: null };
+                        navigate('/lead/new', { state: { initialData: duplicateData, isEditing: false } });
+                      }}
+                      style={{
+                        padding: '10px 18px', cursor: 'pointer', fontSize: '14px',
+                        display: 'flex', alignItems: 'center', gap: '10px', transition: 'background 0.15s'
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'white'}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                      Duplicate
                     </div>
 
                     {/* Print */}
@@ -10265,8 +10291,8 @@ export default function LeadScreen() {
 
           initialData={{
             title: "",
-            party: fullName || form?.organizationName || form?.firstName,
-            leadName: fullName || form?.organizationName || form?.firstName,
+            party: form?.organizationName || fullName || form?.firstName,
+            leadName: form?.organizationName || fullName || form?.firstName,
             company: form?.organizationName || form?.company,
             source: form?.source,
             opportunityOwner: form?.leadOwner,
@@ -10383,8 +10409,8 @@ export default function LeadScreen() {
 
           initialData={convertModalData || {
             title: "",
-            party: fullName || form?.organizationName || form?.firstName,
-            leadName: fullName || form?.organizationName || form?.firstName,
+            party: form?.organizationName || fullName || form?.firstName,
+            leadName: form?.organizationName || fullName || form?.firstName,
             company: form?.organizationName || form?.company,
             source: form?.source,
             opportunityOwner: form?.leadOwner,
@@ -10717,10 +10743,10 @@ export default function LeadScreen() {
             window.location.href = '/customers';
           }}
           initialData={{
-            customer_name: fullName || form?.organizationName || form?.firstName || '',
-            customer_type: 'Individual',
-            customer_group: '',
-            territory: 'All Territories',
+            customer_name: form?.organizationName || fullName || form?.firstName || '',
+            customer_type: form?.organizationName ? 'Company' : 'Individual',
+            customer_group: form?.customerGroup || '',
+            territory: form?.territory || '',
             salutation: form?.salutation || '',
             gender: form?.gender || '',
             mobile_no: form?.mobileNo ? `${form?.countryCode || ''} ${form?.mobileNo}`.trim() : '',
@@ -10751,10 +10777,9 @@ export default function LeadScreen() {
             country: form?.country || '',
             postal_code: form?.postalCode || '',
             lead_source: form?.source || '',
-            sales_person: form?.leadOwner || '',
+            campaign: form?.campaignName || '',
             industry: form?.industry || '',
-            territory: form?.territory || '',
-            currency: form?.currency || 'INR',
+            currency: form?.currency || '',
             annual_revenue: form?.annualRevenue || '',
             employee_count: form?.noOfEmployees || '',
             notes: form?.notes || '',
@@ -10846,6 +10871,12 @@ export default function LeadScreen() {
       />
 
       {/* Form Builder Modal */}
+      <SidebarFormBuilderModal
+        isOpen={showFormBuilder}
+        onClose={() => setShowFormBuilder(false)}
+        initialLayout={sidebarCustomLayout || INITIAL_SIDEBAR_LAYOUT}
+        onSave={saveSidebarLayout}
+      />
     </>
   );
 }

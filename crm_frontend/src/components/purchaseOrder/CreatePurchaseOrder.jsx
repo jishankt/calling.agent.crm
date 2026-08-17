@@ -131,7 +131,7 @@ const CreatePurchase = () => {
     let savedTaxes = null;
     const saved = sessionStorage.getItem('poTaxesData');
     if (saved) {
-        try { savedTaxes = JSON.parse(saved); } catch (e) { }
+      try { savedTaxes = JSON.parse(saved); } catch (e) { }
     }
     if (!savedTaxes) {
       if (location.state && location.state.sourceData && location.state.sourceData.taxes) {
@@ -147,7 +147,7 @@ const CreatePurchase = () => {
     let savedPaymentSchedule = null;
     const saved = sessionStorage.getItem('poPaymentScheduleData');
     if (saved) {
-        try { savedPaymentSchedule = JSON.parse(saved); } catch (e) { }
+      try { savedPaymentSchedule = JSON.parse(saved); } catch (e) { }
     }
     if (!savedPaymentSchedule) {
       if (location.state && location.state.sourceData && location.state.sourceData.payment_schedule) {
@@ -160,6 +160,37 @@ const CreatePurchase = () => {
   });
 
   const handleChange = (field, value) => {
+    if (field === "supplier" && value && value !== "CREATE_NEW") {
+      const selectedSupplier = suppliers.find(s => s.supplier_name === value || s.name === value || (s.id && s.id.toString() === value));
+      if (selectedSupplier && (selectedSupplier.supplier_code || selectedSupplier.name)) {
+        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+        const linkName = selectedSupplier.supplier_code || selectedSupplier.name;
+        fetch(`${API_BASE_URL}/addresses?link_doctype=Supplier&link_name=${linkName}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+            const addrs = Array.isArray(data) ? data : (data.data || []);
+            if (addrs.length > 0) {
+                setAddresses(addrs.map(a => ({
+                    address_id: a.id,
+                    address_title: a.address_title,
+                    address_type: a.address_type || "Office",
+                    is_primary_address: a.is_primary_address || false,
+                    is_shipping_address: a.is_shipping_address || false,
+                    city: a.city,
+                    country: a.country,
+                    address_line1: a.address_line1,
+                    address_line2: a.address_line2
+                })));
+            } else {
+                setAddresses([]);
+            }
+        })
+        .catch(err => console.error("Error fetching supplier addresses:", err));
+      }
+    }
+    
     setForm(prev => {
       const newData = { ...prev, [field]: value };
       if (field === "payment_terms" && value && value !== "CREATE_NEW") {
@@ -226,7 +257,7 @@ const CreatePurchase = () => {
   const [priceLists, setPriceLists] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
 
-  
+
   React.useEffect(() => {
     sessionStorage.setItem('poFormData', JSON.stringify(form));
     sessionStorage.setItem('poItemsData', JSON.stringify(items));
@@ -286,6 +317,39 @@ const CreatePurchase = () => {
       grand_total: grandTotal
     }));
   }, [items, taxes]);
+
+  React.useEffect(() => {
+    if (form.supplier && suppliers.length > 0) {
+      const selectedSupplier = suppliers.find(s => (s.supplier_name === form.supplier || s.name === form.supplier || s.id === form.supplier));
+      if (selectedSupplier && (selectedSupplier.supplier_code || selectedSupplier.name)) {
+        const token = localStorage.getItem('access_token');
+        const linkName = selectedSupplier.supplier_code || selectedSupplier.name;
+        fetch(`${API_BASE_URL}/addresses?link_doctype=Supplier&link_name=${linkName}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+          .then(res => res.ok ? res.json() : [])
+          .then(data => {
+            const addrs = Array.isArray(data) ? data : (data.data || []);
+            if (addrs.length > 0) {
+              setAddresses(addrs.map(a => ({
+                address_id: a.id,
+                address_title: a.address_title,
+                address_type: a.address_type || "Office",
+                is_primary_address: a.is_primary_address || false,
+                is_shipping_address: a.is_shipping_address || false,
+                city: a.city,
+                country: a.country,
+                address_line1: a.address_line1,
+                address_line2: a.address_line2
+              })));
+            } else {
+              setAddresses([]);
+            }
+          })
+          .catch(err => console.error("Error fetching supplier addresses:", err));
+      }
+    }
+  }, [form.supplier, suppliers]);
 
 
   React.useEffect(() => {
@@ -914,8 +978,8 @@ const CreatePurchase = () => {
                     </div>
                     <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "16px" }}>
                       <div className="so-fg" style={{ width: "50%" }}>
-                        <label className="so-label">Total Taxes and Charges ({(form?.currency || companyCurrency || 'AED')})</label>
-                        <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                        <label className="so-label">Total Taxes and Charges ({(form?.currency || companyCurrency || '')})</label>
+                        <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || '')} ${form.total_taxes_and_charges.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                       </div>
                     </div>
                   </div>
@@ -929,8 +993,8 @@ const CreatePurchase = () => {
                     <div style={{ display: "flex", justifyContent: "flex-end" }}>
                       <div style={{ width: "50%", display: "flex", flexDirection: "column", gap: "16px" }}>
                         <div className="so-fg">
-                          <label className="so-label">Grand Total ({(form?.currency || companyCurrency || 'AED')})</label>
-                          <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                          <label className="so-label">Grand Total ({(form?.currency || companyCurrency || '')})</label>
+                          <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || '')} ${form.grand_total.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                         </div>
                         <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
                           <input type="checkbox" checked={form.disable_rounded_total} onChange={(e) => handleChange("disable_rounded_total", e.target.checked)} />
@@ -938,7 +1002,7 @@ const CreatePurchase = () => {
                         </label>
                         <div className="so-fg">
                           <label className="so-label">Advance Paid</label>
-                          <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || 'AED')} ${form.advance_paid.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
+                          <input type="text" className="so-input" value={`${(form?.currency || companyCurrency || '')} ${form.advance_paid.toFixed(2)}`} readOnly style={{ backgroundColor: "#f8fafc" }} />
                         </div>
                       </div>
                     </div>

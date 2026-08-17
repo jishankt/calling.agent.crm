@@ -895,9 +895,12 @@ const DetailsDeliveryNote = () => {
         }
 
         for (let i = 0; i < items.length; i++) {
-            if (items[i].item_code && (!items[i].qty || items[i].qty <= 0)) {
-                alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
-                return;
+            if (items[i].item_code) {
+                const qty = Number(items[i].qty);
+                if (!items[i].qty || qty === 0 || (!formData.is_return && qty < 0) || (formData.is_return && qty > 0)) {
+                    alert(`Please enter a valid ${formData.is_return ? 'negative ' : ''}Quantity for Item ${i + 1} (${items[i].item_code})`);
+                    return;
+                }
             }
         }
 
@@ -967,7 +970,6 @@ const DetailsDeliveryNote = () => {
     };
 
     const handleSubmitDocument = async () => {
-        if (isDirty) return alert("Please save changes before submitting.");
 
         const requiredFields = [
             { field: 'series', name: 'Series' },
@@ -986,9 +988,12 @@ const DetailsDeliveryNote = () => {
         }
 
         for (let i = 0; i < items.length; i++) {
-            if (items[i].item_code && (!items[i].qty || items[i].qty <= 0)) {
-                alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
-                return;
+            if (items[i].item_code) {
+                const qty = Number(items[i].qty);
+                if (!items[i].qty || qty === 0 || (!formData.is_return && qty < 0) || (formData.is_return && qty > 0)) {
+                    alert(`Please enter a valid ${formData.is_return ? 'negative ' : ''}Quantity for Item ${i + 1} (${items[i].item_code})`);
+                    return;
+                }
             }
         }
 
@@ -1077,18 +1082,7 @@ const DetailsDeliveryNote = () => {
                             </button>
                         )}
 
-                        {docStatus === "Draft" && isSaved && isDirty && (
-                            <button type="button" className="dn-btn dn-btn-primary" onClick={handleSubmit}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <path d="M21 2v6h-6" />
-                                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                    <path d="M3 3v5h5" />
-                                </svg>
-                                Update
-                            </button>
-                        )}
-
-                        {docStatus === "Draft" && isSaved && !isDirty && (
+                        {docStatus === "Draft" && isSaved && (
                             <button type="button" className="dn-btn dn-btn-primary" onClick={handleSubmitDocument}>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
                                     <polyline points="20 6 9 17 4 12" />
@@ -1119,7 +1113,11 @@ const DetailsDeliveryNote = () => {
                                             boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
                                         }}>
                                             <div
-                                                onMouseDown={() => navigate('/create-sales-return', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
+                                                onMouseDown={() => {
+                                                    const returnItems = items.map(i => ({ ...i, qty: -Math.abs(i.qty || 0), amount: -Math.abs(i.amount || 0) }));
+                                                    const returnTaxes = sales_taxes.map(t => ({ ...t, amount: -Math.abs(t.amount || 0), total: -Math.abs(t.total || 0) }));
+                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, isFromDeliveryNote: true, is_return: true } } });
+                                                }}
                                                 style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px 8px 0 0", borderBottom: "1px solid #f1f5f9" }}
                                                 onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
                                                 onMouseLeave={(e) => e.target.style.background = "transparent"}
@@ -1259,11 +1257,17 @@ const DetailsDeliveryNote = () => {
                                                 <style>{`.hide-time-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
                                                 <input className="dn-input hide-time-icon" type="time" step="1" name="posting_time" value={formData.posting_time} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
                                                 <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} />
+                                                    <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} disabled={isReadOnly} />
                                                     <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: '#475569' }}>Edit Posting Date & Time</label>
                                                 </div>
                                             </div>
 
+                                            <div className="dn-fg">
+                                                <div style={{ marginTop: 32, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} disabled={isReadOnly} />
+                                                    <label htmlFor="is_return" style={{ fontSize: '14px', color: '#1e293b', fontWeight: '500' }}>Is Return</label>
+                                                </div>
+                                            </div>
 
                                         </div>
                                     </div>
@@ -1451,7 +1455,7 @@ const DetailsDeliveryNote = () => {
 
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Total Taxes and Charges ({formData?.currency || 'AED'})</span>
+                                                <span className="dn-sum-label">Total Taxes and Charges ({formData?.currency || ''})</span>
                                                 <input className="dn-sum-input" value={`AED ${formData.total_taxes.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
@@ -1461,7 +1465,7 @@ const DetailsDeliveryNote = () => {
                                     <div className="dn-card">
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Grand Total ({formData?.currency || 'AED'})</span>
+                                                <span className="dn-sum-label">Grand Total ({formData?.currency || ''})</span>
                                                 <input className="dn-sum-input bold" value={`AED ${formData.grand_total.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
@@ -1497,7 +1501,7 @@ const DetailsDeliveryNote = () => {
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_percent" value={formData.additional_discount_percent} onChange={handleChange} />
                                                     </div>
                                                     <div className="dn-fg dn-span2">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({formData?.currency || 'AED'})</label>
+                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({formData?.currency || ''})</label>
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={(e) => {
                                                             setFormData(prev => ({
                                                                 ...prev,

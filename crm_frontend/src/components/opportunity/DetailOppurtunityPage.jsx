@@ -1192,7 +1192,7 @@ export default function DetailOpportunityPage() {
 
   const formatRevenue = (val) => {
     if (isNaN(val)) return '—';
-    const currencyCode = formData.currency ? formData.currency.toUpperCase().trim() : 'INR';
+    const currencyCode = formData.currency ? formData.currency.toUpperCase().trim() : '';
     try {
       return new Intl.NumberFormat('en-IN', {
         style: 'currency',

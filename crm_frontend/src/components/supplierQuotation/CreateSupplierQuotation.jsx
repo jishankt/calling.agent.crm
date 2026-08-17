@@ -148,7 +148,7 @@ const CreateSupplierQuotation = () => {
     const [shareInput, setShareInput] = useState("");
     const [isShareInputOpen, setIsShareInputOpen] = useState(false);
 
-    const currentCurrency = formData.currency || companyCurrency || 'AED';
+    const currentCurrency = formData.currency || companyCurrency || '';
 
     const handleAddTag = () => {
         const trimmed = tagInput.trim();

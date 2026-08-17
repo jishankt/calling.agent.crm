@@ -13,16 +13,16 @@ def main():
         schemas = [row[0] for row in result.fetchall()]
         
         columns_to_add = [
-            "assigned_to VARCHAR"
+            "rate FLOAT DEFAULT 0.0"
         ]
         
         for schema in schemas:
             print(f"Checking schema: {schema}")
             try:
                 for col in columns_to_add:
-                    query = text(f"ALTER TABLE {schema}.opportunities ADD COLUMN IF NOT EXISTS {col};")
+                    query = text(f"ALTER TABLE {schema}.estimation_quotation_details ADD COLUMN IF NOT EXISTS {col};")
                     db.execute(query)
-                print(f"Added missing columns to {schema}.opportunities")
+                print(f"Added missing columns to {schema}.estimation_quotation_details")
             except Exception as e:
                 print(f"Error on {schema}: {e}")
                 db.rollback()

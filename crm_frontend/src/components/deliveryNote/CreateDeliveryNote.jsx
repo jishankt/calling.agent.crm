@@ -867,9 +867,12 @@ const CreateDeliveryNote = () => {
         }
 
         for (let i = 0; i < items.length; i++) {
-            if (items[i].item_code && (!items[i].qty || items[i].qty <= 0)) {
-                alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
-                return;
+            if (items[i].item_code) {
+                const qty = Number(items[i].qty);
+                if (!items[i].qty || qty === 0 || (!formData.is_return && qty < 0) || (formData.is_return && qty > 0)) {
+                    alert(`Please enter a valid ${formData.is_return ? 'negative ' : ''}Quantity for Item ${i + 1} (${items[i].item_code})`);
+                    return;
+                }
             }
         }
 
@@ -1077,7 +1080,11 @@ const CreateDeliveryNote = () => {
                                             boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
                                         }}>
                                             <div
-                                                onMouseDown={() => navigate('/create-sales-return', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
+                                                onMouseDown={() => {
+                                                    const returnItems = items.map(i => ({ ...i, qty: -Math.abs(i.qty || 0), amount: -Math.abs(i.amount || 0) }));
+                                                    const returnTaxes = sales_taxes.map(t => ({ ...t, amount: -Math.abs(t.amount || 0), total: -Math.abs(t.total || 0) }));
+                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, isFromDeliveryNote: true, is_return: true } } });
+                                                }}
                                                 style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px" }}
                                                 onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
                                                 onMouseLeave={(e) => e.target.style.background = "transparent"}
@@ -1203,6 +1210,12 @@ const CreateDeliveryNote = () => {
                                                 </div>
                                             </div>
 
+                                            <div className="dn-fg">
+                                                <div style={{ marginTop: 32, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} disabled={isReadOnly} />
+                                                    <label htmlFor="is_return" style={{ fontSize: '14px', color: '#1e293b', fontWeight: '500' }}>Is Return</label>
+                                                </div>
+                                            </div>
 
                                         </div>
                                     </div>
@@ -1390,8 +1403,8 @@ const CreateDeliveryNote = () => {
 
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Total Taxes and Charges ({(formData?.currency || companyCurrency || 'AED')})</span>
-                                                <input className="dn-sum-input" value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.total_taxes.toFixed(2)}`} readOnly />
+                                                <span className="dn-sum-label">Total Taxes and Charges ({(formData?.currency || companyCurrency || '')})</span>
+                                                <input className="dn-sum-input" value={`${(formData?.currency || companyCurrency || '')} ${formData.total_taxes.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
                                     </div>
@@ -1400,8 +1413,8 @@ const CreateDeliveryNote = () => {
                                     <div className="dn-card">
                                         <div className="dn-totals-panel">
                                             <div>
-                                                <span className="dn-sum-label">Grand Total ({(formData?.currency || companyCurrency || 'AED')})</span>
-                                                <input className="dn-sum-input bold" value={`${(formData?.currency || companyCurrency || 'AED')} ${formData.grand_total.toFixed(2)}`} readOnly />
+                                                <span className="dn-sum-label">Grand Total ({(formData?.currency || companyCurrency || '')})</span>
+                                                <input className="dn-sum-input bold" value={`${(formData?.currency || companyCurrency || '')} ${formData.grand_total.toFixed(2)}`} readOnly />
                                             </div>
                                         </div>
                                     </div>
@@ -1436,7 +1449,7 @@ const CreateDeliveryNote = () => {
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_percent" value={formData.additional_discount_percent} onChange={handleChange} />
                                                     </div>
                                                     <div className="dn-fg dn-span2">
-                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({(formData?.currency || companyCurrency || 'AED')})</label>
+                                                        <label className="dn-label" style={{ textTransform: "none" }}>Additional Discount Amount ({(formData?.currency || companyCurrency || '')})</label>
                                                         <input type="number" step="any" className="dn-input" name="additional_discount_amount" value={formData.additional_discount_amount} onChange={(e) => {
                                                             setFormData(prev => ({
                                                                 ...prev,

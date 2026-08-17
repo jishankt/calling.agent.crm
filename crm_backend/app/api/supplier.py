@@ -237,6 +237,69 @@ def update_supplier(
     for key, value in update_dict.items():
         setattr(db_supplier, key, value)
 
+    # === DYNAMIC COLLECTIONS UPDATE ===
+    
+    if getattr(payload, 'addresses', None) is not None:
+        db.query(models.AddressLink).filter(
+            models.AddressLink.link_doctype == "Supplier",
+            models.AddressLink.link_name == db_supplier.supplier_code
+        ).delete(synchronize_session=False)
+
+        for addr_payload in payload.addresses:
+            addr_id = getattr(addr_payload, 'address_id', None)
+            if not addr_id:
+                db_address = models.Address(
+                    address_title=getattr(addr_payload, 'address_title', None) or payload.supplier_name,
+                    address_type=addr_payload.address_type,
+                    address_line1=getattr(addr_payload, 'address_line1', ''),
+                    address_line2=getattr(addr_payload, 'address_line2', None),
+                    city=getattr(addr_payload, 'city', ''),
+                    state=getattr(addr_payload, 'state', ''),
+                    country=getattr(addr_payload, 'country', 'India'),
+                    email_id=payload.email, 
+                    phone=payload.mobile_number,
+                    is_primary_address=addr_payload.is_primary_address,
+                    is_shipping_address=addr_payload.is_shipping_address
+                )
+                db.add(db_address)
+                db.flush()
+                addr_id = db_address.id
+
+            db_link = models.AddressLink(
+                address_id=addr_id,
+                link_doctype="Supplier",
+                link_name=db_supplier.supplier_code,
+                link_title=payload.supplier_name
+            )
+            db.add(db_link)
+
+    if getattr(payload, 'documents', None) is not None:
+        db.query(models.SupplierDocument).filter(
+            models.SupplierDocument.supplier_id == db_supplier.id
+        ).delete(synchronize_session=False)
+        
+        for doc in payload.documents:
+            db_doc = models.SupplierDocument(
+                document_type=doc.document_type.strip(),
+                document_number=doc.document_number.strip(),
+                expiry_date=doc.expiry_date,
+                attachment_url=doc.attachment_url.strip(),
+                verification_status="Pending"
+            )
+            db_supplier.documents.append(db_doc)
+
+    if getattr(payload, 'accounts', None) is not None:
+        db.query(models.SupplierAccount).filter(
+            models.SupplierAccount.supplier_id == db_supplier.id
+        ).delete(synchronize_session=False)
+        
+        for account in payload.accounts:
+            db_account = models.SupplierAccount(
+                company_id=account.company_id,
+                account_id=account.account_id
+            )
+            db_supplier.accounts.append(db_account)
+
     db.flush()
     db.refresh(db_supplier)
     db.commit()

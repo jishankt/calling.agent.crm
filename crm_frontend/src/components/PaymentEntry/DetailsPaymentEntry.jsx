@@ -1127,10 +1127,10 @@ const DetailsPaymentEntry = () => {
                                     <div className="so-totals-row">
                                         <div className="so-totals-panel">
                                             <div>
-                                                <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || 'AED')})</span>
+                                                <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || '')})</span>
                                                 <input
                                                     className="so-sum-input"
-                                                    value={`${(formData?.account_currency || companyCurrency || 'AED')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
+                                                    value={`${(formData?.account_currency || companyCurrency || '')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
                                                     readOnly
                                                     disabled={isReadOnly}
                                                 />

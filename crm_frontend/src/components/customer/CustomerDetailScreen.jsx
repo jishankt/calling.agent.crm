@@ -1021,7 +1021,7 @@ export default function CustomerDetailScreen() {
     account_number: "",
     iban: "",
     swift_code: "",
-    currency: "INR",
+    currency: "",
     is_primary_account: false
   });
 
@@ -1323,7 +1323,7 @@ export default function CustomerDetailScreen() {
         tax_category: data.tax_category || "",
         trade_license_no: data.trade_license_no || "",
         trade_license_expiry: data.trade_license_expiry || "",
-        currency: data.currency || "INR",
+        currency: data.currency || "",
         credit_limit: data.credit_limit || "",
         payment_terms: data.payment_terms || data.payment_terms_template || "",
         price_list: data.price_list || "Standard",
@@ -1490,7 +1490,7 @@ export default function CustomerDetailScreen() {
         tax_category: form.tax_category || null,
         trade_license_no: form.trade_license_no || null,
         trade_license_expiry: form.trade_license_expiry || null,
-        currency: form.currency || "INR",
+        currency: form.currency || "",
         credit_limit: form.credit_limit ? parseFloat(form.credit_limit) : null,
         payment_terms: form.payment_terms || null,
         price_list: form.price_list || "Standard",
@@ -1579,7 +1579,7 @@ export default function CustomerDetailScreen() {
         account_number: "",
         iban: "",
         swift_code: "",
-        currency: "INR",
+        currency: "",
         is_primary_account: false
       });
       setShowAddBankAccount(false);

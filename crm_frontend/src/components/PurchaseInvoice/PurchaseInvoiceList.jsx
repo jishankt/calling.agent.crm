@@ -138,7 +138,8 @@ const PurchaseInvoiceList = () => {
                     grandTotal: inv.grand_total ? `$${inv.grand_total.toFixed(2)}` : "$0.00",
                     id: inv.series || inv.id,
                     time: "1m",
-                    comments: 0
+                    comments: 0,
+                    is_return: inv.is_return || false
                 }));
                 setInvoices(formattedInvoices.sort((a, b) => {
                     // Try to sort by date first, then by ID
@@ -312,6 +313,11 @@ const PurchaseInvoiceList = () => {
                                             <span className={`status-badge ${getStatusClass(inv.status)}`}>
                                                 {inv.status}
                                             </span>
+                                            {inv.is_return && (
+                                                <span className="status-badge" style={{ marginLeft: "8px", background: "#fef3c7", color: "#d97706", border: "1px solid #fde68a" }}>
+                                                    Debit Note
+                                                </span>
+                                            )}
                                         </td>
                                         <td>{inv.date}</td>
                                         <td className="amount-cell">{inv.grandTotal}</td>

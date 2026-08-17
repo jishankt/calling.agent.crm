@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation, useNavigate, Outlet } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate, Outlet, Navigate } from 'react-router-dom'
 import LoginPage from '../Pages/LoginPage'
 import DashboardPage from '../Pages/DashboardPage'
 import UserDocumentation from '../Pages/UserDocumentation'
@@ -145,7 +145,11 @@ import DetailPurchaseChargeTemplate from '../components/PurchaseTaxTemplate/Deta
 import UniversalPrintView from '../components/PrintFormat/UniversalPrintView'
 import PrintFormatSetup from '../components/PrintFormat/PrintFormatSetup'
 import PrintFormatList from '../components/PrintFormat/PrintFormatList'
-
+import Estimation from '../components/quotation/Estimation'
+import ListEstimation from '../components/quotation/ListEstimation'
+import EstimationDetail from '../components/quotation/EstimationDetail'
+import BasedOn from '../components/quotation/BasedOn'
+import ListEstimationBasedOn from '../components/quotation/ListEstimationBasedOn'
 
 import PrintFormatEdit from '../components/PrintFormat/PrintFormatEdit'
 import CreateProjectType from '../components/Project/CreateProjectType'
@@ -170,8 +174,6 @@ import CreateSalesInvoice from '../components/salesInvoice/CreateSalesInvoice'
 import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice'
 import DetailsSalesInvoice from '../components/salesInvoice/DetailsSalesInvoice'
 import CreateDeliveryNote from '../components/deliveryNote/CreateDeliveryNote'
-import CreateSalesReturn from '../components/salesReturn/CreateSalesReturn'
-import DetailSalesReturn from '../components/salesReturn/DetailSalesReturn'
 import ListDeliveryNote from '../components/deliveryNote/ListDeliveryNote'
 import DetailsDeliveryNote from '../components/deliveryNote/DetailsDeliveryNote'
 import Sidebar from '../components/Sidebar'
@@ -234,6 +236,10 @@ import CreateUserGroup from '../components/userGroup/CreateUserGroup'
 import UserGroupList from '../components/userGroup/UserGroupList'
 import DetailsUserGroup from '../components/userGroup/DetailsUserGroup'
 
+import CreateReport from '../components/report/CreateReport'
+import ListReport from '../components/report/ListReport'
+import DetailsReport from '../components/report/DetailsReport'
+
 
 // ... Keep all your existing imports exactly as they are ...
 
@@ -242,6 +248,12 @@ import DetailsUserGroup from '../components/userGroup/DetailsUserGroup'
 function CrmLayout() {
   const location = useLocation();
   const path = location.pathname;
+
+  // Authentication Check: Redirect to login if no token is found in localStorage
+  const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+  if (!token) {
+    return <Navigate to="/" replace state={{ from: location }} />;
+  }
 
   const pathParts = path.split('/').filter(Boolean);
   const lastPart = pathParts[pathParts.length - 1] || '';
@@ -264,6 +276,8 @@ function CrmLayout() {
   const isFormOrDetail = (pathParts.length > 1 && !isMultiSegmentList) || hideSidebarExplicitly;
 
   const showSidebar = !isFormOrDetail;
+
+  const isTrialValid = true; // Placeholder for logic
 
   if (showSidebar) {
     return (
@@ -540,8 +554,6 @@ function UserRouter() {
 
         <Route path="/delivery-notes" element={<ListDeliveryNote />} />
         <Route path="/delivery-notes/new" element={<CreateDeliveryNote />} />
-        <Route path="/create-sales-return" element={<CreateSalesReturn />} />
-        <Route path="/sales-returns/:id" element={<DetailSalesReturn />} />
         <Route path="/delivery-notes/:id" element={<DetailsDeliveryNote />} />
 
 
@@ -609,6 +621,20 @@ function UserRouter() {
         <Route path="/user-groups" element={<UserGroupList />} />
         <Route path="/user-groups/new" element={<CreateUserGroup />} />
         <Route path="/user-groups/:id" element={<DetailsUserGroup />} />
+
+        {/* --- Estimations --- */}
+        <Route path="/estimations" element={<ListEstimation />} />
+        <Route path="/estimations/new" element={<Estimation />} />
+        <Route path="/estimations/view/:id" element={<EstimationDetail />} />
+        <Route path="/estimations/:id" element={<Estimation />} />
+        <Route path="/estimation-based-on" element={<ListEstimationBasedOn />} />
+        <Route path="/estimation-based-on/new" element={<BasedOn />} />
+
+
+        {/* Report Routes */}
+        <Route path="/reports/new" element={<CreateReport />} />
+        <Route path="/reports" element={<ListReport />} />
+        <Route path="/reports/:id" element={<DetailsReport />} />
 
       </Route>
     </Routes>

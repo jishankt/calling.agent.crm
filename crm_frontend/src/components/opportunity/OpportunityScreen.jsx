@@ -138,7 +138,7 @@ export default function OpportunityScreen() {
         stage: updatedData.stage || opportunity.stage,
         probability: parseFloat(updatedData.probability || opportunity.probability || 0),
         closing_date: updatedData.closing_date ? new Date(updatedData.closing_date).toISOString().split('T')[0] : (opportunity.closing_date ? new Date(opportunity.closing_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]),
-        currency: updatedData.currency || opportunity.currency || "INR",
+        currency: updatedData.currency || opportunity.currency || "",
         deal_value: parseFloat(updatedData.deal_value || opportunity.deal_value || 0),
       };
 
@@ -248,7 +248,7 @@ export default function OpportunityScreen() {
     }
   };
 
-  const formatCurrency = (amount, currency = 'INR') => {
+  const formatCurrency = (amount, currency = '') => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency, maximumFractionDigits: 0 }).format(amount);
   };
 

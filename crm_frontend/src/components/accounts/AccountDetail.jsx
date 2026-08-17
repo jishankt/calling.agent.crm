@@ -590,7 +590,7 @@ export default function AccountDetail() {
                 </div>
                 <div className="data-item">
                   <div className="item-label">Currency</div>
-                  <div className="item-value">{currencyName !== "—" ? currencyName : "INR"}</div>
+                  <div className="item-value">{currencyName !== "—" ? currencyName : ""}</div>
                 </div>
                 <div className="data-item">
                   <div className="item-label">Status</div>

@@ -1801,4 +1801,32 @@ def setup_tenant_database(db: Session, schema_name: str):
             CREATE INDEX IF NOT EXISTS ix_{schema_name}_user_groups_name ON {schema_name}.user_groups (name);
         """))
 
+    db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.reports (
+                id SERIAL PRIMARY KEY,
+                report_name VARCHAR NOT NULL,
+                report_type VARCHAR DEFAULT 'Report Builder',
+                ref_doctype VARCHAR NOT NULL,
+                reference_report VARCHAR,
+                is_standard VARCHAR DEFAULT 'No',
+                module VARCHAR,
+                disabled BOOLEAN DEFAULT FALSE,
+                prepared_report BOOLEAN DEFAULT TRUE,
+                add_translate_data BOOLEAN DEFAULT FALSE,
+                timeout INTEGER DEFAULT 1500,
+                assigned_to VARCHAR,
+                tags VARCHAR,
+                doc_status VARCHAR DEFAULT 'Draft',
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """))
+
+    db.execute(text(f"""
+            CREATE TABLE IF NOT EXISTS {schema_name}.report_roles (
+                id SERIAL PRIMARY KEY,
+                report_id INTEGER REFERENCES {schema_name}.reports(id) ON DELETE CASCADE,
+                role VARCHAR NOT NULL
+            );
+        """))
+
     

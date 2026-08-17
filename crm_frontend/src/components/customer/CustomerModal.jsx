@@ -942,7 +942,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     mobile_no: initState.mobile_no || "",
     email_id: initState.email_id || "",
     phone_no: initState.phone_no || "",
-    whatsapp_no: "",
+    whatsapp_no: initState.whatsapp_no || "",
     website: initState.website || "",
     addresses: initState.addresses || [],
     contacts: [],
@@ -950,19 +950,19 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     tax_category: "",
     trade_license_no: "",
     trade_license_expiry: "",
-    currency: initState.default_currency || "",
+    currency: initState.default_currency || initState.currency || "",
     credit_limit: "",
     payment_terms_template: "",
     price_list: "",
     is_tax_payer: true,
     lead_source: initState.lead_source || "",
-    sales_person: "",
+    sales_person: initState.sales_person || "",
     account_manager: "",
-    campaign: "",
-    sales_stage: "",
+    campaign: initState.campaign || "",
+    sales_stage: initState.sales_stage || "",
     customer_category: "",
-    annual_revenue: "",
-    employee_count: "",
+    annual_revenue: initState.annual_revenue || "",
+    employee_count: initState.employee_count || "",
     loyalty_program: "",
     loyalty_tier: "",
     primary_contact_id: null,
@@ -1046,7 +1046,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     account_number: "",
     iban: "",
     swift_code: "",
-    currency: "INR",
+    currency: "",
     is_primary_account: false
   });
 
@@ -1600,7 +1600,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         tax_category: editingCustomer.tax_category || "",
         trade_license_no: editingCustomer.trade_license_no || "",
         trade_license_expiry: editingCustomer.trade_license_expiry || "",
-        currency: editingCustomer.currency || "INR",
+        currency: editingCustomer.currency || "",
         credit_limit: editingCustomer.credit_limit || "",
         payment_terms_template: editingCustomer.payment_terms_template || "",
         price_list: editingCustomer.price_list || "Standard",
@@ -1872,7 +1872,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         account_number: "",
         iban: "",
         swift_code: "",
-        currency: "INR",
+        currency: "",
         is_primary_account: false
       });
       setShowAddBankAccount(false);
@@ -2831,7 +2831,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 <div className="customer-group">
                   <label className="customer-label">Annual Revenue</label>
                   <input
-                    type="number"
+                    type="text"
                     className="customer-input"
                     value={formData.annual_revenue}
                     onChange={e => handleChange("annual_revenue", e.target.value)}
@@ -2842,7 +2842,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 <div className="customer-group">
                   <label className="customer-label">Employee Count</label>
                   <input
-                    type="number"
+                    type="text"
                     className="customer-input"
                     value={formData.employee_count}
                     onChange={e => handleChange("employee_count", e.target.value)}

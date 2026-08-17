@@ -51,7 +51,7 @@ export default function SupplierPage() {
   // === START: OPERATING BASE CURRENCY LINK EDIT ===
   // 🌿 Mapped Currency dropdown lookup parameters
   const [masterCurrencies, setMasterCurrencies] = useState([]);
-  const [currencySearchQuery, setCurrencySearchQuery] = useState('INR');
+  const [currencySearchQuery, setCurrencySearchQuery] = useState('');
   const [showCurrencyDropdown, setShowCurrencyDropdown] = useState(false);
   const currencyDropdownRef = useRef(null);
   // === END: OPERATING BASE CURRENCY LINK EDIT ===
@@ -65,7 +65,7 @@ export default function SupplierPage() {
     primary_contact: '', designation: '', mobile_number: '', alt_number: '', email: '',
     whatsapp: '', website: '', pref_communication: 'Email',
     trn_vat_number: '', trade_license_no: '', trade_license_expiry: '', company_reg_no: '', tax_category: '', customs_code: '',
-    currency: 'INR', payment_terms: '', payment_terms_template_id: null, credit_days: 0, credit_limit: 0.00, default_payable_account: '',
+    currency: '', payment_terms: '', payment_terms_template_id: null, credit_days: 0, credit_limit: 0.00, default_payable_account: '',
     tax_template: '', bank_details: '', iban: '', swift_code: '',
     purchase_category: '', lead_time_days: 0, pref_delivery_method: '', supplier_rating: 5.00, is_preferred: false, moq: 0.00, incoterms: '',
     is_frozen: false, is_disabled: false, block_supplier: false, allow_purchase_invoice_without_po: false, allow_purchase_invoice_without_pr: false, freeze_reason: '', internal_notes: '', approved_by: '', approval_date: '',
@@ -514,10 +514,11 @@ export default function SupplierPage() {
     }
   };
 
-  const filteredSearchOptions = masterGlobalAddresses.filter(addr =>
-    addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
-    addr.city?.toLowerCase().includes(addressSearchQuery.toLowerCase())
-  );
+  const filteredSearchOptions = masterGlobalAddresses.filter(addr => {
+    const titleMatch = addr.address_title ? addr.address_title.toLowerCase().includes(addressSearchQuery.toLowerCase()) : false;
+    const cityMatch = addr.city ? addr.city.toLowerCase().includes(addressSearchQuery.toLowerCase()) : false;
+    return titleMatch || cityMatch;
+  });
 
   const filteredTerritoryOptions = masterTerritories.filter(t =>
     t.territory_name?.toLowerCase().includes(territorySearchQuery.toLowerCase())

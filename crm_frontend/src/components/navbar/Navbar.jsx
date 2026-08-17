@@ -599,7 +599,9 @@ const PAGES = [
   { title: "Vehicles List", path: "/vehicles", icon: "V", keywords: ["vehicle", "vehicles", "vehicle list", "vh"] },
   { title: "Supplier Quotations", path: "/supplier-quotations", icon: "SQ", keywords: ["supplier quotation", "supplier quotations", "sq"] },
   { title: "User Group", path: "/user-groups", icon: "UG", keywords: ["user", "group", "user group"] },
-
+  { title: "Estimations", path: "/estimations", icon: "E", keywords: ["estimation", "estimations", "quotes", "estimates"] },
+  { title: "Estimation Based On", path: "/estimation-based-on", icon: "EB", keywords: ["estimation based on", "based on", "estimation types"] },
+  { title: "Reports", path: "/reports", icon: "RP", keywords: ["report", "reports", "report builder", "analytics"] },
 ];
 
 const STORAGE_KEY = "search_history";
@@ -646,6 +648,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/naming-series") return "Naming Series";
   if (pathname === "/opportunity") return "Opportunities";
   if (pathname === "/opportunity/new") return "Create Opportunity";
+  if (pathname === "/estimations") return "Estimations";
+  if (pathname === "/estimations/new") return "Create Estimation";
+  if (pathname === "/estimation-based-on") return "Estimation Based On";
 
   if (pathname === "/item-attributes") return "Item Attributes";
   if (pathname === "/cost-centers") return "Cost Centers";
@@ -688,6 +693,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return "Item Group Details";
   if (pathname.includes("/items/") && pathname !== "/items") return "Item Details";
   if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return "Quotation Details";
+  if (pathname.includes("/estimations/") && pathname !== "/estimations" && pathname !== "/estimations/new") return "Estimation Details";
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details";
   if (pathname.includes("/opportunity/") && pathname !== "/opportunity" && pathname !== "/opportunity/new") return "Opportunity Details";

@@ -99,7 +99,10 @@ from app.api import supplier_quotation
 from app.api import user_group
 # NEW
 from app.api import modules,doctypes,docfields,dynamic_documents
+from app.api import estimations
+from app.api import estimation_based_on
 
+from app.api import report
 
 def get_utc_now():
     """Return current UTC datetime"""
@@ -417,6 +420,7 @@ app.include_router(vehicles.router)
 
 app.include_router(supplier_quotation.router)
 app.include_router(user_group.router)
+app.include_router(estimations.router, prefix="/api/estimations", tags=["Estimations"])
 
 class CustomFieldCreate(BaseModel):
     doctype: str
@@ -457,9 +461,9 @@ app.include_router(modules.router)
 app.include_router(doctypes.router)
 app.include_router(docfields.router)
 app.include_router(dynamic_documents.router)
-
-
-
+app.include_router(estimations.router)
+app.include_router(estimation_based_on.router)
+app.include_router(report.router)
 create_all_tables_in_all_schemas()
 
 models.Base.metadata.create_all(bind=engine)

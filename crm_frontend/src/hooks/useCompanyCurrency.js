@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../config';
 
 export const useCompanyCurrency = () => {
-  const [companyCurrency, setCompanyCurrency] = useState('AED');
+  const [companyCurrency, setCompanyCurrency] = useState('');
 
   useEffect(() => {
     const fetchCurrency = async () => {

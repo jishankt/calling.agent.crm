@@ -1348,7 +1348,7 @@ const QuotationList = ({ currentModule }) => {
                     <th onClick={() => handleSort('customer')}>Customer Name</th>
                     <th onClick={() => handleSort('status')}>Status</th>
                     <th onClick={() => handleSort('date')}>Date</th>
-                    <th onClick={() => handleSort('company')}>Company</th>
+
                     <th onClick={() => handleSort('grandTotal')} className="text-end">Grand Total</th>
                     <th onClick={() => handleSort('series')}>ID</th>
                     <th>Actions</th>
@@ -1373,7 +1373,7 @@ const QuotationList = ({ currentModule }) => {
                         </span>
                       </td>
                       <td onClick={() => handleQuotationClick(quotation)}>{quotation.date}</td>
-                      <td onClick={() => handleQuotationClick(quotation)}>{quotation.company}</td>
+
                       <td onClick={() => handleQuotationClick(quotation)} className="text-end">{quotation.grandTotal}</td>
                       <td onClick={() => handleQuotationClick(quotation)}>{quotation.series}</td>
                       <td onClick={(e) => e.stopPropagation()}>

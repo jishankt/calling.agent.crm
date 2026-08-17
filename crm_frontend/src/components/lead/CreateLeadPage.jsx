@@ -1390,7 +1390,14 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         return JSON.parse(saved);
       } catch (e) { }
     }
-    const baseForm = initialData || INITIAL_FORM;
+    let baseForm = { ...INITIAL_FORM };
+    if (initialData) {
+      Object.keys(initialData).forEach(k => {
+        if (initialData[k] !== null && initialData[k] !== undefined) {
+          baseForm[k] = initialData[k];
+        }
+      });
+    }
     if (!baseForm.company || !baseForm.leadOwner) {
       // Try localStorage first, then fall back to JWT token
       let companyName = baseForm.company || localStorage.getItem("setup_company_name") || "";
@@ -3189,8 +3196,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           ...formData.custom_fields,
           primary_contact_number: formData.primaryContactNumber ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}` : null,
           estimated_value: formData.estimatedValue ? parseFloat(formData.estimatedValue) : null,
-          date: formData.date ? `${formData.date.getFullYear()}-${String(formData.date.getMonth() + 1).padStart(2, '0')}-${String(formData.date.getDate()).padStart(2, '0')}` : null,
-          next_follow_up: formData.nextFollowUp ? `${formData.nextFollowUp.getFullYear()}-${String(formData.nextFollowUp.getMonth() + 1).padStart(2, '0')}-${String(formData.nextFollowUp.getDate()).padStart(2, '0')}` : null
+          date: formData.date ? (() => { try { const d = new Date(formData.date); return isNaN(d.getTime()) ? null : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } catch { return null; } })() : null,
+          next_follow_up: formData.nextFollowUp ? (() => { try { const d = new Date(formData.nextFollowUp); return isNaN(d.getTime()) ? null : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; } catch { return null; } })() : null
         },
         currency: formData.currency || null,
       };

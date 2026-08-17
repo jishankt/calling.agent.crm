@@ -833,8 +833,8 @@ export default function UserDetailPage({ currentModule }) {
                 mobile: u.mobile || "",
                 birth_date: u.birth_date || "",
                 location: u.location || "",
-
                 country: u.country || "",
+                region: u.region || "",
 
                 role: u.role || "user",
                 roles: u.roles || (u.role ? [u.role] : ["user"]),
@@ -981,6 +981,7 @@ export default function UserDetailPage({ currentModule }) {
                 birth_date: formData.birth_date,
                 location: formData.location,
                 country: formData.country,
+                region: formData.region,
                 designation: formData.designation,
                 employee_type: formData.employee_type,
                 language: formData.language,
@@ -1416,6 +1417,17 @@ export default function UserDetailPage({ currentModule }) {
                                                         </option>
                                                     ))}
                                                 </select>
+                                            </div>
+                                            <div className="form-group">
+                                                <label className="form-label">Region</label>
+                                                <input
+                                                    className="form-input"
+                                                    name="region"
+                                                    value={formData.region || ""}
+                                                    onChange={handleChange}
+                                                    readOnly={!canEdit}
+                                                    placeholder="e.g., North America, APAC"
+                                                />
                                             </div>
                                         </div>
                                     </div>

@@ -361,7 +361,7 @@ const ListPurchaseOrder = () => {
                             </td>
                             <td>{order.date || order.current_date || "21-05-2026"}</td>
                             <td style={{ color: "#475569" }}>
-                              {order.currency || "AED"} {Number(order.grand_total || 0).toFixed(2)}
+                              {order.currency || ""} {Number(order.grand_total || 0).toFixed(2)}
                             </td>
                             <td style={{ color: '#94a3b8' }}>{order.series || `PO-25-10...`}</td>
                             <td onClick={(e) => deleteOrder(e, order.id, order.status)} style={{ color: '#ef4444', cursor: 'pointer', textAlign: 'center' }}>

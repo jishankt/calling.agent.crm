@@ -534,7 +534,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         opportunityType: pageInitialData.opportunityType || "Sales",
         opportunityDate: pageInitialData.opportunityDate || new Date().toISOString().split('T')[0],
         closingDate: pageInitialData.closingDate || pageInitialData.closing_date || "",
-        currency: pageInitialData.currency || "INR",
+        currency: pageInitialData.currency || "",
         opportunityAmount: pageInitialData.opportunityAmount || pageInitialData.deal_value || "",
         status: pageInitialData.status || "Open",
         probability: pageInitialData.probability || "",
@@ -1717,7 +1717,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
         // 2. Deal Information
         territory: pageInitialData.territory || '',
-        currency: pageInitialData.currency || 'INR',
+        currency: pageInitialData.currency || '',
         probability: pageInitialData.probability || 50,
         dealValue: (pageInitialData.dealValue || pageInitialData.deal_value)
           ? String(pageInitialData.dealValue || pageInitialData.deal_value).replace(/,/g, '')

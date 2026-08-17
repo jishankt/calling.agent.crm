@@ -1661,6 +1661,13 @@ class Quotation(Base):
     grand_total = Column(Float, default=0)
     in_words = Column(String, nullable=True)
 
+    # Additional Discount
+    apply_additional_discount_on = Column(String, default="Grand Total")
+    additional_discount_percentage = Column(Float, nullable=True)
+    additional_discount_amount = Column(Float, nullable=True)
+    coupon_code = Column(String, nullable=True)
+    referral_sales_partner = Column(String, nullable=True)
+
     # Terms (Flattened)
     payment_terms_template = Column(String, nullable=True)
     terms = Column(String, nullable=True)
@@ -4122,3 +4129,69 @@ class UserGroup(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String, unique=True, index=True, nullable=False)
     members = Column(JSON, default=list)
+
+class Estimation(Base):
+    __tablename__ = "estimations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    estimation_id = Column(String(100), unique=True, index=True)
+    based_on = Column(String(255), nullable=True)
+    quotation_id = Column(String(100), nullable=True)
+    date = Column(Date, default=datetime.utcnow)
+    status = Column(String(50), default="Draft")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Quotation details table
+    quotation_details = relationship("EstimationQuotationDetail", back_populates="estimation", cascade="all, delete-orphan")
+
+class EstimationQuotationDetail(Base):
+    __tablename__ = "estimation_quotation_details"
+
+    id = Column(Integer, primary_key=True, index=True)
+    estimation_id = Column(Integer, ForeignKey("estimations.id", ondelete="CASCADE"))
+    item = Column(String(255), nullable=True)
+    description = Column(String(255), nullable=True)
+    qty = Column(Float, default=1.0)
+    rate = Column(Float, default=0.0)
+    amount = Column(Float, default=0.0)
+
+    estimation = relationship("Estimation", back_populates="quotation_details")
+class EstimationBasedOn(Base):
+    __tablename__ = "estimation_based_ons"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, index=True, nullable=False)
+
+# ── REPORT DOCTYPE MODELS ──────────────────────────────────────
+
+class Report(Base):
+    __tablename__ = "reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    report_name = Column(String, nullable=False, index=True)
+    report_type = Column(String, default="Report Builder")
+    ref_doctype = Column(String, nullable=False, index=True)
+    reference_report = Column(String, nullable=True)
+    is_standard = Column(String, default="No")
+    module = Column(String, nullable=True)
+    add_total_row = Column(Boolean, default=False)
+    disabled = Column(Boolean, default=False)
+    prepared_report = Column(Boolean, default=True)
+    add_translate_data = Column(Boolean, default=False)
+    timeout = Column(Integer, default=1500)
+    assigned_to = Column(String, nullable=True)
+    tags = Column(String, nullable=True)
+    doc_status = Column(String, default="Draft")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    roles = relationship("ReportRole", back_populates="report", cascade="all, delete-orphan")
+
+
+class ReportRole(Base):
+    __tablename__ = "report_roles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    report_id = Column(Integer, ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    role = Column(String, nullable=False)
+
+    report = relationship("Report", back_populates="roles")
