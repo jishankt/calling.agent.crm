@@ -146,7 +146,7 @@ const CreateSalesOrder = () => {
   const [shareInput, setShareInput] = useState("");
   const [isShareInputOpen, setIsShareInputOpen] = useState(false);
 
-  
+
 
   const handleAddTag = () => {
     const trimmed = tagInput.trim();
@@ -739,6 +739,13 @@ const CreateSalesOrder = () => {
     setFormData(prev => {
       const newData = { ...prev, [name]: value };
 
+      if (name === "customer" && value) {
+        const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+        if (foundCustomer && foundCustomer.price_list) {
+          newData.price_list = foundCustomer.price_list;
+        }
+      }
+
       if (name === "payment_terms" && value && value !== "CREATE_NEW") {
         const foundTemplate = paymentTermTemplates.find(t =>
           t.template_name === value || t.name === value || (t.id && t.id.toString() === value)
@@ -852,7 +859,19 @@ const CreateSalesOrder = () => {
       discount = (base * formData.additional_discount_percent) / 100;
     }
     const netTotal = netBeforeDiscount - discount;
-    setFormData(prev => ({ ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount }));
+    setFormData(prev => {
+      if (
+        Number(prev.total_quantity) === tQty &&
+        Number(prev.subtotal) === tSubtotal &&
+        Number(prev.total_taxes) === tTaxes &&
+        Number(prev.net_total) === netTotal &&
+        Number(prev.grand_total) === netTotal &&
+        Number(prev.additional_discount_amount) === discount
+      ) {
+        return prev;
+      }
+      return { ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount };
+    });
   }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on]);
 
 
@@ -869,7 +888,7 @@ const CreateSalesOrder = () => {
     if (isSaved) {
       setIsDirty(true);
     }
-  }, [formData, items, sales_taxes, activeSection, assignedTo]);
+  }, [formData, items, sales_taxes, assignedTo]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -1045,7 +1064,7 @@ const CreateSalesOrder = () => {
         }
       }
 
-      alert("Sales Order Saved Successfully!");
+      // alert("Sales Order Saved Successfully!");
 
     } catch {
       alert("Network error. Make sure the backend server is running.");
@@ -1101,7 +1120,10 @@ const CreateSalesOrder = () => {
         body: JSON.stringify(payload)
       });
       if (res.ok) setDocStatus("Submitted");
-      else alert("Failed to submit document");
+      else {
+        const errorData = await res.json().catch(() => ({}));
+        alert(errorData.detail || "Failed to submit document");
+      }
     } catch (e) {
       alert("Error connecting to server");
     }
@@ -1517,9 +1539,9 @@ const CreateSalesOrder = () => {
                         <div className="so-fg">
                           <label className="so-label">Series</label>
                           <select className="so-select" value={formData.series || ""} onChange={e => setFormData(prev => ({ ...prev, series: e.target.value }))}>
-                              {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
-                                  <option key={i} value={opt}>{opt}</option>
-                              ))}
+                            {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                              <option key={i} value={opt}>{opt}</option>
+                            ))}
                           </select>
                         </div>
 

@@ -230,7 +230,8 @@ const CreatePaymentEntry = () => {
                 project: sd.project || "",
                 cost_center: sd.cost_center || "",
                 sales_taxes_template: sd.sales_taxes_template || "",
-                purchase_taxes_template: sd.purchase_taxes_template || ""
+                purchase_taxes_template: sd.purchase_taxes_template || "",
+                sales_invoice_id: sd.series || sd.id || ""
             }));
 
             // Attempt to fetch customer's currency if not present in sourceData
@@ -623,6 +624,7 @@ const CreatePaymentEntry = () => {
             party_balance: formData.party_balance ? Number(formData.party_balance) : 0,
             account_currency_from: formData.account_currency || null,
             account_balance_from: formData.account_balance ? Number(formData.account_balance) : 0,
+            sales_invoice_id: formData.sales_invoice_id || null,
             taxes: validTaxes
         };
     };

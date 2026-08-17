@@ -436,7 +436,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                 {/* Action Buttons */}
                 <td>
                   <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                    <button type="button" onClick={() => openItemModal(index)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 14 }}>✏️</button>
+                    <span role="button" onClick={() => openItemModal(index)} style={{ cursor: 'pointer', fontSize: 14 }} title="Edit Item Details">✏️</span>
                     <button type="button" className="del-btn" onClick={() => removeRow(index)}>✕</button>
                   </div>
                 </td>

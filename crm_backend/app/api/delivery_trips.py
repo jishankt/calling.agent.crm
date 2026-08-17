@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from typing import List
 from app import models, schemas
@@ -45,6 +45,19 @@ def create_delivery_trip(trip: schemas.DeliveryTripCreate, db: Session = Depends
     db.commit()
     db.refresh(db_trip)
     return db_trip
+
+@router.get("/count-by-delivery-note/{delivery_note_id}")
+def count_trips_by_delivery_note(delivery_note_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(DISTINCT trip_id) FROM {schema}.delivery_trip_stops 
+        WHERE delivery_note = :dn_id 
+           OR delivery_note IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
+           OR delivery_note IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+    """
+    result = db.execute(text(query_str), {"dn_id": delivery_note_id}).scalar()
+    return {"count": result or 0}
 
 @router.get("/", response_model=List[schemas.DeliveryTripResponse])
 def get_delivery_trips(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):

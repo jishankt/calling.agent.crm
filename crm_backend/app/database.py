@@ -7,7 +7,7 @@ from fastapi import Request
 from jose import jwt
 import re
 
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:admin@localhost:5432/KyleCrm"
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:root456@localhost:5432/KyleCrm"
 database = Database(SQLALCHEMY_DATABASE_URL)
 
 SECRET_KEY = "your-secret-key-keep-it-hidden"

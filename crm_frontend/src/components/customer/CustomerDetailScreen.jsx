@@ -1322,6 +1322,7 @@ export default function CustomerDetailScreen() {
         tax_registration_no: data.tax_registration_no || "",
         tax_category: data.tax_category || "",
         trade_license_no: data.trade_license_no || "",
+        trade_license_issued: data.trade_license_issued || "",
         trade_license_expiry: data.trade_license_expiry || "",
         currency: data.currency || "INR",
         credit_limit: data.credit_limit || "",
@@ -1340,8 +1341,10 @@ export default function CustomerDetailScreen() {
         is_frozen: data.is_frozen || false,
         freeze_reason: data.freeze_reason || "",
         tags: data.tags || "",
-        primary_address_id: data.primary_address_id || null,
         primary_address_text: data.primary_address_text || "",
+        primary_contact_id: data.primary_contact_id || (data.contacts && data.contacts.find(c => c.is_primary_contact)?.id) || null,
+        primary_contact_name: data.primary_contact_name || (data.contacts && data.contacts.find(c => c.is_primary_contact) ? `${data.contacts.find(c => c.is_primary_contact).first_name} ${data.contacts.find(c => c.is_primary_contact).last_name || ''}`.trim() : ""),
+        primary_contact_number: data.primary_contact_number || (data.contacts && data.contacts.find(c => c.is_primary_contact)?.mobile_no) || "",
         addresses: data.addresses || [],
         contacts: data.contacts || [],
         bank_accounts: data.bank_accounts || [],
@@ -1489,6 +1492,7 @@ export default function CustomerDetailScreen() {
         tax_registration_no: form.tax_registration_no || null,
         tax_category: form.tax_category || null,
         trade_license_no: form.trade_license_no || null,
+        trade_license_issued: form.trade_license_issued || null,
         trade_license_expiry: form.trade_license_expiry || null,
         currency: form.currency || "INR",
         credit_limit: form.credit_limit ? parseFloat(form.credit_limit) : null,
@@ -1506,10 +1510,12 @@ export default function CustomerDetailScreen() {
         disabled: form.disabled || false,
         is_frozen: form.is_frozen || false,
         freeze_reason: form.freeze_reason || null,
-        tags: form.tags || "",
-        // FIX: Convert undefined to null for these fields
+        tags: form.tags || null,
         primary_address_id: form.primary_address_id || null,
+        primary_address_text: form.primary_address_text || null,
         primary_contact_id: form.primary_contact_id || null,
+        primary_contact_name: form.primary_contact_name || null,
+        primary_contact_number: form.primary_contact_number || null,
         addresses: form.addresses || [],
         contacts: form.contacts || [],
         bank_accounts: form.bank_accounts || [],
@@ -1949,18 +1955,66 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><ShieldCheck size={20} color="#099268" /><h3>Basic Information</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <div className="info-field"><label className="info-label">Customer Name</label><input className="field-input" value={form.customer_name} onChange={e => handleChange("customer_name", e.target.value)} /></div>
+                      <div className="info-field"><label className="info-label">{form.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}</label><input className="field-input" value={form.customer_name} onChange={e => handleChange("customer_name", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Customer Type</label><select className="field-select" value={form.customer_type} onChange={e => handleChange("customer_type", e.target.value)}><option value="Individual">Individual</option><option value="Company">Company</option><option value="Partnership">Partnership</option></select></div>
 
                       <SearchableSelect options={customerGroupsData.map(g => g.group_name)} value={form.customer_group} onChange={(val) => handleChange("customer_group", val)} placeholder="Select customer group..." entityName="Customer Group" onCreateNew={() => openSubModal('new-customer-group')} onAdvancedSearch={() => openAdvSearch("customer_group")} canNavigate={true} onNavigateToDetail={handleNavigateToCustomerGroup} label="Customer Group" required={true} />
 
                       <SearchableSelect options={territoriesData.map(t => t.territory_name)} value={form.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." entityName="Territory" onCreateNew={() => openSubModal('new-territory')} onAdvancedSearch={() => openAdvSearch("territory")} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} label="Territory" required={true} />
 
+                      <div className="info-field"><label className="info-label">Customer Since</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Contact Details */}
+                <div className="info-card">
+                  <div className="card-header"><div className="card-header-left"><Phone size={20} color="#099268" /><h3>Contact Details</h3></div></div>
+                  <div className="card-body">
+                    <div className="info-grid">
+                      <SearchableSelect
+                        options={(form.contacts || []).map(c =>
+                          `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}`
+                        )}
+                        value={form.primary_contact_id ?
+                          (() => {
+                            const c = (form.contacts || []).find(c => c.id === form.primary_contact_id);
+                            return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
+                          })() : ""}
+                        onChange={(val) => {
+                          const contact = (form.contacts || []).find(c =>
+                            `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` === val
+                          );
+                          if (contact) {
+                            const updatedContacts = form.contacts.map(c => ({
+                              ...c,
+                              is_primary_contact: c.id === contact.id
+                            }));
+                            setForm(prev => ({
+                              ...prev,
+                              primary_contact_id: contact.id,
+                              primary_contact_name: `${contact.first_name} ${contact.last_name || ''}`.trim(),
+                              contacts: updatedContacts
+                            }));
+                          }
+                        }}
+                        placeholder="Select contact..."
+                        entityName="Contact"
+                        onCreateNew={() => navigate('/create-contact')}
+                        canNavigate={true}
+                        onNavigateToDetail={() => {
+                          if (form.primary_contact_id) {
+                            navigate(`/contact-list?contact_id=${form.primary_contact_id}`);
+                          }
+                        }}
+                        label="Customer Primary Contact"
+                      />
+
+                      <div className="info-field"><label className="info-label">Primary Contact Number</label><input className="field-input" value={form.primary_contact_number || ""} onChange={e => handleChange("primary_contact_number", e.target.value)} /></div>
+
                       <SearchableSelect options={salutationsData.map(s => s.name)} value={form.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." entityName="Salutation" onCreateNew={() => openSubModal('new-salutation')} onAdvancedSearch={() => openAdvSearch("salutation")} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} label="Salutation" />
 
                       <SearchableSelect options={gendersData.map(g => g.name)} value={form.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." entityName="Gender" onCreateNew={() => openSubModal('new-gender')} onAdvancedSearch={() => openAdvSearch("gender")} canNavigate={true} onNavigateToDetail={handleNavigateToGender} label="Gender" />
-
-                      <div className="info-field"><label className="info-label">Customer Since</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                     </div>
                   </div>
                 </div>
@@ -2005,6 +2059,7 @@ export default function CustomerDetailScreen() {
 
                       <div className="info-field"><label className="info-label">Tax Registration No / TRN</label><input className="field-input" value={form.tax_registration_no} onChange={e => handleChange("tax_registration_no", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Trade License No</label><input className="field-input" value={form.trade_license_no} onChange={e => handleChange("trade_license_no", e.target.value)} /></div>
+                      <div className="info-field"><label className="info-label">Trade License Issued</label><input type="date" className="field-input" value={form.trade_license_issued || ""} onChange={e => handleChange("trade_license_issued", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                       <div className="info-field"><label className="info-label">Trade License Expiry</label><input type="date" className="field-input" value={form.trade_license_expiry} onChange={e => handleChange("trade_license_expiry", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                       <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_tax_payer} onChange={e => handleChange("is_tax_payer", e.target.checked)} /><span>Yes, registered for tax</span></label></div>
                     </div>

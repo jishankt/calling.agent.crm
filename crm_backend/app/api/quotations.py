@@ -571,3 +571,29 @@ def get_all_quotations_admin(db: Session = Depends(get_db), current_user: dict =
     
     quotations = db.query(models.Quotation).order_by(models.Quotation.id.desc()).all()
     return quotations
+
+@router.post("/api/quotations/{quotation_id}/reopen")
+def reopen_quotation(quotation_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    """Reopen a Lost quotation (docstatus 1 and status 'Lost')"""
+    quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
+    if not quotation:
+        raise HTTPException(status_code=404, detail="Quotation not found")
+        
+    user_role = current_user.get("role")
+    user_email = current_user.get("email")
+
+    if not has_permission(db, user_role, "Quotation", "write", quotation.quotation_owner, user_email):
+        raise HTTPException(403, "Not authorized to edit this quotation")
+
+    if user_role not in ADMIN_ROLES:
+        if quotation.quotation_owner != user_email:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this quotation")
+
+    if quotation.docstatus != 1 or quotation.status != "Lost":
+        raise HTTPException(status_code=400, detail="Only Lost quotations can be reopened")
+    
+    quotation.status = "Submitted"
+    quotation.lost_reasons = None
+    quotation.competitors = None
+    db.commit()
+    return {"message": "Quotation reopened successfully", "quotation_id": quotation.id, "status": "Submitted"}

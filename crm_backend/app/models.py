@@ -567,6 +567,7 @@ class SalesStage(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
+
 class Customer(Base):
     __tablename__ = "customers"
     # Basic Information
@@ -598,6 +599,7 @@ class Customer(Base):
     tax_registration_no = Column(String(100), index=True, nullable=True)  # TRN/VAT/GST
     tax_category = Column(String(100), nullable=True)
     trade_license_no = Column(String(100), nullable=True)
+    trade_license_issued = Column(Date, nullable=True)
     trade_license_expiry = Column(Date, nullable=True)
     legal_document = Column(String(500), nullable=True)  # File path or URL
     # Sales Ownership
@@ -2884,6 +2886,7 @@ class SalesInvoice(Base):
     discount_approval = Column(String)
     series = Column(String)
     sales_order = Column(String, nullable=True)
+    delivery_note = Column(String, nullable=True)
     cost_center = Column(String)
     project = Column(String)
     currency = Column(String, nullable=True)
@@ -3366,6 +3369,7 @@ class PaymentEntry(Base):
     party_balance = Column(Float, default=0.0)
     account_currency_from = Column(String, nullable=True)
     account_balance_from = Column(Float, default=0.0)
+    sales_invoice_id = Column(String, nullable=True)
     taxes = relationship('PaymentEntryTax', back_populates='payment_entry', cascade='all, delete-orphan')
 
 

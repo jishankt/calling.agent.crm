@@ -283,6 +283,11 @@ const CreateQuotation = () => {
     price_list: '',
     ignore_pricing_rule: false,
     exchange_rate: 1.000000000,
+    apply_additional_discount_on: 'Grand Total',
+    coupon_code: '',
+    additional_discount_percentage: '',
+    additional_discount_amount: '',
+    referral_sales_partner: '',
   });
 
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
@@ -343,6 +348,8 @@ const CreateQuotation = () => {
     grand_total: 0,
     in_words: '',
   });
+
+  const [showAdditionalDiscount, setShowAdditionalDiscount] = useState(false);
 
   // ---------- Fetch Data ----------
 
@@ -605,7 +612,7 @@ const CreateQuotation = () => {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        
+
         const navLeadId = location.state?.leadId || leadId;
         const navOppId = location.state?.opportunityId || opportunityId;
         const navCust = location.state?.customer;
@@ -621,7 +628,7 @@ const CreateQuotation = () => {
             return;
           }
         }
-        
+
         let updatedParsed = false;
 
         if (parsed.header) setHeader(parsed.header);
@@ -829,7 +836,7 @@ const CreateQuotation = () => {
       if (newSalesTaxTemplate) {
         setHeader(prev => ({ ...prev, tax_template: newSalesTaxTemplate }));
         sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
-        
+
         // Re-fetch the template list and apply tax rows
         const token = localStorage.getItem('access_token');
         fetch(`${API_BASE_URL}/sales-taxes-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
@@ -1181,7 +1188,7 @@ const CreateQuotation = () => {
       if (lastAutofilledParty.current === String(selectedParty)) {
         return;
       }
-      
+
       const party = partyList.find(p => String(p.id) === String(selectedParty));
       if (party) {
         setHeader(prev => ({
@@ -1219,7 +1226,7 @@ const CreateQuotation = () => {
           };
           fetchFullLead();
         }
-        
+
         lastAutofilledParty.current = String(selectedParty);
       }
     }
@@ -1351,7 +1358,7 @@ const CreateQuotation = () => {
       });
       if (JSON.stringify(taxes) !== JSON.stringify(updatedTaxes)) setTaxes(updatedTaxes);
     }
-    }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency]);
+  }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency]);
 
   // Auto-calculate payment amounts based on portions and grand total
   useEffect(() => {
@@ -2108,7 +2115,7 @@ const CreateQuotation = () => {
                       >
                         <div className="section-title-wrapper" style={{ marginBottom: 0, borderBottom: 'none' }}>
                           <div className="section-number">2</div>
-                          <h3 className="section-title">Currency and Price List</h3>
+                          <h3 className="section-title">Currency</h3>
                         </div>
                         <span>{isCurrencyOpen ? '▲' : '▼'}</span>
                       </div>
@@ -2133,20 +2140,7 @@ const CreateQuotation = () => {
                             />
                           </div>
 
-                          {/* 2. Price List Dropdown (Top Right) */}
-                          <div className="form-group">
-                            <label>Price List <span className="required-star">*</span></label>
-                            <SearchableSelect
-                              value={header.price_list}
-                              onChange={(val) => handleHeaderChange({ target: { name: 'price_list', value: val } })}
-                              options={priceListOptions.map(pl => ({ value: pl.price_list_name || pl.name, label: pl.price_list_name || pl.name }))}
-                              placeholder="Search Price List..."
-                              onCreateNew={() => {
-                                navigate('/price-lists/new', { state: { returnUrl: '/quotations/new' + (location.search || '') } });
-                              }}
-                              createNewText="+ Create a new Price List"
-                            />
-                          </div>
+
 
                           {/* 3. Exchange Rate (Bottom Left) - Newly added */}
                           <div className="form-group">
@@ -2164,19 +2158,6 @@ const CreateQuotation = () => {
                             </div>
                           </div>
 
-                          {/* 4. Ignore Pricing Rule Checkbox (Bottom Right) */}
-                          <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: '28px' }}>
-                            <input
-                              type="checkbox"
-                              name="ignore_pricing_rule"
-                              checked={header.ignore_pricing_rule || false}
-                              onChange={handleHeaderChange}
-                              style={{ width: 18, height: 18, cursor: 'pointer' }}
-                            />
-                            <label style={{ margin: 0, textTransform: 'none', fontSize: 14, cursor: 'pointer' }} onClick={() => handleHeaderChange({ target: { name: 'ignore_pricing_rule', type: 'checkbox', checked: !header.ignore_pricing_rule } })}>
-                              Ignore Pricing Rule
-                            </label>
-                          </div>
 
                         </div>
                       )}
@@ -2322,6 +2303,77 @@ const CreateQuotation = () => {
                           </div>
                         </div>
                       </div>
+                    </div>
+
+                    {/* Additional Discount Section */}
+                    <div className="form-section-card" style={{ marginTop: 24 }}>
+                      <div
+                        className="section-title-wrapper"
+                        style={{ cursor: 'pointer', paddingBottom: 16, borderBottom: showAdditionalDiscount ? '1px solid #f1f5f9' : 'none' }}
+                        onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
+                      >
+                        <div className="section-number">6</div>
+                        <h3 className="section-title" style={{ flex: 1, margin: 0 }}>Additional Discount</h3>
+                        <span style={{ transform: showAdditionalDiscount ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#64748b' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </span>
+                      </div>
+
+                      {showAdditionalDiscount && (
+                        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                          <div className="form-group">
+                            <label>Apply Additional Discount On</label>
+                            <select
+                              name="apply_additional_discount_on"
+                              value={header.apply_additional_discount_on || 'Grand Total'}
+                              onChange={handleHeaderChange}
+                            >
+                              <option value="Grand Total">Grand Total</option>
+                              <option value="Net Total">Net Total</option>
+                            </select>
+                          </div>
+                          <div className="form-group">
+                            <label>Additional Discount Percentage</label>
+                            <input
+                              type="number"
+                              name="additional_discount_percentage"
+                              value={header.additional_discount_percentage || ''}
+                              onChange={handleHeaderChange}
+                              placeholder="0.00"
+                            />
+                          </div>
+
+                          <div className="form-group">
+                            <label>Coupon Code</label>
+                            <input
+                              type="text"
+                              name="coupon_code"
+                              value={header.coupon_code || ''}
+                              onChange={handleHeaderChange}
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Additional Discount Amount ({header.currency || companyCurrency})</label>
+                            <input
+                              type="number"
+                              name="additional_discount_amount"
+                              value={header.additional_discount_amount || ''}
+                              onChange={handleHeaderChange}
+                              placeholder="0.00"
+                            />
+                          </div>
+
+                          <div className="form-group" style={{ gridColumn: 'span 2', width: 'calc(50% - 12px)' }}>
+                            <label>Referral Sales Partner</label>
+                            <input
+                              type="text"
+                              name="referral_sales_partner"
+                              value={header.referral_sales_partner || ''}
+                              onChange={handleHeaderChange}
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </>
                 )}

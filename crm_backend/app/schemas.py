@@ -814,6 +814,8 @@ class SalesStageResponse(SalesStageBase):
     class Config:
         from_attributes = True
 
+
+
 # Customer Address Schemas
 class CustomerAddressBase(BaseModel):
     address_type: Optional[str] = "Billing"
@@ -941,12 +943,15 @@ class CustomerBase(BaseModel):
     tax_registration_no: Optional[str] = None
     tax_category: Optional[str] = None
     trade_license_no: Optional[str] = None
+    trade_license_issued: Optional[date] = None
     trade_license_expiry: Optional[date] = None
     lead_source: Optional[str] = None
     sales_person: Optional[str] = None
     account_manager: Optional[str] = None
     currency: Optional[str] = None
     credit_limit: Optional[Decimal] = None
+    credit_used: Optional[Decimal] = None
+    credit_available: Optional[Decimal] = None
     payment_terms: Optional[str] = None
     price_list: Optional[str] = None
     tax_template: Optional[str] = None
@@ -1100,6 +1105,7 @@ class CustomerGroupResponse(CustomerGroupBase):
     children: List[int] = []  # IDs of child groups
 
     model_config = ConfigDict(from_attributes=True)
+
 
 class PriceListBase(BaseModel):
     price_list_name: str
@@ -3794,6 +3800,7 @@ class SalesInvoiceCreate(BaseModel):
     discount_approval: Optional[str] = None
     series: Optional[str] = None
     sales_order: Optional[str] = None
+    delivery_note: Optional[str] = None
     cost_center: Optional[str] = None
     project: Optional[str] = None
     currency: Optional[str] = None
@@ -4250,6 +4257,7 @@ class PaymentEntryBase(BaseModel):
     project: Optional[str] = None
     cost_center: Optional[str] = None
     docstatus: Optional[str] = 'Draft'
+    sales_invoice_id: Optional[str] = None
 
 
 

@@ -13,6 +13,7 @@ import UOMModal from '../uom/UOMModal';
 import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react';
 // import PrintTemplateSelector from '../PrintTemplateSelector';
 import RecordSidebar from '../common/RecordSidebar';
+import ClickToCopy from '../common/ClickToCopy';
 import CustomizeFormModal from '../CustomizeFormModal';
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
@@ -261,6 +262,8 @@ const QuotationDetail = () => {
     in_words: '',
   });
 
+  const [showAdditionalDiscount, setShowAdditionalDiscount] = useState(false);
+
   const [isLoading, setIsLoading] = useState(true);
 
   // Helper to fetch display name of selected customer/lead
@@ -318,6 +321,11 @@ const QuotationDetail = () => {
           amended_from: data.amended_from || null,
           assigned_to: data.assigned_to || '',
           tags: data.tags || '',
+          apply_additional_discount_on: data.apply_additional_discount_on || 'Grand Total',
+          coupon_code: data.coupon_code || '',
+          additional_discount_percentage: data.additional_discount_percentage || '',
+          additional_discount_amount: data.additional_discount_amount || '',
+          referral_sales_partner: data.referral_sales_partner || '',
         });
 
         const partyType = data.quotation_to || 'Customer';
@@ -1003,6 +1011,21 @@ const QuotationDetail = () => {
     }
   };
 
+  const handleReopen = async () => {
+    if (!window.confirm("Are you sure you want to reopen this quotation?")) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      await axios.post(`${API_BASE_URL}/quotations/${id}/reopen`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      alert('Quotation reopened successfully.');
+      window.location.reload();
+    } catch (error) {
+      console.error('Error reopening quotation:', error.response?.data || error);
+      alert('Failed to reopen quotation. Check console.');
+    }
+  };
+
   // ---------- Styling ----------
   const styles = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1223,7 +1246,7 @@ const QuotationDetail = () => {
                 </div>
               </div>
               <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
-                {header.docstatus === 1 && (
+                {header.docstatus === 1 && header.status !== 'Lost' && (
                   <div style={{ position: 'relative' }}>
                     <button
                       type="button"
@@ -1242,6 +1265,18 @@ const QuotationDetail = () => {
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     <div style={{ display: 'none', position: 'absolute', top: '100%', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', minWidth: '150px', zIndex: 100, marginTop: '8px' }}>
+                      <div
+                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                        onMouseDown={() => {
+                          const estPrefill = { items: items };
+                          sessionStorage.setItem('estPrefillData', JSON.stringify(estPrefill));
+                          navigate(`/estimations/new?quotation_id=${header.series}`);
+                        }}
+                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                      >
+                        Estimation
+                      </div>
                       <div
                         style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                         onMouseDown={() => {
@@ -1279,6 +1314,39 @@ const QuotationDetail = () => {
                       >
                         Sales Order
                       </div>
+                      <div
+                        style={{ padding: '10px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                        onMouseDown={() => {
+                          const partyObj = partyList.find(p => String(p.id) === String(header.customer));
+                          const customerPrefill = {
+                            customer_name: partyObj?.organization_name || partyObj?.organizationName || partyObj?.company_name || partyObj?.company || partyObj?.customer_name || partyObj?.full_name || partyObj?.name || header.customer || "",
+                            mobile_no: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
+                            primary_contact_number: partyObj?.mobileNo || partyObj?.mobile_no || partyObj?.mobile || "",
+                            email_id: partyObj?.email_id || partyObj?.email || "",
+                            phone_no: partyObj?.phone_no || partyObj?.phone || "",
+                            customer_group: partyObj?.customer_group || "",
+                            territory: partyObj?.territory || "",
+                            currency: partyObj?.currency || "",
+                            lead_source: partyObj?.source || partyObj?.lead_source || "",
+                            account_manager: partyObj?.leadOwner || partyObj?.lead_owner || "",
+                            campaign: partyObj?.campaignName || partyObj?.campaign_name || partyObj?.campaign || "",
+                            annual_revenue: partyObj?.annualRevenue || partyObj?.annual_revenue || "",
+                            employee_count: partyObj?.noOfEmployees || partyObj?.no_of_employees || partyObj?.employee_count || "",
+                            salutation: partyObj?.salutation || "",
+                            gender: partyObj?.gender || "",
+                            addresses: addresses,
+                            primary_address_id: addresses.length > 0 ? addresses[0].id : null,
+                            primary_address_text: addresses.length > 0 ? `${addresses[0].address_type || 'Billing'}: ${addresses[0].address_line1 || addresses[0].building_name || ''} ${addresses[0].address_line2 || addresses[0].street || ''}, ${addresses[0].city || ''}` : ""
+                          };
+                          sessionStorage.setItem('customerPrefillData', JSON.stringify(customerPrefill));
+                          sessionStorage.setItem('customerModalIsOpen', 'true');
+                          navigate('/customers');
+                        }}
+                        onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                        onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
+                      >
+                        Customer
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1294,6 +1362,8 @@ const QuotationDetail = () => {
                     <button type="button" className="btn-light-sm" style={{ color: '#4b5563', borderColor: '#d1d5db' }} onClick={() => setShowLostModal(true)}>Mark as Lost</button>
                     <button type="button" className="btn-success" style={{ background: '#dc2626' }} onClick={() => handleAction('cancel')}>Cancel Document</button>
                   </>
+                ) : header.docstatus === 1 && header.status === 'Lost' ? (
+                  <button type="button" className="btn-success" style={{ background: '#099268' }} onClick={handleReopen}>Reopen</button>
                 ) : header.docstatus === 2 ? (
                   <button type="button" className="btn-success" style={{ background: '#d97706' }} onClick={() => handleAction('amend')}>Amend</button>
                 ) : null}
@@ -1347,16 +1417,18 @@ const QuotationDetail = () => {
             {/* Body Forms */}
             <div className="quotation-body">
               <form id="quotationForm" onSubmit={(e) => { e.preventDefault(); handleUpdate(e); }}>
-                <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                   {/* ========== DETAILS TAB ========== */}
                   {activeTab === 'Details' && (
                     <>
+                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={1} title="Main Information" />
                         <div className="two-column-grid">
                           <div className="form-group">
                             <label>Naming Series <span className="required-star">*</span></label>
-                            <input type="text" value={header.series} readOnly style={{ background: '#f8fafc', color: '#64748b', cursor: 'not-allowed' }} title="Auto-generated quotation ID" />
+                            <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                              <input type="text" value={header.series} readOnly style={{ background: '#f8fafc', color: '#64748b', cursor: 'not-allowed' }} title="Auto-generated quotation ID" />
+                            </ClickToCopy>
                           </div>
                           <div className="form-group">
                             <label>Quotation To <span className="required-star">*</span></label>
@@ -1378,16 +1450,18 @@ const QuotationDetail = () => {
                           </div>
                           <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowPartyMenu(false), 200)}>
                             <label>{quotationTo} Name <span className="required-star">*</span></label>
-                            <input
-                              type="text"
-                              value={showPartyMenu ? partySearch : getSelectedPartyName()}
-                              onChange={(e) => {
-                                setPartySearch(e.target.value);
-                                setShowPartyMenu(true);
-                              }}
-                              onFocus={() => setShowPartyMenu(true)}
-                              placeholder={`Search ${quotationTo}...`}
-                            />
+                            <ClickToCopy text={showPartyMenu ? partySearch : getSelectedPartyName()} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                              <input
+                                type="text"
+                                value={showPartyMenu ? partySearch : getSelectedPartyName()}
+                                onChange={(e) => {
+                                  setPartySearch(e.target.value);
+                                  setShowPartyMenu(true);
+                                }}
+                                onFocus={() => setShowPartyMenu(true)}
+                                placeholder={`Search ${quotationTo}...`}
+                              />
+                            </ClickToCopy>
                             {showPartyMenu && (
                               <div className="custom-dropdown-menu">
                                 {partyList
@@ -1459,7 +1533,9 @@ const QuotationDetail = () => {
                           </div>
                           <div className="form-group">
                             <label>Date <span className="required-star">*</span></label>
-                            <input type="date" name="date" value={header.date} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                            <ClickToCopy text={header.date} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                              <input type="date" name="date" value={header.date} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                            </ClickToCopy>
                           </div>
                           <div className="form-group">
                             <label>Order Type <span className="required-star">*</span></label>
@@ -1485,7 +1561,7 @@ const QuotationDetail = () => {
                         >
                           <div className="section-title-wrapper" style={{ marginBottom: 0, borderBottom: 'none' }}>
                             <div className="section-number">2</div>
-                            <h3 className="section-title">Currency and Price List</h3>
+                            <h3 className="section-title">Currency</h3>
                           </div>
                           <span>{isCurrencyOpen ? '▲' : '▼'}</span>
                         </div>
@@ -1519,52 +1595,24 @@ const QuotationDetail = () => {
                               )}
                             </div>
 
-                            <div className="form-group" style={{ position: 'relative' }}>
-                              <label>Price List <span className="required-star">*</span></label>
-                              <input
-                                type="text"
-                                value={(showPriceListMenu ? priceListSearch : header.price_list) || ''}
-                                onChange={(e) => { setPriceListSearch(e.target.value); setShowPriceListMenu(true); }}
-                                onFocus={() => setShowPriceListMenu(true)}
-                                placeholder="Search Price List..."
-                              />
-                              {showPriceListMenu && (
-                                <div className="custom-dropdown-menu">
-                                  {priceListOptions
-                                    .filter((pl) => (pl.price_list_name || pl.name || '').toLowerCase().includes(priceListSearch.toLowerCase()))
-                                    .map((pl) => (
-                                      <div key={pl.id} className="dropdown-item" onClick={() => {
-                                        handleHeaderChange({ target: { name: 'price_list', value: pl.price_list_name || pl.name } });
-                                        setPriceListSearch(''); setShowPriceListMenu(false);
-                                      }}>
-                                        {pl.price_list_name || pl.name}
-                                      </div>
-                                    ))}
-                                  <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/price-lists/new')}>+ Create a new Price List</div>
-                                  <div className="dropdown-item" onClick={() => { setShowAdvancedPriceListSearch(true); setShowPriceListMenu(false); }}>Advanced Search</div>
-                                </div>
-                              )}
-                            </div>
 
                             <div className="form-group">
                               <label>Exchange Rate <span className="required-star">*</span></label>
                               <input type="number" name="exchange_rate" value={header.exchange_rate || ''} onChange={handleHeaderChange} step="any" />
                             </div>
 
-                            <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: '28px' }}>
-                              <input type="checkbox" name="ignore_pricing_rule" checked={header.ignore_pricing_rule || false} onChange={handleHeaderChange} style={{ width: 18, height: 18 }} />
-                              <label style={{ margin: 0, textTransform: 'none', fontSize: 14 }}>Ignore Pricing Rule</label>
-                            </div>
                           </div>
                         )}
                       </div>
 
+                      </fieldset>
                       {/* Items Table */}
                       <ItemTable
                         items={items}
                         setItems={setItems}
                         currency={header.currency || ""}
                         sectionNumber={3}
+                        isReadOnly={header.docstatus > 0}
                         onCreateNewItem={(index) => {
                           setPendingItemRowIndex(index);
                           setShowItemModal(true);
@@ -1572,6 +1620,7 @@ const QuotationDetail = () => {
                       />
 
                       {/* Taxes Section */}
+                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={4} title="Taxes and Charges" />
                         <div className="two-column-grid">
@@ -1671,6 +1720,7 @@ const QuotationDetail = () => {
                         </div>
                       </div>
 
+                      </fieldset>
                       {/* Totals Block */}
                       <div className="form-section-card">
                         <SectionHeader number={5} title="Totals" />
@@ -1690,12 +1740,84 @@ const QuotationDetail = () => {
                           </div>
                         </div>
                       </div>
+
+                      {/* Additional Discount Section */}
+                      <div className="form-section-card" style={{ marginTop: 24 }}>
+                        <div
+                          className="section-title-wrapper"
+                          style={{ cursor: 'pointer', paddingBottom: 16, borderBottom: showAdditionalDiscount ? '1px solid #f1f5f9' : 'none' }}
+                          onClick={() => setShowAdditionalDiscount(!showAdditionalDiscount)}
+                        >
+                          <div className="section-number">6</div>
+                          <h3 className="section-title" style={{ flex: 1, margin: 0 }}>Additional Discount</h3>
+                          <span style={{ transform: showAdditionalDiscount ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#64748b' }}>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                          </span>
+                        </div>
+
+                        {showAdditionalDiscount && (
+                          <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                            <div className="form-group">
+                              <label>Apply Additional Discount On</label>
+                              <select
+                                name="apply_additional_discount_on"
+                                value={header.apply_additional_discount_on || 'Grand Total'}
+                                onChange={handleHeaderChange}
+                              >
+                                <option value="Grand Total">Grand Total</option>
+                                <option value="Net Total">Net Total</option>
+                              </select>
+                            </div>
+                            <div className="form-group">
+                              <label>Additional Discount Percentage</label>
+                              <input
+                                type="number"
+                                name="additional_discount_percentage"
+                                value={header.additional_discount_percentage || ''}
+                                onChange={handleHeaderChange}
+                                placeholder="0.00"
+                              />
+                            </div>
+
+                            <div className="form-group">
+                              <label>Coupon Code</label>
+                              <input
+                                type="text"
+                                name="coupon_code"
+                                value={header.coupon_code || ''}
+                                onChange={handleHeaderChange}
+                              />
+                            </div>
+                            <div className="form-group">
+                              <label>Additional Discount Amount ({header.currency || companyCurrency})</label>
+                              <input
+                                type="number"
+                                name="additional_discount_amount"
+                                value={header.additional_discount_amount || ''}
+                                onChange={handleHeaderChange}
+                                placeholder="0.00"
+                              />
+                            </div>
+
+                            <div className="form-group" style={{ gridColumn: 'span 2', width: 'calc(50% - 12px)' }}>
+                              <label>Referral Sales Partner</label>
+                              <input
+                                type="text"
+                                name="referral_sales_partner"
+                                value={header.referral_sales_partner || ''}
+                                onChange={handleHeaderChange}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </>
                   )}
 
                   {/* ========== ADDRESS TAB ========== */}
                   {activeTab === 'Address' && (
                     <>
+                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card" style={{ minHeight: 'calc(100vh - 200px)' }}>
                         <div className="section-title-wrapper">
                           <div className="section-number">1</div>
@@ -1772,12 +1894,14 @@ const QuotationDetail = () => {
                           </div>
                         )}
                       </div>
+                      </fieldset>
                     </>
                   )}
 
                   {/* ========== TERMS TAB ========== */}
                   {activeTab === 'Terms' && (
                     <>
+                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={1} title="Payment Terms" />
                         <div className="two-column-grid">
@@ -1829,12 +1953,14 @@ const QuotationDetail = () => {
                         termsList={termsList}
                         isReadOnly={false}
                       />
+                      </fieldset>
                     </>
                   )}
 
                   {/* ========== MORE INFO TAB ========== */}
                   {activeTab === 'More Info' && (
                     <>
+                      <fieldset disabled={header.docstatus > 0} style={{ border: 'none', padding: 0, margin: 0 }}>
                       <div className="form-section-card">
                         <SectionHeader number={1} title="Lost Reasons & Competitors" />
                         <div className="two-column-grid">
@@ -1898,10 +2024,10 @@ const QuotationDetail = () => {
                           </div>
                         </div>
                       </div>
+                      </fieldset>
                     </>
                   )}
 
-                </fieldset>
               </form>
             </div>
           </div>

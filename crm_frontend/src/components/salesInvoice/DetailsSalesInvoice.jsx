@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { ChevronDown, Plus } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
@@ -119,6 +120,7 @@ const DetailsSalesInvoice = () => {
     const [paymentTermsList, setPaymentTermsList] = useState([]);
     const [termsList, setTermsList] = useState([]);
     const [tcDetails, setTcDetails] = useState("");
+    const [creditStatus, setCreditStatus] = useState(null);
 
     const [salesTeam, setSalesTeam] = useState([
         { id: Date.now(), sales_person: "", contribution: 100, contribution_net_total: 0, commission_rate: 0, incentives: 0 }
@@ -141,6 +143,13 @@ const DetailsSalesInvoice = () => {
 
 
     const navLinks = ["Details", "Payments", "Address", "Terms", "More Info"];
+
+    // Connections State
+    const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
+    const [salesOrderCount, setSalesOrderCount] = useState(0);
+    const [deliveryNoteCount, setDeliveryNoteCount] = useState(0);
+    const [paymentEntryCount, setPaymentEntryCount] = useState(0);
+    const [creditNoteCount, setCreditNoteCount] = useState(0);
 
     // Sidebar Feature States
     const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
@@ -196,14 +205,22 @@ const DetailsSalesInvoice = () => {
                     "Authorization": `Bearer ${token}`
                 };
 
-                const [addrRes, contactsRes] = await Promise.all([
+                const [addrRes, contactsRes, creditRes] = await Promise.all([
                     fetch(`${API_BASE_URL}/customers/${customerId}/addresses`, { headers }),
-                    fetch(`${API_BASE_URL}/contacts`, { headers })
+                    fetch(`${API_BASE_URL}/contacts`, { headers }),
+                    fetch(`${API_BASE_URL}/customers/${customerId}/credit-status`, { headers })
                 ]);
 
                 const custAddrs = addrRes.ok ? await addrRes.json() : [];
                 let contactData = contactsRes.ok ? await contactsRes.json() : [];
                 if (contactData.data) contactData = contactData.data;
+
+                if (creditRes.ok) {
+                    const creditData = await creditRes.json();
+                    setCreditStatus(creditData);
+                } else {
+                    setCreditStatus(null);
+                }
 
                 const mappedLinkedAddresses = (custAddrs || []).map(a => ({
                     id: a.id,
@@ -242,7 +259,8 @@ const DetailsSalesInvoice = () => {
                     company_address_name: prev.company_address_name || "Kepler Tech LLC-Billing-1",
                     company_contact_person: prev.company_contact_person || "Default Admin",
                     company_trn: prev.company_trn || "123456789012345",
-                    company_address_display: prev.company_address_display || "Office No 1 Al Awar Building D79 Bur Dubai\nUnited Arab Emirates\nPhone: +971 4 323 1008\nEmail: info@keplertech.ae"
+                    company_address_display: prev.company_address_display || "Office No 1 Al Awar Building D79 Bur Dubai\nUnited Arab Emirates\nPhone: +971 4 323 1008\nEmail: info@keplertech.ae",
+                    price_list: prev.price_list || selectedCustomerObj.price_list || ""
                 }));
 
             } catch (err) {
@@ -254,6 +272,39 @@ const DetailsSalesInvoice = () => {
 
         fetchCustomerData();
     }, [formData.customer, customers]);
+
+    // Auto-calculate Due Date based on Customer's Payment Term and Invoice Date
+    useEffect(() => {
+        if (!formData.customer || !customers || customers.length === 0) return;
+        const selectedCustomerObj = customers.find(c =>
+            (c.customer_name === formData.customer) ||
+            (c.customerName === formData.customer) ||
+            (c.name === formData.customer) ||
+            (c.id === formData.customer)
+        );
+        
+        if (selectedCustomerObj && selectedCustomerObj.payment_terms && paymentTermsList && paymentTermsList.length > 0) {
+            const pt = paymentTermsList.find(t => t.term_name === selectedCustomerObj.payment_terms || String(t.id) === String(selectedCustomerObj.payment_terms));
+            if (pt) {
+                const days = Number(pt.credit_days) || 0;
+                const baseDate = new Date(formData.date || new Date().toISOString().split('T')[0]);
+                if (isNaN(baseDate.getTime())) return;
+                
+                let dueDateObj = new Date(baseDate);
+                if (pt.due_date_based_on && pt.due_date_based_on.toLowerCase().includes("end of")) {
+                    const year = baseDate.getFullYear();
+                    const month = baseDate.getMonth();
+                    dueDateObj = new Date(year, month + 1, 0); 
+                }
+                dueDateObj.setDate(dueDateObj.getDate() + days);
+                const calculatedDueDate = dueDateObj.toISOString().split('T')[0];
+                
+                if (formData.payment_due_date !== calculatedDueDate) {
+                    setFormData(prev => ({ ...prev, payment_due_date: calculatedDueDate }));
+                }
+            }
+        }
+    }, [formData.customer, formData.date, customers, paymentTermsList]);
 
     const fetchAddresses = async () => {
         setIsAddressLoading(true);
@@ -357,7 +408,17 @@ const DetailsSalesInvoice = () => {
     // Handlers
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+        setFormData(prev => {
+            
+            const newData = { ...prev, [name]: type === "checkbox" ? checked : value };
+            if (name === "customer" && value) {
+                const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+                if (foundCustomer && foundCustomer.price_list) {
+                    newData.price_list = foundCustomer.price_list;
+                }
+            }
+            return newData;
+        });
         setIsDirty(true);
     };
 
@@ -478,10 +539,10 @@ const DetailsSalesInvoice = () => {
             });
             if (response.ok) {
                 setIsDirty(false);
-                alert("Sales Invoice Updated Successfully!");
+                // alert("Sales Invoice Updated Successfully!");
             } else {
-                const err = await response.text();
-                alert(`Error updating invoice: ${err}`);
+                const errorData = await response.json().catch(() => ({}));
+                alert(errorData.detail || "Failed to update document");
             }
         } catch (e) {
             alert("Network error. Make sure the backend server is running.");
@@ -532,8 +593,10 @@ const DetailsSalesInvoice = () => {
             if (res.ok) {
                 setDocStatus("Submitted");
                 window.location.reload();
+            } else {
+                const errorData = await res.json().catch(() => ({}));
+                alert(errorData.detail || "Failed to submit document");
             }
-            else alert("Failed to submit document");
         } catch (e) {
             alert("Error connecting to server");
         }
@@ -632,6 +695,31 @@ const DetailsSalesInvoice = () => {
                         if (data.tags) {
                             setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
                         }
+
+                        // Fetch Connections
+                        try {
+                            const token2 = localStorage.getItem("access_token") || localStorage.getItem("token");
+                            const authHeaders = { "Content-Type": "application/json", "Authorization": `Bearer ${token2}` };
+                            fetch(`${API_BASE_URL}/sales-orders/count-by-sales-invoice/${id}`, { headers: authHeaders })
+                                .then(res => res.json())
+                                .then(d => setSalesOrderCount(d.count || 0))
+                                .catch(() => setSalesOrderCount(0));
+                            fetch(`${API_BASE_URL}/delivery-notes/count-by-sales-invoice/${id}`, { headers: authHeaders })
+                                .then(res => res.json())
+                                .then(d => setDeliveryNoteCount(d.count || 0))
+                                .catch(() => setDeliveryNoteCount(0));
+                            fetch(`${API_BASE_URL}/payment-entries/count-by-sales-invoice/${id}`, { headers: authHeaders })
+                                .then(res => res.json())
+                                .then(d => setPaymentEntryCount(d.count || 0))
+                                .catch(() => setPaymentEntryCount(0));
+                            fetch(`${API_BASE_URL}/sales-invoices/count-returns/${id}`, { headers: authHeaders })
+                                .then(res => res.json())
+                                .then(d => setCreditNoteCount(d.count || 0))
+                                .catch(() => setCreditNoteCount(0));
+                        } catch (e) {
+                            console.error("Error fetching connections counts:", e);
+                        }
+
                     } else {
                         // Already initialized from sessionStorage on mount, but docStatus might need update
                         setDocStatus(data.doc_status || "Draft");
@@ -971,6 +1059,18 @@ const DetailsSalesInvoice = () => {
                                         >
                                             Payment Entry
                                         </div>
+                                        <div
+                                            style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
+                                            onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                                            onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                            onMouseDown={() => {
+                                                const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
+                                                const returnTaxes = taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
+                                                navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, is_return: true, isFromSalesInvoice: true } } });
+                                            }}
+                                        >
+                                            Credit Note
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -1005,6 +1105,88 @@ const DetailsSalesInvoice = () => {
                                     {link}
                                 </button>
                             ))}
+                            {/* 👇 Connections (Dropdown in Sidebar) 👇 */}
+                            <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
+                                <button
+                                    type="button"
+                                    className="so-nav-link"
+                                    onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
+                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
+                                >
+                                    <span>Connections</span>
+                                    <ChevronDown
+                                        size={16}
+                                        style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
+                                    />
+                                </button>
+
+                                {isSidebarConnectionsOpen && (
+                                    <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
+                                        {/* Sales Order
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/sales-orders?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Order</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesOrderCount}</span>
+                                            </div>
+                                        </div> */}
+
+                                        {/* Delivery Note
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/delivery-notes?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Note</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{deliveryNoteCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes: taxes, sales_team: salesTeam } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div> */}
+
+                                        {/* Payment Entry */}
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/payment-entries?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Payment Entry</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{paymentEntryCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, taxes, payment_schedule, advances, isFromSalesInvoice: true } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div>
+
+                                        {/* Credit Note (Sales Return)
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/sales-invoices?return_against=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Credit Note</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{creditNoteCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
+                                                    const returnTaxes = taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
+                                                    navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, is_return: true, isFromSalesInvoice: true, return_against: id } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div> */}
+                                    </div>
+                                )}
+                            </div>
+                            
                         </div>
 
                         <div className="so-meta-divider"></div>

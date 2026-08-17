@@ -13,6 +13,56 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/sales-invoices", tags=["Sales Invoices"])
 
+def validate_invoice_submission(db: Session, invoice_data: dict, customer_record):
+    if not customer_record:
+        return
+
+    from sqlalchemy import func
+    from app.models import SalesInvoice as SalesInvoiceModel
+    import datetime
+
+    # 1. Credit Limit Check
+    if customer_record.credit_limit and customer_record.credit_limit > 0:
+        outstanding = db.query(func.sum(SalesInvoiceModel.grand_total)).filter(
+            (SalesInvoiceModel.customer == customer_record.customer_name) | 
+            (SalesInvoiceModel.customer == customer_record.id),
+            SalesInvoiceModel.doc_status == "Submitted"
+        ).scalar() or 0
+        
+        new_amount = invoice_data.get('grand_total', 0) or 0
+        
+        if float(outstanding) + float(new_amount) > float(customer_record.credit_limit):
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Credit Limit Exceeded! Limit: {customer_record.credit_limit}, Outstanding: {outstanding}, New Invoice: {new_amount}."
+            )
+
+    # 2. Overdue Invoice Block (Credit Days Check)
+    new_invoice_date = invoice_data.get('date')
+    if isinstance(new_invoice_date, str):
+        try:
+            new_invoice_date = datetime.datetime.strptime(new_invoice_date, "%Y-%m-%d").date()
+        except ValueError:
+            new_invoice_date = datetime.date.today()
+    if not new_invoice_date:
+        new_invoice_date = datetime.date.today()
+
+    overdue_invoice = db.query(SalesInvoiceModel).filter(
+        (SalesInvoiceModel.customer == customer_record.customer_name) |
+        (SalesInvoiceModel.customer == customer_record.id),
+        SalesInvoiceModel.doc_status == "Submitted",
+        SalesInvoiceModel.payment_due_date != None,
+        SalesInvoiceModel.payment_due_date < new_invoice_date
+    ).first()
+
+    if overdue_invoice:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invoice blocked! Customer '{customer_record.customer_name}' has an overdue invoice: "
+                   f"{overdue_invoice.series or 'N/A'} (Due: {overdue_invoice.payment_due_date}). "
+                   f"Please clear outstanding dues before creating a new invoice."
+        )
+
 @router.post("/", response_model=schemas.SalesInvoice)
 def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session = Depends(get_db)):
     try:
@@ -23,6 +73,47 @@ def create_sales_invoice(sales_invoice: schemas.SalesInvoiceCreate, db: Session 
         if invoice_data.get('date') == '': invoice_data['date'] = None
         if invoice_data.get('payment_due_date') == '': invoice_data['payment_due_date'] = None
         
+        from app.models import Customer
+        customer_record = db.query(Customer).filter(
+            (Customer.customer_name == invoice_data.get('customer')) | 
+            (Customer.id == invoice_data.get('customer'))
+        ).first()
+        
+        # Only run validations if the invoice is being submitted directly
+        if invoice_data.get('doc_status') == "Submitted":
+            validate_invoice_submission(db, invoice_data, customer_record)
+
+        # Due Date Engine
+        if not invoice_data.get('payment_due_date'):
+            from datetime import timedelta
+            import calendar
+            invoice_date = invoice_data.get('date') or datetime.date.today()
+            
+            if isinstance(invoice_date, str):
+                try:
+                    invoice_date = datetime.datetime.strptime(invoice_date, "%Y-%m-%d").date()
+                except ValueError:
+                    invoice_date = datetime.date.today()
+            
+            credit_days = 30
+            due_date_based_on = "Days after invoice date"
+            
+            if customer_record and customer_record.payment_terms:
+                from app.models import PaymentTerm
+                pt = db.query(PaymentTerm).filter(
+                    PaymentTerm.term_name == customer_record.payment_terms
+                ).first()
+                if pt:
+                    credit_days = pt.credit_days or 0
+                    due_date_based_on = pt.due_date_based_on or "Days after invoice date"
+            
+            if "end of" in due_date_based_on.lower() or "end of month" in due_date_based_on.lower():
+                last_day = calendar.monthrange(invoice_date.year, invoice_date.month)[1]
+                end_of_month = invoice_date.replace(day=last_day)
+                invoice_data['payment_due_date'] = end_of_month + timedelta(days=credit_days)
+            else:
+                invoice_data['payment_due_date'] = invoice_date + timedelta(days=credit_days)
+
         if invoice_data.get('series') and '#' in invoice_data['series']:
             invoice_data['series'] = make_autoname(invoice_data['series'], db)
         
@@ -101,21 +192,40 @@ def read_sales_invoices(
     skip: int = 0, 
     limit: int = 100, 
     sales_order_id: Optional[str] = Query(None),
+    delivery_note_id: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
     query = db.query(models.SalesInvoice)
     if sales_order_id:
         query = query.filter(models.SalesInvoice.sales_order == sales_order_id)
+    if delivery_note_id:
+        query = query.filter(models.SalesInvoice.delivery_note == delivery_note_id)
     return query.offset(skip).limit(limit).all()
 
 @router.get("/count-by-sales-order/{sales_order_id}")
 def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db)):
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
-    result = db.execute(
-        text(f"SELECT count(*) FROM {schema}.sales_invoices WHERE sales_order = :so_id"),
-        {"so_id": sales_order_id}
-    ).scalar()
+    query_str = f"""
+        SELECT count(*) FROM {schema}.sales_invoices 
+        WHERE sales_order = :so_id 
+           OR sales_order IN (SELECT id::text FROM {schema}.sales_orders WHERE series = :so_id)
+           OR sales_order IN (SELECT series FROM {schema}.sales_orders WHERE id::text = :so_id)
+    """
+    result = db.execute(text(query_str), {"so_id": sales_order_id}).scalar()
+    return {"count": result or 0}
+
+@router.get("/count-by-delivery-note/{delivery_note_id}")
+def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(*) FROM {schema}.sales_invoices 
+        WHERE delivery_note = :dn_id 
+           OR delivery_note IN (SELECT id::text FROM {schema}.delivery_notes WHERE series = :dn_id)
+           OR delivery_note IN (SELECT series FROM {schema}.delivery_notes WHERE id::text = :dn_id)
+    """
+    result = db.execute(text(query_str), {"dn_id": delivery_note_id}).scalar()
     return {"count": result or 0}
 
 @router.get("/{invoice_id}", response_model=schemas.SalesInvoice)
@@ -161,6 +271,15 @@ def update_sales_invoice(invoice_id: int, payload: schemas.SalesInvoiceCreate, d
             if old_str != new_str:
                 changes.append(f"{key.replace('_', ' ').title()} from '{old_str}' to '{new_str}'")
             setattr(db_invoice, key, value)
+            
+        if is_submitting:
+            from app.models import Customer
+            customer_record = db.query(Customer).filter(
+                (Customer.customer_name == db_invoice.customer) | 
+                (Customer.id == db_invoice.customer)
+            ).first()
+            # The validation expects a dictionary for invoice_data
+            validate_invoice_submission(db, {**invoice_data, "grand_total": db_invoice.grand_total, "date": db_invoice.date}, customer_record)
             
         if is_submitting and getattr(db_invoice, "amended_from", None):
             import re

@@ -23,21 +23,13 @@ const ListDeliveryNote = () => {
                 "Authorization": `Bearer ${token}`
             };
 
-            const [dnResponse, srResponse] = await Promise.all([
-                fetch(`${API_BASE_URL}/delivery-notes/`, { method: "GET", headers }),
-                fetch(`${API_BASE_URL}/sales-returns/`, { method: "GET", headers })
-            ]);
+            const dnResponse = await fetch(`${API_BASE_URL}/delivery-notes/`, { method: "GET", headers });
 
             let dnData = [];
-            let srData = [];
 
             if (dnResponse.ok) dnData = await dnResponse.json();
-            if (srResponse.ok) srData = await srResponse.json();
 
-            const combined = [
-                ...dnData.map(d => ({ ...d, _type: 'delivery_note', _uid: `dn_${d.id}` })),
-                ...srData.map(s => ({ ...s, _type: 'sales_return', _uid: `sr_${s.id}` }))
-            ];
+            const combined = dnData.map(d => ({ ...d, _type: 'delivery_note', _uid: `dn_${d.id}` }));
 
             // Sort descending by date, then id
             combined.sort((a, b) => {
@@ -67,7 +59,7 @@ const ListDeliveryNote = () => {
 
         if (!window.confirm(" Are you sure you want to delete this document? ")) return;
 
-        const endpoint = note._uid && note._uid.startsWith('sr_') ? 'sales-returns' : 'delivery-notes';
+        const endpoint = 'delivery-notes';
 
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -127,7 +119,7 @@ const ListDeliveryNote = () => {
             const deletePromises = selectedNotes.map(uid => {
                 const [typePrefix, idStr] = uid.split('_');
                 const id = parseInt(idStr, 10);
-                const endpoint = typePrefix === 'sr' ? 'sales-returns' : 'delivery-notes';
+                const endpoint = 'delivery-notes';
                 
                 return fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
                     method: 'DELETE',
@@ -340,11 +332,7 @@ const ListDeliveryNote = () => {
                                             <tr 
                                                 key={note._uid} 
                                                 onClick={() => {
-                                                    if (note._type === 'delivery_note') {
-                                                        navigate(`/delivery-notes/${note.id}`);
-                                                    } else {
-                                                        navigate(`/sales-returns/${note.id}`);
-                                                    }
+                                                    navigate(`/delivery-notes/${note.id}`);
                                                 }} 
                                                 style={{ cursor: "pointer" }}
                                             >
@@ -357,10 +345,12 @@ const ListDeliveryNote = () => {
                                                     />
                                                 </td>
                                                 <td>
-                                                    {note.series || (note._type === 'sales_return' ? `RET-${note.id}` : `DEL-${note.id}`)}
-                                                    <span style={{ fontSize: '11px', color: '#64748b', display: 'block', marginTop: '2px' }}>
-                                                        {note._type === 'sales_return' ? 'Sales Return' : 'Delivery Note'}
-                                                    </span>
+                                                    {note.series || `DEL-${note.id}`}
+                                                    {note.is_return && (
+                                                        <span style={{ marginLeft: "8px", fontSize: "11px", background: "#fef3c7", color: "#d97706", padding: "2px 6px", borderRadius: "12px", fontWeight: "600" }}>
+                                                            Sales Return
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td>{note.customer}</td>
                                                 <td>{note.date || "N/A"}</td>

@@ -10,12 +10,71 @@ from app.api.naming_series import make_autoname
 router = APIRouter()
 
 
-# POST SO
+def validate_order_submission(db: Session, order_data: dict, customer_record):
+    if not customer_record:
+        return
 
+    from sqlalchemy import func
+    from app.models import SalesInvoice as SalesInvoiceModel
+    import datetime
+
+    # 1. Credit Limit Check
+    if customer_record.credit_limit and customer_record.credit_limit > 0:
+        outstanding = db.query(func.sum(SalesInvoiceModel.grand_total)).filter(
+            (SalesInvoiceModel.customer == customer_record.customer_name) | 
+            (SalesInvoiceModel.customer == customer_record.id),
+            SalesInvoiceModel.doc_status == "Submitted"
+        ).scalar() or 0
+        
+        new_amount = order_data.get('grand_total', 0) or 0
+        
+        if float(outstanding) + float(new_amount) > float(customer_record.credit_limit):
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Credit Limit Exceeded! Limit: {customer_record.credit_limit}, Outstanding: {outstanding}, New Order: {new_amount}."
+            )
+
+    # 2. Overdue Invoice Block
+    new_order_date = order_data.get('current_date')
+    if isinstance(new_order_date, str):
+        try:
+            new_order_date = datetime.datetime.strptime(new_order_date, "%Y-%m-%d").date()
+        except ValueError:
+            new_order_date = datetime.date.today()
+    if not new_order_date:
+        new_order_date = datetime.date.today()
+
+    overdue_invoice = db.query(SalesInvoiceModel).filter(
+        (SalesInvoiceModel.customer == customer_record.customer_name) |
+        (SalesInvoiceModel.customer == customer_record.id),
+        SalesInvoiceModel.doc_status == "Submitted",
+        SalesInvoiceModel.payment_due_date != None,
+        SalesInvoiceModel.payment_due_date < new_order_date
+    ).first()
+
+    if overdue_invoice:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Order blocked! Customer '{customer_record.customer_name}' has an overdue invoice: "
+                   f"{overdue_invoice.series or 'N/A'} (Due: {overdue_invoice.payment_due_date}). "
+                   f"Please clear outstanding dues before creating a new order."
+        )
+
+# POST SO
 @router.post("/api/sales-orders/", response_model=dict, status_code=201)
 def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Session = Depends(get_db)):
     try:
+        order_data = order.dict()
         
+        from app.models import Customer
+        customer_record = db.query(Customer).filter(
+            (Customer.customer_name == order_data.get('customer')) | 
+            (Customer.id == order_data.get('customer'))
+        ).first()
+
+        if order_data.get('doc_status') == "Submitted":
+            validate_order_submission(db, order_data, customer_record)
+
         generated_series = make_autoname(order.series, db) if order.series and '#' in order.series else order.series
                     
         db_order = models.SalesOrder(
@@ -119,6 +178,9 @@ def create_sales_order(order: schemas.SalesOrderCreate, request: Request, db: Se
         db.commit()
         return {"message": "Sales order created successfully", "order_id": db_order.id}
 
+    except HTTPException as he:
+        db.rollback()
+        raise he
     except Exception as e:
         db.rollback() 
         with open("error_log.txt", "w") as f:
@@ -170,6 +232,20 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
             raise HTTPException(status_code=404, detail="Sales Order not found")
 
         is_submitting = order.doc_status == "Submitted" and db_order.doc_status == "Draft"
+        
+        if is_submitting:
+            from app.models import Customer
+            customer_record = db.query(Customer).filter(
+                (Customer.customer_name == order.customer) | 
+                (Customer.id == order.customer)
+            ).first()
+            
+            # The validation expects a dictionary for order_data
+            order_data_dict = order.dict()
+            order_data_dict['grand_total'] = order.grand_total if order.grand_total is not None else db_order.grand_total
+            order_data_dict['current_date'] = order.current_date if order.current_date is not None else db_order.current_date
+            
+            validate_order_submission(db, order_data_dict, customer_record)
 
         for key, value in order.dict(exclude={"items", "sales_taxes", "payment_schedule", "sales_team", "series"}).items():
             setattr(db_order, key, value)
@@ -257,6 +333,9 @@ def update_sales_order(order_id: int, order: schemas.SalesOrderCreate, db: Sessi
         db.commit()
         return {"message": "Sales order updated successfully", "order_id": order_id}
 
+    except HTTPException as he:
+        db.rollback()
+        raise he
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error updating sales order: {str(e)}")

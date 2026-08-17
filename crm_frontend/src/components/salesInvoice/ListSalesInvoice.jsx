@@ -314,7 +314,14 @@ const ListSalesInvoice = () => {
                                                         onChange={(e) => handleSelectInvoice(invoice.id, e)}
                                                     />
                                                 </td>
-                                                <td>{invoice.series || `SI-${invoice.id}`}</td>
+                                                <td>
+                                                    {invoice.series || `SI-${invoice.id}`}
+                                                    {invoice.is_return && (
+                                                        <span style={{ marginLeft: "8px", fontSize: "11px", background: "#fef3c7", color: "#d97706", padding: "2px 6px", borderRadius: "12px", fontWeight: "600" }}>
+                                                            Credit Note
+                                                        </span>
+                                                    )}
+                                                </td>
                                                 <td>{invoice.customer}</td>
                                                 <td>{invoice.date}</td>
                                                 <td>

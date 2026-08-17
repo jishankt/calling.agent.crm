@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { ChevronDown, Plus } from "lucide-react";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddressModal from "../addressList/AddressModal";
@@ -117,6 +118,30 @@ const DetailsDeliveryNote = () => {
 
                     setDeliveryNoteId(data.id || data.name);
                     setIsSaved(true);
+
+                    // Fetch Connections
+                    try {
+                        const token2 = localStorage.getItem("access_token") || localStorage.getItem("token");
+                        const authHeaders = { "Content-Type": "application/json", "Authorization": `Bearer ${token2}` };
+                        fetch(`${API_BASE_URL}/sales-invoices/count-by-delivery-note/${data.series || id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setSalesInvoiceCount(d.count || 0))
+                            .catch(() => setSalesInvoiceCount(0));
+                        fetch(`${API_BASE_URL}/sales-orders/count-by-delivery-note/${data.series || id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setSalesOrderCount(d.count || 0))
+                            .catch(() => setSalesOrderCount(0));
+                        fetch(`${API_BASE_URL}/delivery-notes/count-returns/${id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setSalesReturnCount(d.count || 0))
+                            .catch(() => setSalesReturnCount(0));
+                        fetch(`${API_BASE_URL}/delivery-trips/count-by-delivery-note/${data.series || id}`, { headers: authHeaders })
+                            .then(res => res.json())
+                            .then(d => setDeliveryTripCount(d.count || 0))
+                            .catch(() => setDeliveryTripCount(0));
+                    } catch (e) {
+                        console.error("Error fetching connections counts:", e);
+                    }
                     setIsDirty(false);
                 } else {
                     console.error("Failed to fetch delivery note details");
@@ -215,6 +240,13 @@ const DetailsDeliveryNote = () => {
             sessionStorage.removeItem('itemTableRowIndex');
         }
     }, []);
+
+    // Connections State
+    const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
+    const [salesInvoiceCount, setSalesInvoiceCount] = useState(0);
+    const [salesOrderCount, setSalesOrderCount] = useState(0);
+    const [salesReturnCount, setSalesReturnCount] = useState(0);
+    const [deliveryTripCount, setDeliveryTripCount] = useState(0);
 
     // Dynamic Address & Contact States
     const [addresses, setAddresses] = useState([]);
@@ -321,7 +353,7 @@ const DetailsDeliveryNote = () => {
         if (isSaved) {
             setIsDirty(true);
         }
-    }, [formData, items, sales_taxes, activeSection, assignedTo, salesTeam]);
+    }, [formData, items, sales_taxes, assignedTo, salesTeam]);
 
     // Auto-fetch addresses when customer is selected
     useEffect(() => {
@@ -332,6 +364,14 @@ const DetailsDeliveryNote = () => {
 
                     const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
                     const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
+
+                    // Set price_list from customer if not already set
+                    if (selectedCustomerObj && selectedCustomerObj.price_list) {
+                        setFormData(prev => ({
+                            ...prev,
+                            price_list: prev.price_list || selectedCustomerObj.price_list
+                        }));
+                    }
 
                     if (customerIdToFetch) {
                         const res = await fetch(`${API_BASE_URL}/customers/${customerIdToFetch}/addresses`, {
@@ -650,22 +690,39 @@ const DetailsDeliveryNote = () => {
 
         let grandTotal = netBeforeDiscount - discount;
 
-        setFormData(prev => ({
-            ...prev,
-            total_quantity: tQty,
-            subtotal: tSubtotal,
-            total_taxes: tTaxes,
-            grand_total: grandTotal,
-            additional_discount_amount: discount
-        }));
+        setFormData(prev => {
+            if (
+                Number(prev.total_quantity) === tQty &&
+                Number(prev.subtotal) === tSubtotal &&
+                Number(prev.total_taxes) === tTaxes &&
+                Number(prev.grand_total) === grandTotal &&
+                Number(prev.additional_discount_amount) === discount
+            ) {
+                return prev;
+            }
+            return {
+                ...prev,
+                total_quantity: tQty,
+                subtotal: tSubtotal,
+                total_taxes: tTaxes,
+                grand_total: grandTotal,
+                additional_discount_amount: discount
+            };
+        });
     }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? checked : value
-        }));
+        setFormData(prev => {
+            const newData = { ...prev, [name]: type === 'checkbox' ? checked : value };
+            if (name === "customer" && value) {
+                const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+                if (foundCustomer && foundCustomer.price_list) {
+                    newData.price_list = foundCustomer.price_list;
+                }
+            }
+            return newData;
+        });
         setIsDirty(true);
     };
 
@@ -895,9 +952,18 @@ const DetailsDeliveryNote = () => {
         }
 
         for (let i = 0; i < items.length; i++) {
-            if (items[i].item_code && (!items[i].qty || items[i].qty <= 0)) {
-                alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
-                return;
+            if (items[i].item_code) {
+                if (formData.is_return) {
+                    if (items[i].qty === undefined || items[i].qty >= 0) {
+                        alert(`Please enter a valid negative Quantity for Return Item ${i + 1} (${items[i].item_code})`);
+                        return;
+                    }
+                } else {
+                    if (!items[i].qty || items[i].qty <= 0) {
+                        alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
+                        return;
+                    }
+                }
             }
         }
 
@@ -923,7 +989,7 @@ const DetailsDeliveryNote = () => {
                     justSaved.current = true;
                     setIsSaved(true);
                     setIsDirty(false);
-                    alert("Delivery Note saved successfully!");
+                    // alert("Delivery Note saved successfully!");
                 } else {
                     const err = await response.json();
                     alert(`Failed to save: ${err.detail || JSON.stringify(err)}`);
@@ -935,6 +1001,7 @@ const DetailsDeliveryNote = () => {
                 if (response.ok) {
                     justSaved.current = true;
                     setIsDirty(false);
+                    // alert("Delivery Note updated successfully!");
                     // Upload pending attachments
                     if (pendingAttachments.length > 0 && deliveryNoteId) {
                         const uploadToken = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -950,7 +1017,7 @@ const DetailsDeliveryNote = () => {
                         setPendingAttachments([]);
                         setSidebarRefresh(prev => prev + 1);
                     }
-                    alert("Delivery Note updated successfully!");
+                    // alert("Delivery Note updated successfully!");
                 } else {
                     const errorText = await response.text();
                     try {
@@ -986,9 +1053,18 @@ const DetailsDeliveryNote = () => {
         }
 
         for (let i = 0; i < items.length; i++) {
-            if (items[i].item_code && (!items[i].qty || items[i].qty <= 0)) {
-                alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
-                return;
+            if (items[i].item_code) {
+                if (formData.is_return) {
+                    if (items[i].qty === undefined || items[i].qty >= 0) {
+                        alert(`Please enter a valid negative Quantity for Return Item ${i + 1} (${items[i].item_code})`);
+                        return;
+                    }
+                } else {
+                    if (!items[i].qty || items[i].qty <= 0) {
+                        alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
+                        return;
+                    }
+                }
             }
         }
 
@@ -1119,7 +1195,11 @@ const DetailsDeliveryNote = () => {
                                             boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
                                         }}>
                                             <div
-                                                onMouseDown={() => navigate('/create-sales-return', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
+                                                onMouseDown={() => {
+                                                    const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
+                                                    const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
+                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true } } });
+                                                }}
                                                 style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderRadius: "8px 8px 0 0", borderBottom: "1px solid #f1f5f9" }}
                                                 onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
                                                 onMouseLeave={(e) => e.target.style.background = "transparent"}
@@ -1127,7 +1207,7 @@ const DetailsDeliveryNote = () => {
                                                 Sales Return
                                             </div>
                                             <div
-                                                onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
+                                                onMouseDown={() => navigate(`/sales-invoices/new?delivery_note_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true } } })}
                                                 style={{ padding: "10px 16px", fontSize: "14px", color: "#1e293b", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
                                                 onMouseEnter={(e) => e.target.style.background = "#f8fafc"}
                                                 onMouseLeave={(e) => e.target.style.background = "transparent"}
@@ -1181,6 +1261,92 @@ const DetailsDeliveryNote = () => {
                                     {link.label}
                                 </button>
                             ))}
+                            {/* 👇 Connections (Dropdown in Sidebar) 👇 */}
+                            <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
+                                <button
+                                    type="button"
+                                    className="dn-nav-link"
+                                    onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
+                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
+                                >
+                                    <span>Connections</span>
+                                    <ChevronDown
+                                        size={16}
+                                        style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
+                                    />
+                                </button>
+
+                                {isSidebarConnectionsOpen && (
+                                    <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
+
+                                        {/* Sales Invoice */}
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/sales-invoices?delivery_note_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Invoice</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesInvoiceCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate(`/sales-invoices/new?delivery_note_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, sales_team: salesTeam } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div>
+
+                                        {/* Sales Order
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/sales-orders?delivery_note_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Order</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesOrderCount}</span>
+                                            </div>
+                                        </div>
+                                        */}
+
+                                        {/* Sales Return
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/delivery-notes?return_against=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Return</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesReturnCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
+                                                    const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
+                                                    navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items: returnItems, sales_taxes: returnTaxes, sales_team: salesTeam, is_return: true, isFromDeliveryNote: true, return_against: id } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div>
+                                        */}
+
+                                        {/* Delivery Trip */}
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
+                                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                                        >
+                                            <span onClick={() => { navigate(`/delivery-trips?delivery_note_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Trip</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{deliveryTripCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate('/delivery-trips/new', { state: { sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: id } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                )}
+                            </div>
+
                         </div>
 
                         <div className="dn-meta-divider" />
