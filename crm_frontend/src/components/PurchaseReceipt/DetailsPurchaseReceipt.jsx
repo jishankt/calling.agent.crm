@@ -13,6 +13,7 @@ import SupplierModal from "../supplier/SupplierModal";
 import CostCenterForm from '../CostCenter/CostCenterForm';
 import { API_BASE_URL } from "../../config";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import ClickToCopy from "../common/ClickToCopy";
 
 
 const DetailsPurchaseReceipt = () => {
@@ -853,6 +854,7 @@ const DetailsPurchaseReceipt = () => {
                                                 <div className="so-fg" style={{ gap: '16px' }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Series <span className="so-star">*</span></label>
+                                                    <ClickToCopy text={form.series} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
                                                         {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
                                                             <input
                                                                 className="so-input"
@@ -873,19 +875,22 @@ const DetailsPurchaseReceipt = () => {
                                                                 ))}
                                                             </select>
                                                         )}
+                                                    </ClickToCopy>
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Date <span className="so-star">*</span></label>
                                                         <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                        <input
-                                                            type="date"
-                                                            className="so-input hide-date-icon"
-                                                            value={form.date}
-                                                            onChange={(e) => handleChange("date", e.target.value)}
-                                                            readOnly={!form.edit_posting_date_and_time}
-                                                            style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                            onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
-                                                        />
+                                                        <ClickToCopy text={form.date} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                            <input
+                                                                type="date"
+                                                                className="so-input hide-date-icon"
+                                                                value={form.date}
+                                                                onChange={(e) => handleChange("date", e.target.value)}
+                                                                readOnly={!form.edit_posting_date_and_time}
+                                                                style={!form.edit_posting_date_and_time ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                                onClick={(e) => { if (form.edit_posting_date_and_time && e.target.showPicker) e.target.showPicker(); }}
+                                                            />
+                                                        </ClickToCopy>
                                                     </div>
 
                                                     <div className="so-fg">
@@ -919,21 +924,23 @@ const DetailsPurchaseReceipt = () => {
                                                 <div className="so-fg" style={{ gap: '16px' }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Supplier <span className="so-star">*</span></label>
-                                                        <SearchableSelect
-                                                            options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
-                                                            value={form.supplier}
-                                                            onChange={(val) => handleChange("supplier", val)}
-                                                            placeholder="Select a supplier..."
-                                                            onCreateNew={() => navigate('/create-supplier', {
-                                                                state: {
-                                                                    returnTo: location.pathname,
-                                                                    preservedForm: form,
-                                                                    preservedItems: items,
-                                                                    preservedTaxes: taxes
-                                                                }
-                                                            })}
-                                                            createNewText="+ Create a new Supplier"
-                                                        />
+                                                        <ClickToCopy text={form.supplier} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                            <SearchableSelect
+                                                                options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
+                                                                value={form.supplier}
+                                                                onChange={(val) => handleChange("supplier", val)}
+                                                                placeholder="Select a supplier..."
+                                                                onCreateNew={() => navigate('/create-supplier', {
+                                                                    state: {
+                                                                        returnTo: location.pathname,
+                                                                        preservedForm: form,
+                                                                        preservedItems: items,
+                                                                        preservedTaxes: taxes
+                                                                    }
+                                                                })}
+                                                                createNewText="+ Create a new Supplier"
+                                                            />
+                                                        </ClickToCopy>
                                                     </div>
                                                     <div style={{ marginTop: "16px", display: "flex", flexDirection: "column", gap: "10px" }}>
                                                         <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#475569" }}>
@@ -1092,7 +1099,7 @@ const DetailsPurchaseReceipt = () => {
                                                     </label>
                                                 </div>
                                             </div>
-                                            <ItemTable items={items} setItems={setItems} mode="purchase-receipt" />
+                                            <ItemTable isReadOnly={form.status === "Submitted" || form.status === "Cancelled"} items={items} setItems={setItems} mode="purchase-receipt" />
                                         </div>
 
                                         {/* 5. Taxes and Charges */}

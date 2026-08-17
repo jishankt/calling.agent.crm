@@ -823,46 +823,46 @@ const QuotationList = ({ currentModule }) => {
   };
 
   const handleBulkDelete = async () => {
-  const submittedQuots = quotations.filter(q => selectedQuotations.includes(q.id) && (q.status === 'Submitted' || q.docstatus === 1));
-  if (submittedQuots.length > 0) {
-    alert(`Cannot delete ${submittedQuots.length} submitted document(s). Please cancel them first before deleting.`);
-    return;
-  }
-
-  if (!window.confirm(`Delete ${selectedQuotations.length} quotations?`)) return;
-
-  setDeleteLoading(true);
-  let failedCount = 0;
-  try {
-    const token = localStorage.getItem('access_token');
-    if (!token) throw new Error('No authentication token');
-
-    for (const quotationId of selectedQuotations) {
-      const url = `${API_BASE_URL}/quotations/${quotationId}/`;
-      const response = await fetch(url, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
-      if (!response.ok) failedCount++;
+    const submittedQuots = quotations.filter(q => selectedQuotations.includes(q.id) && (q.status === 'Submitted' || q.docstatus === 1));
+    if (submittedQuots.length > 0) {
+      alert(`Cannot delete ${submittedQuots.length} submitted document(s). Please cancel them first before deleting.`);
+      return;
     }
 
-    if (failedCount === 0) {
-      setQuotations(prev => prev.filter(q => !selectedQuotations.includes(q.id)));
-      setSelectedQuotations([]);
-      setShowBulkActions(false);
-      setSuccessMessage(`${selectedQuotations.length} quotations deleted successfully`);
-    } else {
-      setSuccessMessage(`Deleted ${selectedQuotations.length - failedCount} out of ${selectedQuotations.length}. Check console for errors.`);
+    if (!window.confirm(`Delete ${selectedQuotations.length} quotations?`)) return;
+
+    setDeleteLoading(true);
+    let failedCount = 0;
+    try {
+      const token = localStorage.getItem('access_token');
+      if (!token) throw new Error('No authentication token');
+
+      for (const quotationId of selectedQuotations) {
+        const url = `${API_BASE_URL}/quotations/${quotationId}/`;
+        const response = await fetch(url, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (!response.ok) failedCount++;
+      }
+
+      if (failedCount === 0) {
+        setQuotations(prev => prev.filter(q => !selectedQuotations.includes(q.id)));
+        setSelectedQuotations([]);
+        setShowBulkActions(false);
+        setSuccessMessage(`${selectedQuotations.length} quotations deleted successfully`);
+      } else {
+        setSuccessMessage(`Deleted ${selectedQuotations.length - failedCount} out of ${selectedQuotations.length}. Check console for errors.`);
+      }
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (err) {
+      console.error('Bulk delete error:', err);
+      setError(err.message);
+    } finally {
+      setDeleteLoading(false);
     }
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 3000);
-  } catch (err) {
-    console.error('Bulk delete error:', err);
-    setError(err.message);
-  } finally {
-    setDeleteLoading(false);
-  }
-};
+  };
 
   const handleToggleFavorite = (quotationId, e) => {
     e.stopPropagation();
@@ -885,54 +885,54 @@ const QuotationList = ({ currentModule }) => {
   };
 
   const handleDeleteQuotation = async (quotationId, event) => {
-  if (event) event.stopPropagation();
+    if (event) event.stopPropagation();
 
-  const quotation = quotations.find(q => q.id === quotationId);
-  if (quotation && (quotation.status === 'Submitted' || quotation.docstatus === 1)) {
-    alert('Cannot delete a submitted document. Please cancel it first before deleting.');
-    return;
-  }
-
-  if (!window.confirm('Are you sure you want to delete this quotation?')) return;
-
-  setDeleteLoading(true);
-  try {
-    const token = localStorage.getItem('access_token');
-    if (!token) throw new Error('No authentication token found');
-
-    // Ensure URL matches your backend exactly
-    // Try both with and without trailing slash – adjust to your API
-    const url = `${API_BASE_URL}/quotations/${quotationId}/`; // Added trailing slash
-    console.log('DELETE request to:', url);
-
-    const response = await fetch(url, {
-      method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Server responded with ${response.status}: ${errorText}`);
+    const quotation = quotations.find(q => q.id === quotationId);
+    if (quotation && (quotation.status === 'Submitted' || quotation.docstatus === 1)) {
+      alert('Cannot delete a submitted document. Please cancel it first before deleting.');
+      return;
     }
 
-    // Remove from UI
-    setQuotations(prev => prev.filter(q => q.id !== quotationId));
-    setSuccessMessage('Quotation deleted successfully');
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 3000);
-  } catch (err) {
-    console.error('Delete error:', err);
-    setError(err.message);
-    setSuccessMessage(`Delete failed: ${err.message}`);
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 5000);
-  } finally {
-    setDeleteLoading(false);
-  }
-};
+    if (!window.confirm('Are you sure you want to delete this quotation?')) return;
+
+    setDeleteLoading(true);
+    try {
+      const token = localStorage.getItem('access_token');
+      if (!token) throw new Error('No authentication token found');
+
+      // Ensure URL matches your backend exactly
+      // Try both with and without trailing slash – adjust to your API
+      const url = `${API_BASE_URL}/quotations/${quotationId}/`; // Added trailing slash
+      console.log('DELETE request to:', url);
+
+      const response = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Server responded with ${response.status}: ${errorText}`);
+      }
+
+      // Remove from UI
+      setQuotations(prev => prev.filter(q => q.id !== quotationId));
+      setSuccessMessage('Quotation deleted successfully');
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (err) {
+      console.error('Delete error:', err);
+      setError(err.message);
+      setSuccessMessage(`Delete failed: ${err.message}`);
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 5000);
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
   const fetchQuotations = async () => {
     setLoading(true);
@@ -956,7 +956,7 @@ const QuotationList = ({ currentModule }) => {
       const data = await quotationsRes.json();
       let customers = [];
       let leads = [];
-      
+
       if (customersRes.ok) customers = await customersRes.json();
       if (leadsRes.ok) leads = await leadsRes.json();
 
@@ -1087,7 +1087,7 @@ const QuotationList = ({ currentModule }) => {
       <>
         <style>{css}</style>
         <div className="app-container">
-                    <div className="main-content">
+          <div className="main-content">
             <div className="loading-container"><div className="spinner" /></div>
           </div>
         </div>
@@ -1101,7 +1101,7 @@ const QuotationList = ({ currentModule }) => {
       <>
         <style>{css}</style>
         <div className="app-container">
-                    <div className="main-content">
+          <div className="main-content">
             <div className="error-container">
               <div style={{
                 textAlign: 'center',
@@ -1173,7 +1173,7 @@ const QuotationList = ({ currentModule }) => {
     <>
       <style>{css}</style>
       <div className="app-container">
-        
+
         <div className="main-content">
           {/* Top Bar */}
           <div className="top-bar">
@@ -1191,8 +1191,8 @@ const QuotationList = ({ currentModule }) => {
                 </button>
 
                 <div style={{ position: 'relative' }} ref={listMoreOptionsRef}>
-                  <button 
-                    className="icon-btn" 
+                  <button
+                    className="icon-btn"
                     title="More Actions"
                     onClick={() => setShowListMoreOptions(!showListMoreOptions)}
                   >
@@ -1200,7 +1200,7 @@ const QuotationList = ({ currentModule }) => {
                   </button>
                   {showListMoreOptions && (
                     <div style={{ position: 'absolute', top: 'calc(100% + 4px)', right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', padding: '8px 0', minWidth: '160px', zIndex: 100 }}>
-                      <div 
+                      <div
                         style={{ padding: '8px 16px', fontSize: '14px', fontWeight: '500', color: '#334155', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
                         onClick={() => { setShowCustomizeModal(true); setShowListMoreOptions(false); }}
                         onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
@@ -1210,7 +1210,7 @@ const QuotationList = ({ currentModule }) => {
                       </div>
                       {selectedQuotations.length > 0 && (
                         <>
-                          <div 
+                          <div
                             style={{ padding: '8px 16px', fontSize: '14px', fontWeight: '500', color: '#dc2626', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid #f1f5f9' }}
                             onClick={() => { setShowListMoreOptions(false); handleBulkDelete(); }}
                             onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
@@ -1218,7 +1218,7 @@ const QuotationList = ({ currentModule }) => {
                           >
                             🗑 Delete Selected ({selectedQuotations.length})
                           </div>
-                          <div 
+                          <div
                             style={{ padding: '8px 16px', fontSize: '14px', fontWeight: '500', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
                             onClick={() => { setShowListMoreOptions(false); setSelectedQuotations([]); setShowBulkActions(false); }}
                             onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}

@@ -12,6 +12,7 @@ import {
 import ItemTable from "../item/ItemTable";
 import AddressModal from "../addressList/AddressModal";
 import RecordSidebar from "../common/RecordSidebar";
+import ClickToCopy from "../common/ClickToCopy";
 
 const pageCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -801,7 +802,7 @@ export default function DetailOpportunityPage() {
               const matches = match.match(/\+(\d{1,4})/g);
               return matches ? matches[0] : match;
             });
-            
+
             if (phoneStr.includes(" ")) {
               const parts = phoneStr.split(" ");
               return { code: parts[0], number: parts.slice(1).join("").replace(/[^\d\s]/g, '') };
@@ -1726,22 +1727,22 @@ export default function DetailOpportunityPage() {
 
             {/* Meta Items */}
             <div className="meta-items">
-              
-                <RecordSidebar
-                  doctype="opportunities"
-                  docId={id}
-                  assignedTo={formData.assignedTo || ""}
-                  onAssignedTo={(email) => setFormData(prev => ({ ...prev, assignedTo: email }))}
-                  ownerOptions={ownerOptions}
-                  tags={formData.tags || ""}
-                  onTagsChange={(newTags) => {
-                    setFormData(prev => ({ ...prev, tags: newTags }));
-                    autoSaveTags(newTags);
-                  }}
-                  onShareClick={() => setShowShareModal(true)}
-                  sharedWith={[]}
-                  onAddToDoClick={() => setShowAddToDoModal(true)}
-                />
+
+              <RecordSidebar
+                doctype="opportunities"
+                docId={id}
+                assignedTo={formData.assignedTo || ""}
+                onAssignedTo={(email) => setFormData(prev => ({ ...prev, assignedTo: email }))}
+                ownerOptions={ownerOptions}
+                tags={formData.tags || ""}
+                onTagsChange={(newTags) => {
+                  setFormData(prev => ({ ...prev, tags: newTags }));
+                  autoSaveTags(newTags);
+                }}
+                onShareClick={() => setShowShareModal(true)}
+                sharedWith={[]}
+                onAddToDoClick={() => setShowAddToDoModal(true)}
+              />
 
               <div className="meta-divider" />
 
@@ -1800,12 +1801,14 @@ export default function DetailOpportunityPage() {
                         <div className="four-col-grid">
                           <div className="form-group">
                             <label>Series <span className="required-star">*</span></label>
-                            <select name="series" value={formData.series} onChange={handleChange} required style={{ appearance: "auto" }}>
-                              <option value="CRM-OPP-.YYYY.-">CRM-OPP-.YYYY.-</option>
-                              <option value="CRM-OPP-.YYYY.-.#####">CRM-OPP-.YYYY.-.#####</option>
-                              <option value="CRM-OPP-.YYYYMM.-">CRM-OPP-.YYYYMM.-</option>
-                              <option value="CRM-OPP-.YYYYMM.-.#####">CRM-OPP-.YYYYMM.-.#####</option>
-                            </select>
+                            <ClickToCopy text={formData.series} disabled={formData.status === "Closed" || formData.status === "Lost" || false}>
+                              <select name="series" value={formData.series} onChange={handleChange} required style={{ appearance: "auto" }}>
+                                <option value="CRM-OPP-.YYYY.-">CRM-OPP-.YYYY.-</option>
+                                <option value="CRM-OPP-.YYYY.-.#####">CRM-OPP-.YYYY.-.#####</option>
+                                <option value="CRM-OPP-.YYYYMM.-">CRM-OPP-.YYYYMM.-</option>
+                                <option value="CRM-OPP-.YYYYMM.-.#####">CRM-OPP-.YYYYMM.-.#####</option>
+                              </select>
+                            </ClickToCopy>
                           </div>
 
                           <div className="form-group">
@@ -1858,24 +1861,26 @@ export default function DetailOpportunityPage() {
                           {/* CORRECTED PARTY DROPDOWN - NOW AUTO-FILLS ALL FIELDS */}
                           <div className="form-group" style={{ position: "relative" }}>
                             <label>
-                              {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Company Name'}
+                              {formData.opportunityFrom === 'Customer' ? 'Customer' : 'Lead'}
                               <span className="required-star"> *</span>
                             </label>
 
-                            <div
-                              onClick={() => setIsPartyDropdownOpen(!isPartyDropdownOpen)}
-                              style={{
-                                height: "44px", padding: "0 16px",
-                                border: `1px solid ${isPartyDropdownOpen ? "#099268" : "#cbd5e1"}`,
-                                borderRadius: "8px", fontSize: "14px",
-                                color: formData.leadName ? "#1e293b" : "#94a3b8",
-                                background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
-                                boxShadow: isPartyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none",
-                                transition: "all 0.2s ease"
-                              }}
-                            >
-                              {formData.leadName || (formData.opportunityFrom === 'Customer' ? "Select Customer..." : "Select Lead...")}
-                            </div>
+                            <ClickToCopy text={formData.leadName} disabled={formData.status === "Closed" || formData.status === "Lost" || false}>
+                              <div
+                                onClick={() => setIsPartyDropdownOpen(!isPartyDropdownOpen)}
+                                style={{
+                                  height: "44px", padding: "0 16px",
+                                  border: `1px solid ${isPartyDropdownOpen ? "#099268" : "#cbd5e1"}`,
+                                  borderRadius: "8px", fontSize: "14px",
+                                  color: formData.leadName ? "#1e293b" : "#94a3b8",
+                                  background: "#ffffff", display: "flex", alignItems: "center", cursor: "pointer",
+                                  boxShadow: isPartyDropdownOpen ? "0 0 0 3px rgba(9, 146, 104, 0.15)" : "none",
+                                  transition: "all 0.2s ease"
+                                }}
+                              >
+                                {formData.leadName || (formData.opportunityFrom === 'Customer' ? "Select Customer..." : "Select Lead...")}
+                              </div>
+                            </ClickToCopy>
 
                             {isPartyDropdownOpen && (
                               <div style={{
@@ -2002,7 +2007,9 @@ export default function DetailOpportunityPage() {
                           </div>
                           <div className="form-group">
                             <label>Contact Person</label>
-                            <input type="text" name="contactPerson" value={formData.contactPerson} onChange={handleChange} placeholder="Primary contact" />
+                            <ClickToCopy text={formData.contactPerson} disabled={formData.status === "Closed" || formData.status === "Lost" || false}>
+                              <input type="text" name="contactPerson" value={formData.contactPerson} onChange={handleChange} placeholder="Primary contact" />
+                            </ClickToCopy>
                           </div>
                           <div className="form-group">
                             <label>Job Title</label>
@@ -2802,12 +2809,18 @@ export default function DetailOpportunityPage() {
               </div>
               {!sidebarCollapsed.contact && (
                 <div>
-                  <EditableField label="Company Name" value={formData.leadName}
-                    onChange={v => handleChange({ target: { name: 'leadName', value: v } })} placeholder="Add name..." />
-                  <EditableField label="Company" value={formData.company}
-                    onChange={v => handleChange({ target: { name: 'company', value: v } })} placeholder="Add company..." />
-                  <EditableField label="Contact Person" value={formData.contactPerson}
-                    onChange={v => handleChange({ target: { name: 'contactPerson', value: v } })} placeholder="Add contact..." />
+                  <ClickToCopy text={formData.leadName} disabled={formData.status === "Closed" || formData.status === "Lost" || false}>
+                    <EditableField label="Lead" value={formData.leadName}
+                      onChange={v => handleChange({ target: { name: 'leadName', value: v } })} placeholder="Add name..." />
+                  </ClickToCopy>
+                  <ClickToCopy text={formData.company} disabled={formData.status === "Closed" || formData.status === "Lost" || false}>
+                    <EditableField label="Company" value={formData.company}
+                      onChange={v => handleChange({ target: { name: 'company', value: v } })} placeholder="Add company..." />
+                  </ClickToCopy>
+                  <ClickToCopy text={formData.contactPerson} disabled={formData.status === "Closed" || formData.status === "Lost" || false}>
+                    <EditableField label="Contact Person" value={formData.contactPerson}
+                      onChange={v => handleChange({ target: { name: 'contactPerson', value: v } })} placeholder="Add contact..." />
+                  </ClickToCopy>
                   <EditableField label="Email" value={formData.contactEmail}
                     onChange={v => handleChange({ target: { name: 'contactEmail', value: v } })}
                     type="email" placeholder="email@example.com" />

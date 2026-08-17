@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 
@@ -878,18 +878,18 @@ export default function Navbar() {
 
             {showPath && (
               <div className="page-path">
-                <span className="path-item" onClick={() => navigate("/dashboard")} style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500' }}>
+                <Link to="/dashboard" className="path-item" style={{ color: currentPageTitle === "Dashboard" ? '#111827' : '#64748b', padding: '0 4px', fontWeight: currentPageTitle === "Dashboard" ? '600' : '500', textDecoration: 'none' }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: '-2px' }}>
                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                     <polyline points="9 22 9 12 15 12 15 22"></polyline>
                   </svg>
                   Dashboard
-                </span>
+                </Link>
 
                 {currentPageTitle !== "Dashboard" && (
                   <>
                     <span className="path-arrow" style={{ padding: '0 6px', fontSize: '13px' }}>/</span>
-                    <span className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600' }}>{currentPageTitle}</span>
+                    <Link to={location.pathname} className="path-item active" style={{ color: '#111827', padding: '0 4px', fontWeight: '600', textDecoration: 'none' }}>{currentPageTitle}</Link>
                   </>
                 )}
               </div>

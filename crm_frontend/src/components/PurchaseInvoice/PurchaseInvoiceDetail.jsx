@@ -11,6 +11,7 @@ import PurchaseTaxTable, { fetchAndApplyTaxTemplate } from "../purchaseOrder/Pur
 import SearchableSelect from "../common/SearchableSelect";
 import AccountModal from "../accounts/AccountModal";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import ClickToCopy from "../common/ClickToCopy";
 
 const PurchaseInvoiceDetail = () => {
     const companyCurrency = useCompanyCurrency();
@@ -761,32 +762,36 @@ const PurchaseInvoiceDetail = () => {
                                             <div>
                                                 <div className="so-fg">
                                                     <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    {id && form.series && !seriesOptions.includes(form.series) ? (
-                                                        <input
-                                                            className="so-input"
-                                                            type="text"
-                                                            value={form.series}
-                                                            readOnly
-                                                            style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                        />
-                                                    ) : (
-                                                        <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)}>
-                                                            {seriesOptions.map((opt, i) => (
-                                                                <option key={i} value={opt}>{opt}</option>
-                                                            ))}
-                                                        </select>
-                                                    )}
+                                                    <ClickToCopy text={form.series} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                        {id && form.series && !seriesOptions.includes(form.series) ? (
+                                                            <input
+                                                                className="so-input"
+                                                                type="text"
+                                                                value={form.series}
+                                                                readOnly
+                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                            />
+                                                        ) : (
+                                                            <select className="so-select" value={form.series || ""} onChange={e => handleChange("series", e.target.value)}>
+                                                                {seriesOptions.map((opt, i) => (
+                                                                    <option key={i} value={opt}>{opt}</option>
+                                                                ))}
+                                                            </select>
+                                                        )}
+                                                    </ClickToCopy>
                                                 </div>
                                                 <div className="so-fg">
                                                     <label className="so-label">Supplier <span className="so-star">*</span></label>
-                                                    <SearchableSelect
-                                                        options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
-                                                        value={form.supplier}
-                                                        onChange={(val) => handleChange("supplier", val)}
-                                                        placeholder="Select a supplier..."
-                                                        onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } })}
-                                                        disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                    />
+                                                    <ClickToCopy text={form.supplier} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                        <SearchableSelect
+                                                            options={suppliers.map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
+                                                            value={form.supplier}
+                                                            onChange={(val) => handleChange("supplier", val)}
+                                                            placeholder="Select a supplier..."
+                                                            onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } })}
+                                                            disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                        />
+                                                    </ClickToCopy>
                                                 </div>
                                                 <div className="so-fg" style={{ marginTop: '16px' }}>
                                                     <label className="so-label">Due Date</label>
@@ -797,15 +802,17 @@ const PurchaseInvoiceDetail = () => {
                                                 <div className="so-fg">
                                                     <label className="so-label">Date <span className="so-star">*</span></label>
                                                     <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input
-                                                        type="date"
-                                                        className="so-input hide-date-icon"
-                                                        value={form.date}
-                                                        onChange={(e) => handleChange("date", e.target.value)}
-                                                        readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
-                                                        style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
-                                                        onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
-                                                    />
+                                                    <ClickToCopy text={form.date} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                        <input
+                                                            type="date"
+                                                            className="so-input hide-date-icon"
+                                                            value={form.date}
+                                                            onChange={(e) => handleChange("date", e.target.value)}
+                                                            readOnly={!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled"}
+                                                            style={(!form.edit_posting_date_and_time || form.status === "Submitted" || form.status === "Cancelled") ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }}
+                                                            onClick={(e) => { if (form.edit_posting_date_and_time && form.status !== "Submitted" && form.status !== "Cancelled" && e.target.showPicker) e.target.showPicker(); }}
+                                                        />
+                                                    </ClickToCopy>
                                                 </div>
                                                 <div className="so-fg">
                                                     <label className="so-label">Posting Time</label>
@@ -986,7 +993,7 @@ const PurchaseInvoiceDetail = () => {
                                                 </div>
                                                 <div className="so-fg">
                                                     <label className="so-label" style={{ textTransform: "none" }}>Items</label>
-                                                    <ItemTable items={items} setItems={setItems} currency={form.currency || ""} />
+                                                    <ItemTable isReadOnly={form.status === "Submitted" || form.status === "Cancelled"} items={items} setItems={setItems} currency={form.currency || ""} />
                                                 </div>
                                             </div>
                                         )}

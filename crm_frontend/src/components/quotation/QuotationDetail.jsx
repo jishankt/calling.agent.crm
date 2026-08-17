@@ -13,6 +13,7 @@ import UOMModal from '../uom/UOMModal';
 import { User, Paperclip, Tag, Share2, Plus, MoreHorizontal } from 'lucide-react';
 // import PrintTemplateSelector from '../PrintTemplateSelector';
 import RecordSidebar from '../common/RecordSidebar';
+import ClickToCopy from '../common/ClickToCopy';
 import CustomizeFormModal from '../CustomizeFormModal';
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
@@ -1408,7 +1409,9 @@ const QuotationDetail = () => {
                         <div className="two-column-grid">
                           <div className="form-group">
                             <label>Naming Series <span className="required-star">*</span></label>
-                            <input type="text" value={header.series} readOnly style={{ background: '#f8fafc', color: '#64748b', cursor: 'not-allowed' }} title="Auto-generated quotation ID" />
+                            <ClickToCopy text={header.series} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                              <input type="text" value={header.series} readOnly style={{ background: '#f8fafc', color: '#64748b', cursor: 'not-allowed' }} title="Auto-generated quotation ID" />
+                            </ClickToCopy>
                           </div>
                           <div className="form-group">
                             <label>Quotation To <span className="required-star">*</span></label>
@@ -1430,16 +1433,18 @@ const QuotationDetail = () => {
                           </div>
                           <div className="form-group" style={{ position: 'relative' }} onBlur={() => setTimeout(() => setShowPartyMenu(false), 200)}>
                             <label>{quotationTo} Name <span className="required-star">*</span></label>
-                            <input
-                              type="text"
-                              value={showPartyMenu ? partySearch : getSelectedPartyName()}
-                              onChange={(e) => {
-                                setPartySearch(e.target.value);
-                                setShowPartyMenu(true);
-                              }}
-                              onFocus={() => setShowPartyMenu(true)}
-                              placeholder={`Search ${quotationTo}...`}
-                            />
+                            <ClickToCopy text={showPartyMenu ? partySearch : getSelectedPartyName()} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                              <input
+                                type="text"
+                                value={showPartyMenu ? partySearch : getSelectedPartyName()}
+                                onChange={(e) => {
+                                  setPartySearch(e.target.value);
+                                  setShowPartyMenu(true);
+                                }}
+                                onFocus={() => setShowPartyMenu(true)}
+                                placeholder={`Search ${quotationTo}...`}
+                              />
+                            </ClickToCopy>
                             {showPartyMenu && (
                               <div className="custom-dropdown-menu">
                                 {partyList
@@ -1511,7 +1516,9 @@ const QuotationDetail = () => {
                           </div>
                           <div className="form-group">
                             <label>Date <span className="required-star">*</span></label>
-                            <input type="date" name="date" value={header.date} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                            <ClickToCopy text={header.date} disabled={header.docstatus > 0 || header.status === 'Cancelled'}>
+                              <input type="date" name="date" value={header.date} onChange={handleHeaderChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                            </ClickToCopy>
                           </div>
                           <div className="form-group">
                             <label>Order Type <span className="required-star">*</span></label>

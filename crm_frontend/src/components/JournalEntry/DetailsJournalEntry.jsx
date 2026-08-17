@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../../config';
 import AccountingEntriesTable from './AccountingEntriesTable';
 import AccountModal from '../accounts/AccountModal';
 import SearchableSelect from '../common/SearchableSelect';
+import ClickToCopy from '../common/ClickToCopy';
 
 export default function DetailsJournalEntry() {
   const { id } = useParams();
@@ -453,20 +454,24 @@ export default function DetailsJournalEntry() {
 
                 <div className="so-fg">
                   <label className="so-label">Series <span className="so-star">*</span></label>
-                  <select name="series" value={formData.series} onChange={handleChange} className="so-select" disabled={formData.status === 'Submitted' || formData.status === 'Cancelled'}>
-                    {seriesOptions.map((opt, i) => (
-                      <option key={i} value={opt}>{opt}</option>
-                    ))}
-                  </select>
+                  <ClickToCopy text={formData.series} disabled={formData.status === 'Submitted' || formData.status === 'Cancelled'}>
+                    <select name="series" value={formData.series} onChange={handleChange} className="so-select" disabled={formData.status === 'Submitted' || formData.status === 'Cancelled'}>
+                      {seriesOptions.map((opt, i) => (
+                        <option key={i} value={opt}>{opt}</option>
+                      ))}
+                    </select>
+                  </ClickToCopy>
                 </div>
                 <div className="so-fg">
                   <label className="so-label">Company <span className="so-star">*</span></label>
-                  <select name="company_id" value={formData.company_id} onChange={handleChange} className="so-select" disabled={formData.status === 'Submitted' || formData.status === 'Cancelled'}>
-                    <option value="" disabled>Select Company</option>
-                    {companies.map((c, i) => (
-                      <option key={i} value={c.id}>{c.company_name || c.id}</option>
-                    ))}
-                  </select>
+                  <ClickToCopy text={companies.find(c => c.id === formData.company_id)?.company_name || formData.company_id} disabled={formData.status === 'Submitted' || formData.status === 'Cancelled'}>
+                    <select name="company_id" value={formData.company_id} onChange={handleChange} className="so-select" disabled={formData.status === 'Submitted' || formData.status === 'Cancelled'}>
+                      <option value="" disabled>Select Company</option>
+                      {companies.map((c, i) => (
+                        <option key={i} value={c.id}>{c.company_name || c.id}</option>
+                      ))}
+                    </select>
+                  </ClickToCopy>
                 </div>
 
                 <div className="so-fg">
