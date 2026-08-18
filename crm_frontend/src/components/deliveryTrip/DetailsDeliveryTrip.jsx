@@ -68,7 +68,15 @@ const DetailsDeliveryTrip = () => {
       const compRes = await fetch(`${API_BASE_URL}/companies`, { headers });
       if (compRes.ok) {
         const compData = await compRes.json();
-        setCompanies(compData.data || compData);
+        const companiesList = compData.data || compData;
+        setCompanies(companiesList);
+        setFormData(prev => {
+          if (!prev.company && companiesList.length > 0) {
+            const defaultCompany = companiesList.find(c => c.is_default) || companiesList[0];
+            return { ...prev, company: defaultCompany.company_name || defaultCompany.name || "" };
+          }
+          return prev;
+        });
       }
 
       const driverRes = await fetch(`${API_BASE_URL}/drivers`, { headers });
@@ -94,7 +102,10 @@ const DetailsDeliveryTrip = () => {
 
   const fetchTripDetails = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`);
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
       if (!response.ok) throw new Error("Failed to fetch delivery trip");
       const data = await response.json();
 
@@ -210,10 +221,12 @@ const DetailsDeliveryTrip = () => {
     e.preventDefault();
     try {
       const payload = { ...formData, stops };
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
         },
         body: JSON.stringify(payload),
       });
@@ -234,9 +247,13 @@ const DetailsDeliveryTrip = () => {
     if (isDirty) return alert("Please save changes before submitting.");
     try {
       const payload = { ...formData, stops, status: "Submitted" };
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify(payload)
       });
       if (response.ok) setFormData(prev => ({ ...prev, status: "Submitted" }));
@@ -251,9 +268,13 @@ const DetailsDeliveryTrip = () => {
     if (!window.confirm("Are you sure you want to cancel this document?")) return;
     try {
       const payload = { ...formData, stops, status: "Cancelled" };
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify(payload)
       });
       if (response.ok) setFormData(prev => ({ ...prev, status: "Cancelled" }));
@@ -267,7 +288,11 @@ const DetailsDeliveryTrip = () => {
   const handleAmendDocument = async () => {
     if (!window.confirm("Are you sure you want to amend this trip? It will revert to a draft.")) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}/amend`, { method: "POST" });
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}/amend`, { 
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}` }
+      });
       if (response.ok) {
         const newTrip = await response.json();
         alert("Trip amended successfully.");
@@ -285,8 +310,10 @@ const DetailsDeliveryTrip = () => {
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this trip?")) return;
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
       });
       if (response.ok) {
         navigate('/delivery-trips');

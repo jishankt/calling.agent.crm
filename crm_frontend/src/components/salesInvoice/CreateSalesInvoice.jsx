@@ -27,6 +27,7 @@ const CreateSalesInvoice = () => {
 
     const [searchParams] = useSearchParams();
     const salesOrderIdParam = searchParams.get("sales_order_id") || "";
+    const deliveryNoteIdParam = searchParams.get("delivery_note_id") || "";
 
     const [docStatus, setDocStatus] = useState("Draft");
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
@@ -51,10 +52,12 @@ const CreateSalesInvoice = () => {
             return data;
         }
         if (location.state && location.state.sourceData) {
-            const data = { ...location.state.sourceData, doc_status: "Draft", is_return: false, amended_from: "" };
+            const data = { doc_status: "Draft", is_return: false, amended_from: "", ...location.state.sourceData };
             data.series = "";
             data.date = new Date().toISOString().split('T')[0];
             data.posting_time = new Date().toTimeString().split(' ')[0];
+            data.sales_order = salesOrderIdParam || data.sales_order || "";
+            data.delivery_note = deliveryNoteIdParam || "";
             return data;
         }
         return {
@@ -62,6 +65,7 @@ const CreateSalesInvoice = () => {
             date: new Date().toISOString().split('T')[0],
             customer: location.state?.newCustomer || "",
             sales_order: salesOrderIdParam,
+            delivery_note: deliveryNoteIdParam,
             customer_address: "",
             contact_person: "",
             shipping_address_name: "",
@@ -172,6 +176,8 @@ const CreateSalesInvoice = () => {
         if (location.state?.sourceData?.tc_details) return location.state.sourceData.tc_details;
         return "";
     });
+
+    const [creditStatus, setCreditStatus] = useState(null);
 
     const [salesTeam, setSalesTeam] = useState(() => {
         if (location.state && location.state.invoiceData && location.state.invoiceData.sales_team) return location.state.invoiceData.sales_team;
@@ -310,14 +316,22 @@ const CreateSalesInvoice = () => {
                     "Authorization": `Bearer ${token}`
                 };
 
-                const [addrRes, contactsRes] = await Promise.all([
+                const [addrRes, contactsRes, creditRes] = await Promise.all([
                     fetch(`${API_BASE_URL}/customers/${customerId}/addresses`, { headers }),
-                    fetch(`${API_BASE_URL}/contacts`, { headers })
+                    fetch(`${API_BASE_URL}/contacts`, { headers }),
+                    fetch(`${API_BASE_URL}/customers/${customerId}/credit-status`, { headers })
                 ]);
 
                 const custAddrs = addrRes.ok ? await addrRes.json() : [];
                 let contactData = contactsRes.ok ? await contactsRes.json() : [];
                 if (contactData.data) contactData = contactData.data;
+                
+                if (creditRes.ok) {
+                    const creditData = await creditRes.json();
+                    setCreditStatus(creditData);
+                } else {
+                    setCreditStatus(null);
+                }
 
                 const mappedLinkedAddresses = (custAddrs || []).map(a => ({
                     id: a.id,
@@ -363,7 +377,8 @@ const CreateSalesInvoice = () => {
                     company_address_name: "",
                     company_contact_person: "",
                     company_trn: "",
-                    company_address_display: ""
+                    company_address_display: "",
+                    price_list: prev.price_list || selectedCustomerObj.price_list || ""
                 }));
 
             } catch (err) {
@@ -375,6 +390,58 @@ const CreateSalesInvoice = () => {
 
         fetchCustomerData();
     }, [formData.customer, customers]);
+
+    // Auto-calculate Due Date based on Customer's Payment Term and Invoice Date
+    useEffect(() => {
+        if (!formData.customer || !customers || customers.length === 0) return;
+        const selectedCustomerObj = customers.find(c =>
+            (c.customer_name === formData.customer) ||
+            (c.customerName === formData.customer) ||
+            (c.name === formData.customer) ||
+            (c.id === formData.customer)
+        );
+        if (!selectedCustomerObj || !selectedCustomerObj.payment_terms) return;
+
+        const baseDate = new Date(formData.date || new Date().toISOString().split('T')[0]);
+        if (isNaN(baseDate.getTime())) return;
+
+        let resolvedTerm = null;
+
+        // Step 1: paymentTermsList-ൽ direct match നോക്കുക
+        if (paymentTermsList && paymentTermsList.length > 0) {
+            resolvedTerm = paymentTermsList.find(t =>
+                t.term_name === selectedCustomerObj.payment_terms ||
+                String(t.id) === String(selectedCustomerObj.payment_terms)
+            ) || null;
+        }
+
+        // Step 2: ഇല്ലെങ്കിൽ paymentTermTemplates-ൽ നോക്കുക (e.g. "Net 50" template)
+        if (!resolvedTerm && paymentTermTemplates && paymentTermTemplates.length > 0) {
+            const tmpl = paymentTermTemplates.find(t =>
+                t.template_name === selectedCustomerObj.payment_terms ||
+                String(t.id) === String(selectedCustomerObj.payment_terms)
+            );
+            if (tmpl && tmpl.rows && tmpl.rows.length > 0) {
+                // Template-ന്റെ ഒരാമത്തെ row-ന്റെ payment_term ഉപയോഗിക്കുക
+                resolvedTerm = tmpl.rows[0].payment_term || null;
+            }
+        }
+
+        if (resolvedTerm) {
+            const days = Number(resolvedTerm.credit_days) || 0;
+            let dueDateObj = new Date(baseDate);
+            if (resolvedTerm.due_date_based_on && resolvedTerm.due_date_based_on.toLowerCase().includes("end of")) {
+                const year = baseDate.getFullYear();
+                const month = baseDate.getMonth();
+                dueDateObj = new Date(year, month + 1, 0);
+            }
+            dueDateObj.setDate(dueDateObj.getDate() + days);
+            const calculatedDueDate = dueDateObj.toISOString().split('T')[0];
+            if (formData.payment_due_date !== calculatedDueDate) {
+                setFormData(prev => ({ ...prev, payment_due_date: calculatedDueDate }));
+            }
+        }
+    }, [formData.customer, formData.date, customers, paymentTermsList, paymentTermTemplates]);
 
     // Recalculate totals
     useEffect(() => {
@@ -436,7 +503,16 @@ const CreateSalesInvoice = () => {
     // Handlers
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+        setFormData(prev => {
+            const newData = { ...prev, [name]: type === "checkbox" ? checked : value };
+            if (name === "customer" && value) {
+                const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+                if (foundCustomer && foundCustomer.price_list) {
+                    newData.price_list = foundCustomer.price_list;
+                }
+            }
+            return newData;
+        });
         setIsDirty(true);
     };
 
@@ -585,11 +661,11 @@ const CreateSalesInvoice = () => {
                         setPendingAttachments([]);
                         setSidebarRefresh(prev => prev + 1);
                     }
-                    alert("Sales Invoice Saved Successfully!");
+                    // alert("Sales Invoice Saved Successfully!");
                     navigate(`/sales-invoices/${currentInvoiceId}`);
                 } else {
-                    const err = await response.text();
-                    alert(`Error saving invoice: ${err}`);
+                    const errorData = await response.json().catch(() => ({}));
+                    alert(errorData.detail || "Failed to save document");
                 }
             } else if (isDirty) {
                 const response = await fetch(`${API_BASE_URL}/sales-invoices/${invoiceId}/`, {
@@ -614,13 +690,13 @@ const CreateSalesInvoice = () => {
                         setPendingAttachments([]);
                         setSidebarRefresh(prev => prev + 1);
                     }
-                    alert("Sales Invoice Updated Successfully!");
+                    // alert("Sales Invoice Updated Successfully!");
                 } else {
-                    const err = await response.text();
-                    alert(`Error updating invoice: ${err}`);
+                    const errorData = await response.json().catch(() => ({}));
+                    alert(errorData.detail || "Failed to update document");
                 }
             } else {
-                alert("Sales Invoice Saved Successfully!");
+                // alert("Sales Invoice Saved Successfully!");
             }
         } catch (e) {
             alert("Network error. Make sure the backend server is running.");
@@ -674,8 +750,10 @@ const CreateSalesInvoice = () => {
             if (res.ok) {
                 setDocStatus("Submitted");
                 window.location.reload();
+            } else {
+                const errorData = await res.json().catch(() => ({}));
+                alert(errorData.detail || "Failed to submit document");
             }
-            else alert("Failed to submit document");
         } catch (e) {
             alert("Error connecting to server");
         }
@@ -1198,10 +1276,14 @@ const CreateSalesInvoice = () => {
                                                             <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} />
                                                             <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: '#475569' }}>Edit Posting Date & Time</label>
                                                         </div>
+                                                        <div className="so-checkbox-row" style={{ marginTop: 8 }}>
+                                                            <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} />
+                                                            <label htmlFor="is_return" style={{ fontSize: '13px', color: '#475569', fontWeight: 'bold' }}>Is Return (Credit Note)</label>
+                                                        </div>
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Payment Due Date <span className="so-star">*</span></label>
-                                                        <input className="so-input" type="date" name="payment_due_date" value={formData.payment_due_date} onChange={handleChange} min={new Date().toISOString().split('T')[0]} />
+                                                        <input className="so-input" type="date" name="payment_due_date" value={formData.payment_due_date} onChange={handleChange} />
                                                     </div>
                                                 </div>
                                             </div>

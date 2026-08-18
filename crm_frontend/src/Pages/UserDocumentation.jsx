@@ -2362,6 +2362,92 @@ const getDocsContent = (setInfoDocModal) => ({
         </div>
       </div>
     )
+  },
+  supplier_quotation: {
+    title: 'Supplier Quotation',
+    icon: <ShoppingCart size={24} />,
+    content: (
+      <div className="doc-section">
+        <h1 className="page-title">Supplier Quotation Management</h1>
+        <div className="content-with-toc">
+          <div className="main-text">
+            <p>
+              A <strong>Supplier Quotation</strong> is a formal document received from a supplier showing the prices, discounts, and terms for items or services we want to purchase. It helps us evaluate and compare prices before creating a Purchase Order.
+            </p>
+
+            <h2 id="sq-field-breakdown">Complete Field Breakdown</h2>
+            <p>When you create or review a Supplier Quotation, you will work with several key fields. Here is exactly what every field means:</p>
+
+            <div className="field-breakdown-sections">
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>1. General Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Series:</strong> Auto-generated ID series for the quotation (e.g., SQ-.YYYY.-). <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Date:</strong> The date the quotation record was created in the system.</li>
+                  <li><strong>Valid Till:</strong> The date until which the prices and terms offered by the supplier remain valid.</li>
+                  <li><strong>Supplier:</strong> The name of the vendor providing the quotation. <em style={{ color: '#ef4444' }}>(Mandatory)</em></li>
+                  <li><strong>Quotation Number:</strong> The reference or document number provided by the supplier (useful for cross-referencing).</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>2. Accounting & Currency</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Company:</strong> Your company for which this quotation is being recorded.</li>
+                  <li><strong>Currency:</strong> The currency in which the supplier has quoted the prices (e.g., AED, USD).</li>
+                  <li><strong>Price List:</strong> A specific price list linked to this supplier, if applicable.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>3. Items Details</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Item Code/Name:</strong> The specific product or service being quoted.</li>
+                  <li><strong>Quantity (Qty):</strong> The number of items you intend to purchase.</li>
+                  <li><strong>Rate:</strong> The unit price offered by the supplier.</li>
+                  <li><strong>Amount:</strong> The total cost for the item row (Calculated as Qty × Rate).</li>
+                  <p style={{ marginTop: '10px', fontSize: '13px', color: '#64748b' }}>* Note: The <strong>Total Quantity</strong>, <strong>Subtotal</strong>, <strong>Net Total</strong>, and <strong>Grand Total</strong> are calculated automatically by the system based on the items you enter.</p>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>4. Taxes & Discounts</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Taxes & Charges Template:</strong> A preset template to quickly apply standard tax rules (like VAT 5%) to the quotation.</li>
+                  <li><strong>Additional Discount On:</strong> Select whether any extra discount provided by the supplier should be applied on the Grand Total or the Net Total.</li>
+                  <li><strong>Additional Discount Amount / %:</strong> The exact monetary value or percentage of the additional discount.</li>
+                </ul>
+              </div>
+
+              <div className="premium-card" style={{ marginBottom: '20px' }}>
+                <h3 style={{ margin: '0 0 12px 0', color: '#1e293b' }}>5. Payment & Terms</h3>
+                <ul className="styled-list" style={{ margin: 0 }}>
+                  <li><strong>Payment Terms Template:</strong> The agreed schedule for payments (e.g., 50% Advance, 50% on Delivery).</li>
+                  <li><strong>Terms & Conditions:</strong> A predefined text template outlining the legal or operational agreements for this quotation.</li>
+                </ul>
+              </div>
+            </div>
+
+            <h2 id="sq-workflow">Workflow & Usage</h2>
+            <ol style={{ listStyleType: 'decimal', paddingLeft: '20px', marginBottom: '20px', color: '#475569', lineHeight: '1.6' }}>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Click on <strong>Create New</strong> to start a new Supplier Quotation.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Select the <strong>Supplier</strong> and enter their reference Quotation Number.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Add the quoted items, quantities, and rates in the Items Details section.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Apply any relevant taxes, charges, or discounts.</li>
+              <li style={{ marginBottom: '12px', paddingLeft: '8px' }}>Review the calculated totals and click <strong>Save</strong> to record the document.</li>
+            </ol>
+          </div>
+
+          <div className="toc-sidebar">
+            <p className="toc-title">On this page</p>
+            <ul className="toc-list">
+              <li><a href="#sq-field-breakdown">Complete Field Breakdown</a></li>
+              <li><a href="#sq-workflow">Workflow & Usage</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    )
   }
 });
 
@@ -2581,6 +2667,15 @@ const searchIndex = {
   system_settings: [
     'The System / Settings module provides global configuration options.',
     'Localization, timezone, global defaults, email integrations.'
+  ],
+  supplier_quotation: [
+    'A Supplier Quotation is a formal document received from a supplier showing the prices, discounts, and terms for items or services we want to purchase.',
+    'It helps us evaluate and compare prices before creating a Purchase Order.',
+    'Series, Date, Valid Till, Supplier, Quotation Number.',
+    'Company, Currency, Price List.',
+    'Item Code/Name, Quantity (Qty), Rate, Amount.',
+    'Taxes & Charges Template, Additional Discount On, Additional Discount Amount / %.',
+    'Payment Terms Template, Terms & Conditions.'
   ]
 };
 
@@ -2630,6 +2725,7 @@ const UserDocumentation = () => {
             { id: 'leads', label: 'Lead', isLeaf: true },
             { id: 'opportunities', label: 'Opportunity', isLeaf: true },
             { id: 'quotations', label: 'Quotation', isLeaf: true },
+            { id: 'supplier_quotation', label: 'Supplier Quotation', isLeaf: true },
             { id: 'sales_orders', label: 'Sales Order', isLeaf: true },
             { id: 'delivery_notes', label: 'Delivery Note', isLeaf: true },
             { id: 'sales_invoices', label: 'Sales Invoice', isLeaf: true },

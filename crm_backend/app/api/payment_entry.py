@@ -11,6 +11,21 @@ create_all_tables_in_all_schemas()
 router = APIRouter(prefix="/api/payment-entries", tags=["Payment Entries"])
 
 
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+@router.get("/count-by-sales-invoice/{sales_invoice_id}")
+def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(DISTINCT id) FROM {schema}.payment_entries 
+        WHERE sales_invoice_id = :si_id 
+           OR sales_invoice_id IN (SELECT id::text FROM {schema}.sales_invoices WHERE series = :si_id)
+           OR sales_invoice_id IN (SELECT series FROM {schema}.sales_invoices WHERE id::text = :si_id)
+    """
+    result = db.execute(text(query_str), {"si_id": sales_invoice_id}).scalar()
+    return {"count": result or 0}
+
 @router.post("/", response_model=schemas.PaymentEntry)
 def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db)):
     # Auto-generate series if it contains '#' characters
@@ -39,7 +54,8 @@ def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depe
         contact=payload.contact,
         party_balance=payload.party_balance,
         account_currency_from=payload.account_currency_from,
-        account_balance_from=payload.account_balance_from
+        account_balance_from=payload.account_balance_from,
+        sales_invoice_id=payload.sales_invoice_id
     )
 
     for tax in payload.taxes:
@@ -106,6 +122,7 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
     db_payment_entry.party_balance = payload.party_balance
     db_payment_entry.account_currency_from = payload.account_currency_from
     db_payment_entry.account_balance_from = payload.account_balance_from
+    db_payment_entry.sales_invoice_id = payload.sales_invoice_id
 
     db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
     db.commit()

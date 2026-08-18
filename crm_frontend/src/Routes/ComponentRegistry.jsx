@@ -96,6 +96,7 @@ import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice';
 import DetailsSalesInvoice from '../components/salesInvoice/DetailsSalesInvoice';
 import ListDeliveryNote from '../components/deliveryNote/ListDeliveryNote';
 import DetailsDeliveryNote from '../components/deliveryNote/DetailsDeliveryNote';
+
 import ListPaymentEntry from '../components/PaymentEntry/ListPaymentEntry';
 import DetailsPaymentEntry from '../components/PaymentEntry/DetailsPaymentEntry';
 import ListPurchaseChargeTemplate from '../components/PurchaseTaxTemplate/ListPurchaseChargeTemplate';
@@ -190,6 +191,7 @@ export const ComponentRegistry = {
     "SalesOrderForm": DetailsSalesOrder,
     "SalesInvoiceForm": DetailsSalesInvoice,
     "DeliveryNoteForm": DetailsDeliveryNote,
+
     
     "CustomerForm": CustomerDetailScreen,
     "CustomerGroupForm": CustomerGroupDetail,

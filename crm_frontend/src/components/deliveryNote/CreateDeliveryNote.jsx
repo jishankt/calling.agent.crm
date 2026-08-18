@@ -89,7 +89,8 @@ const CreateDeliveryNote = () => {
                 date: defaultState.date,
                 posting_time: defaultState.posting_time,
                 series: "",
-                amended_from: null
+                amended_from: null,
+                sales_order: salesOrderIdParam || location.state.sourceData.sales_order || ""
             };
         }
 
@@ -238,6 +239,14 @@ const CreateDeliveryNote = () => {
 
                     const selectedCustomerObj = customers.find(c => (c.customer_name || c.name || c.id) === formData.customer);
                     const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.customer;
+
+                    // Set price_list from customer if not already set
+                    if (selectedCustomerObj && selectedCustomerObj.price_list) {
+                        setFormData(prev => ({
+                            ...prev,
+                            price_list: prev.price_list || selectedCustomerObj.price_list
+                        }));
+                    }
 
                     if (customerIdToFetch) {
                         const res = await fetch(`${API_BASE_URL}/customers/${customerIdToFetch}/addresses`, {
@@ -417,7 +426,7 @@ const CreateDeliveryNote = () => {
         if (isSaved) {
             setIsDirty(true);
         }
-    }, [formData, items, sales_taxes, activeSection, assignedTo, salesTeam]);
+    }, [formData, items, sales_taxes, assignedTo, salesTeam]);
 
 
 
@@ -618,22 +627,39 @@ const CreateDeliveryNote = () => {
 
         let grandTotal = netBeforeDiscount - discount;
 
-        setFormData(prev => ({
-            ...prev,
-            total_quantity: tQty,
-            subtotal: tSubtotal,
-            total_taxes: tTaxes,
-            grand_total: grandTotal,
-            additional_discount_amount: discount
-        }));
+        setFormData(prev => {
+            if (
+                Number(prev.total_quantity) === tQty &&
+                Number(prev.subtotal) === tSubtotal &&
+                Number(prev.total_taxes) === tTaxes &&
+                Number(prev.grand_total) === grandTotal &&
+                Number(prev.additional_discount_amount) === discount
+            ) {
+                return prev;
+            }
+            return {
+                ...prev,
+                total_quantity: tQty,
+                subtotal: tSubtotal,
+                total_taxes: tTaxes,
+                grand_total: grandTotal,
+                additional_discount_amount: discount
+            };
+        });
     }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? checked : value
-        }));
+        setFormData(prev => {
+            const newData = { ...prev, [name]: type === 'checkbox' ? checked : value };
+            if (name === "customer" && value) {
+                const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+                if (foundCustomer && foundCustomer.price_list) {
+                    newData.price_list = foundCustomer.price_list;
+                }
+            }
+            return newData;
+        });
     };
 
     const launchItemCreationForm = (rowIndex) => {
@@ -930,7 +956,7 @@ const CreateDeliveryNote = () => {
                 if (response.ok) {
                     justSaved.current = true;
                     setIsDirty(false);
-                    alert("Delivery Note updated successfully!");
+                    // alert("Delivery Note updated successfully!");
                 } else {
                     const err = await response.json();
                     console.error("Save Error:", err);
@@ -962,9 +988,18 @@ const CreateDeliveryNote = () => {
         }
 
         for (let i = 0; i < items.length; i++) {
-            if (items[i].item_code && (!items[i].qty || items[i].qty <= 0)) {
-                alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
-                return;
+            if (items[i].item_code) {
+                if (formData.is_return) {
+                    if (items[i].qty === undefined || items[i].qty >= 0) {
+                        alert(`Please enter a valid negative Quantity for Return Item ${i + 1} (${items[i].item_code})`);
+                        return;
+                    }
+                } else {
+                    if (!items[i].qty || items[i].qty <= 0) {
+                        alert(`Please enter a valid Quantity for Item ${i + 1} (${items[i].item_code})`);
+                        return;
+                    }
+                }
             }
         }
 
@@ -1207,6 +1242,10 @@ const CreateDeliveryNote = () => {
                                                 <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                     <input type="checkbox" id="edit_posting_date" name="edit_posting_date" checked={formData.edit_posting_date || false} onChange={handleChange} />
                                                     <label htmlFor="edit_posting_date" style={{ fontSize: '13px', color: '#475569' }}>Edit Posting Date & Time</label>
+                                                </div>
+                                                <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <input type="checkbox" id="is_return" name="is_return" checked={formData.is_return || false} onChange={handleChange} />
+                                                    <label htmlFor="is_return" style={{ fontSize: '13px', color: '#475569', fontWeight: 'bold' }}>Is Return (Sales Return)</label>
                                                 </div>
                                             </div>
 

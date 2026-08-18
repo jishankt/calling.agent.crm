@@ -465,12 +465,30 @@ const SalesPersonForm = () => {
             if (payload.user_id === "") payload.user_id = null;
             if (payload.employee_id === "") payload.employee_id = null;
             if (payload.cost_centre === "") payload.cost_centre = null;
+            
+            payload.commission_rate = parseFloat(payload.commission_rate) || 0;
+
+            payload.targets = payload.targets.map(t => ({
+                ...t,
+                target_qty: parseFloat(t.target_qty) || 0,
+                target_amount: parseFloat(t.target_amount) || 0
+            }));
 
             payload.monthly_targets = payload.monthly_targets.map(t => {
-                const target = { ...t };
+                const target = { 
+                    ...t,
+                    target_qty: parseFloat(t.target_qty) || 0,
+                    target_amount: parseFloat(t.target_amount) || 0
+                };
                 if (target.from_date === "") target.from_date = null;
                 return target;
             });
+            
+            payload.quarterly_targets = payload.quarterly_targets.map(t => ({
+                ...t,
+                target_qty: parseFloat(t.target_qty) || 0,
+                target_amount: parseFloat(t.target_amount) || 0
+            }));
 
             const token = localStorage.getItem("token") || localStorage.getItem("access_token");
             await axios.post(`${API_BASE_URL}/sales-persons/`, payload, {

@@ -94,7 +94,7 @@ const DetailsSalesOrder = () => {
   const [docStatus, setDocStatus] = useState(0);
   const isReadOnly = String(docStatus) === "Submitted" || String(docStatus) === "Cancelled";
 
-  
+
 
   // Sidebar Feature States
   const [assignedTo, setAssignedTo] = useState("");       // assigned user email
@@ -693,13 +693,13 @@ const DetailsSalesOrder = () => {
 
           // Fetch Connections
           try {
-            fetch(`${API_BASE_URL}/sales-invoices/count-by-sales-order/${id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
+            fetch(`${API_BASE_URL}/sales-invoices/count-by-sales-order/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
               .then(res => res.json())
               .then(data => {
                 setSalesInvoiceCount(data.count || 0);
               }).catch(() => setSalesInvoiceCount(0));
 
-            fetch(`${API_BASE_URL}/delivery-notes/count-by-sales-order/${id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
+            fetch(`${API_BASE_URL}/delivery-notes/count-by-sales-order/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
               .then(res => res.json())
               .then(data => {
                 setDeliveryNoteCount(data.count || 0);
@@ -722,6 +722,13 @@ const DetailsSalesOrder = () => {
     const { name, value } = e.target;
     setFormData(prev => {
       const newData = { ...prev, [name]: value };
+
+      if (name === "customer" && value) {
+        const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
+        if (foundCustomer && foundCustomer.price_list) {
+          newData.price_list = foundCustomer.price_list;
+        }
+      }
 
       if (name === "payment_terms" && value && value !== "CREATE_NEW") {
         const foundTemplate = paymentTermTemplates.find(t =>
@@ -836,7 +843,19 @@ const DetailsSalesOrder = () => {
       discount = (base * formData.additional_discount_percent) / 100;
     }
     const netTotal = netBeforeDiscount - discount;
-    setFormData(prev => ({ ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount }));
+    setFormData(prev => {
+      if (
+        Number(prev.total_quantity) === tQty &&
+        Number(prev.subtotal) === tSubtotal &&
+        Number(prev.total_taxes) === tTaxes &&
+        Number(prev.net_total) === netTotal &&
+        Number(prev.grand_total) === netTotal &&
+        Number(prev.additional_discount_amount) === discount
+      ) {
+        return prev;
+      }
+      return { ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount };
+    });
   }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on]);
 
 
@@ -853,7 +872,7 @@ const DetailsSalesOrder = () => {
     if (isSaved) {
       setIsDirty(true);
     }
-  }, [formData, items, sales_taxes, activeSection, assignedTo]);
+  }, [formData, items, sales_taxes, assignedTo]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -1016,7 +1035,7 @@ const DetailsSalesOrder = () => {
         }
       }
 
-      alert("Sales Order Saved Successfully!");
+      // alert("Sales Order Saved Successfully!");
 
     } catch {
       alert("Network error. Make sure the backend server is running.");
@@ -1072,7 +1091,10 @@ const DetailsSalesOrder = () => {
         body: JSON.stringify(payload)
       });
       if (res.ok) setDocStatus("Submitted");
-      else alert("Failed to submit document");
+      else {
+        const errorData = await res.json().catch(() => ({}));
+        alert(errorData.detail || "Failed to submit document");
+      }
     } catch (e) {
       alert("Error connecting to server");
     }
@@ -1370,7 +1392,7 @@ const DetailsSalesOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/sales-invoices/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                        onMouseDown={() => navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Sales Invoice
                       </div>
@@ -1378,7 +1400,7 @@ const DetailsSalesOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                        onMouseDown={() => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Delivery Note
                       </div>
@@ -1451,12 +1473,12 @@ const DetailsSalesOrder = () => {
                       onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
                       onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                     >
-                      <span onClick={() => { navigate(`/sales-invoices?sales_order_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Invoice</span>
+                      <span onClick={() => { navigate(`/sales-invoices?sales_order_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Sales Invoice</span>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{salesInvoiceCount}</span>
                         <button type="button" onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/sales-invoices/new?sales_order_id=${id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
+                          navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
                         }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
                       </div>
                     </div>
@@ -1467,12 +1489,12 @@ const DetailsSalesOrder = () => {
                       onMouseEnter={e => e.currentTarget.style.background = "#f1f5f9"}
                       onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                     >
-                      <span onClick={() => { navigate(`/delivery-notes?sales_order_id=${id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Note</span>
+                      <span onClick={() => { navigate(`/delivery-notes?sales_order_id=${formData.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Delivery Note</span>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{deliveryNoteCount}</span>
                         <button type="button" onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/delivery-notes/new?sales_order_id=${id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
+                          navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } });
                         }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
                       </div>
                     </div>
@@ -1557,9 +1579,9 @@ const DetailsSalesOrder = () => {
                             <input className="so-input" value={formData.series || ""} disabled />
                           ) : (
                             <select className="so-select" value={formData.series || ""} onChange={e => setFormData(prev => ({ ...prev, series: e.target.value }))}>
-                                {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
-                                    <option key={i} value={opt}>{opt}</option>
-                                ))}
+                              {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                <option key={i} value={opt}>{opt}</option>
+                              ))}
                             </select>
                           )}
                         </div>

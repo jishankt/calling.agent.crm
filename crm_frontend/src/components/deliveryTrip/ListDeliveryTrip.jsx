@@ -19,7 +19,10 @@ const ListDeliveryTrip = () => {
   const fetchTrips = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE_URL}/delivery-trips/`);
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/delivery-trips/`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
       if (!response.ok) {
         throw new Error("Failed to fetch delivery trips");
       }
@@ -51,8 +54,10 @@ const ListDeliveryTrip = () => {
     e.stopPropagation();
     if (!window.confirm("Are you sure you want to delete this trip?")) return;
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
-        method: "DELETE"
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
       });
       if (!response.ok) throw new Error("Failed to delete");
       setTrips(trips.filter((t) => t.id !== id));

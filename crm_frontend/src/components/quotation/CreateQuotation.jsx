@@ -1407,6 +1407,8 @@ const CreateQuotation = () => {
     const finalHeader = { ...header };
     if (finalHeader.valid_till === "") finalHeader.valid_till = null;
     if (finalHeader.date === "") finalHeader.date = null;
+    finalHeader.additional_discount_percentage = parseFloat(finalHeader.additional_discount_percentage) || 0;
+    finalHeader.additional_discount_amount = parseFloat(finalHeader.additional_discount_amount) || 0;
 
     const finalData = {
       ...finalHeader,

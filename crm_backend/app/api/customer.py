@@ -136,6 +136,37 @@ def get_customer(
     
     return customer
 
+@router.get("/api/customers/{customer_id}/credit-status")
+def get_customer_credit_status(
+    customer_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    if not has_permission(db, current_user["role"], "Customer", "read"):
+        raise HTTPException(403, "No permission to view customers")
+        
+    customer = db.query(Customer).filter((Customer.id == customer_id) | (Customer.customer_name == customer_id)).first()
+    if not customer:
+        raise HTTPException(404, "Customer not found")
+        
+    from sqlalchemy import func
+    from app.models import SalesInvoice
+    
+    outstanding = db.query(func.sum(SalesInvoice.grand_total)).filter(
+        (SalesInvoice.customer == customer.customer_name) | (SalesInvoice.customer == customer.id),
+        SalesInvoice.doc_status == "Submitted"  # Draft invoices are excluded from credit calculation
+    ).scalar() or 0
+    
+    limit = customer.credit_limit or 0
+    available = max(0, float(limit) - float(outstanding)) if limit > 0 else 0
+    
+    return {
+        "credit_limit": limit,
+        "credit_used": outstanding,
+        "credit_available": available,
+        "has_limit": limit > 0
+    }
+
 # Create customer - Returns all required fields
 @router.post("/api/customers", response_model=CustomerResponse)
 def create_customer(
@@ -172,6 +203,25 @@ def create_customer(
     
     # Create customer
     customer_dict = customer_data.dict(exclude={'addresses', 'contacts', 'documents', 'bank_accounts'})
+    
+    # Auto-create Price List based on customer name
+    if customer_dict.get('customer_name'):
+        from app.models import PriceList
+        pl_name = customer_dict['customer_name']
+        existing_pl = db.query(PriceList).filter(PriceList.price_list_name == pl_name).first()
+        if not existing_pl:
+            new_pl = PriceList(
+                price_list_name=pl_name, 
+                currency=customer_dict.get('currency', 'INR'), 
+                is_default=False
+            )
+            db.add(new_pl)
+            db.flush()
+        
+        # Always assign this price list if the user didn't explicitly select one
+        if not customer_dict.get('price_list'):
+            customer_dict['price_list'] = pl_name
+
     customer_dict['customer_code'] = generate_customer_code(db)
     customer_dict['created_by'] = current_user.get("email")
     customer_dict['status'] = "Draft"
@@ -234,6 +284,7 @@ def create_customer(
         "tax_registration_no": customer_dict.get('tax_registration_no'),
         "tax_category": customer_dict.get('tax_category'),
         "trade_license_no": customer_dict.get('trade_license_no'),
+        "trade_license_issued": customer_dict.get('trade_license_issued'),
         "trade_license_expiry": customer_dict.get('trade_license_expiry'),
         "currency": customer_dict.get('currency'),
         "credit_limit": customer_dict.get('credit_limit'),
@@ -252,6 +303,7 @@ def create_customer(
         "loyalty_tier": customer_dict.get('loyalty_tier'),
         "primary_contact_id": customer_dict.get('primary_contact_id'),
         "primary_contact_name": customer_dict.get('primary_contact_name'),
+        "primary_contact_number": customer_dict.get('primary_contact_number'),
         "primary_address_id": customer_dict.get('primary_address_id'),
         "primary_address_text": customer_dict.get('primary_address_text'),
         "disabled": customer_dict.get('disabled', False),

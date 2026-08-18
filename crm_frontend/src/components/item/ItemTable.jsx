@@ -144,6 +144,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
     total_quantity: 0,
     subtotal: 0,
   });
+  const totalsRef = useRef(totals);
 
   // Calculate totals whenever items change
   useEffect(() => {
@@ -160,14 +161,19 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
       subtotal: currentSubtotal,
     };
 
-    setTotals(newTotals);
-
-    // Pass totals to parent if callback is provided
-    if (onTotalsChange) {
-      onTotalsChange(newTotals);
+    const totalsChanged = totalsRef.current.total_quantity !== newTotals.total_quantity || totalsRef.current.subtotal !== newTotals.subtotal;
+    
+    if (totalsChanged) {
+      totalsRef.current = newTotals;
+      setTotals(newTotals);
+      if (onTotalsChange) {
+        onTotalsChange(newTotals);
+      }
     }
+
     // Update parent items state if setter is provided and state originated locally
-    if (setItems && internalItems !== prevItemsRef.current) {
+    if (setItems && JSON.stringify(internalItems) !== JSON.stringify(prevItemsRef.current)) {
+      prevItemsRef.current = internalItems;
       setItems(internalItems);
     }
   }, [internalItems, onTotalsChange, setItems]);

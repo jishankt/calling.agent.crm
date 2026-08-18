@@ -174,6 +174,7 @@ import CreateSalesInvoice from '../components/salesInvoice/CreateSalesInvoice'
 import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice'
 import DetailsSalesInvoice from '../components/salesInvoice/DetailsSalesInvoice'
 import CreateDeliveryNote from '../components/deliveryNote/CreateDeliveryNote'
+
 import ListDeliveryNote from '../components/deliveryNote/ListDeliveryNote'
 import DetailsDeliveryNote from '../components/deliveryNote/DetailsDeliveryNote'
 import Sidebar from '../components/Sidebar'
@@ -358,6 +359,7 @@ function UserRouter() {
       <Route path='/onboarding' element={<Onboarding />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path='/docs' element={<UserDocumentation />} />
 
       {/* ========================================================= */}
       {/* PROTECTED CRM ROUTES (All share the Navbar automatically) */}
@@ -554,6 +556,7 @@ function UserRouter() {
 
         <Route path="/delivery-notes" element={<ListDeliveryNote />} />
         <Route path="/delivery-notes/new" element={<CreateDeliveryNote />} />
+
         <Route path="/delivery-notes/:id" element={<DetailsDeliveryNote />} />
 
 
@@ -588,7 +591,7 @@ function UserRouter() {
         <Route path='/employee-details/:id' element={<DetailsEmployee />} />
 
         <Route path='/lead-settings' element={<LeadSettings />} />
-        <Route path='/docs' element={<UserDocumentation />} />
+
 
         {/* --- ADMIN SETTINGS --- */}
         <Route path="/app/admin/settings" element={<AdminSettings />} />

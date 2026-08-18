@@ -2024,7 +2024,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           sessionStorage.removeItem('customerModalIsOpen');
           sessionStorage.removeItem('navigatingFromCustomerModal');
           if (location.state?.returnUrl) {
-            navigate(location.state.returnUrl, { replace: true, state: { ...location.state, newCustomer: resData.customer_name || resData.name } });
+            navigate(location.state.returnUrl, { replace: true, state: { newCustomer: resData.customer_name || resData.name } });
           } else {
             navigate(`/customers/${resData.id}`, { replace: true });
           }
@@ -2172,11 +2172,13 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               </div>
             )}
 
-            {/* Section 1: Basic Information */}
-            <CollapsibleSection number="1" title="Basic Information" defaultExpanded={true}>
+            {/* Section 1: Organization Information */}
+            <CollapsibleSection number="1" title="Organization Information" defaultExpanded={true}>
               <div className="customer-grid">
                 <div className="customer-group customer-group-full">
-                  <label className="customer-label customer-label-required">Customer Name</label>
+                  <label className="customer-label customer-label-required">
+                    {formData.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}
+                  </label>
                   <input
                     type="text"
                     className="customer-input"
@@ -2244,50 +2246,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                   required={true}
                 />
 
-                <SearchableSelect
-                  options={meta.salutations}
-                  value={formData.salutation}
-                  onChange={(val) => handleChange("salutation", val)}
-                  placeholder="Select salutation..."
-                  entityName="Salutation"
-                  onCreateNew={() => openSubModal('new-salutation')}
-                  onAdvancedSearch={() => openAdvSearch("salutation")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.salutation && salutationsData.length > 0) {
-                      const found = salutationsData.find(s => s.name === formData.salutation);
-                      if (found?.id) {
-                        saveModalState();
-                        navigate(`/salutations/${found.id}`);
-                      }
-                    }
-                  }}
-                  label="Salutation"
-                />
-
-                <SearchableSelect
-                  options={meta.genders}
-                  value={formData.gender}
-                  onChange={(val) => handleChange("gender", val)}
-                  placeholder="Select gender..."
-                  entityName="Gender"
-                  onCreateNew={() => openSubModal('new-gender')}
-                  onAdvancedSearch={() => openAdvSearch("gender")}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    // Look up the ID in the map we created in step 1
-                    const genderId = genderIdMap[formData.gender];
-
-                    if (genderId) {
-                      saveModalState();
-                      navigate(`/genders/${genderId}`); // Now this will be /genders/1
-                    } else {
-                      alert("Could not find ID for this gender. Please select a valid gender.");
-                    }
-                  }}
-                  label="Gender"
-                />
-
                 <div className="customer-group">
                   <label className="customer-label">Customer Since</label>
                   <input
@@ -2302,7 +2260,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             </CollapsibleSection>
 
             {/* Section 2: Contact Details */}
-            <CollapsibleSection number="2" title="Address & Contact" defaultExpanded={true}>
+            <CollapsibleSection number="2" title="Address" defaultExpanded={true}>
               <div style={{ marginBottom: '16px' }}>
                 <p style={{ fontSize: '14px', color: '#475569', marginBottom: '16px' }}>
                   Select, to make the customer searchable with these fields
@@ -2310,6 +2268,54 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               </div>
 
               <div className="customer-grid">
+                {/* Customer Primary Address - Linked Doctype */}
+                <div className="customer-group">
+                  <label className="customer-label">Customer Primary Address</label>
+                  <SearchableSelect
+                    options={linkedAddressesData.map(a =>
+                      `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}`
+                    )}
+                    // FIX: Ensure the value exactly matches the generated option format
+                    value={formData.primary_address_id ?
+                      (() => {
+                        const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
+                        return a ? `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` : "";
+                      })() : ""}
+                    onChange={(val) => {
+                      // FIX: Match the exact string to avoid splitting errors
+                      const address = linkedAddressesData.find(a =>
+                        `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` === val
+                      );
+                      if (address) {
+                        handleChange("primary_address_id", address.id);
+                        handleChange("primary_address_text", `${address.building_name || ''} ${address.street || ''}`);
+                      }
+                    }}
+                    placeholder="Select address..."
+                    entityName="Address"
+                    onCreateNew={() => openSubModal('new-address')}
+                    onAdvancedSearch={() => openAdvSearch("address")}
+                    canNavigate={true}
+                    onNavigateToDetail={() => {
+                      if (formData.primary_address_id) {
+                        // FIX: Added saveModalState before navigating
+                        saveModalState();
+                        navigate(`/addresses/${formData.primary_address_id}`);
+                      }
+                    }}
+                    loading={loadingAddresses}
+                  />
+                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                    Reselect, if the chosen address is edited after save
+                  </div>
+                </div>
+              </div>
+            </CollapsibleSection>
+
+            {/* Section 3: Contact */}
+            <CollapsibleSection number="3" title="Contact" defaultExpanded={true}>
+              <div className="customer-grid">
+
                 {/* Customer Primary Contact - Linked Doctype */}
                 <div className="customer-group">
                   <label className="customer-label">Customer Primary Contact</label>
@@ -2361,48 +2367,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                   </div>
                 </div>
 
-                {/* Customer Primary Address - Linked Doctype */}
-                <div className="customer-group">
-                  <label className="customer-label">Customer Primary Address</label>
-                  <SearchableSelect
-                    options={linkedAddressesData.map(a =>
-                      `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}`
-                    )}
-                    // FIX: Ensure the value exactly matches the generated option format
-                    value={formData.primary_address_id ?
-                      (() => {
-                        const a = linkedAddressesData.find(a => a.id === formData.primary_address_id);
-                        return a ? `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` : "";
-                      })() : ""}
-                    onChange={(val) => {
-                      // FIX: Match the exact string to avoid splitting errors
-                      const address = linkedAddressesData.find(a =>
-                        `${a.address_type}: ${a.building_name || ''} ${a.street || ''}, ${a.city || ''}` === val
-                      );
-                      if (address) {
-                        handleChange("primary_address_id", address.id);
-                        handleChange("primary_address_text", `${address.building_name || ''} ${address.street || ''}`);
-                      }
-                    }}
-                    placeholder="Select address..."
-                    entityName="Address"
-                    onCreateNew={() => openSubModal('new-address')}
-                    onAdvancedSearch={() => openAdvSearch("address")}
-                    canNavigate={true}
-                    onNavigateToDetail={() => {
-                      if (formData.primary_address_id) {
-                        // FIX: Added saveModalState before navigating
-                        saveModalState();
-                        navigate(`/addresses/${formData.primary_address_id}`);
-                      }
-                    }}
-                    loading={loadingAddresses}
-                  />
-                  <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                    Reselect, if the chosen address is edited after save
-                  </div>
-                </div>
-
                 {/* Primary Contact Number */}
                 <div className="customer-group">
                   <label className="customer-label">Primary Contact Number</label>
@@ -2414,6 +2378,50 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     placeholder="Enter contact number..."
                   />
                 </div>
+
+                <SearchableSelect
+                  options={meta.salutations}
+                  value={formData.salutation}
+                  onChange={(val) => handleChange("salutation", val)}
+                  placeholder="Select salutation..."
+                  entityName="Salutation"
+                  onCreateNew={() => openSubModal('new-salutation')}
+                  onAdvancedSearch={() => openAdvSearch("salutation")}
+                  canNavigate={true}
+                  onNavigateToDetail={() => {
+                    if (formData.salutation && salutationsData.length > 0) {
+                      const found = salutationsData.find(s => s.name === formData.salutation);
+                      if (found?.id) {
+                        saveModalState();
+                        navigate(`/salutations/${found.id}`);
+                      }
+                    }
+                  }}
+                  label="Salutation"
+                />
+
+                <SearchableSelect
+                  options={meta.genders}
+                  value={formData.gender}
+                  onChange={(val) => handleChange("gender", val)}
+                  placeholder="Select gender..."
+                  entityName="Gender"
+                  onCreateNew={() => openSubModal('new-gender')}
+                  onAdvancedSearch={() => openAdvSearch("gender")}
+                  canNavigate={true}
+                  onNavigateToDetail={() => {
+                    // Look up the ID in the map we created in step 1
+                    const genderId = genderIdMap[formData.gender];
+
+                    if (genderId) {
+                      saveModalState();
+                      navigate(`/genders/${genderId}`); // Now this will be /genders/1
+                    } else {
+                      alert("Could not find ID for this gender. Please select a valid gender.");
+                    }
+                  }}
+                  label="Gender"
+                />
               </div>
             </CollapsibleSection>
 
@@ -2460,6 +2468,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                     value={formData.trade_license_no}
                     onChange={e => handleChange("trade_license_no", e.target.value)}
                     placeholder="Trade license number"
+                  />
+                </div>
+
+                <div className="customer-group">
+                  <label className="customer-label">Trade License Issued</label>
+                  <input
+                    type="date"
+                    className="customer-input"
+                    value={formData.trade_license_issued || ""}
+                    onChange={e => handleChange("trade_license_issued", e.target.value)}
+                    onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
                   />
                 </div>
 

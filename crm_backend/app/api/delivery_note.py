@@ -7,8 +7,8 @@ Delivery Note API — CRUD endpoints
   DELETE /api/delivery-notes/{id}       delete
 """
 
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, Request
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -30,6 +30,7 @@ def _build_note(data: schemas.DeliveryNoteCreate) -> models.DeliveryNote:
         posting_time=data.posting_time,
         is_return=data.is_return,
         customer=data.customer,
+        sales_order=data.sales_order,
         cost_center=data.cost_center,
         project=data.project,
         currency=data.currency,
@@ -154,9 +155,15 @@ def create_delivery_note(note: schemas.DeliveryNoteCreate, db: Session = Depends
 # ──────────────────────────────────────────────────────────────
 
 @router.get("/api/delivery-notes/", response_model=List[schemas.DeliveryNote])
-def list_delivery_notes(db: Session = Depends(get_db)):
+def list_delivery_notes(
+    sales_order_id: Optional[str] = Query(None),
+    db: Session = Depends(get_db)
+):
     try:
-        return db.query(models.DeliveryNote).order_by(models.DeliveryNote.id.desc()).all()
+        query = db.query(models.DeliveryNote)
+        if sales_order_id:
+            query = query.filter(models.DeliveryNote.sales_order == sales_order_id)
+        return query.order_by(models.DeliveryNote.id.desc()).all()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error fetching delivery notes: {str(e)}")
 
@@ -164,11 +171,19 @@ def list_delivery_notes(db: Session = Depends(get_db)):
 def count_delivery_notes_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db)):
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
-    result = db.execute(
-        text(f"SELECT count(*) FROM {schema}.delivery_notes WHERE sales_order = :so_id"),
-        {"so_id": sales_order_id}
-    ).scalar()
+    query_str = f"""
+        SELECT count(*) FROM {schema}.delivery_notes 
+        WHERE sales_order = :so_id 
+           OR sales_order IN (SELECT id::text FROM {schema}.sales_orders WHERE series = :so_id)
+           OR sales_order IN (SELECT series FROM {schema}.sales_orders WHERE id::text = :so_id)
+    """
+    result = db.execute(text(query_str), {"so_id": sales_order_id}).scalar()
     return {"count": result or 0}
+
+@router.get("/api/delivery-notes/count-by-sales-invoice/{sales_invoice_id}")
+def count_delivery_notes_by_sales_invoice(sales_invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+    # Placeholder for avoiding 404
+    return {"count": 0}
 
 
 # ──────────────────────────────────────────────────────────────

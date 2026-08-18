@@ -10565,3 +10565,1975 @@ MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) co
 
 [SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
 (Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/leads.py", line 286, in create_lead
+    mappings = db.query(UserAreaMapping).all()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/leads.py", line 286, in create_lead
+    mappings = db.query(UserAreaMapping).all()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/leads.py", line 286, in create_lead
+    mappings = db.query(UserAreaMapping).all()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column user_area_mappings.region does not exist
+LINE 1: ...ngs.user_id AS public_user_area_mappings_user_id, public.use...
+                                                             ^
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column user_area_mappings.countries does not exist
+LINE 1: ...pings.region AS public_user_area_mappings_region, public.use...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "user_area_mappings.country".
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column user_area_mappings.countries does not exist
+LINE 1: ...pings.region AS public_user_area_mappings_region, public.use...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "user_area_mappings.country".
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 243, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/leads.py", line 286, in create_lead
+    mappings = db.query(UserAreaMapping).all()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column user_area_mappings.countries does not exist
+LINE 1: ...pings.region AS public_user_area_mappings_region, public.use...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "user_area_mappings.country".
+
+[SQL: SELECT public.user_area_mappings.id AS public_user_area_mappings_id, public.user_area_mappings.user_id AS public_user_area_mappings_user_id, public.user_area_mappings.region AS public_user_area_mappings_region, public.user_area_mappings.countries AS public_user_area_mappings_countries, public.user_area_mappings.territories AS public_user_area_mappings_territories, public.user_area_mappings.created_at AS public_user_area_mappings_created_at 
+FROM public.user_area_mappings]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+422 VALIDATION ERROR:
+[{'type': 'float_parsing', 'loc': ('body', 'additional_discount_percentage'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}, {'type': 'float_parsing', 'loc': ('body', 'additional_discount_amount'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}]
+{'series': 'SAL-QTN-.YYYY.-.#####', 'date': '2026-08-18', 'order_type': 'Sales', 'quotation_to': 'Lead', 'valid_till': None, 'customer': '098df5c4-5baa-419f-86d4-b697ee7e98f8', 'scan_barcode': '', 'tax_category': 'gst 5%', 'shipping_rule': '', 'incoterm': '', 'tax_template': 'std vat 4 %', 'disable_rounded_total': False, 'currency': 'AED', 'price_list': '', 'ignore_pricing_rule': False, 'exchange_rate': 1, 'apply_additional_discount_on': 'Grand Total', 'coupon_code': '', 'additional_discount_percentage': '', 'additional_discount_amount': '', 'referral_sales_partner': '', 'items': [{'item_code': 'Mobile', 'item_name': 'Mobile', 'description': 'Mobile', 'qty': 1, 'rate': 1000, 'amount': 1000, 'uom': '', 'stock_uom': '', 'conversion_factor': 1, 'warehouse': '', 'valuation_rate': 0}], 'taxes': [{'id': 1787025598120.7788, 'type': 'On Net Total', 'account_head': 'cash', 'tax_rate': 4, 'amount': 40, 'total': 1040, 'net_amount': 1000}], 'totals': {'total_qty': 1, 'net_total': 1000, 'total_taxes': 40, 'grand_total': 1040, 'in_words': 'AED 1040 Only'}, 'termsData': {'payment_terms_template': 'net 30-40', 'terms': 'terms', 'term_details': 'testing1'}, 'paymentSchedules': [{'payment_term': 'cash on delivery', 'description': '', 'due_date': None, 'invoice_portion': '100', 'payment_amount': '1040.00'}], 'moreInfoData': {'auto_repeat': '', 'letter_head': '', 'print_heading': '', 'group_same_items': False, 'print_language': 'English', 'lost_reasons': '', 'competitors': '', 'source': 'Meta Ads', 'campaign': '', 'medium': '', 'content': '', 'status': 'Draft', 'opportunity': '18f31dd7-1947-46f0-a6fd-4a2c8971d815', 'territory': 'Delhi', 'supplier_quotation': ''}, 'addresses': [{'id': 'bc7e189b-7fa2-499b-8d9d-a91bc116eb22', 'address_title': 'Samsung', 'city': 'Delhi', 'country': 'Barbados', 'address_type': 'Office', 'is_primary_address': True, 'is_shipping_address': False}]}
+422 VALIDATION ERROR:
+[{'type': 'float_parsing', 'loc': ('body', 'additional_discount_percentage'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}, {'type': 'float_parsing', 'loc': ('body', 'additional_discount_amount'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}]
+{'series': 'SAL-QTN-.YYYY.-.#####', 'date': '2026-08-18', 'order_type': 'Sales', 'quotation_to': 'Lead', 'valid_till': None, 'customer': '098df5c4-5baa-419f-86d4-b697ee7e98f8', 'scan_barcode': '', 'tax_category': 'gst 5%', 'shipping_rule': '', 'incoterm': '', 'tax_template': 'std vat 4 %', 'disable_rounded_total': False, 'currency': 'AED', 'price_list': '', 'ignore_pricing_rule': False, 'exchange_rate': 1, 'apply_additional_discount_on': 'Grand Total', 'coupon_code': '', 'additional_discount_percentage': '', 'additional_discount_amount': '', 'referral_sales_partner': '', 'items': [{'item_code': 'Mobile', 'item_name': 'Mobile', 'description': 'Mobile', 'qty': 1, 'rate': 1000, 'amount': 1000, 'uom': '', 'stock_uom': '', 'conversion_factor': 1, 'warehouse': '', 'valuation_rate': 0}], 'taxes': [{'id': 1787025598120.7788, 'type': 'On Net Total', 'account_head': 'cash', 'tax_rate': 4, 'amount': 40, 'total': 1040, 'net_amount': 1000}], 'totals': {'total_qty': 1, 'net_total': 1000, 'total_taxes': 40, 'grand_total': 1040, 'in_words': 'AED 1040 Only'}, 'termsData': {'payment_terms_template': 'net 30-40', 'terms': 'terms', 'term_details': 'testing1'}, 'paymentSchedules': [{'payment_term': 'cash on delivery', 'description': '', 'due_date': None, 'invoice_portion': '100', 'payment_amount': '1040.00'}], 'moreInfoData': {'auto_repeat': '', 'letter_head': '', 'print_heading': '', 'group_same_items': False, 'print_language': 'English', 'lost_reasons': '', 'competitors': '', 'source': 'Meta Ads', 'campaign': '', 'medium': '', 'content': '', 'status': 'Draft', 'opportunity': '18f31dd7-1947-46f0-a6fd-4a2c8971d815', 'territory': 'Delhi', 'supplier_quotation': ''}, 'addresses': [{'id': 'bc7e189b-7fa2-499b-8d9d-a91bc116eb22', 'address_title': 'Samsung', 'city': 'Delhi', 'country': 'Barbados', 'address_type': 'Office', 'is_primary_address': True, 'is_shipping_address': False}]}
+422 VALIDATION ERROR:
+[{'type': 'float_parsing', 'loc': ('body', 'additional_discount_percentage'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}, {'type': 'float_parsing', 'loc': ('body', 'additional_discount_amount'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}]
+{'series': 'SAL-QTN-.YYYY.-.#####', 'date': '2026-08-18', 'order_type': 'Sales', 'quotation_to': 'Lead', 'valid_till': None, 'customer': '098df5c4-5baa-419f-86d4-b697ee7e98f8', 'scan_barcode': '', 'tax_category': 'gst 5%', 'shipping_rule': '', 'incoterm': '', 'tax_template': 'std vat 4 %', 'disable_rounded_total': False, 'currency': 'AED', 'price_list': '', 'ignore_pricing_rule': False, 'exchange_rate': 1, 'apply_additional_discount_on': 'Grand Total', 'coupon_code': '', 'additional_discount_percentage': '', 'additional_discount_amount': '', 'referral_sales_partner': '', 'items': [{'item_code': 'Mobile', 'item_name': 'Mobile', 'description': 'Mobile', 'qty': 1, 'rate': 1000, 'amount': 1000, 'uom': '', 'stock_uom': '', 'conversion_factor': 1, 'warehouse': '', 'valuation_rate': 0}], 'taxes': [{'id': 1787025598120.7788, 'type': 'On Net Total', 'account_head': 'cash', 'tax_rate': 4, 'amount': 40, 'total': 1040, 'net_amount': 1000}], 'totals': {'total_qty': 1, 'net_total': 1000, 'total_taxes': 40, 'grand_total': 1040, 'in_words': 'AED 1040 Only'}, 'termsData': {'payment_terms_template': 'net 30-40', 'terms': 'terms', 'term_details': 'testing1'}, 'paymentSchedules': [{'payment_term': 'cash on delivery', 'description': '', 'due_date': None, 'invoice_portion': '100', 'payment_amount': '1040.00'}], 'moreInfoData': {'auto_repeat': '', 'letter_head': '', 'print_heading': '', 'group_same_items': False, 'print_language': 'English', 'lost_reasons': '', 'competitors': '', 'source': 'Meta Ads', 'campaign': '', 'medium': '', 'content': '', 'status': 'Draft', 'opportunity': '18f31dd7-1947-46f0-a6fd-4a2c8971d815', 'territory': 'Delhi', 'supplier_quotation': ''}, 'addresses': [{'id': 'bc7e189b-7fa2-499b-8d9d-a91bc116eb22', 'address_title': 'Samsung', 'city': 'Delhi', 'country': 'Barbados', 'address_type': 'Office', 'is_primary_address': True, 'is_shipping_address': False}]}
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 94, in list_sales_persons
+    return query.offset(skip).limit(limit).all()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 94, in list_sales_persons
+    return query.offset(skip).limit(limit).all()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 200, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 94, in list_sales_persons
+    return query.offset(skip).limit(limit).all()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 200, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 200, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 94, in list_sales_persons
+    return query.offset(skip).limit(limit).all()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 200, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 94, in list_sales_persons
+    return query.offset(skip).limit(limit).all()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 94, in list_sales_persons
+    return query.offset(skip).limit(limit).all()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2711, in all
+    return self._iter().all()  # type: ignore
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/query.py", line 2864, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2372, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2270, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py", line 306, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column sales_persons.company_id does not exist
+LINE 1: ..., sales_persons.user_id AS sales_persons_user_id, sales_pers...
+                                                             ^
+
+[SQL: SELECT sales_persons.id AS sales_persons_id, sales_persons.sales_person_name AS sales_persons_sales_person_name, sales_persons.employee_id AS sales_persons_employee_id, sales_persons.parent_sales_person_id AS sales_persons_parent_sales_person_id, sales_persons.cost_centre AS sales_persons_cost_centre, sales_persons.commission_rate AS sales_persons_commission_rate, sales_persons.is_group AS sales_persons_is_group, sales_persons.enabled AS sales_persons_enabled, sales_persons.user_id AS sales_persons_user_id, sales_persons.company_id AS sales_persons_company_id 
+FROM sales_persons 
+WHERE sales_persons.company_id = %(company_id_1)s 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'company_id_1': '254ef82f-c858-40ec-aabc-61e003d441b3', 'param_1': 100, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+422 VALIDATION ERROR:
+[{'type': 'float_parsing', 'loc': ('body', 'commission_rate'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}]
+{'sales_person_name': 'Tharun', 'employee_id': None, 'parent_sales_person_name': None, 'cost_centre': None, 'commission_rate': '', 'is_group': False, 'enabled': True, 'user_id': None, 'targets': [], 'monthly_targets': [], 'quarterly_targets': []}
+422 VALIDATION ERROR:
+[{'type': 'float_parsing', 'loc': ('body', 'commission_rate'), 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': ''}]
+{'sales_person_name': 'Tharun', 'employee_id': None, 'parent_sales_person_name': None, 'cost_centre': None, 'commission_rate': '', 'is_group': False, 'enabled': True, 'user_id': None, 'targets': [], 'monthly_targets': [], 'quarterly_targets': []}
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column "company_id" of relation "sales_persons" does not exist
+LINE 1: ...tre, commission_rate, is_group, enabled, user_id, company_id...
+                                                             ^
+
+[SQL: INSERT INTO sales_persons (sales_person_name, employee_id, parent_sales_person_id, cost_centre, commission_rate, is_group, enabled, user_id, company_id) VALUES (%(sales_person_name)s, %(employee_id)s, %(parent_sales_person_id)s, %(cost_centre)s, %(commission_rate)s, %(is_group)s, %(enabled)s, %(user_id)s, %(company_id)s) RETURNING sales_persons.id]
+[parameters: {'sales_person_name': 'Tharun', 'employee_id': None, 'parent_sales_person_id': None, 'cost_centre': None, 'commission_rate': 0.0, 'is_group': False, 'enabled': True, 'user_id': 'nived64@gmail.com', 'company_id': '254ef82f-c858-40ec-aabc-61e003d441b3'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column "company_id" of relation "sales_persons" does not exist
+LINE 1: ...tre, commission_rate, is_group, enabled, user_id, company_id...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 56, in create_sales_person
+    db.commit()
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2034, in commit
+    trans.commit(_to_root=True)
+  File "<string>", line 2, in commit
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1315, in commit
+    self._prepare_impl()
+  File "<string>", line 2, in _prepare_impl
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1290, in _prepare_impl
+    self.session.flush()
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4352, in flush
+    self._flush(objects)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4487, in _flush
+    with util.safe_reraise():
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py", line 122, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4448, in _flush
+    flush_context.execute()
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 465, in execute
+    rec.execute(self)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 641, in execute
+    util.preloaded.orm_persistence.save_obj(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 94, in save_obj
+    _emit_insert_statements(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 1234, in _emit_insert_statements
+    result = connection.execute(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column "company_id" of relation "sales_persons" does not exist
+LINE 1: ...tre, commission_rate, is_group, enabled, user_id, company_id...
+                                                             ^
+
+[SQL: INSERT INTO sales_persons (sales_person_name, employee_id, parent_sales_person_id, cost_centre, commission_rate, is_group, enabled, user_id, company_id) VALUES (%(sales_person_name)s, %(employee_id)s, %(parent_sales_person_id)s, %(cost_centre)s, %(commission_rate)s, %(is_group)s, %(enabled)s, %(user_id)s, %(company_id)s) RETURNING sales_persons.id]
+[parameters: {'sales_person_name': 'Tharun', 'employee_id': None, 'parent_sales_person_id': None, 'cost_centre': None, 'commission_rate': 0.0, 'is_group': False, 'enabled': True, 'user_id': 'nived64@gmail.com', 'company_id': '254ef82f-c858-40ec-aabc-61e003d441b3'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+500 INTERNAL SERVER ERROR:
+(psycopg2.errors.UndefinedColumn) column "company_id" of relation "sales_persons" does not exist
+LINE 1: ...tre, commission_rate, is_group, enabled, user_id, company_id...
+                                                             ^
+
+[SQL: INSERT INTO sales_persons (sales_person_name, employee_id, parent_sales_person_id, cost_centre, commission_rate, is_group, enabled, user_id, company_id) VALUES (%(sales_person_name)s, %(employee_id)s, %(parent_sales_person_id)s, %(cost_centre)s, %(commission_rate)s, %(is_group)s, %(enabled)s, %(user_id)s, %(company_id)s) RETURNING sales_persons.id]
+[parameters: {'sales_person_name': 'Tharun', 'employee_id': None, 'parent_sales_person_id': None, 'cost_centre': None, 'commission_rate': 0.0, 'is_group': False, 'enabled': True, 'user_id': 'nived64@gmail.com', 'company_id': '254ef82f-c858-40ec-aabc-61e003d441b3'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+psycopg2.errors.UndefinedColumn: column "company_id" of relation "sales_persons" does not exist
+LINE 1: ...tre, commission_rate, is_group, enabled, user_id, company_id...
+                                                             ^
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 115, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 101, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 355, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/fastapi/routing.py", line 245, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/starlette/concurrency.py", line 32, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/to_thread.py", line 63, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2518, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1002, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/app/api/sales_person.py", line 56, in create_sales_person
+    db.commit()
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2034, in commit
+    trans.commit(_to_root=True)
+  File "<string>", line 2, in commit
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1315, in commit
+    self._prepare_impl()
+  File "<string>", line 2, in _prepare_impl
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1290, in _prepare_impl
+    self.session.flush()
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4352, in flush
+    self._flush(objects)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4487, in _flush
+    with util.safe_reraise():
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py", line 122, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4448, in _flush
+    flush_context.execute()
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 465, in execute
+    rec.execute(self)
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 641, in execute
+    util.preloaded.orm_persistence.save_obj(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 94, in save_obj
+    _emit_insert_statements(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 1234, in _emit_insert_statements
+    result = connection.execute(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1421, in execute
+    return meth(
+           ^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1643, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1848, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1988, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2365, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1969, in _exec_single_context
+    self.dialect.do_execute(
+  File "/home/kyle/Desktop/CRM/New folder (1)/New folder/KyleCrm/crm_backend/venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedColumn) column "company_id" of relation "sales_persons" does not exist
+LINE 1: ...tre, commission_rate, is_group, enabled, user_id, company_id...
+                                                             ^
+
+[SQL: INSERT INTO sales_persons (sales_person_name, employee_id, parent_sales_person_id, cost_centre, commission_rate, is_group, enabled, user_id, company_id) VALUES (%(sales_person_name)s, %(employee_id)s, %(parent_sales_person_id)s, %(cost_centre)s, %(commission_rate)s, %(is_group)s, %(enabled)s, %(user_id)s, %(company_id)s) RETURNING sales_persons.id]
+[parameters: {'sales_person_name': 'Tharun', 'employee_id': None, 'parent_sales_person_id': None, 'cost_centre': None, 'commission_rate': 0.0, 'is_group': False, 'enabled': True, 'user_id': 'nived64@gmail.com', 'company_id': '254ef82f-c858-40ec-aabc-61e003d441b3'}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_1: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_1: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_1".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_10: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_10: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_10".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_11: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_11: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_11".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_12: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_12: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_12".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_2: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_2: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_2".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_4: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_4: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_4".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_8: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_8: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_8".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema comp_9: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema comp_9: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "comp_9".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR status schema public: (psycopg2.errors.DuplicateColumn) column "status" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN status VARCHAR DEFAULT 'Draft']
+(Background on this error at: https://sqlalche.me/e/20/f405)
+MIGRATION ERROR amended_from schema public: (psycopg2.errors.DuplicateColumn) column "amended_from" of relation "journal_entries" already exists
+
+[SQL: ALTER TABLE "public".journal_entries ADD COLUMN amended_from VARCHAR]
+(Background on this error at: https://sqlalche.me/e/20/f405)

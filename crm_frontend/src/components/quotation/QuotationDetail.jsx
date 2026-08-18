@@ -940,6 +940,8 @@ const QuotationDetail = () => {
     const finalHeader = { ...header };
     if (finalHeader.valid_till === "") finalHeader.valid_till = null;
     if (finalHeader.date === "") finalHeader.date = null;
+    finalHeader.additional_discount_percentage = parseFloat(finalHeader.additional_discount_percentage) || 0;
+    finalHeader.additional_discount_amount = parseFloat(finalHeader.additional_discount_amount) || 0;
 
     const finalData = { ...finalHeader, items: cleanedItems, taxes: cleanedTaxes, totals, termsData, paymentSchedules: cleanedPaymentSchedules, moreInfoData, customer: selectedParty, addresses: addresses };
     try {
@@ -1008,6 +1010,21 @@ const QuotationDetail = () => {
     } catch (error) {
       console.error('Error marking quotation as lost:', error.response?.data || error);
       alert('Failed to mark as lost. Check console.');
+    }
+  };
+
+  const handleReopen = async () => {
+    if (!window.confirm("Are you sure you want to reopen this quotation?")) return;
+    try {
+      const token = localStorage.getItem('access_token');
+      await axios.post(`${API_BASE_URL}/quotations/${id}/reopen`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      alert('Quotation reopened successfully.');
+      window.location.reload();
+    } catch (error) {
+      console.error('Error reopening quotation:', error.response?.data || error);
+      alert('Failed to reopen quotation. Check console.');
     }
   };
 
@@ -1231,7 +1248,7 @@ const QuotationDetail = () => {
                 </div>
               </div>
               <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, alignItems: 'center' }}>
-                {header.docstatus === 1 && (
+                {header.docstatus === 1 && header.status !== 'Lost' && (
                   <div style={{ position: 'relative' }}>
                     <button
                       type="button"
@@ -1347,6 +1364,8 @@ const QuotationDetail = () => {
                     <button type="button" className="btn-light-sm" style={{ color: '#4b5563', borderColor: '#d1d5db' }} onClick={() => setShowLostModal(true)}>Mark as Lost</button>
                     <button type="button" className="btn-success" style={{ background: '#dc2626' }} onClick={() => handleAction('cancel')}>Cancel Document</button>
                   </>
+                ) : header.docstatus === 1 && header.status === 'Lost' ? (
+                  <button type="button" className="btn-success" style={{ background: '#099268' }} onClick={handleReopen}>Reopen</button>
                 ) : header.docstatus === 2 ? (
                   <button type="button" className="btn-success" style={{ background: '#d97706' }} onClick={() => handleAction('amend')}>Amend</button>
                 ) : null}

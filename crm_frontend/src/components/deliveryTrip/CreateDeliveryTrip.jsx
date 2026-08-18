@@ -85,8 +85,18 @@ const CreateDeliveryTrip = () => {
       const compRes = await fetch(`${API_BASE_URL}/companies`, { headers });
       if (compRes.ok) {
         const compData = await compRes.json();
-        setCompanies(compData.data || compData);
+        const companiesList = compData.data || compData;
+        setCompanies(companiesList);
+        setFormData(prev => {
+          if (!prev.company && companiesList.length > 0) {
+            const defaultCompany = companiesList.find(c => c.is_default) || companiesList[0];
+            return { ...prev, company: defaultCompany.company_name || defaultCompany.name || "" };
+          }
+          return prev;
+        });
       }
+
+      // VISHNU
 
       // Fetch Drivers
       const driverRes = await fetch(`${API_BASE_URL}/drivers`, { headers });
@@ -257,10 +267,12 @@ const CreateDeliveryTrip = () => {
     e.preventDefault();
     try {
       const payload = { ...formData, stops };
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/delivery-trips/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
         },
         body: JSON.stringify(payload),
       });
