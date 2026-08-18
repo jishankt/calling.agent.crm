@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { ChevronDown, ChevronUp, Settings } from "lucide-react";
+import { ChevronDown, ChevronUp, Settings, Plus } from "lucide-react";
 
 import SearchableSelect from "../common/SearchableSelect";
 import ItemTable from "../item/ItemTable";
@@ -27,6 +27,12 @@ const DetailsPurchaseReceipt = () => {
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
     const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
     const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
+    const [isMoreInfoOpen, setIsMoreInfoOpen] = useState(false);
+
+    // Connections State
+    const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
+    const [purchaseInvoiceCount, setPurchaseInvoiceCount] = useState(0);
+    const [purchaseReturnCount, setPurchaseReturnCount] = useState(0);
 
     const [isVatDetailsOpen, setIsVatDetailsOpen] = useState(true);
     const [isPrintingSettingsOpen, setIsPrintingSettingsOpen] = useState(false);
@@ -452,8 +458,14 @@ const DetailsPurchaseReceipt = () => {
                     if (data.tags) {
                         setTags(data.tags.split(",").map(t => t.trim()).filter(Boolean));
                     }
+                    // Fetch Connections (Placeholders since DB linking isn't implemented for PR yet)
+                    setPurchaseInvoiceCount(0);
+                    setPurchaseReturnCount(0);
                 } else {
                     console.error("Failed to fetch purchase receipt details");
+                    // Fetch Connections (Placeholders)
+                    setPurchaseInvoiceCount(0);
+                    setPurchaseReturnCount(0);
                 }
             } catch (err) {
                 console.error("Error fetching purchase receipt details:", err);
@@ -541,6 +553,7 @@ const DetailsPurchaseReceipt = () => {
     .so-nav-link { display: flex; align-items: center; padding: 12px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: #76879e; cursor: pointer; transition: all 0.2s; border: none; background: transparent; text-align: left; }
     .so-nav-link:hover { color: #2e3a4f; background: #f1f5f9; }
     .so-nav-link.active { background: #e8f7ee; color: #159a68; font-weight: 600; }
+    .so-sub-nav-link:hover { background: #f1f5f9; }
     
     .so-meta-divider { height: 1px; background: #eef2f6; margin: 0 20px 20px; }
     
@@ -818,6 +831,57 @@ const DetailsPurchaseReceipt = () => {
                                     {link}
                                 </button>
                             ))}
+                            {/* Connections */}
+                            <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
+                                <button
+                                    type="button"
+                                    className="so-nav-link"
+                                    onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
+                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
+                                >
+                                    <span>Connections</span>
+                                    <ChevronDown
+                                        size={16}
+                                        style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
+                                    />
+                                </button>
+
+                                {isSidebarConnectionsOpen && (
+                                    <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
+
+                                        {/* Purchase Invoice */}
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            className="so-sub-nav-link"
+                                        >
+                                            <span onClick={() => { navigate(`/purchase-invoices`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Purchase Invoice</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{purchaseInvoiceCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate('/purchase-invoices/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses, isFromPurchaseReceipt: true } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div>
+
+                                        {/* Purchase Return */}
+                                        <div
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }}
+                                            className="so-sub-nav-link"
+                                        >
+                                            <span onClick={() => { navigate(`/purchase-receipts`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Purchase Return</span>
+                                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{purchaseReturnCount}</span>
+                                                <button type="button" onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate('/purchase-receipts/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses, isFromPurchaseReceipt: true, is_return: true, original_receipt_id: id } } });
+                                                }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         <div className="so-meta-divider"></div>

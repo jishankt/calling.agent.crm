@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
 const CreateBankAccountSubtype = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [loading, setLoading] = useState(false);
     
@@ -42,8 +43,13 @@ const CreateBankAccountSubtype = () => {
             });
 
             if (res.ok) {
+                const responseData = await res.json().catch(() => ({}));
                 alert("Bank Account Subtype Created Successfully!");
-                navigate('/bank-account-subtypes');
+                if (location.state && location.state.returnUrl) {
+                    navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newAccountSubtype: responseData.account_subtype || formData.account_subtype } });
+                } else {
+                    navigate('/bank-account-subtypes');
+                }
             } else {
                 const err = await res.json();
                 alert(`Failed to save: ${err.detail || JSON.stringify(err)}`);

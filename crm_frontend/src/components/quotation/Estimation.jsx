@@ -84,6 +84,13 @@ const Estimation = () => {
             const basedOnParam = searchParams.get('based_on');
             const quotationIdParam = searchParams.get('quotation_id');
             
+            let draftForm = null;
+            const savedDraft = sessionStorage.getItem('estimationFormDraft');
+            if (savedDraft) {
+                try { draftForm = JSON.parse(savedDraft); } catch(e) {}
+                sessionStorage.removeItem('estimationFormDraft');
+            }
+
             let prefillDetails = [];
             const savedPrefill = sessionStorage.getItem('estPrefillData');
             if (savedPrefill) {
@@ -103,14 +110,13 @@ const Estimation = () => {
                 sessionStorage.removeItem('estPrefillData');
             }
 
-            if (basedOnParam || quotationIdParam || prefillDetails.length > 0) {
-                setForm(prev => ({ 
-                    ...prev, 
-                    based_on: basedOnParam || prev.based_on,
-                    quotation_id: quotationIdParam || prev.quotation_id,
-                    quotation_details: prefillDetails.length > 0 ? prefillDetails : prev.quotation_details
-                }));
-            }
+            setForm(prev => ({ 
+                ...prev, 
+                ...(draftForm || {}),
+                based_on: basedOnParam || (draftForm ? draftForm.based_on : prev.based_on),
+                quotation_id: quotationIdParam || (draftForm ? draftForm.quotation_id : prev.quotation_id),
+                quotation_details: prefillDetails.length > 0 ? prefillDetails : (draftForm ? draftForm.quotation_details : prev.quotation_details)
+            }));
         }
     }, [id, location.search]);
 
@@ -370,7 +376,10 @@ const Estimation = () => {
                                         onChange={(val) => setForm({ ...form, based_on: val })}
                                         options={basedOnTypes.map(t => ({ value: t.name, label: t.name }))}
                                         placeholder="-- Select Type --"
-                                        onCreateNew={() => navigate(`/estimation-based-on/new?returnTo=${encodeURIComponent(location.pathname)}`)}
+                                        onCreateNew={() => {
+                                            sessionStorage.setItem('estimationFormDraft', JSON.stringify(form));
+                                            navigate(`/estimation-based-on/new?returnTo=${encodeURIComponent(location.pathname)}`);
+                                        }}
                                         createNewText="+ Create New Type"
                                         className="so-input so-select"
                                     />

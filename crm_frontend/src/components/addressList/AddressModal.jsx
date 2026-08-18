@@ -778,6 +778,10 @@ export default function AddressModal({
         sessionStorage.removeItem("navigatingFromAddressModal");
         sessionStorage.removeItem("addressModalIsOpen");
 
+        if (!isEditing) {
+          sessionStorage.setItem("newlyCreatedAddress", JSON.stringify(result));
+        }
+
         setSuccess(
           isEditing
             ? "Address updated successfully!"

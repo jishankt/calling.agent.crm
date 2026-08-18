@@ -644,7 +644,14 @@ export default function AccountModal({ isOpen, onClose, onSuccess, initialData, 
                 sessionStorage.removeItem("accountModalFormData");
                 sessionStorage.removeItem("navigatingFromAccountModal");
                 setSuccess(isEditing ? "Account updated successfully!" : "Account created successfully!");
-                setTimeout(() => { onSuccess?.(newAccount); onClose(); }, 1500);
+                setTimeout(() => { 
+                    if (onSuccess) onSuccess(newAccount); 
+                    if (location.state && location.state.returnUrl) {
+                        navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newAccount: newAccount.account_name || newAccount.name } });
+                    } else if (onClose) {
+                        onClose(); 
+                    }
+                }, 1500);
             } else {
                 let errorMessage = "Failed to save account";
                 try {

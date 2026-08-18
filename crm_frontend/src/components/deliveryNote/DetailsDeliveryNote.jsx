@@ -10,6 +10,7 @@ import AddToDoModal from '../lead/AddToDoModal';
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
+import ClickToCopy from "../common/ClickToCopy";
 import { API_BASE_URL } from "../../config";
 
 
@@ -1366,32 +1367,38 @@ const DetailsDeliveryNote = () => {
                                         <div className="dn-two-col">
                                             <div className="dn-fg">
                                                 <label className="dn-label">Series <span className="dn-star">*</span></label>
-                                                <select className="dn-select" name="series" value={formData.series} onChange={handleChange}>
-                                                    {formData.series && !seriesOptions.includes(formData.series) && (
-                                                        <option value={formData.series}>{formData.series}</option>
-                                                    )}
-                                                    {seriesOptions.map((s, idx) => (
-                                                        <option key={idx} value={s}>{s}</option>
-                                                    ))}
-                                                </select>
+                                                <ClickToCopy text={formData.series} disabled={isReadOnly}>
+                                                    <select className="dn-select" name="series" value={formData.series} onChange={handleChange}>
+                                                        {formData.series && !seriesOptions.includes(formData.series) && (
+                                                            <option value={formData.series}>{formData.series}</option>
+                                                        )}
+                                                        {seriesOptions.map((s, idx) => (
+                                                            <option key={idx} value={s}>{s}</option>
+                                                        ))}
+                                                    </select>
+                                                </ClickToCopy>
                                             </div>
                                             <div className="dn-fg">
                                                 <label className="dn-label">Date <span className="dn-star">*</span></label>
-                                                <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                <input type="date" className="dn-input hide-date-icon" name="date" value={formData.date} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
+                                                <ClickToCopy text={formData.date} disabled={isReadOnly}>
+                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                    <input type="date" className="dn-input hide-date-icon" name="date" value={formData.date} onChange={handleChange} readOnly={!formData.edit_posting_date} style={!formData.edit_posting_date ? { background: "#f1f5f9", cursor: "not-allowed", color: "#475569" } : { cursor: "pointer" }} onClick={(e) => { if (formData.edit_posting_date && e.target.showPicker) e.target.showPicker(); }} />
+                                                </ClickToCopy>
                                             </div>
 
                                             <div className="dn-fg">
                                                 <label className="dn-label">Customer <span className="dn-star">*</span></label>
-                                                <SearchableSelect
-                                                    value={formData.customer}
-                                                    onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                                    options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
-                                                    placeholder="Select a customer..."
-                                                    isReadOnly={isReadOnly}
-                                                    onCreateNew={() => navigate("/create-customer", { state: { returnUrl: "/delivery-notes/new" } })}
-                                                    createNewText="+ Create a new Customer"
-                                                />
+                                                <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                                                    <SearchableSelect
+                                                        value={formData.customer}
+                                                        onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                        options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                                                        placeholder="Select a customer..."
+                                                        isReadOnly={isReadOnly}
+                                                        onCreateNew={() => navigate("/create-customer", { state: { returnUrl: "/delivery-notes/new" } })}
+                                                        createNewText="+ Create a new Customer"
+                                                    />
+                                                </ClickToCopy>
                                             </div>
 
 

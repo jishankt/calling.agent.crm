@@ -15,6 +15,7 @@ def create_purchase_invoice(invoice: schemas.PurchaseInvoiceCreate, request: Req
             series=generated_series,
             date=invoice.date,
             supplier=invoice.supplier,
+            purchase_order=invoice.purchase_order,
             posting_time=invoice.posting_time,
             edit_posting_date_and_time=invoice.edit_posting_date_and_time,
             due_date=invoice.due_date,
@@ -277,3 +278,21 @@ def delete_purchase_invoice(id: str, db: Session = Depends(get_db)):
     db.delete(db_invoice)
     db.commit()
     return {"message": "Purchase invoice deleted successfully"}
+
+@router.get("/api/purchase-invoices/count-by-purchase-order/{purchase_order_id}")
+def count_invoices_by_purchase_order(purchase_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(*) FROM {schema}.purchase_invoices 
+        WHERE purchase_order = :po_id 
+           OR purchase_order IN (SELECT id::text FROM {schema}.purchase_orders WHERE series = :po_id)
+           OR purchase_order IN (SELECT series FROM {schema}.purchase_orders WHERE id::text = :po_id)
+    """
+    result = db.execute(text(query_str), {"po_id": purchase_order_id}).scalar()
+    return {"count": result or 0}
+
+@router.get("/api/purchase-invoices/count-returns/{invoice_id}")
+def count_returns_by_purchase_invoice(invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+    # Placeholder for avoiding 404
+    return {"count": 0}

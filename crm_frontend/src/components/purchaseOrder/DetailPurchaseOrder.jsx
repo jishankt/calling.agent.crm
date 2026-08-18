@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { ChevronDown, ChevronUp, Settings } from "lucide-react";
+import { ChevronDown, ChevronUp, Settings, Plus } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 import ItemTable from "../item/ItemTable";
 import PurchaseTaxTable, { fetchAndApplyTaxTemplate } from "./PurchaseTaxTable";
@@ -174,6 +174,10 @@ const DetailPurchaseOrder = () => {
   const [tags, setTags] = useState([]);
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const [sidebarRefresh, setSidebarRefresh] = useState(0);
+
+  const [isSidebarConnectionsOpen, setIsSidebarConnectionsOpen] = useState(false);
+  const [purchaseInvoiceCount, setPurchaseInvoiceCount] = useState(0);
+  const [purchaseReceiptCount, setPurchaseReceiptCount] = useState(0);
 
   const [addresses, setAddresses] = useState([]);
   const [addressSearchQuery, setAddressSearchQuery] = useState("");
@@ -427,6 +431,18 @@ const DetailPurchaseOrder = () => {
           }
           if (data.taxes && data.taxes.length > 0) {
             setTaxes(data.taxes.map(tax => ({ ...tax, id: tax.id || Date.now() + Math.random() })));
+          }
+
+          try {
+            fetch(`${API_BASE_URL}/purchase-invoices/count-by-purchase-order/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
+              .then(res => res.json())
+              .then(c => setPurchaseInvoiceCount(c.count || 0)).catch(() => setPurchaseInvoiceCount(0));
+
+            fetch(`${API_BASE_URL}/purchase-receipts/count-by-purchase-order/${data.series || id}`, { headers: { "Content-Type": "application/json", ...(token && { "Authorization": `Bearer ${token}` }) } })
+              .then(res => res.json())
+              .then(c => setPurchaseReceiptCount(c.count || 0)).catch(() => setPurchaseReceiptCount(0));
+          } catch (e) {
+            console.error("Error fetching connections counts:", e);
           }
           if (data.payment_schedule && data.payment_schedule.length > 0) {
             setPaymentSchedule(data.payment_schedule.map(ps => ({ ...ps, id: ps.id || Date.now() + Math.random() })));
@@ -774,7 +790,7 @@ const DetailPurchaseOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/purchase-receipts/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } })}
+                        onMouseDown={() => navigate(`/purchase-receipts/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } })}
                       >
                         Purchase Receipt
                       </div>
@@ -782,7 +798,7 @@ const DetailPurchaseOrder = () => {
                         style={{ padding: "10px 16px", cursor: "pointer", borderRadius: "8px", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        onMouseDown={() => navigate('/purchase-invoices/new', { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } })}
+                        onMouseDown={() => navigate(`/purchase-invoices/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } })}
                       >
                         Purchase Invoice
                       </div>
@@ -824,6 +840,46 @@ const DetailPurchaseOrder = () => {
                   {link}
                 </button>
               ))}
+              {/* Connections */}
+              <div style={{ display: "flex", flexDirection: "column", marginTop: "4px" }}>
+                <button
+                  type="button"
+                  className="so-nav-link"
+                  onClick={() => setIsSidebarConnectionsOpen(!isSidebarConnectionsOpen)}
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}
+                >
+                  <span>Connections</span>
+                  <ChevronDown
+                    size={16}
+                    style={{ transform: isSidebarConnectionsOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "0.2s" }}
+                  />
+                </button>
+
+                {isSidebarConnectionsOpen && (
+                  <div style={{ display: "flex", flexDirection: "column", paddingLeft: "16px", marginTop: "4px", gap: "4px", paddingRight: "16px" }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }} className="so-sub-nav-link">
+                      <span onClick={() => { navigate(`/purchase-invoices?purchase_order_id=${form.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Purchase Invoice</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{purchaseInvoiceCount}</span>
+                        <button type="button" onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/purchase-invoices/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } });
+                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", transition: "0.2s" }} className="so-sub-nav-link">
+                      <span onClick={() => { navigate(`/purchase-receipts?purchase_order_id=${form.series || id}`); }} style={{ fontSize: "13px", color: "#475569", flex: 1, fontWeight: 500 }}>Purchase Receipt</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontSize: "11px", fontWeight: 600, color: "#4361ee", background: "#e0e7ff", padding: "2px 6px", borderRadius: "10px" }}>{purchaseReceiptCount}</span>
+                        <button type="button" onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/purchase-receipts/new?purchase_order_id=${form.series || id}`, { state: { sourceData: { ...form, items, taxes, payment_schedule, addresses } } });
+                        }} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}><Plus size={14} /></button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="so-meta-divider"></div>

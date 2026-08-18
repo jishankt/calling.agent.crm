@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const UserGroupList = () => {
     const navigate = useNavigate();
     const [userGroups, setUserGroups] = useState([]);
     const [loading, setLoading] = useState(true);
-
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
     useEffect(() => {

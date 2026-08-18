@@ -1119,8 +1119,10 @@ const CreateSalesOrder = () => {
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)
       });
-      if (res.ok) setDocStatus("Submitted");
-      else {
+      if (res.ok) {
+        setDocStatus("Submitted");
+        alert("Sales Order submitted successfully!");
+      } else {
         const errorData = await res.json().catch(() => ({}));
         alert(errorData.detail || "Failed to submit document");
       }
@@ -1409,12 +1411,20 @@ const CreateSalesOrder = () => {
                         Sales Invoice
                       </div>
                       <div
-                        style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
+                        style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                         onMouseDown={() => navigate('/delivery-notes/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Delivery Note
+                      </div>
+                      <div
+                        style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        onMouseDown={() => navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                      >
+                        Payment Entry
                       </div>
                     </div>
                   )}

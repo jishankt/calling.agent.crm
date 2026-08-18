@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { API_BASE_URL } from "../../config";
 
 const CreateUserGroup = () => {
     const navigate = useNavigate();
-    const API_BASE_URL = "http://127.0.0.1:8000/api";
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
     const [formData, setFormData] = useState({

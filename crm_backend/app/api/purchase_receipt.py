@@ -11,6 +11,7 @@ router = APIRouter()
 @router.post("/api/purchase-receipts/", response_model=dict, status_code=201)
 def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Request, db: Session = Depends(get_db)):
     try:
+        print("DEBUG: PR Payload received -> purchase_order:", order.purchase_order)
         generated_series = make_autoname(order.series, db) if order.series and '#' in order.series else order.series
                     
         db_order = models.PurchaseReceipt(
@@ -18,6 +19,7 @@ def create_purchase_receipt(order: schemas.PurchaseReceiptCreate, request: Reque
             date=order.date,
             posting_time=order.posting_time,
             supplier=order.supplier,
+            purchase_order=order.purchase_order,
             currency=order.currency,
             price_list=order.price_list,
             required_by=order.required_by,
@@ -263,3 +265,16 @@ def amend_purchase_receipt(order_id: int, db: Session = Depends(get_db)):
     db_order.amended_from = str(db_order.id)
     db.commit()
     return {"message": "Purchase receipt amended successfully"}
+
+@router.get("/api/purchase-receipts/count-by-purchase-order/{purchase_order_id}")
+def count_receipts_by_purchase_order(purchase_order_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(*) FROM {schema}.purchase_receipts 
+        WHERE purchase_order = :po_id 
+           OR purchase_order IN (SELECT id::text FROM {schema}.purchase_orders WHERE series = :po_id)
+           OR purchase_order IN (SELECT series FROM {schema}.purchase_orders WHERE id::text = :po_id)
+    """
+    result = db.execute(text(query_str), {"po_id": purchase_order_id}).scalar()
+    return {"count": result or 0}

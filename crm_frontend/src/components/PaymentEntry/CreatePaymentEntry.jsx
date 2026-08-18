@@ -21,13 +21,8 @@ const CreatePaymentEntry = () => {
 
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
 
-    // --- Form State with SessionStorage Persistence ---
     const [formData, setFormData] = useState(() => {
-        const saved = sessionStorage.getItem('peFormData');
-        if (saved) {
-            try { return JSON.parse(saved); } catch (e) { }
-        }
-        return {
+        let initial = {
             series: "",
             posting_date: new Date().toISOString().split("T")[0],
             payment_type: "Receive", // Options: Receive, Pay, Internal Transfer
@@ -54,14 +49,46 @@ const CreatePaymentEntry = () => {
             project: "",
             cost_center: ""
         };
+
+        if (location.state && location.state.sourceData) {
+            const sd = location.state.sourceData;
+            initial.party_type = "Customer";
+            initial.party = sd.customer || "";
+            initial.party_name = sd.customer_name || sd.customer || "";
+            initial.party_balance = sd.grand_total ? String(sd.grand_total) : "";
+            initial.project = sd.project || "";
+            initial.cost_center = sd.cost_center || "";
+            initial.sales_taxes_template = sd.sales_taxes_template || "";
+            initial.account_currency = sd.currency || "";
+            return initial;
+        }
+
+        const saved = sessionStorage.getItem('peFormData');
+        if (saved) {
+            try { return JSON.parse(saved); } catch (e) { }
+        }
+
+        return initial;
     });
 
     // --- Advance Taxes Table State with SessionStorage Persistence ---
     const [advanceTaxes, setAdvanceTaxes] = useState(() => {
+        if (location.state && location.state.sourceData && location.state.sourceData.sales_taxes && location.state.sourceData.sales_taxes.length > 0) {
+            return location.state.sourceData.sales_taxes.map(t => ({
+                id: Date.now() + Math.random(),
+                type: t.type || t.tax_type || "Actual",
+                account_head: t.account_head || "",
+                tax_rate: t.tax_rate || t.rate || 0,
+                amount: t.amount || 0,
+                total: t.total || 0
+            }));
+        }
+
         const saved = sessionStorage.getItem('peAdvanceTaxes');
         if (saved) {
             try { return JSON.parse(saved); } catch (e) { }
         }
+        
         return [
             { id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }
         ];
@@ -214,6 +241,42 @@ const CreatePaymentEntry = () => {
             delete nextState.newProject;
             sessionStorage.removeItem('newlyCreatedProject');
             updated = true;
+        }
+
+        // Populate from Purchase Invoice
+        if (nextState.sourceData && nextState.sourceData.isFromPurchaseInvoice) {
+            const sd = nextState.sourceData;
+            setFormData(prev => ({
+                ...prev,
+                payment_type: "Pay",
+                party_type: "Supplier",
+                party: sd.supplier || "",
+                party_name: sd.supplier || "",
+                account_balance: sd.grand_total || "",
+                account_currency: sd.currency || "",
+                project: sd.project || "",
+                cost_center: sd.cost_center || "",
+                sales_taxes_template: sd.sales_taxes_template || "",
+                purchase_taxes_template: sd.purchase_taxes_template || "",
+                purchase_invoice_id: sd.series || sd.id || ""
+            }));
+
+            // Attempt to fetch supplier's currency if not present in sourceData
+            if (!sd.currency && sd.supplier) {
+                const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+                fetch(`${API_BASE_URL}/suppliers`, {
+                    headers: { ...(token && { "Authorization": `Bearer ${token}` }) }
+                })
+                .then(res => res.ok ? res.json() : [])
+                .then(data => {
+                    const suppliers = Array.isArray(data) ? data : data.data || [];
+                    const supplier = suppliers.find(s => (s.full_name || s.supplier_name || s.name || s.id) === sd.supplier);
+                    if (supplier) {
+                        setFormData(prev => ({ ...prev, account_currency: supplier.currency || (formData?.account_currency || companyCurrency || '') || "" }));
+                    }
+                })
+                .catch(() => {});
+            }
         }
 
         // Populate from Sales Invoice
@@ -625,6 +688,7 @@ const CreatePaymentEntry = () => {
             account_currency_from: formData.account_currency || null,
             account_balance_from: formData.account_balance ? Number(formData.account_balance) : 0,
             sales_invoice_id: formData.sales_invoice_id || null,
+            purchase_invoice_id: formData.purchase_invoice_id || null,
             taxes: validTaxes
         };
     };

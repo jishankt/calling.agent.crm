@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import RecordSidebar from "../common/RecordSidebar";
@@ -16,6 +16,8 @@ const CreatePurchaseInvoice = () => {
     const companyCurrency = useCompanyCurrency();
     const navigate = useNavigate();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
+    const purchaseOrderId = searchParams.get("purchase_order_id") || "";
 
     const [activeTab, setActiveTab] = useState("Details");
     const navLinks = ["Details", "Payments", "Address & Contact", "Terms", "More Info"];
@@ -42,6 +44,7 @@ const CreatePurchaseInvoice = () => {
         series: "",
         date: new Date().toISOString().split("T")[0],
         supplier: "",
+        purchase_order: purchaseOrderId,
         posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }),
         edit_posting_date_and_time: false,
         due_date: "",

@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
 const CreateBankAccountType = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [loading, setLoading] = useState(false);
     
@@ -42,8 +43,13 @@ const CreateBankAccountType = () => {
             });
 
             if (res.ok) {
+                const responseData = await res.json().catch(() => ({}));
                 alert("Bank Account Type Created Successfully!");
-                navigate('/bank-account-types');
+                if (location.state && location.state.returnUrl) {
+                    navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newAccountType: responseData.account_type || formData.account_type } });
+                } else {
+                    navigate('/bank-account-types');
+                }
             } else {
                 const err = await res.json();
                 alert(`Failed to save: ${err.detail || JSON.stringify(err)}`);

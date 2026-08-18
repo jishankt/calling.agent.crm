@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 
 const CreateBank = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [loading, setLoading] = useState(false);
     const [isDataImportOpen, setIsDataImportOpen] = useState(true);
@@ -64,8 +65,13 @@ const CreateBank = () => {
             });
 
             if (res.ok) {
+                const responseData = await res.json().catch(() => ({}));
                 alert("Bank Created Successfully!");
-                navigate('/banks');
+                if (location.state && location.state.returnUrl) {
+                    navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newBank: responseData.bank_name || formData.bank_name } });
+                } else {
+                    navigate('/banks');
+                }
             } else {
                 const err = await res.json();
                 alert(`Failed to save: ${err.detail || JSON.stringify(err)}`);

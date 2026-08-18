@@ -45,46 +45,71 @@ const CreateBankAccount = () => {
             .catch(err => console.error("Error fetching bank account subtypes:", err));
     }, []);
     
-    const [formData, setFormData] = useState({
-        account_name: "",
-        company_account: "",
-        company: "",
-        bank: "",
-        account_type: "",
-        account_subtype: "",
-        disabled: false,
-        is_default_account: false,
-        is_company_account: false,
-        iban: "",
-        branch_code: "",
-        bank_account_no: "",
-        last_integration_date: ""
+    const [formData, setFormData] = useState(() => {
+        let initial = {
+            account_name: "",
+            company_account: "",
+            company: "",
+            bank: "",
+            account_type: "",
+            account_subtype: "",
+            disabled: false,
+            is_default_account: false,
+            is_company_account: false,
+            iban: "",
+            branch_code: "",
+            bank_account_no: "",
+            last_integration_date: ""
+        };
+        const saved = sessionStorage.getItem('bankAccountFormDraft');
+        if (saved) {
+            try { initial = { ...initial, ...JSON.parse(saved) }; } catch (e) { }
+            sessionStorage.removeItem('bankAccountFormDraft');
+        }
+        if (location.state && location.state.newBank) {
+            initial.bank = location.state.newBank;
+        }
+        if (location.state && location.state.newAccount) {
+            initial.company_account = location.state.newAccount;
+        }
+        if (location.state && location.state.newAccountType) {
+            initial.account_type = location.state.newAccountType;
+        }
+        if (location.state && location.state.newAccountSubtype) {
+            initial.account_subtype = location.state.newAccountSubtype;
+        }
+        return initial;
     });
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
         
         if (name === "company_account" && value === "CREATE_NEW") {
+            sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
             navigate("/accounts/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             return;
         }
         
         if (name === "company" && value === "CREATE_NEW") {
+            sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
             navigate("/companies/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             return;
         }
 
         if (name === "bank" && value === "CREATE_NEW") {
+            sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
             navigate("/banks/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             return;
         }
 
         if (name === "account_type" && value === "CREATE_NEW") {
+            sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
             navigate("/bank-account-types/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             return;
         }
 
         if (name === "account_subtype" && value === "CREATE_NEW") {
+            sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
             navigate("/bank-account-subtypes/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             return;
         }

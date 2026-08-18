@@ -246,6 +246,28 @@ export default function SupplierPage() {
       sessionStorage.removeItem('newlyCreatedTerritoryName');
     }
 
+    const newlyCreatedAddress = sessionStorage.getItem('newlyCreatedAddress');
+    if (newlyCreatedAddress) {
+      try {
+        const mAddr = JSON.parse(newlyCreatedAddress);
+        setAddresses(prev => {
+          if (prev.some(a => a.address_id === mAddr.id || a.id === mAddr.id)) return prev;
+          return [
+            ...prev,
+            {
+              ...mAddr,
+              address_id: mAddr.id,
+              is_primary_address: prev.length === 0,
+              is_shipping_address: false
+            }
+          ];
+        });
+      } catch(e) {
+        console.error("Failed to parse newlyCreatedAddress", e);
+      }
+      sessionStorage.removeItem('newlyCreatedAddress');
+    }
+
     const fetchPaymentTermsTemplates = async () => {
       try {
         const token = localStorage.getItem('access_token');

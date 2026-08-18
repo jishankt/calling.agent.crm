@@ -4272,6 +4272,7 @@ class PaymentEntryBase(BaseModel):
     cost_center: Optional[str] = None
     docstatus: Optional[str] = 'Draft'
     sales_invoice_id: Optional[str] = None
+    purchase_invoice_id: Optional[str] = None
 
 
 
@@ -4702,6 +4703,7 @@ class PurchaseReceiptBase(BaseModel):
     currency: Optional[str] = ""
     price_list: Optional[str] = ""
     supplier: Optional[str] = None
+    purchase_order: Optional[str] = None
     required_by: Optional[dt.date] = None
     apply_tax_withholding_amount: Optional[bool] = False
     is_subcontracted: Optional[bool] = False
@@ -4894,6 +4896,7 @@ class PurchaseInvoiceBase(BaseModel):
     series: str
     date: dt.date
     supplier: str
+    purchase_order: Optional[str] = None
     posting_time: Optional[str] = None
     edit_posting_date_and_time: Optional[bool] = False
     due_date: Optional[dt.date] = None

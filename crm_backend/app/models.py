@@ -3377,6 +3377,7 @@ class PaymentEntry(Base):
     account_currency_from = Column(String, nullable=True)
     account_balance_from = Column(Float, default=0.0)
     sales_invoice_id = Column(String, nullable=True)
+    purchase_invoice_id = Column(String, nullable=True)
     taxes = relationship('PaymentEntryTax', back_populates='payment_entry', cascade='all, delete-orphan')
 
 
@@ -3627,6 +3628,7 @@ class PurchaseReceipt(Base):
     currency = Column(String, default="")
     price_list = Column(String, default="")
     supplier = Column(String, nullable=True)
+    purchase_order = Column(String, nullable=True)
     required_by = Column(Date, nullable=True)
     apply_tax_withholding_amount = Column(Boolean, default=False)
     is_subcontracted = Column(Boolean, default=False)
@@ -3720,6 +3722,7 @@ class PurchaseInvoice(Base):
     series = Column(String, index=True)
     date = Column(Date)
     supplier = Column(String, index=True)
+    purchase_order = Column(String, nullable=True)
     posting_time = Column(String, nullable=True)
     edit_posting_date_and_time = Column(Boolean, default=False)
     due_date = Column(Date, nullable=True)

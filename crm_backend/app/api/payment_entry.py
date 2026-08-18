@@ -26,6 +26,19 @@ def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Reque
     result = db.execute(text(query_str), {"si_id": sales_invoice_id}).scalar()
     return {"count": result or 0}
 
+@router.get("/count-by-purchase-invoice/{purchase_invoice_id}")
+def count_payment_entries_by_purchase_invoice(purchase_invoice_id: str, request: Request = None, db: Session = Depends(get_db)):
+    from sqlalchemy import text
+    schema = getattr(db, 'active_schema', 'public')
+    query_str = f"""
+        SELECT count(DISTINCT id) FROM {schema}.payment_entries 
+        WHERE purchase_invoice_id = :pi_id 
+           OR purchase_invoice_id IN (SELECT id::text FROM {schema}.purchase_invoices WHERE series = :pi_id)
+           OR purchase_invoice_id IN (SELECT series FROM {schema}.purchase_invoices WHERE id::text = :pi_id)
+    """
+    result = db.execute(text(query_str), {"pi_id": purchase_invoice_id}).scalar()
+    return {"count": result or 0}
+
 @router.post("/", response_model=schemas.PaymentEntry)
 def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depends(get_db)):
     # Auto-generate series if it contains '#' characters
@@ -55,7 +68,8 @@ def create_payment_entry(payload: schemas.PaymentEntryCreate, db: Session = Depe
         party_balance=payload.party_balance,
         account_currency_from=payload.account_currency_from,
         account_balance_from=payload.account_balance_from,
-        sales_invoice_id=payload.sales_invoice_id
+        sales_invoice_id=payload.sales_invoice_id,
+        purchase_invoice_id=payload.purchase_invoice_id
     )
 
     for tax in payload.taxes:
@@ -123,6 +137,7 @@ def update_payment_entry(payment_entry_id: int, payload: schemas.PaymentEntryCre
     db_payment_entry.account_currency_from = payload.account_currency_from
     db_payment_entry.account_balance_from = payload.account_balance_from
     db_payment_entry.sales_invoice_id = payload.sales_invoice_id
+    db_payment_entry.purchase_invoice_id = payload.purchase_invoice_id
 
     db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
     db.commit()

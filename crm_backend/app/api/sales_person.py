@@ -34,7 +34,8 @@ def create_sales_person(sales_person: schemas.SalesPersonCreate, db: Session = D
         sales_person_data["company_id"] = current_user.get("company_id")
 
     sales_person_data["parent_sales_person_id"] = parent_id
-    sales_person_data["user_id"] = current_user.get("email")
+    if not sales_person_data.get("user_id"):
+        sales_person_data["user_id"] = current_user.get("email")
 
     db_sales_person = models.SalesPersonDB(**sales_person_data)
 

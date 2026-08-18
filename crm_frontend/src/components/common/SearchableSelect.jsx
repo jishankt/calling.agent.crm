@@ -15,20 +15,33 @@ const SearchableSelect = ({
   const [search, setSearch] = useState(value != null ? String(value) : "");
   const dropdownRef = useRef(null);
 
+  const getDisplayValue = () => {
+    if (value == null || value === "") return "";
+    const selectedOption = options.find(opt => {
+       const optVal = typeof opt === 'string' ? opt : opt.value;
+       return String(optVal) === String(value);
+    });
+    if (selectedOption) {
+       return typeof selectedOption === 'string' ? selectedOption : (selectedOption.label || String(selectedOption.value));
+    }
+    return String(value);
+  };
+
   useEffect(() => {
-    setSearch(value != null ? String(value) : "");
-  }, [value]);
+    if (!isOpen) {
+      setSearch(getDisplayValue());
+    }
+  }, [value, options, isOpen]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsOpen(false);
-        setSearch(value != null ? String(value) : "");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [value]);
+  }, []);
 
   // Filter options based on search
   const filteredOptions = options.filter((opt) => {

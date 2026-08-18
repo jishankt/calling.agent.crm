@@ -10,13 +10,15 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SupplierModal from "../supplier/SupplierModal";
 import CostCenterForm from '../CostCenter/CostCenterForm';
 import { API_BASE_URL } from "../../config";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 
 const CreatePurchaseReceipt = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
+    const purchaseOrderId = searchParams.get("purchase_order_id") || "";
     const companyCurrency = useCompanyCurrency();
 
     const [activeTab, setActiveTab] = useState("Details");
@@ -59,6 +61,7 @@ const CreatePurchaseReceipt = () => {
             series: "",
             date: new Date().toISOString().split("T")[0],
             supplier: "",
+            purchase_order: purchaseOrderId,
             posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }),
             supplier_delivery_note: "",
             edit_posting_date_and_time: false,
@@ -645,6 +648,7 @@ const CreatePurchaseReceipt = () => {
 
             const payload = {
                 ...form,
+                purchase_order: new URLSearchParams(window.location.search).get("purchase_order_id") || form.purchase_order || "",
                 date: form.date || null,
                 required_by: form.required_by || null,
                 from_date: form.from_date || null,

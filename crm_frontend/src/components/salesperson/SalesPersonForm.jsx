@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
 import ItemGroupCreate from "../item/ItemGroupCreate";
+import SearchableSelect from "../common/SearchableSelect";
 
 /* ─────────────────────────── STYLES ─────────────────────────── */
 const css = `
@@ -349,6 +350,7 @@ const SalesPersonForm = () => {
     const [costCenters, setCostCenters] = useState([]);
     const [users, setUsers] = useState([]);
     const [salesPersons, setSalesPersons] = useState([]);
+    const [employees, setEmployees] = useState([]);
     const [itemGroups, setItemGroups] = useState([]);
     const [showItemGroupModal, setShowItemGroupModal] = useState(false);
     const [editingTargetIdx, setEditingTargetIdx] = useState(null);
@@ -384,14 +386,16 @@ const SalesPersonForm = () => {
                 const token = localStorage.getItem("token") || localStorage.getItem("access_token");
                 const config = { headers: { Authorization: `Bearer ${token}` } };
 
-                const [ccRes, usersRes, spRes] = await Promise.all([
+                const [ccRes, usersRes, spRes, empRes] = await Promise.all([
                     axios.get(`${API_BASE_URL}/cost-centers`, config).catch(err => { console.error("CC Error", err); return { data: [] }; }),
                     axios.get(`${API_BASE_URL}/users`, config).catch(err => { console.error("User Error", err); return { data: [] }; }),
-                    axios.get(`${API_BASE_URL}/sales-persons/`, config).catch(err => { console.error("SP Error", err); return { data: [] }; })
+                    axios.get(`${API_BASE_URL}/sales-persons/`, config).catch(err => { console.error("SP Error", err); return { data: [] }; }),
+                    axios.get(`${API_BASE_URL}/employees/`, config).catch(err => { console.error("Emp Error", err); return { data: [] }; })
                 ]);
                 setCostCenters(ccRes.data);
                 setUsers(Array.isArray(usersRes.data) ? usersRes.data : usersRes.data.users || usersRes.data.data || []);
                 setSalesPersons(Array.isArray(spRes.data) ? spRes.data : spRes.data.data || []);
+                setEmployees(Array.isArray(empRes.data) ? empRes.data : empRes.data.data || []);
             } catch (error) {
                 console.error("Error fetching form data:", error);
             }
@@ -406,6 +410,10 @@ const SalesPersonForm = () => {
         }
         if (location.state?.newUser) {
             setFormData(prev => ({ ...prev, user_id: location.state.newUser }));
+            window.history.replaceState({}, '');
+        }
+        if (location.state?.newEmployee) {
+            setFormData(prev => ({ ...prev, employee_id: location.state.newEmployee }));
             window.history.replaceState({}, '');
         }
         if (location.state?.newSalesPerson) {
@@ -433,6 +441,7 @@ const SalesPersonForm = () => {
         if (value === "create_new") {
             if (name === "cost_centre") navigate("/cost-centers/new", { state: { returnUrl: location.pathname } });
             if (name === "user_id") navigate("/users/create", { state: { returnUrl: location.pathname } });
+            if (name === "employee_id") navigate("/employee-create", { state: { returnUrl: location.pathname } });
             if (name === "parent_sales_person_name") navigate("/salesperson/new", { state: { returnUrl: location.pathname } });
             return;
         }
@@ -462,9 +471,16 @@ const SalesPersonForm = () => {
         try {
             const payload = { ...formData };
             if (payload.parent_sales_person_name === "") payload.parent_sales_person_name = null;
+            else if (payload.parent_sales_person_name) payload.parent_sales_person_name = String(payload.parent_sales_person_name);
+
             if (payload.user_id === "") payload.user_id = null;
+            else if (payload.user_id) payload.user_id = String(payload.user_id);
+
             if (payload.employee_id === "") payload.employee_id = null;
+            else if (payload.employee_id) payload.employee_id = String(payload.employee_id);
+
             if (payload.cost_centre === "") payload.cost_centre = null;
+            else if (payload.cost_centre) payload.cost_centre = String(payload.cost_centre);
             
             payload.commission_rate = parseFloat(payload.commission_rate) || 0;
 
@@ -555,44 +571,45 @@ const SalesPersonForm = () => {
                             </div>
                             <div className="sp-form-group">
                                 <label>Employee</label>
-                                <input
-                                    type="text"
-                                    name="employee_id"
-                                    value={formData.employee_id}
-                                    onChange={handleChange}
+                                <SearchableSelect
+                                    value={formData.employee_id || ""}
+                                    onChange={(val) => handleChange({ target: { name: "employee_id", value: val } })}
+                                    options={employees.map(e => ({
+                                        value: e.id || e.employee_id,
+                                        label: e.employee_name || (e.first_name ? `${e.first_name || ''} ${e.last_name || ''}`.trim() : (e.name || e.id || e.employee_id))
+                                    }))}
+                                    placeholder="Select Employee"
+                                    onCreateNew={() => navigate("/employee-create", { state: { returnUrl: location.pathname } })}
+                                    createNewText="+ Create New Employee"
                                 />
                             </div>
                             <div className="sp-form-group">
                                 <label>Parent Sales Person</label>
-                                <select
-                                    name="parent_sales_person_name"
+                                <SearchableSelect
                                     value={formData.parent_sales_person_name || ""}
-                                    onChange={handleChange}
-                                >
-                                    <option value="">Select Parent Sales Person</option>
-                                    {salesPersons.filter(sp => sp.is_group).map(sp => (
-                                        <option key={sp.id} value={sp.sales_person_name}>
-                                            {sp.sales_person_name}
-                                        </option>
-                                    ))}
-                                    <option value="create_new" style={{ fontWeight: "bold", color: "#2563eb" }}>+ Create New Sales Person</option>
-                                </select>
+                                    onChange={(val) => handleChange({ target: { name: "parent_sales_person_name", value: val } })}
+                                    options={salesPersons.filter(sp => sp.is_group).map(sp => ({
+                                        value: sp.sales_person_name,
+                                        label: sp.sales_person_name
+                                    }))}
+                                    placeholder="Select Parent Sales Person"
+                                    onCreateNew={() => navigate("/salesperson/new", { state: { returnUrl: location.pathname } })}
+                                    createNewText="+ Create New Sales Person"
+                                />
                             </div>
                             <div className="sp-form-group">
                                 <label>Cost Centre</label>
-                                <select
-                                    name="cost_centre"
+                                <SearchableSelect
                                     value={formData.cost_centre || ""}
-                                    onChange={handleChange}
-                                >
-                                    <option value="">Select Cost Centre</option>
-                                    {costCenters.map(cc => (
-                                        <option key={cc.id} value={cc.cost_center_name}>
-                                            {cc.cost_center_name}
-                                        </option>
-                                    ))}
-                                    <option value="create_new" style={{ fontWeight: "bold", color: "#2563eb" }}>+ Create New Cost Center</option>
-                                </select>
+                                    onChange={(val) => handleChange({ target: { name: "cost_centre", value: val } })}
+                                    options={costCenters.map(cc => ({
+                                        value: cc.cost_center_name,
+                                        label: cc.cost_center_name
+                                    }))}
+                                    placeholder="Select Cost Centre"
+                                    onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
+                                    createNewText="+ Create New Cost Center"
+                                />
                             </div>
                             <div className="sp-form-group">
                                 <label>Commission Rate</label>
@@ -605,19 +622,17 @@ const SalesPersonForm = () => {
                             </div>
                             <div className="sp-form-group">
                                 <label>User</label>
-                                <select
-                                    name="user_id"
+                                <SearchableSelect
                                     value={formData.user_id || ""}
-                                    onChange={handleChange}
-                                >
-                                    <option value="">Select User</option>
-                                    {users.map(u => (
-                                        <option key={u.id || u.user_id || u.email} value={u.id || u.user_id}>
-                                            {u.full_name || u.first_name || u.username || u.name || u.email}
-                                        </option>
-                                    ))}
-                                    <option value="create_new" style={{ fontWeight: "bold", color: "#2563eb" }}>+ Create New User</option>
-                                </select>
+                                    onChange={(val) => handleChange({ target: { name: "user_id", value: val } })}
+                                    options={users.map(u => ({
+                                        value: u.id || u.user_id,
+                                        label: u.full_name || u.first_name || u.username || u.name || u.email || u.id || u.user_id
+                                    }))}
+                                    placeholder="Select User"
+                                    onCreateNew={() => navigate("/users/create", { state: { returnUrl: location.pathname } })}
+                                    createNewText="+ Create New User"
+                                />
                             </div>
                         </div>
 

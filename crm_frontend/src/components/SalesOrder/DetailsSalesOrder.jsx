@@ -10,6 +10,7 @@ import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
+import ClickToCopy from "../common/ClickToCopy";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 
@@ -1090,8 +1091,10 @@ const DetailsSalesOrder = () => {
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)
       });
-      if (res.ok) setDocStatus("Submitted");
-      else {
+      if (res.ok) {
+        setDocStatus("Submitted");
+        alert("Sales Order submitted successfully!");
+      } else {
         const errorData = await res.json().catch(() => ({}));
         alert(errorData.detail || "Failed to submit document");
       }
@@ -1397,12 +1400,20 @@ const DetailsSalesOrder = () => {
                         Sales Invoice
                       </div>
                       <div
-                        style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
+                        style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                         onMouseDown={() => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
                       >
                         Delivery Note
+                      </div>
+                      <div
+                        style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        onMouseDown={() => navigate(`/payment-entries/new?sales_order_id=${formData.series || id}`, { state: { sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam } } })}
+                      >
+                        Payment Entry
                       </div>
                     </div>
                   )}
@@ -1542,15 +1553,17 @@ const DetailsSalesOrder = () => {
 
                         <div className="so-fg so-span2">
                           <label className="so-label">Customer <span className="so-star">*</span></label>
-                          <SearchableSelect
-                            value={formData.customer}
-                            onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                            options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
-                            placeholder="Select a customer..."
-                            isReadOnly={isReadOnly}
-                            onCreateNew={() => navigate("/create-customer")}
-                            createNewText="+ Create a new Customer"
-                          />
+                          <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                            <SearchableSelect
+                              value={formData.customer}
+                              onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                              options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
+                              placeholder="Select a customer..."
+                              isReadOnly={isReadOnly}
+                              onCreateNew={() => navigate("/create-customer")}
+                              createNewText="+ Create a new Customer"
+                            />
+                          </ClickToCopy>
                         </div>
 
                         <div className="so-fg">
@@ -1575,15 +1588,17 @@ const DetailsSalesOrder = () => {
                         {/* --- Series Dropdown --- */}
                         <div className="so-fg">
                           <label className="so-label">Series</label>
-                          {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
-                            <input className="so-input" value={formData.series || ""} disabled />
-                          ) : (
-                            <select className="so-select" value={formData.series || ""} onChange={e => setFormData(prev => ({ ...prev, series: e.target.value }))}>
-                              {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
-                                <option key={i} value={opt}>{opt}</option>
-                              ))}
-                            </select>
-                          )}
+                          <ClickToCopy text={formData.series} disabled={isReadOnly}>
+                            {isReadOnly || (id && formData.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(formData.series)) ? (
+                              <input className="so-input" value={formData.series || ""} disabled />
+                            ) : (
+                              <select className="so-select" value={formData.series || ""} onChange={e => setFormData(prev => ({ ...prev, series: e.target.value }))}>
+                                {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                  <option key={i} value={opt}>{opt}</option>
+                                ))}
+                              </select>
+                            )}
+                          </ClickToCopy>
                         </div>
 
                       </div>

@@ -11,6 +11,7 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import CustomerModal from "../customer/CustomerModal";
 import SearchableSelect from "../common/SearchableSelect";
+import ClickToCopy from "../common/ClickToCopy";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 
@@ -1232,21 +1233,25 @@ const DetailsSalesInvoice = () => {
                                             <div className="so-two-col">
                                                 <div className="so-fg so-span2">
                                                     <label className="so-label">Customer <span className="so-star">*</span></label>
-                                                    <SearchableSelect
-                                                        value={formData.customer}
-                                                        onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
-                                                        options={customers.map(c => ({ value: c.customer_name || c.customerName || c.name || c.id, label: c.customer_name || c.customerName || c.name || c.id }))}
-                                                        placeholder="Select a customer..."
-                                                        isReadOnly={isReadOnly}
-                                                        onCreateNew={() => navigate("/create-customer")}
-                                                        createNewText="+ Create a new Customer"
-                                                    />
+                                                    <ClickToCopy text={formData.customer} disabled={isReadOnly}>
+                                                        <SearchableSelect
+                                                            value={formData.customer}
+                                                            onChange={(val) => handleChange({ target: { name: "customer", value: val } })}
+                                                            options={customers.map(c => ({ value: c.customer_name || c.customerName || c.name || c.id, label: c.customer_name || c.customerName || c.name || c.id }))}
+                                                            placeholder="Select a customer..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => navigate("/create-customer")}
+                                                            createNewText="+ Create a new Customer"
+                                                        />
+                                                    </ClickToCopy>
                                                 </div>
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Date <span className="so-star">*</span></label>
-                                                    <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
-                                                    <input disabled className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} />
+                                                    <ClickToCopy text={formData.date} disabled={isReadOnly}>
+                                                        <style>{`.hide-date-icon::-webkit-calendar-picker-indicator { display: none; }`}</style>
+                                                        <input disabled className="so-input hide-date-icon" type="date" name="date" value={formData.date || ""} onChange={handleChange} />
+                                                    </ClickToCopy>
                                                 </div>
 
                                                 <div className="so-fg">
@@ -1266,7 +1271,9 @@ const DetailsSalesInvoice = () => {
 
                                                 <div className="so-fg">
                                                     <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    <input className="so-input" type="text" name="series" value={formData.series || ""} disabled />
+                                                    <ClickToCopy text={formData.series} disabled={isReadOnly}>
+                                                        <input className="so-input" type="text" name="series" value={formData.series || ""} disabled />
+                                                    </ClickToCopy>
                                                 </div>
                                             </div>
                                         </div>

@@ -146,10 +146,22 @@ const listCss = `
     text-align: center;
     color: #64748b;
   }
+  
+  .checkbox-cell {
+    width: 40px;
+    text-align: center;
+  }
+  
+  .checkbox-cell input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
 `;
 
 const ListEstimation = () => {
     const [estimations, setEstimations] = useState([]);
+    const [selectedEstimations, setSelectedEstimations] = useState([]);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -164,7 +176,10 @@ const ListEstimation = () => {
             });
             if (res.ok) {
                 const data = await res.json();
-                setEstimations(data);
+                const sortedData = Array.isArray(data) 
+                    ? [...data].sort((a, b) => (b.estimation_id || '').localeCompare(a.estimation_id || ''))
+                    : [];
+                setEstimations(sortedData);
             }
         } catch (error) {
             console.error('Failed to fetch estimations:', error);
@@ -191,6 +206,53 @@ const ListEstimation = () => {
         }
     };
 
+    const handleDeleteSelected = async () => {
+        const selectedObjs = estimations.filter(e => selectedEstimations.includes(e.id));
+        if (selectedObjs.some(o => o.status === "Submitted")) {
+            alert("Cannot delete a submitted document. Please deselect any submitted estimations or cancel them first.");
+            return;
+        }
+
+        if (!window.confirm(`Are you sure you want to delete ${selectedEstimations.length} selected estimations?`)) return;
+
+        try {
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const deletePromises = selectedEstimations.map(id => 
+                fetch(`${API_BASE_URL}/estimations/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                })
+            );
+
+            const responses = await Promise.all(deletePromises);
+            const failed = responses.filter(r => !r.ok);
+            if (failed.length > 0) {
+                alert(`Failed to delete ${failed.length} estimations.`);
+            }
+            
+            setEstimations(prev => prev.filter(est => !selectedEstimations.includes(est.id)));
+            setSelectedEstimations([]);
+        } catch (error) {
+            console.error('Failed to delete selected estimations:', error);
+            alert("Network error while deleting.");
+        }
+    };
+
+    const handleSelectAll = (e) => {
+        if (e.target.checked) {
+            setSelectedEstimations(estimations.map(est => est.id));
+        } else {
+            setSelectedEstimations([]);
+        }
+    };
+
+    const handleSelectEstimation = (e, id) => {
+        e.stopPropagation();
+        setSelectedEstimations(prev => 
+            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+        );
+    };
+
     return (
         <>
             <style>{listCss}</style>
@@ -199,14 +261,32 @@ const ListEstimation = () => {
                     <div className="list-container">
                         <div className="page-header">
                             <h2 className="page-title">Estimations</h2>
-                            <button className="btn-primary" onClick={() => navigate('/estimations/new')}>
-                                New Estimation
-                            </button>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                {selectedEstimations.length > 0 && (
+                                    <button 
+                                        className="btn-primary" 
+                                        style={{ background: '#ef4444' }} 
+                                        onClick={handleDeleteSelected}
+                                    >
+                                        Delete Selected ({selectedEstimations.length})
+                                    </button>
+                                )}
+                                <button className="btn-primary" onClick={() => navigate('/estimations/new')}>
+                                    New Estimation
+                                </button>
+                            </div>
                         </div>
                         <div className="table-card">
                             <table className="data-table">
                                 <thead>
                                     <tr>
+                                        <th className="checkbox-cell">
+                                            <input 
+                                                type="checkbox" 
+                                                checked={estimations.length > 0 && selectedEstimations.length === estimations.length}
+                                                onChange={handleSelectAll}
+                                            />
+                                        </th>
                                         <th>Estimation ID</th>
                                         <th>Based On</th>
                                         <th>Date</th>
@@ -217,6 +297,13 @@ const ListEstimation = () => {
                                 <tbody>
                                     {estimations.map((est) => (
                                         <tr key={est.id} className="clickable-row" onClick={() => navigate(`/estimations/view/${est.id}`)}>
+                                            <td className="checkbox-cell" onClick={e => e.stopPropagation()}>
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={selectedEstimations.includes(est.id)}
+                                                    onChange={(e) => handleSelectEstimation(e, est.id)}
+                                                />
+                                            </td>
                                             <td style={{ fontWeight: 600 }}>{est.estimation_id}</td>
                                             <td>{est.based_on || '-'}</td>
                                             <td>{est.date}</td>
@@ -234,7 +321,7 @@ const ListEstimation = () => {
                                     ))}
                                     {estimations.length === 0 && (
                                         <tr>
-                                            <td colSpan="5" className="empty-state">No estimations found</td>
+                                            <td colSpan="6" className="empty-state">No estimations found</td>
                                         </tr>
                                     )}
                                 </tbody>
