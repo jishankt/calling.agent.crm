@@ -427,7 +427,49 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
 
 
     # ---------------------------------------------------------
-    user = db.query(User).filter(User.email == form_data.username).first()
+    username_clean = (form_data.username or "").strip()
+    user = db.query(User).filter(func.lower(User.email) == username_clean.lower()).first()
+
+    # Fallback lookup in tenant schemas if user is missing in public or lacks a hashed_password
+    if not user or not user.hashed_password:
+        try:
+            schemas_res = db.execute(text(
+                "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'comp_%'"
+            )).fetchall()
+            tenant_schemas = [row[0] for row in schemas_res]
+            for schema in tenant_schemas:
+                tenant_user_row = db.execute(text(
+                    f"SELECT id, email, hashed_password, first_name, last_name, role, company_id FROM {schema}.users WHERE LOWER(email) = :e"
+                ), {"e": username_clean.lower()}).fetchone()
+                
+                if tenant_user_row and tenant_user_row[2]:
+                    t_id, t_email, t_hashed, t_fn, t_ln, t_role, t_cid = tenant_user_row
+                    if verify_password(form_data.password, t_hashed):
+                        company_name_row = db.execute(text(f"SELECT company_name FROM {schema}.companies LIMIT 1")).fetchone()
+                        co_name = company_name_row[0] if company_name_row else None
+                        
+                        if not user:
+                            user = User(
+                                email=t_email,
+                                hashed_password=t_hashed,
+                                first_name=t_fn or "",
+                                last_name=t_ln or "",
+                                role=t_role or "user",
+                                company_id=str(t_cid) if t_cid else None,
+                                company_name=co_name
+                            )
+                            db.add(user)
+                        else:
+                            user.hashed_password = t_hashed
+                            if t_cid:
+                                user.company_id = str(t_cid)
+                            if co_name:
+                                user.company_name = co_name
+                        db.commit()
+                        db.refresh(user)
+                        break
+        except Exception as fallback_err:
+            print(f"Error in tenant user login fallback: {fallback_err}")
 
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
@@ -444,7 +486,6 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         "role": user.role,
         "user_id": user.id,
         "company_name": user.company_name,
-        "company_id": user.company_id,
         "company_id": user.company_id,
         "trial_ends_at": user.trial_ends_at.isoformat() if user.trial_ends_at else None, 
         "has_password": bool(user.hashed_password) and not verify_password("defaultPassword123", user.hashed_password),
