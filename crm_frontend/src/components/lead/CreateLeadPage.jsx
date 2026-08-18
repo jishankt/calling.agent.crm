@@ -924,6 +924,12 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef(null);
 
+  const formatCode = (code) => {
+    if (!code) return "";
+    const str = code.toString().trim();
+    return str.startsWith("+") ? str : `+${str}`;
+  };
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -934,9 +940,13 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredOptions = options.filter(opt =>
-    opt && opt.toLowerCase().includes(searchTerm.toLowerCase())
+  const formattedOptions = options.map(opt => formatCode(opt)).filter(Boolean);
+
+  const filteredOptions = formattedOptions.filter(opt =>
+    opt.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const displayValue = value ? formatCode(value) : "+XX";
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: '80px', height: '44px', flexShrink: 0 }}>
@@ -958,7 +968,7 @@ function SearchableCountryCodeDropdown({ options = [], value, onChange }) {
           padding: "0 5px"
         }}
       >
-        {value || "+XX"}
+        {displayValue}
       </div>
       {isOpen && (
         <div style={{
