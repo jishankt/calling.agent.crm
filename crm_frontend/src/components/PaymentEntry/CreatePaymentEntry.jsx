@@ -140,7 +140,7 @@ const CreatePaymentEntry = () => {
             .catch(err => console.error("Error fetching payment modes:", err));
 
         // 2. Fetch Accounts
-        fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/accounts?is_group=false&disabled=false`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
             .then(data => {
                 if (Array.isArray(data)) setAccounts(data);

@@ -17,6 +17,7 @@ from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
+from app.services.coa_seeder import create_default_coa
 
 router = APIRouter()
 DOCTYPES = [
@@ -49,6 +50,10 @@ def create_company(
     try:
         db.add(new_company)
         db.flush()   # ID ജനറേറ്റ് ചെയ്യാൻ flush മാത്രം മതി (Tenant DB-യിൽ ഇത് സുരക്ഷിതമാണ്)
+        
+        # Create Default COA
+        create_default_coa(new_company.id, new_company.company_name, new_company.abbr, db)
+        
         db.commit()  # അതിന് ശേഷം പെർമനന്റ് ആയി സേവ് ചെയ്യുന്നു
         
         # refresh വിളിക്കുന്നതിന് പകരം new_company-യിലെ വിവരങ്ങൾ നേരിട്ട് റിട്ടേൺ ചെയ്യാം
@@ -59,6 +64,28 @@ def create_company(
         print(f"Error creating company: {str(e)}") # എറർ കൃത്യമായി ടെർമിനലിൽ കാണാൻ
         raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
+
+@router.post("/api/companies/{company_id}/setup-coa")
+def setup_default_coa(
+    company_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    # 1. Permission Check
+    if not has_permission(db, current_user["role"], "Company", "write"):
+        raise HTTPException(status_code=403, detail="No permission")
+        
+    company = db.query(Company).filter(Company.id == company_id).first()
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+        
+    try:
+        create_default_coa(company.id, company.company_name, company.abbr, db)
+        db.commit()
+        return {"message": "Chart of Accounts initialized successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 
 @router.get("/api/companies", response_model=list[schemas.CompanyResponse])

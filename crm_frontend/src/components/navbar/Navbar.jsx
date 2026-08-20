@@ -553,6 +553,7 @@ const PAGES = [
   { title: "Payment Terms Templates", path: "/payment-terms-templates", icon: "PTT", keywords: ["payment terms template", "payment terms templates", "template", "templates"] },
   { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "addresses", "location", "geo"] },
   { title: "Accounts", path: "/accounts", icon: "A", keywords: ["account", "accounts", "customer account", "client account"] },
+  { title: "Chart of Accounts", path: "/chart-of-accounts", icon: "COA", keywords: ["chart of accounts", "coa", "accounting tree", "ledgers"] },
   { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "warehouses", "storage", "inventory"] },
   { title: "Contact", path: "/contact-list", icon: "C", keywords: ["contacts", "contacts"] },
   { title: "Item Groups", path: "/items/groups", icon: "IG", keywords: ["item group", "item groups", "group", "category"] },

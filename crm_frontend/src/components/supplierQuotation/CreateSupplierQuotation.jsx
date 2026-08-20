@@ -237,23 +237,24 @@ const CreateSupplierQuotation = () => {
                 try {
                     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-                    // Try to resolve the customer ID from the local customers list, as formData.supplier might be just the name
-                    const selectedCustomerObj = suppliers.find(c => (c.supplier_name || c.name || c.id) === formData.supplier);
-                    const customerIdToFetch = selectedCustomerObj ? selectedCustomerObj.id : formData.supplier;
+                    // Try to resolve the supplier ID from the local suppliers list
+                    const selectedSupplierObj = suppliers.find(s => (s.supplier_name || s.name || s.id) === formData.supplier);
+                    const supplierIdToFetch = selectedSupplierObj ? selectedSupplierObj.id : formData.supplier;
 
-                    if (customerIdToFetch) {
+                    if (supplierIdToFetch) {
                         let mapped = [];
                         try {
-                            const res = await fetch(`${API_BASE_URL}/customers/${customerIdToFetch}/addresses`, {
+                            const res = await fetch(`${API_BASE_URL}/suppliers/${supplierIdToFetch}`, {
                                 headers: { Authorization: `Bearer ${token}` }
                             });
                             if (res.ok) {
-                                const custAddrs = await res.json();
-                                mapped = (custAddrs || []).map(a => ({
+                                const supplierData = await res.json();
+                                const suppAddrs = supplierData.addresses || [];
+                                mapped = suppAddrs.map(a => ({
                                     id: a.id,
                                     address_id: a.id,
-                                    customer_id: a.customer_id,
-                                    is_customer_address: true,
+                                    supplier_id: a.supplier_id,
+                                    is_supplier_address: true,
                                     address_title: a.address_title || '',
                                     address_type: a.address_type || 'Billing',
                                     city: a.city || '',
@@ -268,7 +269,7 @@ const CreateSupplierQuotation = () => {
                                 }));
                             }
                         } catch (err) {
-                            console.error("Error fetching customer addresses:", err);
+                            console.error("Error fetching supplier details:", err);
                         }
 
                         let customerLinkedAddrs = [];
@@ -278,10 +279,10 @@ const CreateSupplierQuotation = () => {
                                 const addrData = await addrRes.json();
                                 const allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
 
-                                // Find addresses linked to the selected Customer
+                                // Find addresses linked to the selected Supplier
                                 customerLinkedAddrs = allAddrs.filter(a => a.links && a.links.some(l =>
-                                    (l.link_doctype === 'Customer' || l.link_doctype === 'Lead') &&
-                                    (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.supplier))
+                                    (l.link_doctype === 'Supplier' || l.link_doctype === 'Lead') &&
+                                    (String(l.link_name) === String(supplierIdToFetch) || String(l.link_name) === String(formData.supplier))
                                 ));
                             }
                         } catch (err) {
@@ -291,14 +292,14 @@ const CreateSupplierQuotation = () => {
                         setAddresses(prev => {
                             const merged = [...prev];
 
-                            // Merge mapped (CustomerAddresses)
+                            // Merge mapped (SupplierAddresses)
                             mapped.forEach(la => {
                                 if (!merged.find(pa => pa.id === la.id || pa.address_title === la.address_title)) {
                                     merged.push(la);
                                 }
                             });
 
-                            // Merge addresses linked to the Customer from Address table
+                            // Merge addresses linked to the Supplier from Address table
                             customerLinkedAddrs.forEach(cAddr => {
                                 if (!merged.find(c => c.id === cAddr.id || c.address_title === cAddr.address_title)) {
                                     merged.push({
@@ -329,6 +330,16 @@ const CreateSupplierQuotation = () => {
             fetchLinkedAddresses();
         }
     }, [formData.supplier, prefillQuotationId, suppliers, prefillPartyId]);
+
+    // Automatically set the primary address in the form data
+    useEffect(() => {
+        if (addresses.length > 0) {
+            const primary = addresses.find(a => a.is_primary_address) || addresses[0];
+            if (primary && primary.address_title !== formData.supplier_address) {
+                setFormData(prev => ({ ...prev, supplier_address: primary.address_title || primary.id }));
+            }
+        }
+    }, [addresses]);
 
     const fetchAddresses = async () => {
         setAddressLoading(true);
@@ -1168,9 +1179,8 @@ const CreateSupplierQuotation = () => {
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
-                setDocStatus("Submitted");
-                setFormData(prev => ({ ...prev, status: "Submitted" }));
                 alert("Document submitted successfully!");
+                navigate(`/supplier-quotations/${orderId}`);
             } else {
                 const errData = await res.json().catch(() => ({}));
                 alert(`Failed to submit: ${JSON.stringify(errData.detail || errData)}`);
@@ -1446,55 +1456,7 @@ const CreateSupplierQuotation = () => {
                             </button>
                         )}
 
-                        {docStatus === "Submitted" && (
-                            <>
-                                <div style={{ position: "relative" }}>
-                                    <button
-                                        type="button"
-                                        className="so-btn so-btn-primary"
-                                        style={{ background: "#099268", display: "flex", alignItems: "center", gap: "4px" }}
-                                        onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
-                                        onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
-                                    >
-                                        Create
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                            <polyline points="6 9 12 15 18 9" />
-                                        </svg>
-                                    </button>
-                                    {isCreateDropdownOpen && (
-                                        <div style={{
-                                            position: "absolute", top: "100%", left: 0, marginTop: "4px",
-                                            background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px",
-                                            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)", zIndex: 50, minWidth: "160px"
-                                        }}>
-                                            <div
-                                                style={{ padding: "10px 16px", cursor: "pointer", borderBottom: "1px solid #f1f5f9", fontSize: "14px", color: "#334155" }}
-                                                onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                                                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                                            >
-                                                Sales Invoice
-                                            </div>
-                                            <div
-                                                style={{ padding: "10px 16px", cursor: "pointer", fontSize: "14px", color: "#334155" }}
-                                                onMouseEnter={(e) => { e.currentTarget.style.background = "#f8fafc"; }}
-                                                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                                            >
-                                                Delivery Note
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                                <button type="button" className="so-btn so-btn-primary" style={{ background: "#ef4444" }} onClick={handleCancelDocument}>
-                                    Cancel Document
-                                </button>
-                            </>
-                        )}
 
-                        {docStatus === "Cancelled" && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleAmendDocument}>
-                                Amend
-                            </button>
-                        )}
 
                         <button type="button" className="so-btn-icon">⋮</button>
                     </div>
@@ -1585,7 +1547,7 @@ const CreateSupplierQuotation = () => {
                                                 </div>
 
                                                 <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <div className="so-fg so-span2">
+                                                    <div className="so-fg">
                                                         <label className="so-label">Supplier<span className="so-required">*</span></label>
                                                         <SearchableSelect
                                                             value={formData.supplier}
@@ -1598,21 +1560,16 @@ const CreateSupplierQuotation = () => {
                                                         />
                                                     </div>
                                                     <div className="so-fg">
+                                                        <label className="so-label">Quotation Number</label>
+                                                        <input type="text" className="so-input" value={formData.quotation_number || ''} onChange={(e) => setFormData({ ...formData, quotation_number: e.target.value })} readOnly={isReadOnly} />
+                                                    </div>
+                                                    <div className="so-fg">
                                                         <label className="so-label">Valid Till</label>
                                                         <input type="date" className="so-input" value={formData.valid_till || ''} onChange={(e) => setFormData({ ...formData, valid_till: e.target.value })} readOnly={isReadOnly} />
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Date<span className="so-required">*</span></label>
                                                         <input type="date" className="so-input" value={formData.date || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} readOnly={isReadOnly} />
-                                                    </div>
-                                                </div>
-
-                                                <br />
-
-                                                <div className="so-two-col">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Quotation Number</label>
-                                                        <input type="text" className="so-input" value={formData.quotation_number || ''} onChange={(e) => setFormData({ ...formData, quotation_number: e.target.value })} readOnly={isReadOnly} />
                                                     </div>
                                                 </div>
                                             </div>

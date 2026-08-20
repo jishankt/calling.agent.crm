@@ -59,7 +59,7 @@ export default function CreateJournalEntry() {
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
       const headers = { Authorization: `Bearer ${token}` };
-      const accountsRes = await fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers });
+      const accountsRes = await fetch(`${API_BASE_URL}/accounts?is_group=false&disabled=false`, { method: "GET", headers });
       if (accountsRes.ok) {
         const accountsData = await accountsRes.json();
         const arr = Array.isArray(accountsData) ? accountsData : (accountsData.data || []);
@@ -99,7 +99,7 @@ export default function CreateJournalEntry() {
 
         // Fetch Accounts
         let fetchedAccounts = [];
-        const accountsRes = await fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers });
+        const accountsRes = await fetch(`${API_BASE_URL}/accounts?is_group=false&disabled=false`, { method: "GET", headers });
         if (accountsRes.ok) {
           const accountsData = await accountsRes.json();
           fetchedAccounts = Array.isArray(accountsData) ? accountsData : (accountsData.data || []);

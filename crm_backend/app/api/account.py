@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.models import Account
 from app.schemas import AccountCreate, AccountUpdate, AccountResponse, AccountTreeResponse
+from app.models import JournalEntryAccountDB
 
 router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
 
@@ -166,6 +167,11 @@ def delete_account(account_id: str, db: Session = Depends(get_db)):
     has_children = db.query(Account).filter(Account.parent_account == account_id).first()
     if has_children:
         raise HTTPException(400, "Cannot delete — child accounts exist. Delete or reassign them first.")
+
+    # Check if used in transactions
+    is_used = db.query(JournalEntryAccountDB).filter(JournalEntryAccountDB.account == account_id).first()
+    if is_used:
+        raise HTTPException(400, "Cannot delete — account has existing transactions. Disable it instead.")
 
     db.delete(account)
     db.commit()

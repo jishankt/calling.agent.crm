@@ -197,6 +197,7 @@ import DetailsBankAccountType from '../components/bankAccountType/DetailsBankAcc
 import CreateBankAccountSubtype from '../components/bankAccountSubtype/CreateBankAccountSubtype'
 import ListBankAccountSubtype from '../components/bankAccountSubtype/ListBankAccountSubtype'
 import DetailsBankAccountSubtype from '../components/bankAccountSubtype/DetailsBankAccountSubtype'
+import ChartOfAccountsTreeView from '../components/accounting/ChartOfAccountsTreeView'
 
 import CreateEmployee from '../components/employee/CreateEmployee'
 import ListEmployee from '../components/employee/ListEmployee';
@@ -584,7 +585,7 @@ function UserRouter() {
         <Route path="/bank-account-subtypes/new" element={<CreateBankAccountSubtype />} />
         <Route path="/bank-account-subtypes" element={<ListBankAccountSubtype />} />
         <Route path="/bank-account-subtypes/:id" element={<DetailsBankAccountSubtype />} />
-
+        <Route path="/chart-of-accounts" element={<ChartOfAccountsTreeView />} />
 
         <Route path='/employee-list' element={<ListEmployee />} />
         <Route path='/employee-create' element={<CreateEmployee />} />
