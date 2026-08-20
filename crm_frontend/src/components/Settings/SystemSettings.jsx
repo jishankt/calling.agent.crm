@@ -8,26 +8,28 @@ const SystemSettings = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  const [expandedSidebarItems, setExpandedSidebarItems] = useState({ 
-    assignedTo: false, 
-    attachments: false, 
-    tags: false, 
-    share: false 
+  const [expandedSidebarItems, setExpandedSidebarItems] = useState({
+    assignedTo: false,
+    attachments: false,
+    tags: false,
+    share: false
   });
-  
+
   const [formData, setFormData] = useState({
     sender_email: "",
     sender_name: "",
     smtp_server: "",
     smtp_port: 587,
     smtp_username: "",
-    smtp_password: ""
+    smtp_password: "",
+    exchange_rate_api_key: ""
   });
 
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
 
   const tabs = [
     { name: 'Email Server', icon: '📧' },
+    { name: 'Integrations', icon: '🔌' },
   ];
 
   useEffect(() => {
@@ -59,7 +61,8 @@ const SystemSettings = () => {
             smtp_server: data.smtp_server || "",
             smtp_port: data.smtp_port || 587,
             smtp_username: data.smtp_username || "",
-            smtp_password: data.smtp_password || ""
+            smtp_password: data.smtp_password || "",
+            exchange_rate_api_key: data.exchange_rate_api_key || ""
           });
         }
       } catch (err) {
@@ -84,11 +87,11 @@ const SystemSettings = () => {
         },
         body: JSON.stringify(formData)
       });
-      
+
       if (!response.ok) {
         throw new Error("Failed to save settings");
       }
-      
+
       setSuccess("Settings saved successfully!");
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
@@ -215,9 +218,9 @@ const SystemSettings = () => {
             <button type="button" className="ss-btn ss-btn-secondary" onClick={() => navigate(-1)}>
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="ss-btn ss-btn-primary" 
+            <button
+              type="button"
+              className="ss-btn ss-btn-primary"
               onClick={handleSave}
               disabled={loading}
             >
@@ -243,7 +246,7 @@ const SystemSettings = () => {
         {/* BODY */}
         <div className="ss-body">
 
-          
+
 
           {/* MAIN */}
           <main className="ss-main">
@@ -300,7 +303,7 @@ const SystemSettings = () => {
                           type="email"
                           className="ss-input"
                           value={formData.sender_email}
-                          onChange={(e) => setFormData({...formData, sender_email: e.target.value})}
+                          onChange={(e) => setFormData({ ...formData, sender_email: e.target.value })}
                           placeholder="support@kylesolutions.com"
                         />
                       </div>
@@ -310,7 +313,7 @@ const SystemSettings = () => {
                           type="text"
                           className="ss-input"
                           value={formData.sender_name}
-                          onChange={(e) => setFormData({...formData, sender_name: e.target.value})}
+                          onChange={(e) => setFormData({ ...formData, sender_name: e.target.value })}
                           placeholder="Kyle Support"
                         />
                       </div>
@@ -324,7 +327,7 @@ const SystemSettings = () => {
                           type="text"
                           className="ss-input"
                           value={formData.smtp_server}
-                          onChange={(e) => setFormData({...formData, smtp_server: e.target.value})}
+                          onChange={(e) => setFormData({ ...formData, smtp_server: e.target.value })}
                           placeholder="smtp.yourdomain.com"
                         />
                       </div>
@@ -334,7 +337,7 @@ const SystemSettings = () => {
                           type="number"
                           className="ss-input"
                           value={formData.smtp_port}
-                          onChange={(e) => setFormData({...formData, smtp_port: parseInt(e.target.value) || 0})}
+                          onChange={(e) => setFormData({ ...formData, smtp_port: parseInt(e.target.value) || 0 })}
                           placeholder="587, 465, 25"
                         />
                       </div>
@@ -348,7 +351,7 @@ const SystemSettings = () => {
                           type="text"
                           className="ss-input"
                           value={formData.smtp_username}
-                          onChange={(e) => setFormData({...formData, smtp_username: e.target.value})}
+                          onChange={(e) => setFormData({ ...formData, smtp_username: e.target.value })}
                           placeholder="your-email@domain.com"
                         />
                       </div>
@@ -358,19 +361,19 @@ const SystemSettings = () => {
                           type="password"
                           className="ss-input"
                           value={formData.smtp_password}
-                          onChange={(e) => setFormData({...formData, smtp_password: e.target.value})}
+                          onChange={(e) => setFormData({ ...formData, smtp_password: e.target.value })}
                           placeholder="Enter password"
                         />
                       </div>
                     </div>
 
-                    
+
 
                     {/* Action Buttons */}
                     <div style={{ display: "flex", gap: 10, marginTop: 24, paddingTop: 20, borderTop: "1px solid #e2e8f0" }}>
-                      <button 
-                        type="button" 
-                        className="ss-btn ss-btn-primary" 
+                      <button
+                        type="button"
+                        className="ss-btn ss-btn-primary"
                         onClick={handleSave}
                         disabled={loading}
                       >
@@ -388,7 +391,53 @@ const SystemSettings = () => {
                           </>
                         )}
                       </button>
-                      
+
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {activeTab === 'Integrations' && (
+                <div>
+                  <h5 style={{ fontFamily: "'Sora', sans-serif", fontSize: 14, fontWeight: 600, color: "#0f172a", marginBottom: 20 }}>
+                    API Integrations
+                  </h5>
+
+                  <form>
+                    <div className="ss-two-col">
+                      <div className="ss-fg">
+                        <label className="ss-label">Exchange Rate API Key</label>
+                        <input
+                          type="text"
+                          className="ss-input"
+                          value={formData.exchange_rate_api_key}
+                          onChange={(e) => setFormData({ ...formData, exchange_rate_api_key: e.target.value })}
+                          placeholder="Enter your ExchangeRate-API Key"
+                        />
+                      </div>
+                    </div>
+                    
+                    <div style={{ display: "flex", gap: 10, marginTop: 24, paddingTop: 20, borderTop: "1px solid #e2e8f0" }}>
+                      <button
+                        type="button"
+                        className="ss-btn ss-btn-primary"
+                        onClick={handleSave}
+                        disabled={loading}
+                      >
+                        {loading ? (
+                          <>
+                            <span className="ss-spinner"></span>
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            Save Integrations
+                          </>
+                        )}
+                      </button>
                     </div>
                   </form>
                 </div>
@@ -402,16 +451,16 @@ const SystemSettings = () => {
         <div className="ss-footer">
           <span className="ss-footer-hint">Press Ctrl+S to save settings</span>
           <div style={{ display: "flex", gap: "10px" }}>
-            <button 
-              type="button" 
-              className="ss-btn ss-btn-secondary" 
+            <button
+              type="button"
+              className="ss-btn ss-btn-secondary"
               onClick={() => navigate(-1)}
             >
               Cancel
             </button>
-            <button 
-              type="button" 
-              className="ss-btn ss-btn-primary" 
+            <button
+              type="button"
+              className="ss-btn ss-btn-primary"
               onClick={handleSave}
               disabled={loading}
             >

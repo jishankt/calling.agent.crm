@@ -813,10 +813,24 @@ with Session(engine) as db:
     seed_address_permissions(db)
     seed_warehouse_type_permissions(db)
     seed_warehouse_permissions(db)  # ← add this
+    seed_warehouse_permissions(db)
 
 
 
 
+
+from app.services.exchange_rate_service import get_exchange_rate
+from sqlalchemy.orm import Session
+from app.database import get_db
+from fastapi import Depends
+
+@app.get("/api/exchange-rate")
+async def exchange_rate(from_currency: str, to_currency: str, db: Session = Depends(get_db)):
+    try:
+        return await get_exchange_rate(db, from_currency, to_currency)
+    except Exception as e:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail=str(e))
 
 from app.seed_currencies import seed_currencies
 from app.database import SessionLocal

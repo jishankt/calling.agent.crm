@@ -104,7 +104,7 @@ const BasedOn = () => {
                                     <input
                                         type="text"
                                         className="so-input"
-                                        placeholder="E.g. Lead, Opportunity, Direct..."
+                                        placeholder=""
                                         value={newName}
                                         onChange={(e) => setNewName(e.target.value)}
                                         autoFocus

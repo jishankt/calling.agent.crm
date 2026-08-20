@@ -16,6 +16,7 @@ import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SearchableSelect from "../common/SearchableSelect";
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
+import { getExchangeRate } from "../../services/exchangeRateService";
 
 const CreateQuotation = () => {
   const navigate = useNavigate();
@@ -283,6 +284,10 @@ const CreateQuotation = () => {
     price_list: '',
     ignore_pricing_rule: false,
     exchange_rate: 1.000000000,
+    base_currency: '',
+    base_amount: 0.00,
+    rate_date: '',
+    rate_source: '',
     apply_additional_discount_on: 'Grand Total',
     coupon_code: '',
     additional_discount_percentage: '',
@@ -346,6 +351,7 @@ const CreateQuotation = () => {
     net_total: 0,
     total_taxes: 0,
     grand_total: 0,
+    base_amount: 0,
     in_words: '',
   });
 
@@ -1235,15 +1241,62 @@ const CreateQuotation = () => {
 
 
   // ---------- Handlers ----------
+  const fetchExchangeRate = async (selectedCurrency) => {
+    if (!companyCurrency) {
+      alert("Company Currency is not set. Please set it in System Settings.");
+      return;
+    }
+    let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
+    
+    let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
+
+    if (!targetCode || targetCode === baseCompanyCurrency) {
+      setHeader(prev => ({ 
+        ...prev, 
+        exchange_rate: 1, 
+        base_currency: baseCompanyCurrency, 
+        rate_source: "System Default", 
+        rate_date: new Date().toISOString().split("T")[0] 
+      }));
+      return;
+    }
+
+    try {
+      const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+      if (data.rate) {
+        setHeader(prev => ({ 
+          ...prev, 
+          exchange_rate: data.rate,
+          base_currency: data.from_currency,
+          rate_date: data.rate_date || new Date().toISOString().split("T")[0],
+          rate_source: data.source || "System"
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      alert(`Could not fetch live exchange rate: ${error.message}.`);
+    }
+  };
+
+  useEffect(() => {
+    if (header.currency && companyCurrency && !header.base_currency) {
+      fetchExchangeRate(header.currency);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [header.currency, companyCurrency, header.base_currency]);
+
   const handleHeaderChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setHeader({ ...header, [e.target.name]: value });
+    setHeader(prev => ({ ...prev, [e.target.name]: value }));
     if (e.target.name === 'tax_template') {
       if (value === "") {
         setTaxes([]);
       } else {
         fetchAndApplyTaxTemplate(value, salesTaxTemplateList, setTaxes);
       }
+    }
+    if (e.target.name === 'currency' && value) {
+      fetchExchangeRate(value);
     }
   };
 
@@ -1349,6 +1402,7 @@ const CreateQuotation = () => {
       net_total: netTotal,
       total_taxes: totalTaxes,
       grand_total: grandTotal,
+      base_amount: grandTotal * (Number(header.exchange_rate) || 1),
       in_words: `${header.currency || companyCurrency} ${grandTotal} Only`,
     });
 
@@ -1358,7 +1412,7 @@ const CreateQuotation = () => {
       });
       if (JSON.stringify(taxes) !== JSON.stringify(updatedTaxes)) setTaxes(updatedTaxes);
     }
-  }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency]);
+  }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency, header.exchange_rate]);
 
   // Auto-calculate payment amounts based on portions and grand total
   useEffect(() => {
@@ -2142,25 +2196,45 @@ const CreateQuotation = () => {
                             />
                           </div>
 
-
-
-                          {/* 3. Exchange Rate (Bottom Left) - Newly added */}
-                          <div className="form-group">
-                            <label>Exchange Rate <span className="required-star">*</span></label>
-                            <input
-                              type="number"
-                              name="exchange_rate"
-                              value={header.exchange_rate || ''}
-                              onChange={handleHeaderChange}
-                              step="any"
-                              placeholder="1.000000000"
-                            />
-                            <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
-                              1 = {header.currency || '[?]'} AED
-                            </div>
-                          </div>
-
-
+                          {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                            <>
+                              <div className="form-group">
+                                <label>Exchange Rate <span className="required-star">*</span></label>
+                                <input
+                                  type="number"
+                                  name="exchange_rate"
+                                  value={header.exchange_rate ?? ''}
+                                  onChange={handleHeaderChange}
+                                  step="any"
+                                  placeholder="1.000000000"
+                                />
+                                <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                  1 = {header.currency || '[?]'} {companyCurrency || ''}
+                                </div>
+                              </div>
+                              
+                              <div className="form-group">
+                                <label>Base Currency</label>
+                                <input
+                                  type="text"
+                                  name="base_currency"
+                                  value={header.base_currency || ''}
+                                  readOnly
+                                  className="bg-gray-50"
+                                />
+                              </div>
+                              
+                              <div className="form-group">
+                                <label>Base Amount</label>
+                                <input
+                                  type="number"
+                                  name="base_amount"
+                                  value={totals.base_amount ?? ''}
+                                  onChange={(e) => setTotals(prev => ({ ...prev, base_amount: e.target.value }))}
+                                />
+                              </div>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>

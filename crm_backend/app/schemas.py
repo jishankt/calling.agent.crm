@@ -2649,10 +2649,10 @@ class QuotationResponse(BaseModel):
     referral_sales_partner: Optional[str] = None
 
     # Totals (Flattened to match DB & React frontend)
-    total_qty: float = 0.0
-    net_total: float = 0.0
-    total_taxes: float = 0.0
-    grand_total: float = 0.0
+    total_qty: Optional[float] = 0.0
+    net_total: Optional[float] = 0.0
+    total_taxes: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
     in_words: Optional[str] = None
 
     # Terms (Flattened)
@@ -2664,16 +2664,16 @@ class QuotationResponse(BaseModel):
     auto_repeat: Optional[str] = None
     letter_head: Optional[str] = None
     print_heading: Optional[str] = None
-    group_same_items: bool = False
-    print_language: str = "English"
+    group_same_items: Optional[bool] = False
+    print_language: Optional[str] = "English"
     lost_reasons: Optional[str] = None
     competitors: Optional[str] = None
     source: Optional[str] = None
     campaign: Optional[str] = None
     medium: Optional[str] = None
     content: Optional[str] = None
-    status: str = "Draft"
-    docstatus: int = 0
+    status: Optional[str] = "Draft"
+    docstatus: Optional[int] = 0
     amended_from: Optional[int] = None
     opportunity: Optional[str] = None
     territory: Optional[str] = None
@@ -3013,7 +3013,7 @@ class SupplierBaseSchema(BaseModel):
     tax_category: Optional[str] = Field(None, max_length=100)
     customs_code: Optional[str] = Field(None, max_length=50)
     
-    currency: str = Field("INR", max_length=10)
+    currency: Optional[str] = Field("INR", max_length=10)
     payment_terms: Optional[str] = Field(None, max_length=100)
     payment_terms_template_id: Optional[int] = None
     credit_days: int = Field(0, ge=0)
@@ -3161,22 +3161,22 @@ class SalesOrderCreate(BaseModel):
     series: Optional[str] = None
     cost_center: Optional[str] = None
     project: Optional[str] = None
-    currency: str = ""
+    currency: Optional[str] = ""
     price_list: Optional[str] = None
     mode_of_payment: Optional[str] = None
     tax_category: Optional[str] = None
     sales_taxes_template: Optional[str] = None
     
     # Totals
-    total_quantity: float
-    subtotal: float
-    total_taxes: float
-    net_total: float
-    grand_total: float
-    advance_paid: float
-    additional_discount_amount: float
-    additional_discount_percent: float
-    additional_discount_on: str
+    total_quantity: Optional[float] = 0.0
+    subtotal: Optional[float] = 0.0
+    total_taxes: Optional[float] = 0.0
+    net_total: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
+    advance_paid: Optional[float] = 0.0
+    additional_discount_amount: Optional[float] = 0.0
+    additional_discount_percent: Optional[float] = 0.0
+    additional_discount_on: Optional[str] = ""
     coupon_code: Optional[str] = None
     
 
@@ -3752,6 +3752,7 @@ class SystemSettingsBase(BaseModel):
     smtp_port: int
     smtp_username: str
     smtp_password: str
+    exchange_rate_api_key: Optional[str] = None
 
 class SystemSettingsCreate(SystemSettingsBase):
     pass
@@ -3805,12 +3806,12 @@ class SalesInvoiceCreate(BaseModel):
     date: Union[date, str]
     posting_time: Optional[str] = None
     company_tax_id: Optional[str] = None
-    edit_posting_date: bool = False
+    edit_posting_date: Optional[bool] = False
     payment_due_date: Optional[Union[date, str]] = None
     against_issue: Optional[str] = None
-    include_payment_pos: bool = False
-    is_return: bool = False
-    is_rate_adjustment: bool = False
+    include_payment_pos: Optional[bool] = False
+    is_return: Optional[bool] = False
+    is_rate_adjustment: Optional[bool] = False
     discount_approval: Optional[str] = None
     series: Optional[str] = None
     sales_order: Optional[str] = None
@@ -3818,32 +3819,35 @@ class SalesInvoiceCreate(BaseModel):
     cost_center: Optional[str] = None
     project: Optional[str] = None
     currency: Optional[str] = None
+    exchange_rate: Optional[float] = 1.0
+    base_currency: Optional[str] = None
+    base_amount: Optional[float] = 0.0
     price_list: Optional[str] = None
     scan_barcode: Optional[str] = None
-    update_stock: bool = False
-    total_quantity: float = 0.0
-    total_aed: float = 0.0
+    update_stock: Optional[bool] = False
+    total_quantity: Optional[float] = 0.0
+    total_aed: Optional[float] = 0.0
     tax_category: Optional[str] = None
     shipping_rule: Optional[str] = None
     incoterm: Optional[str] = None
     sales_taxes_template: Optional[str] = None
-    delivery_charges: float = 0.0
-    total_taxes: float = 0.0
-    grand_total: float = 0.0
-    rounding_adjustment: float = 0.0
-    use_default_cost_center: bool = False
-    rounded_total: float = 0.0
-    total_advance: float = 0.0
-    outstanding_amount: float = 0.0
+    delivery_charges: Optional[float] = 0.0
+    total_taxes: Optional[float] = 0.0
+    grand_total: Optional[float] = 0.0
+    rounding_adjustment: Optional[float] = 0.0
+    use_default_cost_center: Optional[bool] = False
+    rounded_total: Optional[float] = 0.0
+    total_advance: Optional[float] = 0.0
+    outstanding_amount: Optional[float] = 0.0
     apply_additional_discount_on: Optional[str] = None
-    additional_discount_percentage: float = 0.0
-    is_cash_or_non_trade: bool = False
-    additional_discount_amount: float = 0.0
+    additional_discount_percentage: Optional[float] = 0.0
+    is_cash_or_non_trade: Optional[bool] = False
+    additional_discount_amount: Optional[float] = 0.0
     payment_terms: Optional[str] = None
     tc_name: Optional[str] = None
     tc_details: Optional[str] = None
     letter_head: Optional[str] = None
-    group_same_items: bool = False
+    group_same_items: Optional[bool] = False
     
     customer_address: Optional[str] = None
     contact_person: Optional[str] = None
@@ -3922,7 +3926,10 @@ class DeliveryNoteCreate(BaseModel):
     project:     Optional[str] = None
 
     # Currency & Price
-    currency:   str = ""
+    currency:   Optional[str] = ""
+    exchange_rate: Optional[float] = 1.0
+    base_currency: Optional[str] = ""
+    base_amount: Optional[float] = 0.0
     price_list: Optional[str] = None
 
     # Tax
@@ -4033,7 +4040,7 @@ class SalesReturnCreate(BaseModel):
     project:     Optional[str] = None
 
     # Currency & Price
-    currency:   str = ""
+    currency:   Optional[str] = ""
     price_list: Optional[str] = None
 
     # Tax
@@ -4701,6 +4708,9 @@ class PurchaseReceiptBase(BaseModel):
     date: Optional[dt.date] = None
     posting_time: Optional[str] = None
     currency: Optional[str] = ""
+    exchange_rate: Optional[float] = 1.0
+    base_currency: Optional[str] = ""
+    base_amount: Optional[float] = 0.0
     price_list: Optional[str] = ""
     supplier: Optional[str] = None
     purchase_order: Optional[str] = None
@@ -4914,6 +4924,9 @@ class PurchaseInvoiceBase(BaseModel):
     project: Optional[str] = None
     
     currency: Optional[str] = ""
+    exchange_rate: Optional[float] = 1.0
+    base_currency: Optional[str] = ""
+    base_amount: Optional[float] = 0.0
     price_list: Optional[str] = None
     use_transaction_date_exchange_rate: Optional[bool] = False
     ignore_pricing_rule: Optional[bool] = False

@@ -11,6 +11,7 @@ import CostCenterForm from '../CostCenter/CostCenterForm';
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
+import { getExchangeRate } from "../../services/exchangeRateService";
 
 
 const CreatePurchase = () => {
@@ -81,7 +82,10 @@ const CreatePurchase = () => {
       to_date: "",
       is_internal_supplier: false,
       status: "Draft",
-      net_total: 0
+      net_total: 0,
+      exchange_rate: 1, 
+      base_currency: "", 
+      base_amount: 0
     };
     if (location.state && location.state.sourceData && !saved) {
       return { ...defaultForm, ...location.state.sourceData };
@@ -159,7 +163,50 @@ const CreatePurchase = () => {
     return savedPaymentSchedule;
   });
 
+  const fetchExchangeRate = async (selectedCurrency) => {
+    if (!companyCurrency) {
+      alert("Company Currency is not set. Please set it in System Settings.");
+      return;
+    }
+    let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
+    
+    let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
+
+    if (!targetCode || targetCode === baseCompanyCurrency) {
+      setForm(prev => ({ 
+        ...prev, 
+        exchange_rate: 1, 
+        base_currency: baseCompanyCurrency
+      }));
+      return;
+    }
+
+    try {
+      const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+      if (data.rate) {
+        setForm(prev => ({ 
+          ...prev, 
+          exchange_rate: data.rate,
+          base_currency: data.from_currency
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      alert(`Could not fetch live exchange rate: ${error.message}.`);
+    }
+  };
+
+  React.useEffect(() => {
+    if (form.currency && companyCurrency && !form.base_currency) {
+      fetchExchangeRate(form.currency);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.currency, companyCurrency, form.base_currency]);
+
   const handleChange = (field, value) => {
+    if (field === "currency" && value) {
+      fetchExchangeRate(value);
+    }
     if (field === "supplier" && value && value !== "CREATE_NEW") {
       const selectedSupplier = suppliers.find(s => s.supplier_name === value || s.name === value || (s.id && s.id.toString() === value));
       if (selectedSupplier && (selectedSupplier.supplier_code || selectedSupplier.name)) {
@@ -314,9 +361,10 @@ const CreatePurchase = () => {
       total: tSubtotal,
       net_total: tSubtotal,
       total_taxes_and_charges: tTaxes,
-      grand_total: grandTotal
+      grand_total: grandTotal,
+      base_amount: Number((grandTotal * (Number(prev.exchange_rate) || 1)).toFixed(2))
     }));
-  }, [items, taxes]);
+  }, [items, taxes, form.exchange_rate]);
 
   React.useEffect(() => {
     if (form.supplier && suppliers.length > 0) {
@@ -849,26 +897,62 @@ const CreatePurchase = () => {
                       <div className="so-two-col" style={{ marginTop: "16px" }}>
                         <div className="so-fg">
                           <label className="so-label">Currency</label>
-                          <select
-                            className="so-select"
-                            name="currency"
-                            value={form.currency || ""}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
+                          <SearchableSelect
+                            value={form.currency}
+                            onChange={(val) => {
+                              if (val === "CREATE_NEW") {
                                 navigate("/create-currency");
                               } else {
-                                handleChange("currency", e.target.value);
+                                handleChange("currency", val);
                               }
                             }}
-                          >
-                            <option value="" disabled>Select Currency...</option>
-                            {currencies.map((item, index) => (
-                              <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                                {item.name || item.currency_name}
-                              </option>
-                            ))}
-                          </select>
+                            options={currencies.map((item) => ({
+                              value: item.name || item.currency_name || item.id,
+                              label: item.name || item.currency_name
+                            }))}
+                            placeholder="Select Currency..."
+                            onCreateNew={() => navigate("/create-currency")}
+                            createNewText="+ Create a new Currency"
+                          />
                         </div>
+                        {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                          <>
+                            <div className="so-fg">
+                              <label className="so-label">Exchange Rate</label>
+                              <input
+                                type="number"
+                                className="so-input"
+                                name="exchange_rate"
+                                value={form.exchange_rate ?? ''}
+                                onChange={(e) => handleChange("exchange_rate", e.target.value)}
+                              />
+                              <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                1 = {form.currency || '[?]'} {companyCurrency || ''}
+                              </div>
+                            </div>
+                            <div className="so-fg">
+                              <label className="so-label">Base Currency</label>
+                              <input
+                                type="text"
+                                className="so-input"
+                                name="base_currency"
+                                value={form.base_currency || ''}
+                                readOnly
+                                style={{ backgroundColor: "#f8fafc" }}
+                              />
+                            </div>
+                            <div className="so-fg">
+                              <label className="so-label">Base Amount</label>
+                              <input
+                                type="number"
+                                className="so-input"
+                                name="base_amount"
+                                value={form.base_amount ?? ''}
+                                onChange={(e) => handleChange("base_amount", e.target.value)}
+                              />
+                            </div>
+                          </>
+                        )}
                         <div className="so-fg">
                           <label className="so-label">Price List</label>
                           <SearchableSelect

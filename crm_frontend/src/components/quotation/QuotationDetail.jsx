@@ -19,6 +19,8 @@ import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesTaxTable';
 import TermsandCondition from "../Terms/TermsandCondition";
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
+import { getExchangeRate } from "../../services/exchangeRateService";
+import SearchableSelect from '../common/SearchableSelect';
 
 const QuotationDetail = () => {
   const { id } = useParams();
@@ -191,6 +193,10 @@ const QuotationDetail = () => {
     price_list: '',
     ignore_pricing_rule: false,
     exchange_rate: 1.000000000,
+    base_currency: '',
+    base_amount: 0.00,
+    rate_date: '',
+    rate_source: '',
     status: 'Draft',
     docstatus: 0,
     amended_from: null,
@@ -259,6 +265,7 @@ const QuotationDetail = () => {
     net_total: 0,
     total_taxes: 0,
     grand_total: 0,
+    base_amount: 0,
     in_words: '',
   });
 
@@ -781,15 +788,62 @@ const QuotationDetail = () => {
   }, [selectedParty, moreInfoData?.opportunity, isLoading, partyList, quotationTo]);
 
   // ---------- Handlers ----------
+  const fetchExchangeRate = async (selectedCurrency) => {
+    if (!companyCurrency) {
+      alert("Company Currency is not set. Please set it in System Settings.");
+      return;
+    }
+    let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
+    
+    let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
+
+    if (!targetCode || targetCode === baseCompanyCurrency) {
+      setHeader(prev => ({ 
+        ...prev, 
+        exchange_rate: 1, 
+        base_currency: baseCompanyCurrency, 
+        rate_source: "System Default", 
+        rate_date: new Date().toISOString().split("T")[0] 
+      }));
+      return;
+    }
+
+    try {
+      const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+      if (data.rate) {
+        setHeader(prev => ({ 
+          ...prev, 
+          exchange_rate: data.rate,
+          base_currency: data.from_currency,
+          rate_date: data.rate_date || new Date().toISOString().split("T")[0],
+          rate_source: data.source || "System"
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      alert(`Could not fetch live exchange rate: ${error.message}.`);
+    }
+  };
+
+  useEffect(() => {
+    if (header.currency && companyCurrency && !header.base_currency) {
+      fetchExchangeRate(header.currency);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [header.currency, companyCurrency, header.base_currency]);
+
   const handleHeaderChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setHeader({ ...header, [e.target.name]: value });
+    setHeader(prev => ({ ...prev, [e.target.name]: value }));
     if (e.target.name === 'tax_template') {
       if (value === "") {
         setTaxes([]);
       } else {
         fetchAndApplyTaxTemplate(value, salesTaxTemplateList, setTaxes);
       }
+    }
+    if (e.target.name === 'currency' && value) {
+      fetchExchangeRate(value);
     }
   };
 
@@ -914,6 +968,7 @@ const QuotationDetail = () => {
       net_total: netTotal,
       total_taxes: totalTaxes,
       grand_total: grandTotal,
+      base_amount: grandTotal * (Number(header.exchange_rate) || 1),
       in_words: `${header.currency || companyCurrency} ${grandTotal} Only`,
     });
 
@@ -923,7 +978,7 @@ const QuotationDetail = () => {
       });
       if (JSON.stringify(taxes) !== JSON.stringify(updatedTaxes)) setTaxes(updatedTaxes);
     }
-    }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency]);
+  }, [items, header.disable_rounded_total, taxes, header.currency, companyCurrency, header.exchange_rate]);
 
   // ---------- Submit Update Function ----------
   const handleUpdate = async (e) => {
@@ -1572,36 +1627,55 @@ const QuotationDetail = () => {
                           <div className="two-column-grid">
                             <div className="form-group" style={{ position: 'relative' }}>
                               <label>Currency <span className="required-star">*</span></label>
-                              <input
-                                type="text"
-                                value={(showCurrencyMenu ? currencySearch : header.currency) || ''}
-                                onChange={(e) => { setCurrencySearch(e.target.value); setShowCurrencyMenu(true); }}
-                                onFocus={() => setShowCurrencyMenu(true)}
+                              <SearchableSelect
+                                value={header.currency}
+                                onChange={(val) => handleHeaderChange({ target: { name: 'currency', value: val } })}
+                                options={currencyList.map(c => ({ value: c.currency_name || c.name, label: c.currency_name || c.name }))}
                                 placeholder="Search Currency..."
+                                onCreateNew={() => navigate('/currencies/new')}
+                                createNewText="+ Create a new Currency"
                               />
-                              {showCurrencyMenu && (
-                                <div className="custom-dropdown-menu">
-                                  {currencyList
-                                    .filter((c) => (c.currency_name || c.name || '').toLowerCase().includes(currencySearch.toLowerCase()))
-                                    .map((curr) => (
-                                      <div key={curr.id} className="dropdown-item" onClick={() => {
-                                        handleHeaderChange({ target: { name: 'currency', value: curr.currency_name || curr.name } });
-                                        setCurrencySearch(''); setShowCurrencyMenu(false);
-                                      }}>
-                                        {curr.currency_name || curr.name}
-                                      </div>
-                                    ))}
-                                  <div className="dropdown-item" style={{ color: '#099268', fontWeight: 600 }} onClick={() => navigate('/currencies/new')}>+ Create a new Currency</div>
-                                  <div className="dropdown-item" onClick={() => { setShowAdvancedSearch(true); setShowCurrencyMenu(false); }}>Advanced Search</div>
-                                </div>
+                            </div>
+
+
+                              {header.currency && companyCurrency && header.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                                <>
+                                  <div className="form-group">
+                                    <label>Exchange Rate <span className="required-star">*</span></label>
+                                    <input 
+                                      type="number" 
+                                      name="exchange_rate" 
+                                      value={header.exchange_rate ?? ''} 
+                                      onChange={handleHeaderChange}
+                                      step="any" 
+                                    />
+                                    <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                      1 = {header.currency || '[?]'} {companyCurrency || ''}
+                                    </div>
+                                  </div>
+                                  
+                                  <div className="form-group">
+                                    <label>Base Currency</label>
+                                    <input
+                                      type="text"
+                                      name="base_currency"
+                                      value={header.base_currency || ''}
+                                      readOnly
+                                      className="bg-gray-50"
+                                    />
+                                  </div>
+                                  
+                                  <div className="form-group">
+                                    <label>Base Amount</label>
+                                    <input
+                                      type="number"
+                                      name="base_amount"
+                                      value={totals.base_amount ?? ''}
+                                      onChange={(e) => setTotals(prev => ({ ...prev, base_amount: e.target.value }))}
+                                    />
+                                  </div>
+                                </>
                               )}
-                            </div>
-
-
-                            <div className="form-group">
-                              <label>Exchange Rate <span className="required-star">*</span></label>
-                              <input type="number" name="exchange_rate" value={header.exchange_rate || ''} onChange={handleHeaderChange} step="any" />
-                            </div>
 
                           </div>
                         )}

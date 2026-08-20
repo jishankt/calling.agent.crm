@@ -12,12 +12,15 @@ import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 import ClickToCopy from "../common/ClickToCopy";
 import { API_BASE_URL } from "../../config";
+import { getExchangeRate } from "../../services/exchangeRateService";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 
 
 const DetailsDeliveryNote = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const companyCurrency = useCompanyCurrency();
     const [activeSection, setActiveSection] = useState("details");
 
 
@@ -47,6 +50,9 @@ const DetailsDeliveryNote = () => {
 
             // Currency and Price List
             currency: "",
+            exchange_rate: 1,
+            base_currency: "",
+            base_amount: "0.00",
             price_list: "",
             ignore_pricing_rule: false,
 
@@ -668,6 +674,43 @@ const DetailsDeliveryNote = () => {
     const [isDiscountOpen, setIsDiscountOpen] = useState(true);
 
     // Calculation Effect
+    const fetchExchangeRate = async (targetCurrency) => {
+        if (!targetCurrency) return;
+        const targetCode = typeof targetCurrency === 'string' ? targetCurrency.trim().substring(0, 3) : '';
+        const baseCompanyCurrency = companyCurrency ? companyCurrency.trim().substring(0, 3) : '';
+        if (!targetCode || !baseCompanyCurrency) return;
+
+        if (targetCode === baseCompanyCurrency) {
+            setFormData(prev => ({
+                ...prev,
+                exchange_rate: 1,
+                base_currency: baseCompanyCurrency
+            }));
+            return;
+        }
+
+        try {
+            const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+            if (data.rate) {
+                setFormData(prev => ({
+                    ...prev,
+                    exchange_rate: data.rate,
+                    base_currency: data.from_currency
+                }));
+            }
+        } catch (error) {
+            console.error("Error fetching exchange rate:", error);
+            alert(`Could not fetch live exchange rate: ${error.message}.`);
+        }
+    };
+
+    React.useEffect(() => {
+        if (formData.currency && companyCurrency && !formData.base_currency) {
+            fetchExchangeRate(formData.currency);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [formData.currency, companyCurrency, formData.base_currency]);
+
     useEffect(() => {
         let tQty = 0;
         let tSubtotal = 0;
@@ -692,12 +735,14 @@ const DetailsDeliveryNote = () => {
         let grandTotal = netBeforeDiscount - discount;
 
         setFormData(prev => {
+            const newBaseAmount = grandTotal * (Number(prev.exchange_rate) || 1);
             if (
                 Number(prev.total_quantity) === tQty &&
                 Number(prev.subtotal) === tSubtotal &&
                 Number(prev.total_taxes) === tTaxes &&
                 Number(prev.grand_total) === grandTotal &&
-                Number(prev.additional_discount_amount) === discount
+                Number(prev.additional_discount_amount) === discount &&
+                Number(prev.base_amount) === newBaseAmount
             ) {
                 return prev;
             }
@@ -707,13 +752,17 @@ const DetailsDeliveryNote = () => {
                 subtotal: tSubtotal,
                 total_taxes: tTaxes,
                 grand_total: grandTotal,
-                additional_discount_amount: discount
+                additional_discount_amount: discount,
+                base_amount: newBaseAmount.toFixed(2)
             };
         });
-    }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on]);
+    }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on, formData.exchange_rate]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
+        if (name === "currency" && value) {
+            fetchExchangeRate(value);
+        }
         setFormData(prev => {
             const newData = { ...prev, [name]: type === 'checkbox' ? checked : value };
             if (name === "customer" && value) {
@@ -1475,26 +1524,52 @@ const DetailsDeliveryNote = () => {
                                             <div className="dn-two-col">
                                                 <div className="dn-fg">
                                                     <label className="dn-label">Currency <span className="dn-star">*</span></label>
-                                                    <select
-                                                        className="dn-select"
-                                                        name="currency"
+                                                    <SearchableSelect
+                                                        options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
                                                         value={formData.currency}
-                                                        onChange={(e) => {
-                                                            if (e.target.value === "CREATE_NEW") {
-                                                                navigate("/create-currency", { state: { returnUrl: "/delivery-notes/new" } });
-                                                            } else {
-                                                                handleChange(e);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <option value="" disabled>Select Currency...</option>
-                                                        {currencies.map((item, index) => (
-                                                            <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                                                                {item.name || item.currency_name}
-                                                            </option>
-                                                        ))}
-                                                    </select>
+                                                        onChange={(val) => handleChange({ target: { name: "currency", value: val } })}
+                                                        placeholder="Select Currency..."
+                                                        onCreateNew={() => navigate('/currencies/new', { state: { returnUrl: "/delivery-notes/new" } })}
+                                                        createNewText="+ Create a new Currency"
+                                                    />
                                                 </div>
+                                                {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                                                    <>
+                                                        <div className="dn-fg">
+                                                            <label className="dn-label">Exchange Rate</label>
+                                                            <input
+                                                                type="number"
+                                                                className="dn-input"
+                                                                name="exchange_rate"
+                                                                value={formData.exchange_rate ?? ''}
+                                                                onChange={handleChange}
+                                                            />
+                                                            <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                                                1 = {formData.currency || '[?]'} {companyCurrency || ''}
+                                                            </div>
+                                                        </div>
+                                                        <div className="dn-fg">
+                                                            <label className="dn-label">Base Currency</label>
+                                                            <input
+                                                                type="text"
+                                                                className="dn-input bg-gray-50"
+                                                                name="base_currency"
+                                                                value={formData.base_currency || ''}
+                                                                readOnly
+                                                            />
+                                                        </div>
+                                                        <div className="dn-fg">
+                                                            <label className="dn-label">Base Amount</label>
+                                                            <input
+                                                                type="number"
+                                                                className="dn-input"
+                                                                name="base_amount"
+                                                                value={formData.base_amount ?? ''}
+                                                                onChange={handleChange}
+                                                            />
+                                                        </div>
+                                                    </>
+                                                )}
                                                 <div className="dn-fg">
                                                     <label className="dn-label">Price List <span className="dn-star">*</span></label>
                                                     <SearchableSelect

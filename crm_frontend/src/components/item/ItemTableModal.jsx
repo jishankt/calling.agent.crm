@@ -179,7 +179,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
         <div style={styles.header}>
           <h4 style={styles.headerTitle}>Editing Row #{rowIndex !== undefined ? rowIndex + 1 : 1}</h4>
           <div style={styles.headerActions}>
-            
+
             {/* Save/Close standard CRM action button */}
             <button onClick={onClose} style={{ marginLeft: "12px", padding: "6px 12px", borderRadius: "50%", backgroundColor: "#0284c7", color: "white", border: "none", cursor: "pointer", width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
           </div>
@@ -211,7 +211,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
                         stock_uom: selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.stock_uom || "",
                         description: selectedItem.description || ""
                       };
-                      
+
                       setFormData(prev => ({
                         ...prev,
                         item_code: val,
@@ -441,7 +441,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
                       <option key={w.id || idx} value={w.warehouse_name}>{w.warehouse_name}</option>
                     ))}
                   </select>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setIsWarehouseModalOpen(true)}
                     style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
@@ -550,7 +550,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
                       <option key={c.id || idx} value={c.cost_center_name}>{c.cost_center_name}</option>
                     ))}
                   </select>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => window.open("/cost-centers/new", "_blank")}
                     style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
@@ -569,7 +569,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
                       <option key={p.id || idx} value={p.projectName || p.project_name}>{p.projectName || p.project_name}</option>
                     ))}
                   </select>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => window.open("/create-project", "_blank")}
                     style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", borderRadius: "6px", padding: "0 12px", cursor: "pointer", fontSize: "16px", fontWeight: "bold", color: "#4b5563" }}
@@ -588,7 +588,7 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
         <div style={styles.footer}>
           <div style={{ display: "flex", gap: "8px" }}>
             <button style={{ backgroundColor: "#f3f4f6", border: "1px solid #d1d5db", padding: "6px 12px", borderRadius: "6px", fontSize: "13px", color: "#374151", cursor: "pointer", fontWeight: "500" }}>Insert Below</button>
-            <button 
+            <button
               onClick={() => {
                 if (onSave) onSave(formData, rowIndex);
                 onClose();
@@ -608,8 +608,8 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave }) => {
           onSubmit={(newWarehouse) => {
             setIsWarehouseModalOpen(false);
             if (newWarehouse && newWarehouse.warehouse_name) {
-               setWarehouses(prev => [...prev, newWarehouse]);
-               setFormData(prev => ({ ...prev, delivery_warehouse: newWarehouse.warehouse_name }));
+              setWarehouses(prev => [...prev, newWarehouse]);
+              setFormData(prev => ({ ...prev, delivery_warehouse: newWarehouse.warehouse_name }));
             }
           }}
         />

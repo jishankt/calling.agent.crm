@@ -83,6 +83,17 @@ class User(Base):
         pass
 
 
+class ExchangeRate(Base):
+    __tablename__ = "exchange_rates"
+    id = Column(Integer, primary_key=True, index=True)
+    from_currency = Column(String(10), nullable=False, index=True)
+    to_currency = Column(String(10), nullable=False, index=True)
+    rate = Column(Float, nullable=False)
+    rate_date = Column(Date, nullable=False, index=True)
+    source = Column(String(50), nullable=True)
+    last_updated = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 
 class Lead(Base):
     __tablename__ = "leads"
@@ -1654,6 +1665,8 @@ class Quotation(Base):
     currency = Column(String, nullable=True)
     price_list = Column(String, nullable=True)
     exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, nullable=True)
+    base_amount = Column(Float, default=0.0)
     ignore_pricing_rule = Column(Boolean, default=False)
 
     # Totals (Flattened)
@@ -2212,6 +2225,9 @@ class SalesOrder(Base):
     cost_center = Column(String)
     project = Column(String)
     currency = Column(String, default="")
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, nullable=True)
+    base_amount = Column(Float, default=0.0)
     price_list = Column(String)
     mode_of_payment = Column(String)
     tax_category = Column(String)
@@ -2871,6 +2887,7 @@ class SystemSettings(Base):
     smtp_port = Column(Integer, nullable=False)
     smtp_username = Column(String(255), nullable=False)
     smtp_password = Column(String(255), nullable=False)
+    exchange_rate_api_key = Column(String(255), nullable=True)
 
 # SALES INVOICE MODEL
 
@@ -2897,6 +2914,9 @@ class SalesInvoice(Base):
     cost_center = Column(String)
     project = Column(String)
     currency = Column(String, nullable=True)
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, nullable=True)
+    base_amount = Column(Float, default=0.0)
     price_list = Column(String, nullable=True)
     scan_barcode = Column(String)
     update_stock = Column(Boolean, default=False)
@@ -2934,6 +2954,10 @@ class SalesInvoice(Base):
     company_trn = Column(String)
     company_address_display = Column(Text)
     amended_from = Column(String)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=True)
+    custom_fields = Column(JSON, nullable=True, default={})
 
     items = relationship('ItemTableDetails', back_populates='sales_invoice', cascade='all, delete')
     sales_taxes = relationship('SalesInvoiceTax', back_populates='sales_invoice', cascade='all, delete-orphan')
@@ -3013,6 +3037,9 @@ class DeliveryNote(Base):
 
     # Currency & Price
     currency     = Column(String, default="")
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, default="")
+    base_amount  = Column(Float, default=0.0)
     price_list   = Column(String, nullable=True)
 
     # Tax
@@ -3266,6 +3293,9 @@ class PurchaseOrder(Base):
     date = Column(Date, nullable=True)
     posting_time = Column(String, nullable=True)
     currency = Column(String, default="")
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, nullable=True)
+    base_amount = Column(Float, default=0.0)
     price_list = Column(String, default="")
     supplier = Column(String, nullable=True)
     required_by = Column(Date, nullable=True)
@@ -3626,6 +3656,9 @@ class PurchaseReceipt(Base):
     date = Column(Date, nullable=True)
     posting_time = Column(String, nullable=True)
     currency = Column(String, default="")
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, default="")
+    base_amount = Column(Float, default=0.0)
     price_list = Column(String, default="")
     supplier = Column(String, nullable=True)
     purchase_order = Column(String, nullable=True)
@@ -3740,6 +3773,9 @@ class PurchaseInvoice(Base):
     project = Column(String, nullable=True)
     
     currency = Column(String, default="AED")
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, default="")
+    base_amount = Column(Float, default=0.0)
     price_list = Column(String, nullable=True)
     use_transaction_date_exchange_rate = Column(Boolean, default=False)
     ignore_pricing_rule = Column(Boolean, default=False)
@@ -4040,6 +4076,9 @@ class SupplierQuotation(Base):
     shipping_address_name = Column(String, nullable=True)
     dispatch_address_name = Column(String, nullable=True)
     currency = Column(String, default="")
+    exchange_rate = Column(Float, default=1.0)
+    base_currency = Column(String, default="")
+    base_amount = Column(Float, default=0.0)
     price_list = Column(String, default="")
     ignore_pricing_rule = Column(Boolean, default=False)
     

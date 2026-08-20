@@ -162,7 +162,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
     };
 
     const totalsChanged = totalsRef.current.total_quantity !== newTotals.total_quantity || totalsRef.current.subtotal !== newTotals.subtotal;
-    
+
     if (totalsChanged) {
       totalsRef.current = newTotals;
       setTotals(newTotals);

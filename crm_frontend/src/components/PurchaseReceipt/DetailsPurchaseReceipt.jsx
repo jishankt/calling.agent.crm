@@ -13,6 +13,7 @@ import SupplierModal from "../supplier/SupplierModal";
 import CostCenterForm from '../CostCenter/CostCenterForm';
 import { API_BASE_URL } from "../../config";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import { getExchangeRate } from "../../services/exchangeRateService";
 import ClickToCopy from "../common/ClickToCopy";
 
 
@@ -79,6 +80,9 @@ const DetailsPurchaseReceipt = () => {
             is_internal_supplier: false,
             status: "Draft",
             currency: "",
+            exchange_rate: 1,
+            base_currency: "",
+            base_amount: "0.00",
             price_list: ""
         };
         return saved ? JSON.parse(saved) : defaultForm;
@@ -132,6 +136,9 @@ const DetailsPurchaseReceipt = () => {
     });
 
     const handleChange = (field, value) => {
+        if (field === "currency" && value) {
+            fetchExchangeRate(value);
+        }
         setForm(prev => {
             const newData = { ...prev, [field]: value };
             if (field === "payment_terms" && value && value !== "CREATE_NEW") {
@@ -255,6 +262,43 @@ const DetailsPurchaseReceipt = () => {
         }
     }, [location.state]);
 
+    const fetchExchangeRate = async (targetCurrency) => {
+        if (!targetCurrency) return;
+        const targetCode = typeof targetCurrency === 'string' ? targetCurrency.trim().substring(0, 3) : '';
+        const baseCompanyCurrency = companyCurrency ? companyCurrency.trim().substring(0, 3) : '';
+        if (!targetCode || !baseCompanyCurrency) return;
+
+        if (targetCode === baseCompanyCurrency) {
+            setForm(prev => ({
+                ...prev,
+                exchange_rate: 1,
+                base_currency: baseCompanyCurrency
+            }));
+            return;
+        }
+
+        try {
+            const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+            if (data.rate) {
+                setForm(prev => ({
+                    ...prev,
+                    exchange_rate: data.rate,
+                    base_currency: data.from_currency
+                }));
+            }
+        } catch (error) {
+            console.error("Error fetching exchange rate:", error);
+            alert(`Could not fetch live exchange rate: ${error.message}.`);
+        }
+    };
+
+    React.useEffect(() => {
+        if (form.currency && companyCurrency && !form.base_currency) {
+            fetchExchangeRate(form.currency);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form.currency, companyCurrency, form.base_currency]);
+
     React.useEffect(() => {
         let tQty = 0;
         let tSubtotal = 0;
@@ -270,16 +314,27 @@ const DetailsPurchaseReceipt = () => {
 
         let grandTotal = tSubtotal + tTaxes;
 
-        setForm(prev => ({
-            ...prev,
-            total_quantity: tQty,
-            total: tSubtotal,
-            total_taxes_and_charges: tTaxes,
-            taxes_and_charges_added: tTaxes.toFixed(2),
-            taxes_and_charges_deducted: "0.00",
-            grand_total: grandTotal
-        }));
-    }, [items, taxes]);
+        setForm(prev => {
+            const newBaseAmount = grandTotal * (Number(prev.exchange_rate) || 1);
+            if (
+                Number(prev.total_quantity) === tQty &&
+                Number(prev.total) === tSubtotal &&
+                Number(prev.total_taxes_and_charges) === tTaxes &&
+                Number(prev.grand_total) === grandTotal &&
+                Number(prev.base_amount) === newBaseAmount
+            ) {
+                return prev;
+            }
+            return {
+                ...prev,
+                total_quantity: tQty,
+                total: tSubtotal,
+                total_taxes_and_charges: tTaxes,
+                grand_total: grandTotal,
+                base_amount: newBaseAmount.toFixed(2)
+            };
+        });
+    }, [items, taxes, form.exchange_rate]);
 
 
     React.useEffect(() => {
@@ -918,28 +973,28 @@ const DetailsPurchaseReceipt = () => {
                                                 <div className="so-fg" style={{ gap: '16px' }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Series <span className="so-star">*</span></label>
-                                                    <ClickToCopy text={form.series} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
-                                                        {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
-                                                            <input
-                                                                className="so-input"
-                                                                type="text"
-                                                                value={form.series}
-                                                                readOnly
-                                                                style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
-                                                            />
-                                                        ) : (
-                                                            <select
-                                                                className="so-select"
-                                                                value={form.series || ""}
-                                                                onChange={e => handleChange("series", e.target.value)}
-                                                                disabled={form.status === "Submitted" || form.status === "Cancelled"}
-                                                            >
-                                                                {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
-                                                                    <option key={i} value={opt}>{opt}</option>
-                                                                ))}
-                                                            </select>
-                                                        )}
-                                                    </ClickToCopy>
+                                                        <ClickToCopy text={form.series} disabled={form.status === "Submitted" || form.status === "Cancelled"}>
+                                                            {id && form.series && !(Array.isArray(seriesOptions) ? seriesOptions : []).includes(form.series) ? (
+                                                                <input
+                                                                    className="so-input"
+                                                                    type="text"
+                                                                    value={form.series}
+                                                                    readOnly
+                                                                    style={{ background: "#f1f5f9", cursor: "not-allowed", color: "#475569" }}
+                                                                />
+                                                            ) : (
+                                                                <select
+                                                                    className="so-select"
+                                                                    value={form.series || ""}
+                                                                    onChange={e => handleChange("series", e.target.value)}
+                                                                    disabled={form.status === "Submitted" || form.status === "Cancelled"}
+                                                                >
+                                                                    {(Array.isArray(seriesOptions) ? seriesOptions : []).map((opt, i) => (
+                                                                        <option key={i} value={opt}>{opt}</option>
+                                                                    ))}
+                                                                </select>
+                                                            )}
+                                                        </ClickToCopy>
                                                     </div>
                                                     <div className="so-fg">
                                                         <label className="so-label">Date <span className="so-star">*</span></label>
@@ -1079,26 +1134,52 @@ const DetailsPurchaseReceipt = () => {
                                                 <div className="so-two-col" style={{ marginTop: "16px" }}>
                                                     <div className="so-fg">
                                                         <label className="so-label">Currency</label>
-                                                        <select
-                                                            className="so-select"
-                                                            name="currency"
-                                                            value={form.currency || ""}
-                                                            onChange={(e) => {
-                                                                if (e.target.value === "CREATE_NEW") {
-                                                                    navigate("/create-currency");
-                                                                } else {
-                                                                    handleChange("currency", e.target.value);
-                                                                }
-                                                            }}
-                                                        >
-                                                            <option value="" disabled>Select Currency...</option>
-                                                            {currencies.map((item, index) => (
-                                                                <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                                                                    {item.name || item.currency_name}
-                                                                </option>
-                                                            ))}
-                                                        </select>
+                                                        <SearchableSelect
+                                                            options={currencies.map(c => ({ value: c.name || c.currency_name || c.id, label: c.name || c.currency_name || c.id || JSON.stringify(c) }))}
+                                                            value={form.currency}
+                                                            onChange={(val) => handleChange("currency", val)}
+                                                            placeholder="Select Currency..."
+                                                            onCreateNew={() => navigate('/currencies/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                            createNewText="+ Create a new Currency"
+                                                        />
                                                     </div>
+                                                    {form.currency && companyCurrency && form.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                                                        <>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Exchange Rate</label>
+                                                                <input
+                                                                    type="number"
+                                                                    className="so-input"
+                                                                    name="exchange_rate"
+                                                                    value={form.exchange_rate ?? ''}
+                                                                    onChange={(e) => handleChange("exchange_rate", e.target.value)}
+                                                                />
+                                                                <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                                                    1 = {form.currency || '[?]'} {companyCurrency || ''}
+                                                                </div>
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Base Currency</label>
+                                                                <input
+                                                                    type="text"
+                                                                    className="so-input bg-gray-50"
+                                                                    name="base_currency"
+                                                                    value={form.base_currency || ''}
+                                                                    readOnly
+                                                                />
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Base Amount</label>
+                                                                <input
+                                                                    type="number"
+                                                                    className="so-input"
+                                                                    name="base_amount"
+                                                                    value={form.base_amount ?? ''}
+                                                                    onChange={(e) => handleChange("base_amount", e.target.value)}
+                                                                />
+                                                            </div>
+                                                        </>
+                                                    )}
                                                     <div className="so-fg">
                                                         <label className="so-label">Price List</label>
                                                         <SearchableSelect

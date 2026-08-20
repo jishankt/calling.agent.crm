@@ -13,6 +13,7 @@ import SearchableSelect from "../common/SearchableSelect";
 import ClickToCopy from "../common/ClickToCopy";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
+import { getExchangeRate } from "../../services/exchangeRateService";
 
 const DetailsSalesOrder = () => {
   const { id } = useParams();
@@ -43,6 +44,7 @@ const DetailsSalesOrder = () => {
         tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
         company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
         letter_head: "", group_same_items: false,
+        exchange_rate: 1, base_currency: "", base_amount: 0,
       };
     }
 
@@ -719,10 +721,54 @@ const DetailsSalesOrder = () => {
     }
   }, [id]);
 
+  const fetchExchangeRate = async (selectedCurrency) => {
+    if (!companyCurrency) {
+      alert("Company Currency is not set. Please set it in System Settings.");
+      return;
+    }
+    let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
+    
+    let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
+
+    if (!targetCode || targetCode === baseCompanyCurrency) {
+      setFormData(prev => ({ 
+        ...prev, 
+        exchange_rate: 1, 
+        base_currency: baseCompanyCurrency
+      }));
+      return;
+    }
+
+    try {
+      const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+      if (data.rate) {
+        setFormData(prev => ({ 
+          ...prev, 
+          exchange_rate: data.rate,
+          base_currency: data.from_currency
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      alert(`Could not fetch live exchange rate: ${error.message}.`);
+    }
+  };
+
+  useEffect(() => {
+    if (formData.currency && companyCurrency && !formData.base_currency) {
+      fetchExchangeRate(formData.currency);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formData.currency, companyCurrency, formData.base_currency]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => {
       const newData = { ...prev, [name]: value };
+
+      if (name === "currency" && value) {
+        fetchExchangeRate(value);
+      }
 
       if (name === "customer" && value) {
         const foundCustomer = customers.find(c => c.customer_name === value || c.name === value || c.id === value);
@@ -845,19 +891,21 @@ const DetailsSalesOrder = () => {
     }
     const netTotal = netBeforeDiscount - discount;
     setFormData(prev => {
+      const newBaseAmount = netTotal * (Number(prev.exchange_rate) || 1);
       if (
         Number(prev.total_quantity) === tQty &&
         Number(prev.subtotal) === tSubtotal &&
         Number(prev.total_taxes) === tTaxes &&
         Number(prev.net_total) === netTotal &&
         Number(prev.grand_total) === netTotal &&
-        Number(prev.additional_discount_amount) === discount
+        Number(prev.additional_discount_amount) === discount &&
+        Number(prev.base_amount) === newBaseAmount
       ) {
         return prev;
       }
-      return { ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount };
+      return { ...prev, total_quantity: tQty, subtotal: tSubtotal, total_taxes: tTaxes, net_total: netTotal, grand_total: netTotal, additional_discount_amount: discount, base_amount: newBaseAmount.toFixed(2) };
     });
-  }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on]);
+  }, [items, sales_taxes, formData.additional_discount_percent, formData.additional_discount_on, formData.exchange_rate]);
 
 
   // Form-il enthenkilum field change aavunnundo ennu kandupidikkan
@@ -1639,28 +1687,67 @@ const DetailsSalesOrder = () => {
                         {/* --- Currency Dropdown --- */}
                         <div className="so-fg">
                           <label className="so-label">Currency</label>
-                          <select
-                            className="so-select"
-                            name="currency"
-                            value={formData.currency}
-                            onChange={(e) => {
-                              if (e.target.value === "CREATE_NEW") {
-                                navigate("/create-currency");
-                              } else {
-                                handleChange(e);
-                              }
-                            }}
-                          >
-                            <option value="" disabled>Select Currency...</option>
-                            {currencies.map((item, index) => (
-                              <option key={item.id || index} value={item.name || item.currency_name || item.id}>
-                                {item.name || item.currency_name}
-                              </option>
-                            ))}
-
-
-                          </select>
+                          <SearchableSelect
+                              value={formData.currency}
+                              onChange={(val) => {
+                                  if (val === "CREATE_NEW") {
+                                      navigate("/create-currency", { state: { returnUrl: location.pathname } });
+                                  } else {
+                                      handleChange({ target: { name: "currency", value: val } });
+                                  }
+                              }}
+                              options={currencies.map((item) => ({
+                                  value: item.name || item.currency_name || item.id,
+                                  label: item.name || item.currency_name
+                              }))}
+                              placeholder="Select Currency..."
+                              isReadOnly={isReadOnly}
+                              onCreateNew={() => navigate("/create-currency", { state: { returnUrl: location.pathname } })}
+                              createNewText="+ Create New Currency"
+                          />
                         </div>
+                        
+                        {formData.currency && companyCurrency && formData.currency.trim().substring(0, 3) !== companyCurrency.trim().substring(0, 3) && (
+                          <>
+                            <div className="so-fg">
+                              <label className="so-label">Exchange Rate</label>
+                              <input
+                                type="number"
+                                className="so-input"
+                                name="exchange_rate"
+                                value={formData.exchange_rate ?? ''}
+                                onChange={handleChange}
+                                readOnly={isReadOnly}
+                              />
+                              <div style={{ fontSize: '12px', color: '#6c757d', marginTop: '4px' }}>
+                                1 = {formData.currency || '[?]'} {companyCurrency || ''}
+                              </div>
+                            </div>
+                            
+                            <div className="so-fg">
+                              <label className="so-label">Base Currency</label>
+                              <input
+                                type="text"
+                                className="so-input bg-gray-50"
+                                name="base_currency"
+                                value={formData.base_currency}
+                                readOnly
+                              />
+                            </div>
+                            
+                            <div className="so-fg">
+                              <label className="so-label">Base Amount</label>
+                              <input
+                                type="number"
+                                className="so-input"
+                                name="base_amount"
+                                value={formData.base_amount ?? ''}
+                                onChange={handleChange}
+                                readOnly={isReadOnly}
+                              />
+                            </div>
+                          </>
+                        )}
 
                         {/* --- Price List Dropdown --- */}
                         <div className="so-fg">

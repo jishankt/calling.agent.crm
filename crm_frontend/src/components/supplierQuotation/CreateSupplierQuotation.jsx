@@ -16,6 +16,7 @@ import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
+import { getExchangeRate } from "../../services/exchangeRateService";
 import { API_BASE_URL } from "../../config";
 
 const CreateSupplierQuotation = () => {
@@ -46,7 +47,7 @@ const CreateSupplierQuotation = () => {
             additional_discount_on: "Grand Total", coupon_code: "", payment_terms: "", delivery_terms: "",
             tc_name: "", tc_details: "", source: "", campaign: "", inter_company_order_reference: "",
             company: "", amended_from: "", sales_partner: "", commission_rate: 0, total_commission: 0, mode_of_payment: "",
-            letter_head: "", group_same_items: false,
+            letter_head: "", group_same_items: false, exchange_rate: 1.0, base_currency: "", base_amount: 0,
         };
     });
 
@@ -126,6 +127,32 @@ const CreateSupplierQuotation = () => {
 
     const [docStatus, setDocStatus] = useState("Draft");
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+
+    const fetchExchangeRate = async (selectedCurrency) => {
+        if (!companyCurrency) return;
+        let baseCompanyCurrency = companyCurrency.trim().substring(0, 3);
+        let targetCode = selectedCurrency ? selectedCurrency.trim().substring(0, 3) : "";
+
+        if (!targetCode || targetCode === baseCompanyCurrency) {
+            setFormData(prev => ({ ...prev, exchange_rate: 1, base_currency: baseCompanyCurrency }));
+            return;
+        }
+
+        try {
+            const data = await getExchangeRate(baseCompanyCurrency, targetCode);
+            if (data.rate) {
+                setFormData(prev => ({ ...prev, exchange_rate: data.rate, base_currency: data.from_currency }));
+            }
+        } catch (error) {
+            console.error("Error fetching exchange rate:", error);
+        }
+    };
+
+    useEffect(() => {
+        if (formData.currency && companyCurrency && !formData.base_currency) {
+            fetchExchangeRate(formData.currency);
+        }
+    }, [formData.currency, companyCurrency, formData.base_currency]);
 
     const [assignedTo, setAssignedTo] = useState("");
     const [assignedToName, setAssignedToName] = useState("");
@@ -874,6 +901,9 @@ const CreateSupplierQuotation = () => {
             roundingAdjustment = roundedTotal - netTotal;
         }
 
+        const exchangeRate = formData.exchange_rate || 1.0;
+        const baseAmount = roundedTotal * exchangeRate;
+
         setFormData(prev => ({
             ...prev,
             total_quantity: tQty,
@@ -883,7 +913,8 @@ const CreateSupplierQuotation = () => {
             grand_total: netTotal,
             rounded_total: roundedTotal,
             rounding_adjustment: parseFloat(roundingAdjustment.toFixed(2)),
-            additional_discount_amount: discount
+            additional_discount_amount: discount,
+            base_amount: baseAmount
         }));
     }, [items, taxes, formData.additional_discount_percent, formData.additional_discount_on, formData.disable_rounded_total]);
 
@@ -1635,7 +1666,10 @@ const CreateSupplierQuotation = () => {
                                                         <label className="so-label">Currency<span className="so-required">*</span></label>
                                                         <SearchableSelect
                                                             value={formData.currency}
-                                                            onChange={(val) => setFormData({ ...formData, currency: val })}
+                                                            onChange={(val) => {
+                                                                setFormData({ ...formData, currency: val });
+                                                                if (val) fetchExchangeRate(val);
+                                                            }}
                                                             options={currencies.map(c => ({ value: c.currency_name || c.id, label: c.currency_name }))}
                                                             placeholder="Select Currency..."
                                                             isReadOnly={isReadOnly}
@@ -1654,6 +1688,46 @@ const CreateSupplierQuotation = () => {
                                                         />
                                                     </div>
                                                 </div>
+                                                {formData.currency && companyCurrency && formData.currency !== companyCurrency && (
+                                                    <>
+                                                        <div className="so-two-col" style={{ marginTop: '16px' }}>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Exchange Rate</label>
+                                                                <input
+                                                                    type="number"
+                                                                    className="so-input"
+                                                                    value={formData.exchange_rate || 1}
+                                                                    onChange={(e) => setFormData(prev => ({ ...prev, exchange_rate: parseFloat(e.target.value) || 1 }))}
+                                                                    readOnly={isReadOnly}
+                                                                />
+                                                                <div style={{ fontSize: '0.8rem', color: '#666', marginTop: '4px' }}>
+                                                                    1 {formData.currency} = {formData.exchange_rate} {companyCurrency}
+                                                                </div>
+                                                            </div>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Base Currency</label>
+                                                                <input
+                                                                    type="text"
+                                                                    className="so-input so-readonly"
+                                                                    value={companyCurrency}
+                                                                    readOnly
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div className="so-two-col" style={{ marginTop: '16px' }}>
+                                                            <div className="so-fg">
+                                                                <label className="so-label">Base Amount ({companyCurrency})</label>
+                                                                <input
+                                                                    type="number"
+                                                                    className="so-input so-readonly"
+                                                                    value={formData.base_amount || 0}
+                                                                    readOnly
+                                                                />
+                                                            </div>
+                                                            <div className="so-fg"></div>
+                                                        </div>
+                                                    </>
+                                                )}
                                                 <div className="so-two-col" style={{ marginTop: '16px' }}>
                                                     <div className="so-fg"></div>
                                                     <div className="so-fg">
